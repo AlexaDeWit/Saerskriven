@@ -520,6 +520,14 @@ readers announce placement instructions.
   an arrow key as the side it points at, and Delete or Backspace returns it to
   following the route. A
   pinned side is saved, and a Threat Dragon file carries it as a port.
+- Ends that meet one side of an element, pinned or not, are spread evenly
+  along it, in the order of where each flow heads, so they leave from
+  separate points and two flows that share a side do not cross. On a process
+  they sit on its outline, each side keeping to its own quarter of the
+  ellipse. Where the side, or that quarter, is too short to keep sixteen units
+  between the ends and from its corners, they all meet at its middle. The spread is drawn and never saved: a pin holds a side,
+  not a place on it. The SVG, PNG and PDF exports place the ends the same way,
+  and the Mermaid export leaves them to Mermaid.
 - A free end has a handle too. Drag it, or focus it and press an arrow key to
   move it five units or twenty with Shift, and drop it on an actor, process or
   store to attach it there. Delete or Backspace on it leaves the end where it

@@ -6,6 +6,7 @@ import {
   type CanvasLayout,
   type CanvasNode,
   type GestureInput,
+  type SideSpread,
 } from '@saerskriven/canvas';
 import type { ElementId } from '@saerskriven/model';
 import { applyNodeChanges, type NodeChange } from '@xyflow/react';
@@ -42,7 +43,9 @@ export const NodeFold = createContext(nothingToFold);
  * resize that never got its end, and on the next render after `fold` is
  * called. `rebase` takes the settled layout's flows as the base for the next
  * gesture, and `onNodesChange` is told what made the gesture its changes
- * report.
+ * report. A change that spreads the ends sharing a side in another order, or
+ * moves an end to another side, draws the live flows at once, so an end is
+ * drawn during the gesture where it lands once the gesture ends.
  */
 export function useLiveEdges(
   layout: CanvasLayout,
@@ -107,7 +110,11 @@ export function useLiveEdges(
             (base !== edge && !flowLabelFollows(base, edge))
           );
         });
-        if (finished || blockReplaced) {
+        const respread = live.edges.some((edge) => {
+          const base = edgeBases.current.get(edge.id);
+          return base !== undefined && endsRespread(base, edge);
+        });
+        if (finished || blockReplaced || respread) {
           setExactEdges(withLiveEdges(graph.edges, live));
           edgeBases.current = canvasEdgesById(live);
         }
@@ -115,4 +122,20 @@ export function useLiveEdges(
       applyChanges(changes, elements, positions, input);
     },
   };
+}
+
+function endsRespread(base: CanvasEdge, live: CanvasEdge): boolean {
+  return (
+    base.sourceSide !== live.sourceSide ||
+    base.targetSide !== live.targetSide ||
+    !sameSpread(base.sourceSpread, live.sourceSpread) ||
+    !sameSpread(base.targetSpread, live.targetSpread)
+  );
+}
+
+function sameSpread(
+  one: SideSpread | undefined,
+  other: SideSpread | undefined,
+): boolean {
+  return one?.fraction === other?.fraction && one?.ellipse === other?.ellipse;
 }

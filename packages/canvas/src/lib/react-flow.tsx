@@ -1,4 +1,4 @@
-import type { ElementId, Point } from '@saerskriven/model';
+import { storedNumber, type ElementId, type Point } from '@saerskriven/model';
 import {
   BaseEdge,
   Handle,
@@ -53,7 +53,7 @@ import {
 import { svgNumber } from './numbers.js';
 import { polylinePath, smoothPath } from './paths.js';
 import { ResizeControls, type ResizeLabels } from './resize-controls.js';
-import { nodeAtSize, type GestureInput } from './resizing.js';
+import { nodeAtSize, pointerDecimals, type GestureInput } from './resizing.js';
 import { canvasClassNames, canvasInteractionClassNames } from './stylesheet.js';
 import { focusRing, interactionWidths } from './tokens.js';
 
@@ -348,8 +348,10 @@ export function flowEndNodeId(flow: ElementId, side: FlowEndSide): string {
 }
 
 /**
- * The layout at the positions React Flow holds during a gesture. The first
- * moving selected node supplies the shared offset for selected flows.
+ * The layout at the positions React Flow holds during a gesture, each stored
+ * at {@link pointerDecimals} as the gesture will store it, so what is drawn
+ * during the gesture is what it leaves. The first moving selected node
+ * supplies the shared offset for selected flows.
  */
 export function layoutAtReactFlowNodes(
   layout: CanvasLayout,
@@ -383,16 +385,19 @@ export function layoutAtReactFlowNodes(
     if (settled === undefined) {
       continue;
     }
-    boxes.set(settled.id, {
-      position:
-        selected.has(settled.id) && (offset.x !== 0 || offset.y !== 0)
-          ? shiftedBy(settled.position, offset)
-          : node.position,
-      size: {
-        width: node.measured?.width ?? node.width ?? settled.size.width,
-        height: node.measured?.height ?? node.height ?? settled.size.height,
-      },
-    });
+    boxes.set(
+      settled.id,
+      storedBox(settled, {
+        position:
+          selected.has(settled.id) && (offset.x !== 0 || offset.y !== 0)
+            ? shiftedBy(settled.position, offset)
+            : node.position,
+        size: {
+          width: node.measured?.width ?? node.width ?? settled.size.width,
+          height: node.measured?.height ?? node.height ?? settled.size.height,
+        },
+      }),
+    );
   }
   return layoutDuringMove(
     layout,
@@ -624,13 +629,35 @@ function liveBox(
   if (width === undefined || height === undefined) {
     return undefined;
   }
-  return {
+  return storedBox(settled, {
     position:
       node.selected && (groupOffset.x !== 0 || groupOffset.y !== 0)
         ? shiftedBy(settled.position, groupOffset)
         : node.internals.positionAbsolute,
     size: { width, height },
+  });
+}
+
+function storedBox(settled: NodeBox, box: NodeBox): NodeBox {
+  const moved =
+    box.position.x !== settled.position.x ||
+    box.position.y !== settled.position.y;
+  return {
+    position: moved
+      ? {
+          x: storedNumber(box.position.x, pointerDecimals),
+          y: storedNumber(box.position.y, pointerDecimals),
+        }
+      : settled.position,
+    size: {
+      width: storedOr(settled.size.width, box.size.width),
+      height: storedOr(settled.size.height, box.size.height),
+    },
   };
+}
+
+function storedOr(settled: number, live: number): number {
+  return live === settled ? settled : storedNumber(live, pointerDecimals);
 }
 
 function anchorOf(edge: CanvasEdge, side: FlowEndSide): CanvasFreeEndNode[] {

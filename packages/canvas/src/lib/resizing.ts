@@ -45,6 +45,12 @@ export const minimumMeasuredResizeExtent = (
 /** Pointer input includes mouse, pen and touch. */
 export type GestureInput = 'pointer' | 'keyboard';
 
+/**
+ * The decimals a pointer gesture stores of a position or a size. A keyboard
+ * gesture stores fewer, and moves in whole steps.
+ */
+export const pointerDecimals = 3;
+
 export const resizeKeys = [
   'ArrowUp',
   'ArrowRight',

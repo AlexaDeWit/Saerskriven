@@ -88,6 +88,9 @@ const flowsOf = (edges: readonly CanvasFlowEdge[]): CanvasEdge[] =>
 const labelsOf = (edges: readonly CanvasFlowEdge[]): FlowLabelPlacement[] =>
   flowsOf(edges).map((edge) => edge.label);
 
+const fractions = (edges: readonly CanvasEdge[]) =>
+  edges.map((edge) => edge.sourceSpread?.fraction);
+
 beforeEach(() => {
   openCanvas(moving, model);
   vi.useFakeTimers();
@@ -256,5 +259,53 @@ describe('useLiveEdges', () => {
     });
 
     expect(flowsOf(result.current.edges)).toEqual(layout.edges);
+  });
+
+  it('draws the live ends at once where a drag spreads them in another order', () => {
+    const hub = elementId('el-hub');
+    const fan = modelWith({
+      elements: [
+        boxAt('el-hub', 0, 0, 'actor', { width: 120, height: 200 }),
+        boxAt('el-near', 400, -100),
+        boxAt('el-far', 1000, 100),
+        flowFrom('el-to-near', 'el-hub', 'el-near'),
+        flowFrom('el-to-far', 'el-hub', 'el-far'),
+      ],
+    });
+    openCanvas([hub], fan);
+    const fanLayout = layoutDiagram(fan.diagrams[0], fan);
+    const fanGraph = diagramGraph(fanLayout, fan, [hub], t);
+    const raised = { x: 0, y: -300 };
+    const live = layoutAtReactFlowNodes(
+      fanLayout,
+      fanGraph.nodes.map((node) =>
+        node.id === hub ? { ...node, position: raised } : node,
+      ),
+      [hub],
+    );
+    expect(
+      fractions(live.edges),
+      'raising the hub puts the far flow above the near one',
+    ).toEqual([2 / 3, 1 / 3]);
+    expect(fractions(fanLayout.edges)).toEqual([1 / 3, 2 / 3]);
+
+    const { result } = renderHook(() =>
+      useLiveEdges(
+        fanLayout,
+        fanGraph,
+        [hub],
+        elementIds(fanLayout),
+        nodesById(fanLayout),
+      ),
+    );
+    act(() => {
+      result.current.rebase();
+      result.current.onNodesChange(
+        [{ id: hub, type: 'position', position: raised, dragging: true }],
+        'pointer',
+      );
+    });
+
+    expect(fractions(flowsOf(result.current.edges))).toEqual([2 / 3, 1 / 3]);
   });
 });

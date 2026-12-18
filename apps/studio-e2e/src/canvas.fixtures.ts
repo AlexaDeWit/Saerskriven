@@ -612,7 +612,11 @@ export const inkBoxOf = (shapes: Locator): Promise<Box> =>
 export const filterBoxOf = (shapes: Locator): Promise<Box> =>
   drawnBoxOf(shapes, 'filter');
 
-/** Where a flow attached to that box ends: one of the four side midpoints. */
+/**
+ * The four side midpoints of a box, where a flow end alone on its side meets
+ * it. Ends that share a side are spread along it, which `endsOnOutline`
+ * checks for.
+ */
 export const handlesOf = (box: Box): Point[] =>
   [
     { x: box.x + box.width / 2, y: box.y },
@@ -686,15 +690,48 @@ export const turnsOf = (drawn: string): Point[] =>
     rounded({ x: Number(turn[1]), y: Number(turn[2]) }),
   );
 
-/** Which of a line's turns sit on one of the handles offered. */
-export const endsOn = (drawn: string, handles: readonly Point[]): Point[] =>
+/**
+ * Which of a line's turns sit on the outline of an element drawn in that box:
+ * on one of its four sides, or on its ellipse for a process. A flow end that
+ * shares its side with others is spread along it, so it need not sit at a
+ * side's middle.
+ */
+export const endsOnOutline = (
+  drawn: string,
+  box: Box,
+  shape: 'box' | 'ellipse',
+): Point[] =>
   turnsOf(drawn).filter((turn) =>
-    handles.some(
-      (handle) =>
-        Math.abs(handle.x - turn.x) <= coordinateTolerance &&
-        Math.abs(handle.y - turn.y) <= coordinateTolerance,
-    ),
+    shape === 'ellipse' ? onEllipse(turn, box) : onBoxSide(turn, box),
   );
+
+const near = (one: number, other: number): boolean =>
+  Math.abs(one - other) <= coordinateTolerance;
+
+const within = (value: number, low: number, high: number): boolean =>
+  value >= low - coordinateTolerance && value <= high + coordinateTolerance;
+
+const onBoxSide = (turn: Point, box: Box): boolean => {
+  const right = box.x + box.width;
+  const bottom = box.y + box.height;
+  return (
+    ((near(turn.x, box.x) || near(turn.x, right)) &&
+      within(turn.y, box.y, bottom)) ||
+    ((near(turn.y, box.y) || near(turn.y, bottom)) &&
+      within(turn.x, box.x, right))
+  );
+};
+
+const onEllipse = (turn: Point, box: Box): boolean => {
+  const radiusX = box.width / 2;
+  const radiusY = box.height / 2;
+  const x = (turn.x - box.x - radiusX) / radiusX;
+  const y = (turn.y - box.y - radiusY) / radiusY;
+  const reach = Math.sqrt(x * x + y * y);
+  return (
+    Math.abs(reach - 1) * Math.min(radiusX, radiusY) <= coordinateTolerance * 2
+  );
+};
 
 /** Presses at the target centre and leaves the mouse button down for the caller. */
 export const pressOn = async (page: Page, target: Locator): Promise<Point> => {

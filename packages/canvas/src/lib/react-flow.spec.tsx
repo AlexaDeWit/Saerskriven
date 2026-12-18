@@ -1,4 +1,10 @@
-import { elementId, flowBetween, modelWith } from '@saerskriven/model/fixtures';
+import {
+  boxAt,
+  elementId,
+  flowBetween,
+  flowFrom,
+  modelWith,
+} from '@saerskriven/model/fixtures';
 import {
   Position,
   ConnectionMode,
@@ -674,6 +680,36 @@ describe('layoutAtReactFlowNodes', () => {
         [],
       ).edges,
     ).toHaveLength(everyGlyphLayout.edges.length);
+  });
+
+  it('leaves the flows of an element stored finer than a drag rounds to as they were', () => {
+    const settled = layoutOf(
+      modelWith({
+        elements: [
+          boxAt('el-hub', 0.12345, 0.6789, 'process', {
+            width: 200.00004,
+            height: 600.00006,
+          }),
+          boxAt('el-up', 500, 0),
+          boxAt('el-down', 500, 520),
+          boxAt('el-away', -600, 0),
+          flowFrom('el-a', 'el-hub', 'el-up'),
+          flowFrom('el-b', 'el-hub', 'el-down'),
+        ],
+      }),
+    );
+    const away = elementId('el-away');
+    const nodes = toReactFlowNodes(settled).map((node) =>
+      node.id === away
+        ? { ...node, position: shiftedBy(node.position, { x: 0, y: 37.5 }) }
+        : node,
+    );
+
+    const live = layoutAtReactFlowNodes(settled, nodes, [away]);
+
+    expect(live.edges).toEqual(settled.edges);
+    expect(live.edges[0]).toBe(settled.edges[0]);
+    expect(live.edges[1]).toBe(settled.edges[1]);
   });
 
   it('falls back to settled extents when React Flow has none', () => {

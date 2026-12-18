@@ -20,11 +20,13 @@ import {
 import type { AwayEnd } from './away-ends.js';
 import { badgesByElement, type ThreatBadge } from './badges.js';
 import { drawnBounds, type CanvasBounds } from './bounds.js';
+import { spreadEdges } from './edge-spread.js';
 import {
   anchorsOf,
   flowGeometry,
   type PlacedEndpoint,
 } from './flow-anchors.js';
+import type { SideSpread } from './flow-spread.js';
 import type { FlowLabelPlacement } from './flow-blocks.js';
 import { flowLabelPlacements } from './flow-labels.js';
 import { boxOfPoints } from './geometry.js';
@@ -62,7 +64,10 @@ export type CanvasBoundaryNode = Extract<
 /**
  * A laid-out flow before its label is placed. An end drawn away from an
  * element the diagram does not place is drawn at its own point, as a free end
- * is, and `sourceAway` or `targetAway` names the element it attaches to.
+ * is, and `sourceAway` or `targetAway` names the element it attaches to. An
+ * attached end that shares its side with other ends holds its place along
+ * that side in `sourceSpread` or `targetSpread`, and an end without one sits
+ * at the side's middle.
  */
 export type CanvasEdgeGeometry = {
   readonly id: ElementId;
@@ -82,6 +87,8 @@ export type CanvasEdgeGeometry = {
   readonly bidirectional: boolean;
   readonly sourceAway?: AwayEnd;
   readonly targetAway?: AwayEnd;
+  readonly sourceSpread?: SideSpread;
+  readonly targetSpread?: SideSpread;
 };
 
 /**
@@ -139,8 +146,10 @@ export function layoutDiagram(diagram: Diagram, model: Model): CanvasLayout {
     ...nodes.filter((node) => isBoundary(node)),
     ...nodes.filter((node) => !isBoundary(node)),
   ]);
-  const drawn = placed.flatMap((flow) =>
-    flow.edge === undefined ? [] : [flow.edge],
+  const drawn = spreadEdges(
+    placed.flatMap((flow) => (flow.edge === undefined ? [] : [flow.edge])),
+    boxes,
+    processIds(nodes),
   );
   const labels = flowLabelPlacements(drawn.map(flowGeometry), ordered);
   const edges = drawn.map((edge, index) => ({ ...edge, label: labels[index] }));
@@ -150,6 +159,13 @@ export function layoutDiagram(diagram: Diagram, model: Model): CanvasLayout {
     unplaced: placed.flatMap((flow) => flow.unplaced),
     bounds: drawnBounds(ordered, edges),
   };
+}
+
+/** The ids of the laid-out nodes drawn as an ellipse: the processes. */
+export function processIds(nodes: readonly CanvasNode[]): Set<ElementId> {
+  return new Set(
+    nodes.flatMap((node) => (node.kind === 'process' ? [node.id] : [])),
+  );
 }
 
 /** Whether a laid-out node is a trust boundary. */
