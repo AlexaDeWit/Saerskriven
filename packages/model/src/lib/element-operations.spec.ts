@@ -53,6 +53,7 @@ import {
 } from './operations.fixtures.js';
 import { parseDrawnModel } from './parse-drawn.js';
 import { parseModel, type Model } from './parse.js';
+import { unresolvedReferences } from './violations.js';
 
 const secured = drawnFixture(securityModelFixture);
 
@@ -318,6 +319,74 @@ describe('addElement', () => {
       ],
     };
     expect(Result.isFailure(parseDrawnModel(invalid, 'diagram'))).toBe(true);
+  });
+});
+
+const zoneWith = (relationships: Record<string, readonly string[]>) =>
+  drawnElementSchema.parse({
+    kind: 'trust-boundary',
+    id: 'element-dmz',
+    name: 'DMZ',
+    description: '',
+    outOfScope: false,
+    reasonOutOfScope: '',
+    shape: {
+      kind: 'box',
+      position: { x: 20, y: 400 },
+      size: { width: 300, height: 140 },
+    },
+    ...relationships,
+  });
+
+describe('an element operation with references checked later', () => {
+  it('adds a boundary listing an element the model does not hold yet, which the model then holds unresolved', () => {
+    const next = modelOf(
+      addElement(
+        validModel,
+        mainDiagram,
+        zoneWith({ containedElements: ['element-api', 'element-ghost'] }),
+        undefined,
+        'later',
+      ),
+    );
+    expect(unresolvedReferences(next)).toEqual([
+      expect.objectContaining({
+        detail: {
+          code: 'related-element-unknown',
+          parameters: { id: 'element-ghost' },
+        },
+      }),
+    ]);
+  });
+
+  it('still refuses an id that names an element of the wrong kind', () => {
+    expect(
+      Result.isFailure(
+        addElement(
+          validModel,
+          mainDiagram,
+          zoneWith({ crossingFlows: ['element-db'] }),
+          undefined,
+          'later',
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps the unresolved id when another element the boundary lists is removed', () => {
+    const added = modelOf(
+      addElement(
+        validModel,
+        mainDiagram,
+        zoneWith({ containedElements: ['element-api', 'element-ghost'] }),
+        undefined,
+        'later',
+      ),
+    );
+    const removed = modelOf(removeElement(added, elementId('element-api')));
+    expect(elementIn(removed, 'element-dmz')).toMatchObject({
+      containedElements: ['element-ghost'],
+    });
   });
 });
 

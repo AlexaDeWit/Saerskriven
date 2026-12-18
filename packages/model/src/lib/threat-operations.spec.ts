@@ -28,6 +28,7 @@ import {
   unlinkThreatFromModel,
 } from './threat-operations.js';
 import { threatSchema } from './threats.js';
+import { unresolvedReferences } from './violations.js';
 
 const shopper = elementId('element-shopper');
 const ledger = elementId('element-ledger');
@@ -129,6 +130,51 @@ describe('addThreat', () => {
         elementId: elementId('element-ghost'),
       }),
     );
+  });
+});
+
+describe('a threat operation with references checked later', () => {
+  const dangling = threatSchema.parse({
+    ...replayInput,
+    elements: ['element-ghost'],
+  });
+
+  it('adds, replaces and attaches a threat naming an element the model does not hold yet, and leaves it unresolved', () => {
+    const added = modelOf(addThreat(registerModel, dangling, 'later'));
+    const replaced = modelOf(
+      replaceThreat(
+        registerModel,
+        threatSchema.parse({
+          ...threatIn(registerModel, 'threat-flood-checkout'),
+          elements: ['element-ghost'],
+        }),
+        'later',
+      ),
+    );
+    const attached = modelOf(
+      attachThreat(
+        registerModel,
+        floodCheckout,
+        elementId('element-ghost'),
+        'later',
+      ),
+    );
+    for (const model of [added, replaced, attached]) {
+      expect(unresolvedReferences(model)).toEqual([
+        expect.objectContaining({
+          detail: {
+            code: 'unknown-element-reference',
+            parameters: { id: 'element-ghost' },
+          },
+        }),
+      ]);
+    }
+  });
+
+  it('still refuses a threat the register does not hold', () => {
+    expect(
+      errorOf(attachThreat(registerModel, ghost, shopper, 'later')),
+    ).toEqual(OperationFailure.UnknownThreat({ threatId: ghost }));
   });
 });
 

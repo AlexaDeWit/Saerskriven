@@ -41,8 +41,8 @@ import { toParseIssues } from './parse-issue.js';
 import type { Accent, Placement } from './placements.js';
 import { withPlacedEnds } from './placed-ends.js';
 import { withoutId } from './records.js';
-import { elementsById } from './references.js';
-import { restrictRelationships } from './relationships.js';
+import { elementsById, type ReferenceCheck } from './references.js';
+import { relistedRelationships } from './relationships.js';
 import { firstRefusedCharacter } from './text.js';
 import { withCulledThreats } from './threat-operations.js';
 
@@ -109,13 +109,15 @@ export type SetElementPropertiesFailure = Extract<
  * ends `reconnectFlow` would accept, and boundary references that resolve in
  * the model. A flow named with white space alone is stored unlabelled, as `''`.
  * The element's whole geometry is stored at `decimals`, and as given where no
- * count is named.
+ * count is named. With `references` `'later'`, a boundary reference that
+ * names nothing the model holds is the caller's to check.
  */
 export function addElement(
   model: Model,
   diagramId: DiagramId,
   element: DrawnElement,
   decimals?: Decimals,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, AddElementFailure> {
   return Result.flatMap(
     diagramIndexOf(model, diagramId),
@@ -130,7 +132,7 @@ export function addElement(
       const failure =
         emptyNameFailure(facts) ??
         flowEndpointFailure(model, facts, model.diagrams[diagramIndex]) ??
-        invalidRelationships(facts, known);
+        invalidRelationships(facts, known, references);
       if (failure !== undefined) {
         return Result.fail(failure);
       }
@@ -163,15 +165,17 @@ export function removeElement(
   decimals?: Decimals,
 ): Result.Result<Model, RemoveElementFailure> {
   return Result.map(locatedElement(model, elementId), () => {
-    const retained = new Set<string>(model.elements.map(({ id }) => id));
-    retained.delete(elementId);
     const trimmed = withPlacedEnds(
       model,
       {
         ...model,
         elements: model.elements
           .filter((element) => element.id !== elementId)
-          .map((element) => restrictRelationships(element, retained))
+          .map((element) =>
+            relistedRelationships(element, (ids) =>
+              ids?.filter((id) => id !== elementId),
+            ),
+          )
           .map((element) =>
             element.kind === 'flow'
               ? {
@@ -374,12 +378,14 @@ export function setAccent(
  * Validates a property edit for the existing element kind. Unknown values
  * clear only explicitly named fields. The edited element's text and its
  * relationship targets are validated, and every field the patch does not name
- * keeps its value.
+ * keeps its value. With `references` `'later'`, a relationship target that
+ * names nothing the model holds is the caller's to check.
  */
 export function setElementProperties(
   model: Model,
   elementId: ElementId,
   properties: ElementProperties,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, SetElementPropertiesFailure> {
   return Result.flatMap(
     locatedElement(model, elementId),
@@ -419,6 +425,7 @@ export function setElementProperties(
       const failure = invalidRelationships(
         next.data,
         elementsById(model.elements),
+        references,
       );
       return failure === undefined
         ? Result.succeed(withElement(model, next.data))

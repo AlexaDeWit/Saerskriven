@@ -34,6 +34,7 @@ import {
   setModelMetadata,
   setElementDetails,
   setElementProperties,
+  unresolvedReferences,
   sideSchema,
   sizeSchema,
   threatIdSchema,
@@ -41,6 +42,7 @@ import {
   waypointsSchema,
   type DiagramId,
   type Model,
+  type ParseIssue,
   type RecordReference,
   type Threat,
 } from '@saerskriven/model';
@@ -61,6 +63,7 @@ import {
   EditFailure,
   describeEditRefusal,
   unappliedEdit,
+  type ReferenceHolder,
 } from './operation-failure.js';
 import {
   applyRegisterEdit,
@@ -274,13 +277,17 @@ export type AppliedBatch = {
 };
 
 /**
- * Applies a batch in order and returns its first refusal. `culled` names,
- * once each, every record an edit other than `remove_mitigation` or
- * `remove_assumption` took out of the model, and `culledThreats` every
- * threat an edit other than `remove_threat` did, in both cases where the
- * model the batch started from held it. `merged` reports each
- * `merge_elements` edit in order, read from the model the edit applied to.
- * The caller owns file writes.
+ * Applies a batch in order and returns its first refusal. An edit may store
+ * an id that names something a later edit of the batch adds: whether each
+ * stored id names something is checked once the last edit has run, and a
+ * reference that still names nothing refuses the batch at the edit that
+ * stored it (`UnresolvedReference`). Every other check runs at its edit.
+ * `culled` names, once each, every record an edit other than
+ * `remove_mitigation` or `remove_assumption` took out of the model, and
+ * `culledThreats` every threat an edit other than `remove_threat` did, in
+ * both cases where the model the batch started from held it. `merged`
+ * reports each `merge_elements` edit in order, read from the model the edit
+ * applied to. The caller owns file writes.
  */
 export function applyEdits(
   model: Model,
@@ -291,8 +298,8 @@ export function applyEdits(
     ...model.assumptions.map(({ id }) => recordKey({ kind: 'assumption', id })),
   ]);
   const heldThreats = new Set<string>(model.threats.map(({ id }) => id));
-  return Result.map(
-    edits.reduce<Result.Result<AppliedBatch, RefusedEdit>>(
+  return Result.flatMap(
+    edits.reduce<Result.Result<RunningBatch, RefusedEdit>>(
       (carried, edit, index) =>
         Result.flatMap(carried, (batch) =>
           Result.mapBoth(applyEdit(batch.model, edit), {
@@ -315,22 +322,96 @@ export function applyEdits(
                 edit.op === 'merge_elements'
                   ? [...batch.merged, mergeReport(batch.model, edit)]
                   : batch.merged,
+              stored: storedBy(batch.stored, next, index),
             }),
           }),
         ),
-      Result.succeed({ model, culled: [], culledThreats: [], merged: [] }),
+      Result.succeed({
+        model,
+        culled: [],
+        culledThreats: [],
+        merged: [],
+        stored: new Map(),
+      }),
     ),
-    (batch) => ({
-      model: batch.model,
-      culled: firstOfEach(batch.culled, recordKey, heldRecords),
-      culledThreats: firstOfEach(
-        batch.culledThreats,
-        (threat) => threat.id,
-        heldThreats,
-      ),
-      merged: batch.merged,
+    (batch) => {
+      const unresolved = firstUnresolved(batch);
+      return unresolved === undefined
+        ? Result.succeed({
+            model: batch.model,
+            culled: firstOfEach(batch.culled, recordKey, heldRecords),
+            culledThreats: firstOfEach(
+              batch.culledThreats,
+              (threat) => threat.id,
+              heldThreats,
+            ),
+            merged: batch.merged,
+          })
+        : Result.fail(unresolved);
+    },
+  );
+}
+
+type RunningBatch = AppliedBatch & {
+  readonly stored: ReadonlyMap<string, number>;
+};
+
+function storedBy(
+  stored: ReadonlyMap<string, number>,
+  model: Model,
+  index: number,
+): ReadonlyMap<string, number> {
+  return new Map(
+    unresolvedReferences(model).map((issue) => {
+      const key = unresolvedKey(model, issue);
+      return [key, stored.get(key) ?? index];
     }),
   );
+}
+
+function firstUnresolved(batch: RunningBatch): RefusedEdit | undefined {
+  const first = unresolvedReferences(batch.model)
+    .map((issue) => ({
+      issue,
+      index: batch.stored.get(unresolvedKey(batch.model, issue)) ?? 0,
+    }))
+    .reduce<{ issue: ParseIssue; index: number } | undefined>(
+      (earliest, candidate) =>
+        earliest === undefined || candidate.index < earliest.index
+          ? candidate
+          : earliest,
+      undefined,
+    );
+  return first === undefined
+    ? undefined
+    : {
+        index: first.index,
+        failure: EditFailure.UnresolvedReference({
+          holder: referenceHolder(batch.model, first.issue),
+          issue: { ...first.issue, path: first.issue.path.slice(2) },
+        }),
+      };
+}
+
+function unresolvedKey(model: Model, issue: ParseIssue): string {
+  const { kind, id } = referenceHolder(model, issue);
+  const [, , field] = issue.path;
+  return JSON.stringify([kind, id, field, issue.detail]);
+}
+
+function referenceHolder(model: Model, issue: ParseIssue): ReferenceHolder {
+  const [register, at] = issue.path;
+  const position = typeof at === 'number' ? at : -1;
+  switch (register) {
+    case 'threats':
+      return { kind: 'threat', id: model.threats[position]?.id ?? '' };
+    case 'mitigations':
+      return { kind: 'mitigation', id: model.mitigations[position]?.id ?? '' };
+    case 'assumptions':
+      return { kind: 'assumption', id: model.assumptions[position]?.id ?? '' };
+    default:
+      return { kind: 'element', id: model.elements[position]?.id ?? '' };
+  }
 }
 
 /** Which edit was refused and what was said of it, as lines for a result. */
@@ -363,9 +444,16 @@ function edited(
         model,
         edit.diagram,
         addedElement(edit.element, placementIndex(model, edit.diagram)),
+        undefined,
+        'later',
       );
     case 'set_element_properties':
-      return setElementProperties(model, edit.element, editedProperties(edit));
+      return setElementProperties(
+        model,
+        edit.element,
+        editedProperties(edit),
+        'later',
+      );
     case 'remove_element':
       return removeElement(model, edit.element);
     case 'place_element':

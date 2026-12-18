@@ -11,7 +11,7 @@ import {
   withoutId,
   type UnknownThreatFailure,
 } from './records.js';
-import { unknownElementIn } from './references.js';
+import { unknownElementIn, type ReferenceCheck } from './references.js';
 import type { Threat } from './threats.js';
 
 /** The failures {@link addThreat} can produce. */
@@ -47,11 +47,13 @@ export type ThreatModelLinkFailure = UnknownThreatFailure;
  * Appends `threat` to the register and advances the last issued number to
  * its number, which must be above the last issued ({@link nextThreatNumber}
  * yields the lowest such number). Fails on a taken id, a spent number, or a
- * link to an element the model does not hold.
+ * link to an element the model does not hold, a link `references` `'later'`
+ * leaves to the caller.
  */
 export function addThreat(
   model: Model,
   threat: Threat,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, AddThreatFailure> {
   if (model.threats.some((candidate) => candidate.id === threat.id)) {
     return Result.fail(
@@ -63,7 +65,11 @@ export function addThreat(
       OperationFailure.ReusedThreatNumber({ number: threat.number }),
     );
   }
-  const unlinkable = unknownElementIn(model.elements, threat.elements);
+  const unlinkable = unknownElementIn(
+    model.elements,
+    threat.elements,
+    references,
+  );
   if (unlinkable) {
     return Result.fail(
       OperationFailure.UnknownElement({ elementId: unlinkable }),
@@ -137,11 +143,13 @@ export function droppedThreats(before: Model, after: Model): Threat[] {
  * {@link removeThreat} carries. Every field but the id and the number is the
  * caller's to change. A threat that already had no reference keeps that
  * standing whatever else the replacement changes. Fails on an unknown
- * threat, a changed number, or a link to an element the model does not hold.
+ * threat, a changed number, or a link to an element the model does not hold,
+ * a link `references` `'later'` leaves to the caller.
  */
 export function replaceThreat(
   model: Model,
   threat: Threat,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, ReplaceThreatFailure> {
   return Result.flatMap(
     heldThreat(model, threat.id),
@@ -154,7 +162,11 @@ export function replaceThreat(
           }),
         );
       }
-      const unlinkable = unknownElementIn(model.elements, threat.elements);
+      const unlinkable = unknownElementIn(
+        model.elements,
+        threat.elements,
+        references,
+      );
       return unlinkable
         ? Result.fail(
             OperationFailure.UnknownElement({ elementId: unlinkable }),
@@ -166,18 +178,23 @@ export function replaceThreat(
 
 /**
  * Links the element to the threat. Attaching an element the threat already
- * carries changes nothing. Fails when either id names nothing.
+ * carries changes nothing. Fails when either id names nothing, though with
+ * `references` `'later'` an element id that names nothing is the caller's
+ * to check.
  */
 export function attachThreat(
   model: Model,
   threatId: ThreatId,
   elementId: ElementId,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, AttachThreatFailure> {
-  return Result.map(linkableThreat(model, threatId, elementId), (threat) =>
-    withThreat(model, {
-      ...threat,
-      elements: withId(threat.elements, elementId),
-    }),
+  return Result.map(
+    linkableThreat(model, threatId, elementId, references),
+    (threat) =>
+      withThreat(model, {
+        ...threat,
+        elements: withId(threat.elements, elementId),
+      }),
   );
 }
 
@@ -286,11 +303,12 @@ function linkableThreat(
   model: Model,
   threatId: ThreatId,
   elementId: ElementId,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Threat, ThreatLinkFailure> {
   return Result.flatMap(
     heldThreat(model, threatId),
     (threat): Result.Result<Threat, ThreatLinkFailure> =>
-      model.elements.some(({ id }) => id === elementId)
+      unknownElementIn(model.elements, [elementId], references) === undefined
         ? Result.succeed(threat)
         : Result.fail(OperationFailure.UnknownElement({ elementId })),
   );

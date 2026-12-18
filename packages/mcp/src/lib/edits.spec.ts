@@ -10,6 +10,7 @@ import {
   copiesModel,
   sharedModel,
   threatId,
+  validModel,
   validModelFixture,
 } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
@@ -919,5 +920,228 @@ describe('the records a batch culls more than once', () => {
       ]),
     );
     expect(applied.culled).toEqual([{ kind: 'mitigation', id: tls }]);
+  });
+});
+
+const zoneCrossing = (flows: readonly string[]): EditInput => ({
+  op: 'add_element',
+  diagram: 'diagram-main',
+  element: {
+    kind: 'trust-boundary',
+    id: 'element-zone',
+    name: 'Zone',
+    shape: {
+      kind: 'box',
+      position: { x: 20, y: 400 },
+      size: { width: 300, height: 140 },
+    },
+    crossingFlows: [...flows],
+  },
+});
+
+describe('a reference a later edit of the batch adds', () => {
+  const zone = zoneCrossing(['element-crossing']);
+  const crossing: EditInput = {
+    op: 'add_element',
+    diagram: 'diagram-main',
+    element: {
+      kind: 'flow',
+      id: 'element-crossing',
+      name: 'Crossing',
+      source: { kind: 'attached', element: 'element-customer' },
+      target: { kind: 'attached', element: 'element-api' },
+      trustBoundaryIds: ['element-zone'],
+    },
+  };
+
+  it.each([
+    ['the boundary first', [zone, crossing]],
+    ['the flow first', [crossing, zone]],
+  ])('adds a boundary and a flow that name each other, %s', (_order, edits) => {
+    const edited = modelAfter(validModel, edits);
+    expect(
+      edited.elements.find(({ id }) => id === 'element-zone'),
+    ).toMatchObject({ crossingFlows: ['element-crossing'] });
+    expect(
+      edited.elements.find(({ id }) => id === 'element-crossing'),
+    ).toMatchObject({ trustBoundaryIds: ['element-zone'] });
+  });
+
+  it('attaches and links to a threat and an element added later in the batch', () => {
+    const edited = modelAfter(validModel, [
+      {
+        op: 'add_mitigation',
+        mitigation: {
+          id: 'mitigation-sign',
+          title: 'Sign requests',
+          prose: '',
+          status: 'proposed',
+          threats: ['threat-forge'],
+        },
+      },
+      {
+        op: 'add_threat',
+        threat: {
+          id: 'threat-forge',
+          title: 'Forged request',
+          category: { methodology: 'STRIDE', category: 'spoofing' },
+          severity: 'high',
+          status: 'open',
+          description: '',
+          elements: ['element-auditor'],
+        },
+      },
+      { op: 'set_threat_status', threat: 'threat-forge', status: 'mitigated' },
+      {
+        op: 'add_element',
+        diagram: 'diagram-main',
+        element: {
+          kind: 'actor',
+          id: 'element-auditor',
+          name: 'Auditor',
+          placement: 'auto',
+        },
+      },
+    ]);
+    expect(
+      edited.threats.find(({ id }) => id === 'threat-forge'),
+    ).toMatchObject({ elements: ['element-auditor'], status: 'mitigated' });
+    expect(
+      edited.mitigations.find(({ id }) => id === 'mitigation-sign'),
+    ).toMatchObject({ threats: ['threat-forge'] });
+  });
+
+  it('refuses the edit that stored a reference no later edit resolves, naming its holder and the id', () => {
+    const refused = applyEdits(
+      validModel,
+      [
+        { op: 'rename_element', element: 'element-api', name: 'API' },
+        zone,
+        { op: 'rename_element', element: 'element-db', name: 'DB' },
+      ].map((edit) => modelEditSchema.parse(edit)),
+    );
+    expect(refused).toMatchObject({
+      failure: {
+        index: 1,
+        failure: {
+          _tag: 'UnresolvedReference',
+          holder: { kind: 'element', id: 'element-zone' },
+        },
+      },
+    });
+    const refusal = Result.isFailure(refused)
+      ? renderRefusedEdit(refused.failure).join('\n')
+      : '';
+    expect(refusal).toContain('The edit at index 1 was refused');
+    expect(refusal).toContain('"element-zone"');
+    expect(refusal).toContain('"element-crossing"');
+  });
+
+  it.each<{
+    readonly name: string;
+    readonly edits: readonly EditInput[];
+    readonly holder: { readonly kind: string; readonly id: string };
+  }>([
+    {
+      name: 'a threat attached to an element, though a later edit stores the threat again',
+      edits: [
+        {
+          op: 'attach_threat',
+          threat: 'threat-tamper-order',
+          element: 'element-ghost',
+        },
+        { op: 'rename_element', element: 'element-api', name: 'API' },
+        {
+          op: 'set_threat_status',
+          threat: 'threat-tamper-order',
+          status: 'mitigated',
+        },
+      ],
+      holder: { kind: 'threat', id: 'threat-tamper-order' },
+    },
+    {
+      name: 'a mitigation linked to a threat, though a later edit stores the mitigation again',
+      edits: [
+        {
+          op: 'link_mitigation',
+          mitigation: 'mitigation-tls',
+          threat: 'threat-ghost',
+        },
+        { op: 'rename_element', element: 'element-api', name: 'API' },
+        {
+          op: 'set_mitigation_status',
+          mitigation: 'mitigation-tls',
+          status: 'implemented',
+        },
+      ],
+      holder: { kind: 'mitigation', id: 'mitigation-tls' },
+    },
+  ])(
+    'refuses at the edit that first stored the reference of $name',
+    ({ edits, holder }) => {
+      expect(
+        applyEdits(
+          validModel,
+          edits.map((edit) => modelEditSchema.parse(edit)),
+        ),
+      ).toMatchObject({
+        failure: {
+          index: 0,
+          failure: { _tag: 'UnresolvedReference', holder },
+        },
+      });
+    },
+  );
+
+  it('still refuses an id that names an element of the wrong kind at its own edit', () => {
+    const refused = applyEdits(
+      validModel,
+      [
+        { op: 'rename_element', element: 'element-api', name: 'API' },
+        zoneCrossing(['element-db']),
+      ].map((edit) => modelEditSchema.parse(edit)),
+    );
+    expect(refused).toMatchObject({
+      failure: { index: 1, failure: { _tag: 'InvalidElementRelationship' } },
+    });
+  });
+
+  it('refuses at the edit that stored a reference a later edit resolves to the wrong kind', () => {
+    const refused = applyEdits(
+      validModel,
+      [
+        zoneCrossing(['element-later']),
+        {
+          op: 'add_element',
+          diagram: 'diagram-main',
+          element: {
+            kind: 'actor',
+            id: 'element-later',
+            name: 'Later',
+            placement: 'auto',
+          },
+        },
+      ].map((edit) => modelEditSchema.parse(edit)),
+    );
+    expect(refused).toMatchObject({
+      failure: {
+        index: 0,
+        failure: {
+          _tag: 'UnresolvedReference',
+          holder: { kind: 'element', id: 'element-zone' },
+        },
+      },
+    });
+  });
+
+  it('drops a reference to an element a later edit removes, as remove_element does', () => {
+    const edited = modelAfter(validModel, [
+      zone,
+      crossing,
+      { op: 'remove_element', element: 'element-crossing' },
+    ]);
+    expect(
+      edited.elements.find(({ id }) => id === 'element-zone'),
+    ).toMatchObject({ crossingFlows: [] });
   });
 });

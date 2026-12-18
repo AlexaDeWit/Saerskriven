@@ -9,7 +9,7 @@ import {
 import type { Mitigation } from './mitigations.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
-import { unknownThreatIn } from './references.js';
+import { unknownThreatIn, type ReferenceCheck } from './references.js';
 import type { Threat } from './threats.js';
 
 /** Names one record across both registers, where a mitigation and an assumption may share an id. */
@@ -142,7 +142,8 @@ export const assumptionRegister: RecordRegister<
 
 /**
  * Appends `record` to its register. Refuses a taken id, a record with no
- * reference, and a link to a threat the model does not hold.
+ * reference, and a link to a threat the model does not hold, a link
+ * `references` `'later'` leaves to the caller.
  */
 export function addedRecord<
   Key extends RecordKey,
@@ -151,6 +152,7 @@ export function addedRecord<
   model: Model,
   register: RecordRegister<Key, Failures>,
   record: RecordIn<Key>,
+  references: ReferenceCheck = 'now',
 ): Result.Result<
   Model,
   Failures['duplicate'] | Failures['unreferenced'] | UnknownThreatFailure
@@ -162,7 +164,7 @@ export function addedRecord<
   if (!register.referenced(record)) {
     return Result.fail(register.unreferenced(record.id));
   }
-  const unlinkable = unknownThreatIn(model.threats, record.threats);
+  const unlinkable = unknownThreatIn(model.threats, record.threats, references);
   if (unlinkable) {
     return Result.fail(
       OperationFailure.UnknownThreat({ threatId: unlinkable }),
@@ -227,7 +229,7 @@ export function editedRecord<
 /**
  * Swaps the record carrying `record.id` for `record` in place, culling it
  * where that takes away its last reference. Refuses a link to a threat the
- * model does not hold.
+ * model does not hold, a link `references` `'later'` leaves to the caller.
  */
 export function replacedRecord<
   Key extends RecordKey,
@@ -236,9 +238,14 @@ export function replacedRecord<
   model: Model,
   register: RecordRegister<Key, Failures>,
   record: RecordIn<Key>,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, Failures['unknown'] | UnknownThreatFailure> {
   return editedRecord(model, register, record.id, () => {
-    const unlinkable = unknownThreatIn(model.threats, record.threats);
+    const unlinkable = unknownThreatIn(
+      model.threats,
+      record.threats,
+      references,
+    );
     return unlinkable
       ? Result.fail(OperationFailure.UnknownThreat({ threatId: unlinkable }))
       : Result.succeed(record);
@@ -248,7 +255,8 @@ export function replacedRecord<
 /**
  * Applies `relink` to the threat links of one record, culling the record
  * where that takes away its last reference. A relink that changes no link
- * returns the model it was given.
+ * returns the model it was given. With `references` `'later'`, a threat id
+ * that names nothing is the caller's to check.
  */
 export function relinkedRecord<
   Key extends RecordKey,
@@ -259,9 +267,10 @@ export function relinkedRecord<
   recordId: RecordIn<Key>['id'],
   threatId: ThreatId,
   relink: (threats: readonly ThreatId[], threatId: ThreatId) => ThreatId[],
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, Failures['unknown'] | UnknownThreatFailure> {
   return editedRecord(model, register, recordId, (held) => {
-    if (!model.threats.some(({ id }) => id === threatId)) {
+    if (unknownThreatIn(model.threats, [threatId], references) !== undefined) {
       return Result.fail(OperationFailure.UnknownThreat({ threatId }));
     }
     const threats = relink(held.threats, threatId);

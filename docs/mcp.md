@@ -308,6 +308,19 @@ each such threat under `culledThreats`. A threat that applies to the model
 stays when its last attachment goes, and a threat the file already held with
 no reference stays.
 
+A reference may name an element or a threat that a later edit of the same
+batch adds, so two records that name each other go in one batch in either
+order: a trust boundary listing a flow among its `crossingFlows` and the flow
+listing the boundary among its `trustBoundaryIds`, say. The ids in a
+boundary's or a flow's relationship lists, a threat's elements, and a
+mitigation's or an assumption's threats are checked once the last edit has
+run, and a reference that still names nothing, or names a record of the wrong
+kind, then refuses the batch at the edit that stored it, naming the record that
+holds it and the id it names.
+Every other check runs as its edit does: an id that already names something of
+the wrong kind, a flow end, and an edit of an element or a record the model does
+not hold yet are refused at their own index.
+
 Every call quotes the `revision` a read returned, and a file that changed
 before the call is refused rather than overwritten. The revision is checked
 against the bytes the call read and again by hashing the file immediately
