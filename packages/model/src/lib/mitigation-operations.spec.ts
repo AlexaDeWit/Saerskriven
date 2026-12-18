@@ -17,6 +17,7 @@ import { mitigationSchema, type Mitigation } from './mitigations.js';
 import { OperationFailure } from './operation-failures.js';
 import { errorOf, modelOf, operationContract } from './operations.fixtures.js';
 import type { Model } from './parse.js';
+import { unresolvedReferences } from './violations.js';
 
 const bindSession = mitigationId('mitigation-bind-session');
 const spoofShopper = threatId('threat-spoof-shopper');
@@ -198,6 +199,41 @@ describe('linkMitigation', () => {
     ).toEqual(OperationFailure.UnknownThreat({ threatId: ghostThreat }));
     expect(
       errorOf(linkMitigation(registerModel, ghostMitigation, spoofShopper)),
+    ).toEqual(
+      OperationFailure.UnknownMitigation({ mitigationId: ghostMitigation }),
+    );
+  });
+});
+
+describe('a mitigation operation with references checked later', () => {
+  it('links a threat the register does not hold yet, which the model then holds unresolved', () => {
+    const linked = modelOf(
+      linkMitigation(registerModel, bindSession, ghostThreat, 'later'),
+    );
+    const added = modelOf(
+      addMitigation(
+        registerModel,
+        mitigationSchema.parse({ ...rateLimitInput, threats: [ghostThreat] }),
+        'later',
+      ),
+    );
+    for (const model of [linked, added]) {
+      expect(unresolvedReferences(model)).toEqual([
+        expect.objectContaining({
+          detail: {
+            code: 'unknown-threat-reference',
+            parameters: { id: ghostThreat },
+          },
+        }),
+      ]);
+    }
+  });
+
+  it('still refuses a mitigation the register does not hold', () => {
+    expect(
+      errorOf(
+        linkMitigation(registerModel, ghostMitigation, spoofShopper, 'later'),
+      ),
     ).toEqual(
       OperationFailure.UnknownMitigation({ mitigationId: ghostMitigation }),
     );

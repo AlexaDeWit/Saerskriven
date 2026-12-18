@@ -149,25 +149,42 @@ export function elementIdsAcross(diagrams: readonly Diagram[]): Set<string> {
 }
 
 /**
+ * When an operation checks that each id it stores names something the model
+ * holds: at once (`'now'`), or not at all (`'later'`), for a caller that
+ * runs a batch of operations and checks the model it ends with, as
+ * `unresolvedReferences` does. Every other check on a reference, such as the
+ * kind of what it names, runs at once either way.
+ */
+export type ReferenceCheck = 'now' | 'later';
+
+/**
  * The first of `elementIds` that names none of `elements`, and undefined
- * where every one of them resolves.
+ * where every one of them resolves or `check` is `'later'`.
  */
 export function unknownElementIn(
   elements: readonly Element[],
   elementIds: readonly ElementId[],
+  check: ReferenceCheck = 'now',
 ): ElementId | undefined {
+  if (check === 'later') {
+    return undefined;
+  }
   const known = new Set<string>(elements.map(({ id }) => id));
   return elementIds.find((elementId) => !known.has(elementId));
 }
 
 /**
  * The first of `threatIds` that names no threat of the given register, and
- * undefined where every one of them resolves.
+ * undefined where every one of them resolves or `check` is `'later'`.
  */
 export function unknownThreatIn(
   threats: readonly Threat[],
   threatIds: readonly ThreatId[],
+  check: ReferenceCheck = 'now',
 ): ThreatId | undefined {
+  if (check === 'later') {
+    return undefined;
+  }
   const known = new Set<string>(threats.map((threat) => threat.id));
   return threatIds.find((threatId) => !known.has(threatId));
 }

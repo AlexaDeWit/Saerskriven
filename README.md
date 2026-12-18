@@ -221,6 +221,7 @@ saer render threat-model.yaml --format svg --out -
 saer convert threat-model.yaml --to saerskriven-yaml --out threat-model.yaml
 saer convert threat-model.yaml --to threat-dragon --out threat-model.json
 saer share threat-model.yaml
+saer compare device.yaml service.yaml
 ```
 
 `validate`, `render`, `convert` and `share` read Threat Dragon v2 JSON and
@@ -305,11 +306,27 @@ code 2, with a message giving both lengths: send the file itself instead. The
 executable carries the brotli module the link is compressed with, so `share`
 needs no network. No flag points a link at another host.
 
+`compare` reads two Saerskriven YAML models that describe one system from two
+sides and share the ids of the records both hold on purpose, such as a device
+and the service it reports to. For each element, threat, mitigation and
+assumption both files hold under one id, it prints the fields that differ and
+the value in each file, and exits 3 where any record differs. Elements are
+compared on kind, name, description, note text, security facts and relationship
+lists, threats on title, description, category, severity, status and elements,
+mitigations on title, prose, status and threats, and assumptions on prose,
+status and threats. Lists of ids are compared as sets, on the ids both files
+hold. Geometry, accents, threat numbers, a flow's ends and direction, scope,
+whether a record applies to the model, and records only one file holds are left
+out. Two unrelated models can both hold a hand-written id such as `api`, so
+compare only files whose author shares ids deliberately. A file in another
+format exits 1: convert it to Saerskriven YAML first. `compare` writes nothing.
+
 | Exit code | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0         | The command did what it was asked.                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| 1         | Saerskriven read the file and refused it: no format claimed it, or one did and either the document or the model it maps to is not valid, or `convert`, rewriting a file in place without `--drop-undeclared`, would drop what this version cannot read.                                                                                                                                                                                                       |
+| 1         | Saerskriven read the file and refused it: no format claimed it, or one did and either the document or the model it maps to is not valid, or `convert`, rewriting a file in place without `--drop-undeclared`, would drop what this version cannot read, or `compare` was given a file in a format other than Saerskriven YAML.                                                                                                                                |
 | 2         | The invocation cannot be carried out: the parser or the option schema refused it, a file cannot be read or written, a choice names no diagram, a stream refused the output, a pipe whose reader closed aside, or a projection could not be produced from a model Saerskriven accepted, which is the PDF typesetter or the PNG rasterizer refusing the document, a share link longer than a link may hold, or an install missing the files a projection reads. |
+| 3         | `compare` read both files and found at least one record they both hold under one id that differs.                                                                                                                                                                                                                                                                                                                                                             |
 
 Errors go to standard error, path-precise where a schema refused something,
 and no failure prints a stack trace.

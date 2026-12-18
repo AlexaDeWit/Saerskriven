@@ -309,6 +309,8 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
     ])[] = [
       ['file', 'saer_inspect', { file: outside }],
       ['file', 'saer_validate', { file: outside }],
+      ['file', 'saer_compare', { file: outside, other: insideFile }],
+      ['other', 'saer_compare', { file: insideFile, other: outside }],
       ['file', 'saer_coverage', { file: outside }],
       ['file', 'saer_register', { file: outside }],
       ['file', 'saer_search_elements', { file: outside }],

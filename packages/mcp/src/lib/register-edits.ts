@@ -34,9 +34,13 @@ import {
   unlinkAssumptionFromModel,
   unlinkMitigation,
   unlinkThreatFromModel,
+  type Assumption,
   type AssumptionId,
+  type Mitigation,
   type MitigationId,
   type Model,
+  type ReferenceCheck,
+  type Threat,
   type ThreatId,
 } from '@saerskriven/model';
 import { Result } from 'effect';
@@ -196,6 +200,8 @@ export function isRegisterEdit(edit: {
   return registerOps.has(edit.op);
 }
 
+const later: ReferenceCheck = 'later';
+
 /**
  * Applies one threat, mitigation or assumption edit. An edit that patches a
  * held record hands the patched record to that record's replace operation.
@@ -208,10 +214,14 @@ export function applyRegisterEdit(
 ): Result.Result<Model, OperationFailure> {
   switch (edit.op) {
     case 'add_threat':
-      return addThreat(model, {
-        ...edit.threat,
-        number: nextThreatNumber(model),
-      });
+      return addThreat(
+        model,
+        {
+          ...edit.threat,
+          number: nextThreatNumber(model),
+        },
+        later,
+      );
     case 'replace_threat':
       return withThreat(model, edit.threat.id, (held) => ({
         ...edit.threat,
@@ -220,7 +230,7 @@ export function applyRegisterEdit(
     case 'remove_threat':
       return removeThreat(model, edit.threat);
     case 'attach_threat':
-      return attachThreat(model, edit.threat, edit.element);
+      return attachThreat(model, edit.threat, edit.element, later);
     case 'detach_threat':
       return detachThreat(model, edit.threat, edit.element);
     case 'link_threat_to_model':
@@ -249,13 +259,13 @@ export function applyRegisterEdit(
         description: edit.description ?? held.description,
       }));
     case 'add_mitigation':
-      return addMitigation(model, edit.mitigation);
+      return addMitigation(model, edit.mitigation, later);
     case 'replace_mitigation':
-      return replaceMitigation(model, edit.mitigation);
+      return replaceMitigation(model, edit.mitigation, later);
     case 'remove_mitigation':
       return removeMitigation(model, edit.mitigation);
     case 'link_mitigation':
-      return linkMitigation(model, edit.mitigation, edit.threat);
+      return linkMitigation(model, edit.mitigation, edit.threat, later);
     case 'unlink_mitigation':
       return unlinkMitigation(model, edit.mitigation, edit.threat);
     case 'set_mitigation_status':
@@ -267,13 +277,13 @@ export function applyRegisterEdit(
         prose: edit.prose ?? held.prose,
       }));
     case 'add_assumption':
-      return addAssumption(model, edit.assumption);
+      return addAssumption(model, edit.assumption, later);
     case 'replace_assumption':
-      return replaceAssumption(model, edit.assumption);
+      return replaceAssumption(model, edit.assumption, later);
     case 'remove_assumption':
       return removeAssumption(model, edit.assumption);
     case 'link_assumption':
-      return linkAssumption(model, edit.assumption, edit.threat);
+      return linkAssumption(model, edit.assumption, edit.threat, later);
     case 'unlink_assumption':
       return unlinkAssumption(model, edit.assumption, edit.threat);
     case 'link_assumption_to_model':
@@ -292,24 +302,24 @@ export function applyRegisterEdit(
   }
 }
 
-const withThreat = patching(
+const withThreat = patching<Threat>(
   (model) => model.threats,
   (threatId: ThreatId) => OperationFailure.UnknownThreat({ threatId }),
-  replaceThreat,
+  (model, threat) => replaceThreat(model, threat, later),
 );
 
-const withMitigation = patching(
+const withMitigation = patching<Mitigation>(
   (model) => model.mitigations,
   (mitigationId: MitigationId) =>
     OperationFailure.UnknownMitigation({ mitigationId }),
-  replaceMitigation,
+  (model, mitigation) => replaceMitigation(model, mitigation, later),
 );
 
-const withAssumption = patching(
+const withAssumption = patching<Assumption>(
   (model) => model.assumptions,
   (assumptionId: AssumptionId) =>
     OperationFailure.UnknownAssumption({ assumptionId }),
-  replaceAssumption,
+  (model, assumption) => replaceAssumption(model, assumption, later),
 );
 
 function patching<Held extends { readonly id: string }>(

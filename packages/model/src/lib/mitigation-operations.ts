@@ -3,6 +3,7 @@ import type { MitigationId, ThreatId } from './ids.js';
 import type { Mitigation, MitigationStatus } from './mitigations.js';
 import type { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
+import type { ReferenceCheck } from './references.js';
 import {
   addedRecord,
   mitigationRegister,
@@ -41,24 +42,30 @@ export type SetMitigationStatusFailure = UnknownMitigationFailure;
 /**
  * Appends `mitigation` to the register. Refuses a taken id, a mitigation
  * linked to no threat, and a link to a threat the model does not hold.
+ * With `references` `'later'`, a threat id that names nothing the model
+ * holds is the caller's to check.
  */
 export function addMitigation(
   model: Model,
   mitigation: Mitigation,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, AddMitigationFailure> {
-  return addedRecord(model, mitigationRegister, mitigation);
+  return addedRecord(model, mitigationRegister, mitigation, references);
 }
 
 /**
  * Swaps the mitigation carrying `mitigation.id` for `mitigation` in place.
  * A replacement that takes the mitigation from one or more threat links to
  * none removes it instead. One that already had no link stays.
+ * With `references` `'later'`, a threat id that names nothing the model
+ * holds is the caller's to check.
  */
 export function replaceMitigation(
   model: Model,
   mitigation: Mitigation,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, ReplaceMitigationFailure> {
-  return replacedRecord(model, mitigationRegister, mitigation);
+  return replacedRecord(model, mitigationRegister, mitigation, references);
 }
 
 /**
@@ -75,11 +82,14 @@ export function removeMitigation(
 /**
  * Links the mitigation to the threat. A link the mitigation already holds
  * returns the model it was given.
+ * With `references` `'later'`, a threat id that names nothing the model
+ * holds is the caller's to check.
  */
 export function linkMitigation(
   model: Model,
   mitigationId: MitigationId,
   threatId: ThreatId,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, MitigationLinkFailure> {
   return relinkedRecord(
     model,
@@ -87,6 +97,7 @@ export function linkMitigation(
     mitigationId,
     threatId,
     withId,
+    references,
   );
 }
 

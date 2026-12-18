@@ -4,6 +4,7 @@ import {
   threatCountByElement,
 } from '@saerskriven/model';
 import { coverage, renderCoverage } from './coverage.js';
+import { drawingChecks, renderDrawingChecks } from './drawing-checks.js';
 import {
   answerOf,
   featureCompleteFile,
@@ -41,6 +42,12 @@ describe('what saer_coverage reports', () => {
     expect(
       new Map(reported.perElement.map((row) => [row.id, row.threats])),
     ).toEqual(threatCountByElement(model));
+  });
+
+  it('reports the drawing problems of every diagram, and ends its text with them', () => {
+    expect(reported.drawing).toEqual(drawingChecks(model));
+    const drawn = renderDrawingChecks(reported.drawing);
+    expect(renderCoverage(reported).slice(-drawn.length)).toEqual(drawn);
   });
 
   it('opens its text with the file, the format and the revision', () => {

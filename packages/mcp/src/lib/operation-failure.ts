@@ -10,14 +10,27 @@ import {
 import { Data, Result } from 'effect';
 import { noDiagramNamed } from './search.js';
 
+/** The element, threat, mitigation or assumption that holds a reference. */
+export type ReferenceHolder = {
+  readonly kind: 'element' | 'threat' | 'mitigation' | 'assumption';
+  readonly id: string;
+};
+
 /**
- * Why the server refused an edit before the model saw it: a `diagram` that
- * is no diagram's id and the exact title of more than one, naming their ids.
+ * Why the server refused an edit the model alone would not refuse: a
+ * `diagram` that is no diagram's id and the exact title of more than one,
+ * naming their ids, or a reference the edit stored that still names nothing
+ * once the batch's last edit has run, its issue's path starting at the
+ * holder's field.
  */
 export type EditFailure = Data.TaggedEnum<{
   AmbiguousDiagram: {
     readonly name: string;
     readonly diagramIds: readonly DiagramId[];
+  };
+  UnresolvedReference: {
+    readonly holder: ReferenceHolder;
+    readonly issue: ParseIssue;
   };
 }>;
 
@@ -31,9 +44,13 @@ export const EditFailure = Data.taggedEnum<EditFailure>();
 export function describeEditRefusal(
   failure: OperationFailure | EditFailure,
 ): string {
-  return EditFailure.$is('AmbiguousDiagram')(failure)
-    ? `More than one diagram has the title ${quotedForTerminal(failure.name)} (${failure.diagramIds.map((id) => quotedForTerminal(id)).join(', ')}), and none has it as its id, so name the one this edit changes by its id.`
-    : describeOperationFailure(failure);
+  if (EditFailure.$is('AmbiguousDiagram')(failure)) {
+    return `More than one diagram has the title ${quotedForTerminal(failure.name)} (${failure.diagramIds.map((id) => quotedForTerminal(id)).join(', ')}), and none has it as its id, so name the one this edit changes by its id.`;
+  }
+  if (EditFailure.$is('UnresolvedReference')(failure)) {
+    return `After the last edit of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this edit stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
+  }
+  return describeOperationFailure(failure);
 }
 
 /** What the model said about a refused edit, as one line of a result. */

@@ -74,10 +74,15 @@ export {
 } from './lib/parse-issue.js';
 export * from './lib/parse.js';
 export { atDrawnPaths, parseDrawnModel } from './lib/parse-drawn.js';
-export type { RelationshipScope } from './lib/violations.js';
+export {
+  unresolvedReferences,
+  type RelationshipScope,
+} from './lib/violations.js';
 export * from './lib/empty.js';
 export * from './lib/operation-failures.js';
 export * from './lib/element-operations.js';
+export * from './lib/compare.js';
+export type { RelationshipField } from './lib/relationships.js';
 export * from './lib/placement-operations.js';
 export * from './lib/merge-operations.js';
 export * from './lib/flow-operations.js';
@@ -115,6 +120,7 @@ export {
   unlabelledFlow,
   type FlowEnd,
   type FlowEnds,
+  type ReferenceCheck,
 } from './lib/references.js';
 export {
   assumptionHasReference,

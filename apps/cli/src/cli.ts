@@ -4,6 +4,7 @@ import { reasonOf } from '@saerskriven/mcp';
 import { Command } from 'commander';
 import { Result } from 'effect';
 import type { z } from 'zod';
+import { compare } from './compare.js';
 import {
   convert,
   convertOptionsSchema,
@@ -30,6 +31,11 @@ import { cliVersion } from './version.js';
 
 type Request =
   | { readonly kind: 'validate'; readonly file: string }
+  | {
+      readonly kind: 'compare';
+      readonly first: string;
+      readonly second: string;
+    }
   | {
       readonly kind: 'render';
       readonly file: string;
@@ -145,6 +151,7 @@ function programFor(state: ParseState): Command {
       },
     });
   validateCommand(program, state);
+  compareCommand(program, state);
   renderCommand(program, state);
   convertCommand(program, state);
   shareCommand(program, state);
@@ -159,6 +166,19 @@ function validateCommand(program: Command, state: ParseState): void {
     .argument('<file>', 'the model file to read')
     .action((file: string) => {
       state.request = { kind: 'validate', file };
+    });
+}
+
+function compareCommand(program: Command, state: ParseState): void {
+  program
+    .command('compare')
+    .description(
+      'report the records two Saerskriven YAML models share by id that disagree, exiting 3 where any does',
+    )
+    .argument('<first>', 'the first model file')
+    .argument('<second>', 'the second model file')
+    .action((first: string, second: string) => {
+      state.request = { kind: 'compare', first, second };
     });
 }
 
@@ -292,6 +312,8 @@ function outcomeOf(request: Request): Promise<CommandOutcome> {
   switch (request.kind) {
     case 'validate':
       return Promise.resolve(validate(request.file));
+    case 'compare':
+      return Promise.resolve(compare(request.first, request.second));
     case 'render':
       return render(request.file, request.options);
     case 'convert':

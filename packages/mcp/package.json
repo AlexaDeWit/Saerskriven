@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
+    "@saerskriven/canvas": "workspace:*",
     "@saerskriven/formats": "workspace:*",
     "@saerskriven/model": "workspace:*",
     "@saerskriven/render": "workspace:*",

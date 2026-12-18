@@ -41,8 +41,12 @@ import { toParseIssues } from './parse-issue.js';
 import type { Accent, Placement } from './placements.js';
 import { withPlacedEnds } from './placed-ends.js';
 import { withoutId } from './records.js';
-import { elementsById } from './references.js';
-import { restrictRelationships } from './relationships.js';
+import { elementsById, type ReferenceCheck } from './references.js';
+import {
+  relationshipList,
+  relistedRelationships,
+  type RelationshipField,
+} from './relationships.js';
 import { firstRefusedCharacter } from './text.js';
 import { withCulledThreats } from './threat-operations.js';
 
@@ -109,13 +113,15 @@ export type SetElementPropertiesFailure = Extract<
  * ends `reconnectFlow` would accept, and boundary references that resolve in
  * the model. A flow named with white space alone is stored unlabelled, as `''`.
  * The element's whole geometry is stored at `decimals`, and as given where no
- * count is named.
+ * count is named. With `references` `'later'`, a boundary reference that
+ * names nothing the model holds is the caller's to check.
  */
 export function addElement(
   model: Model,
   diagramId: DiagramId,
   element: DrawnElement,
   decimals?: Decimals,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, AddElementFailure> {
   return Result.flatMap(
     diagramIndexOf(model, diagramId),
@@ -130,7 +136,7 @@ export function addElement(
       const failure =
         emptyNameFailure(facts) ??
         flowEndpointFailure(model, facts, model.diagrams[diagramIndex]) ??
-        invalidRelationships(facts, known);
+        invalidRelationships(facts, known, references);
       if (failure !== undefined) {
         return Result.fail(failure);
       }
@@ -163,15 +169,17 @@ export function removeElement(
   decimals?: Decimals,
 ): Result.Result<Model, RemoveElementFailure> {
   return Result.map(locatedElement(model, elementId), () => {
-    const retained = new Set<string>(model.elements.map(({ id }) => id));
-    retained.delete(elementId);
     const trimmed = withPlacedEnds(
       model,
       {
         ...model,
         elements: model.elements
           .filter((element) => element.id !== elementId)
-          .map((element) => restrictRelationships(element, retained))
+          .map((element) =>
+            relistedRelationships(element, (ids) =>
+              ids?.filter((id) => id !== elementId),
+            ),
+          )
           .map((element) =>
             element.kind === 'flow'
               ? {
@@ -374,12 +382,14 @@ export function setAccent(
  * Validates a property edit for the existing element kind. Unknown values
  * clear only explicitly named fields. The edited element's text and its
  * relationship targets are validated, and every field the patch does not name
- * keeps its value.
+ * keeps its value. With `references` `'later'`, a relationship target that
+ * names nothing the model holds is the caller's to check.
  */
 export function setElementProperties(
   model: Model,
   elementId: ElementId,
   properties: ElementProperties,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, SetElementPropertiesFailure> {
   return Result.flatMap(
     locatedElement(model, elementId),
@@ -419,12 +429,122 @@ export function setElementProperties(
       const failure = invalidRelationships(
         next.data,
         elementsById(model.elements),
+        references,
       );
       return failure === undefined
         ? Result.succeed(withElement(model, next.data))
         : Result.fail(failure);
     },
   );
+}
+
+const relationshipFields: Readonly<
+  Partial<Record<Element['kind'], readonly RelationshipField[]>>
+> = {
+  flow: ['trustBoundaryIds'],
+  'trust-boundary': ['containedElements', 'crossingFlows'],
+};
+
+/**
+ * Appends `related` to the relationship list `field` of the element
+ * `elementId` names, creating the list where it is not recorded. A list that
+ * already holds `related` comes back as it is, and so does the model. The
+ * list is checked as {@link setElementProperties} checks it, `references`
+ * included, and a field the element's kind does not hold is refused.
+ */
+export function addRelationship(
+  model: Model,
+  elementId: ElementId,
+  field: RelationshipField,
+  related: ElementId,
+  references: ReferenceCheck = 'now',
+): Result.Result<Model, SetElementPropertiesFailure> {
+  return relisted(model, elementId, field, references, (ids) =>
+    ids?.includes(related) === true ? undefined : [...(ids ?? []), related],
+  );
+}
+
+/**
+ * Takes every copy of `related` out of the relationship list `field` of the
+ * element `elementId` names. Taking the last id leaves the list empty, which
+ * is recorded, not cleared back to not recorded. A list that does not hold
+ * `related`, or is not recorded, comes back as it is, and so does the model,
+ * and a field the element's kind does not hold is refused. The ids the list
+ * keeps are checked as {@link setElementProperties} checks them, `references`
+ * included.
+ */
+export function removeRelationship(
+  model: Model,
+  elementId: ElementId,
+  field: RelationshipField,
+  related: ElementId,
+  references: ReferenceCheck = 'now',
+): Result.Result<Model, SetElementPropertiesFailure> {
+  return relisted(model, elementId, field, references, (ids) =>
+    ids?.includes(related) === true
+      ? ids.filter((id) => id !== related)
+      : undefined,
+  );
+}
+
+function relisted(
+  model: Model,
+  elementId: ElementId,
+  field: RelationshipField,
+  references: ReferenceCheck,
+  relist: (ids: readonly ElementId[] | undefined) => ElementId[] | undefined,
+): Result.Result<Model, SetElementPropertiesFailure> {
+  return Result.flatMap(
+    locatedElement(model, elementId),
+    ({ element }): Result.Result<Model, SetElementPropertiesFailure> => {
+      const fields = relationshipFields[element.kind] ?? [];
+      if (!fields.includes(field)) {
+        return Result.fail(
+          OperationFailure.InvalidElementProperties({
+            elementId,
+            issues: [
+              {
+                path: [field],
+                detail:
+                  fields.length === 0
+                    ? {
+                        code: 'value-refused',
+                        parameters: { kind: 'unrecognized-keys' },
+                      }
+                    : {
+                        code: 'value-unexpected',
+                        parameters: {
+                          values: fields.map((one) => JSON.stringify(one)),
+                        },
+                      },
+              },
+            ],
+          }),
+        );
+      }
+      const next = relist(relationshipList(element, field));
+      return next === undefined
+        ? Result.succeed(model)
+        : setElementProperties(
+            model,
+            elementId,
+            relationshipPatch(field, next),
+            references,
+          );
+    },
+  );
+}
+
+function relationshipPatch(
+  field: RelationshipField,
+  ids: ElementId[],
+): ElementProperties {
+  if (field === 'trustBoundaryIds') {
+    return { kind: 'flow', trustBoundaryIds: ids };
+  }
+  return field === 'containedElements'
+    ? { kind: 'trust-boundary', containedElements: ids }
+    : { kind: 'trust-boundary', crossingFlows: ids };
 }
 
 function withAccentOn(

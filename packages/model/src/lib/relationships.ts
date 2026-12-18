@@ -2,6 +2,7 @@ import type { ElementId } from './ids.js';
 import type { Element } from './elements.js';
 import { sameItems } from './lists.js';
 import type { ParseIssue, ParseIssueCode } from './parse-issue.js';
+import type { ReferenceCheck } from './references.js';
 
 type RelatedList = {
   readonly field: string;
@@ -14,12 +15,14 @@ type RelatedList = {
  * Checks declared relationships without inferring geometry or reciprocal
  * assertions. Each id names another element of the list's kind in `known`,
  * and one `reachable` holds, where a read keeps a list inside the element's
- * own diagram.
+ * own diagram. With `check` `'later'`, an id `known` does not hold is left
+ * for the caller to check once its batch has run.
  */
 export function relationshipIssues(
   element: Element,
   known: ReadonlyMap<ElementId, Element>,
   reachable: ReadonlyMap<ElementId, Element> = known,
+  check: ReferenceCheck = 'now',
 ): ParseIssue[] {
   const lists: readonly RelatedList[] =
     element.kind === 'flow'
@@ -50,6 +53,9 @@ export function relationshipIssues(
   return lists.flatMap(({ field, ids, kind, code }) =>
     (ids ?? []).flatMap((reference, index): ParseIssue[] => {
       const target = known.get(reference);
+      if (target === undefined && check === 'later') {
+        return [];
+      }
       const named =
         target !== undefined &&
         reference !== element.id &&

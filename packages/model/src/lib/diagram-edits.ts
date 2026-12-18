@@ -7,6 +7,7 @@ import type { Diagram } from './model.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
 import type { Placement } from './placements.js';
+import type { ReferenceCheck } from './references.js';
 import { relationshipIssues } from './relationships.js';
 import { isEmptyName } from './text.js';
 
@@ -238,14 +239,19 @@ export function withStoredName<Held extends Element | DrawnElement>(
     : element;
 }
 
-/** The relationship issues of `element` against the elements `known` holds, or undefined. */
+/**
+ * The relationship issues of `element` against the elements `known` holds,
+ * or undefined. With `check` `'later'`, an id `known` does not hold is no
+ * issue here.
+ */
 export function invalidRelationships(
   element: Element,
   known: ReadonlyMap<ElementId, Element>,
+  check: ReferenceCheck = 'now',
 ):
   | Extract<OperationFailure, { _tag: 'InvalidElementRelationship' }>
   | undefined {
-  const issues = relationshipIssues(element, known);
+  const issues = relationshipIssues(element, known, known, check);
   return issues.length === 0
     ? undefined
     : OperationFailure.InvalidElementRelationship({

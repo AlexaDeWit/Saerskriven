@@ -41,6 +41,7 @@ export const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 export const registeredTools: readonly string[] = [
   'saer_inspect',
   'saer_validate',
+  'saer_compare',
   'saer_coverage',
   'saer_register',
   'saer_search_elements',

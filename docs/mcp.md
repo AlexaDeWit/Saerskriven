@@ -124,23 +124,24 @@ the line back afterwards. That mode also asks before `saer_render_diagram`.
 
 ## Tools
 
-Thirteen tools are registered: eight that read a model, one that draws one,
-one that writes one as a share link, and three that write one to a file. Every
-tool that reads, draws, shares or edits a model takes `file` as a path,
-relative to the root or absolute, or reads the `--file` default where a call
-names none. `saer_create` takes `file` as the path to write, and `saer_import`
-takes `file` as the source and `target` as the path to write. Neither falls
-back to `--file`. Each of those paths, and the `out` of `saer_render_diagram`,
-leaves the root only for a directory the host lists
+Fourteen tools are registered: nine that read a model, one that draws one, one
+that writes one as a share link, and three that write one to a file. Every tool
+that reads, draws, shares or edits a model takes `file` as a path, relative to
+the root or absolute, or reads the `--file` default where a call names none.
+`saer_create` takes `file` as the path to write, and `saer_import` takes `file`
+as the source and `target` as the path to write. Neither falls back to `--file`.
+Each of those paths, the `other` of `saer_compare`, and the `out` of
+`saer_render_diagram`, leaves the root only for a directory the host lists
 ([which directories the server reads](#which-directories-the-server-reads)).
-Every result that names a model file carries `revision`, a SHA-256
-over the file's bytes that a later write quotes back: for `saer_create` and
+Every result that names a model file carries `revision`, a SHA-256 over the
+file's bytes that a later write quotes back: for `saer_create` and
 `saer_import`, that is the file written. The candidates listing `saer_inspect`
 answers with, where it has no file to read, carries no `revision`. A result
 naming a Saerskriven YAML file carries `savesAsVersion` too, the version a save
 of the model writes
 ([which version](saerskriven-yaml.md#which-version-a-save-writes)), and its
-text a `saves as` line.
+text a `saves as` line. The result of `saer_compare`, which reads two files and
+writes neither, carries neither.
 
 ### Reading
 
@@ -162,6 +163,25 @@ claims and refuses comes back naming the path inside the document of every
 issue the schema raised. A Saerskriven YAML file stating a version above those
 this release reads comes back naming that version and the versions read, and
 saying to upgrade saer, as it does from every tool that reads a file.
+
+`saer_compare` reads two Saerskriven YAML models, `file` and `other`, that
+describe one system from two sides and share the ids of the records both hold
+on purpose, such as a device and the service it reports to. For each element,
+threat, mitigation and assumption both files hold under one id, it lists the
+fields that differ with the value in each file (`inFile` and `inOther`, absent
+where that file does not record the field), and `differ` says whether any
+record does. Elements are compared on kind, name, description, note text,
+security facts and relationship lists, threats on title, description, category,
+severity, status and elements, mitigations on title, prose, status and threats,
+and assumptions on prose, status and threats. A list of ids is compared as a
+set, on the ids both files hold, so a list holding no shared id matches one that
+is not recorded. Geometry, accents, threat numbers, a flow's ends and direction,
+scope, whether a record applies to the model, and records only one file holds
+are left out. Two unrelated models can both hold a hand-written id
+such as `api`, so compare only files whose author shares ids deliberately. A
+file in another format comes back as an error result, and the tool never
+writes. `saer compare` prints the same report and exits 3 where a record
+differs.
 
 `saer_search_elements` and `saer_search_threats` find the elements and the
 threats of a model. The first takes `element`, `diagram`, `kind` and `query` and
@@ -229,6 +249,18 @@ flags ([the model package](../packages/model/README.md)).
 
 `saer_coverage` reports the elements no threat references, the open threats
 grouped by severity, and the count of threats recorded against every element.
+Its `drawing` section reports what makes each diagram hard to read, as the
+studio lays it out, so an agent placing elements by coordinates can check a
+drawing without rendering it: two actors, processes, stores or notes whose
+boxes overlap (`overlapping`), a flow whose drawn route runs through the box of
+one that is not one of its ends (`crossed`), and an element a box boundary
+lists under `containedElements` that the same diagram draws outside the box
+(`outside`). Boxes that only touch, and a route that runs along an edge, are no
+problem, and a curve boundary has no inside to check. Each element is checked by
+its bounding box, so a process, which the studio draws as an ellipse, can be
+reported where a flow or another box only meets a corner of its box. A drawing
+problem leaves the file valid, so `saer validate` and `saer_validate` do not
+report them, and the studio, which shows the drawing itself, does not either.
 `saer_register` carries the whole Markdown register, which is the document
 `saer render --format md` writes.
 
@@ -307,6 +339,19 @@ threat with it and everything that removal cascades to, and the result names
 each such threat under `culledThreats`. A threat that applies to the model
 stays when its last attachment goes, and a threat the file already held with
 no reference stays.
+
+A reference may name an element or a threat that a later edit of the same
+batch adds, so two records that name each other go in one batch in either
+order: a trust boundary listing a flow among its `crossingFlows` and the flow
+listing the boundary among its `trustBoundaryIds`, say. The ids in a
+boundary's or a flow's relationship lists, a threat's elements, and a
+mitigation's or an assumption's threats are checked once the last edit has
+run, and a reference that still names nothing, or names a record of the wrong
+kind, then refuses the batch at the edit that stored it, naming the record that
+holds it and the id it names.
+Every other check runs as its edit does: an id that already names something of
+the wrong kind, a flow end, and an edit of an element or a record the model does
+not hold yet are refused at their own index.
 
 Every call quotes the `revision` a read returned, and a file that changed
 before the call is refused rather than overwritten. The revision is checked
@@ -400,6 +445,29 @@ another kind, or both setting and clearing one field, is refused.
   "element": "flow-id",
   "properties": { "kind": "flow", "isEncrypted": false },
   "unset": ["protocol"]
+}
+```
+
+`add_relationship` and `remove_relationship` change one id of one
+relationship list, so a caller adding a member to a boundary that holds twenty
+need not read and send all twenty-one. `list` names a trust boundary's
+`containedElements` or `crossingFlows`, or a flow's `trustBoundaryIds`, and
+`related` the id. `add_relationship` appends the id, creating a list that is
+not recorded, checks it as `set_element_properties` does, and changes nothing
+where the list holds it already. `remove_relationship` takes every copy of the
+id out, and changes nothing where the list does not hold it. Taking the last
+id leaves an empty list, which is recorded, rather than clearing it back to
+not recorded. Neither edit changes the list on the other side: a flow added to
+a boundary's `crossingFlows` keeps its own `trustBoundaryIds`, as the two
+lists are separate assertions. A list the element's kind does not hold is
+refused.
+
+```json
+{
+  "op": "add_relationship",
+  "element": "boundary-id",
+  "list": "containedElements",
+  "related": "process-id"
 }
 ```
 

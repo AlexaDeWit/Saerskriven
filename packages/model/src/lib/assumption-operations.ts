@@ -3,6 +3,7 @@ import type { Assumption, AssumptionStatus } from './assumptions.js';
 import type { AssumptionId, ThreatId } from './ids.js';
 import type { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
+import type { ReferenceCheck } from './references.js';
 import {
   addedRecord,
   assumptionRegister,
@@ -51,24 +52,30 @@ export type AssumptionModelLinkFailure = UnknownAssumptionFailure;
  * Appends `assumption` to the register. Refuses a taken id, an assumption
  * that neither links a threat nor applies to the model, and a link to a
  * threat the model does not hold.
+ * With `references` `'later'`, a threat id that names nothing the model
+ * holds is the caller's to check.
  */
 export function addAssumption(
   model: Model,
   assumption: Assumption,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, AddAssumptionFailure> {
-  return addedRecord(model, assumptionRegister, assumption);
+  return addedRecord(model, assumptionRegister, assumption, references);
 }
 
 /**
  * Swaps the assumption carrying `assumption.id` for `assumption` in place.
  * A replacement that leaves the assumption no threat link and no model link
  * removes it instead, unless it already had neither.
+ * With `references` `'later'`, a threat id that names nothing the model
+ * holds is the caller's to check.
  */
 export function replaceAssumption(
   model: Model,
   assumption: Assumption,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, ReplaceAssumptionFailure> {
-  return replacedRecord(model, assumptionRegister, assumption);
+  return replacedRecord(model, assumptionRegister, assumption, references);
 }
 
 /**
@@ -85,11 +92,14 @@ export function removeAssumption(
 /**
  * Links the assumption to the threat. A link the assumption already holds
  * returns the model it was given.
+ * With `references` `'later'`, a threat id that names nothing the model
+ * holds is the caller's to check.
  */
 export function linkAssumption(
   model: Model,
   assumptionId: AssumptionId,
   threatId: ThreatId,
+  references: ReferenceCheck = 'now',
 ): Result.Result<Model, AssumptionLinkFailure> {
   return relinkedRecord(
     model,
@@ -97,6 +107,7 @@ export function linkAssumption(
     assumptionId,
     threatId,
     withId,
+    references,
   );
 }
 

@@ -1,6 +1,7 @@
 import { testDataPath } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { runCli, writeOutcome, type CliStreams } from './cli.js';
+import { compare } from './compare.js';
 import { convert } from './convert.js';
 import { render, renderOptionsSchema } from './render.js';
 import { share } from './share.js';
@@ -88,6 +89,12 @@ describe('the arguments as the outcome they ask for', () => {
 
   it('hands validate the file it was given', async () => {
     await expect(runCli(['validate', model])).resolves.toEqual(validate(model));
+  });
+
+  it('hands compare the two files it was given', async () => {
+    await expect(runCli(['compare', model, model])).resolves.toEqual(
+      compare(model, model),
+    );
   });
 
   it('hands render the options it was given', async () => {
