@@ -20,6 +20,9 @@
       "path": "../formats/tsconfig.lib.json"
     },
     {
+      "path": "../canvas/tsconfig.lib.json"
+    },
+    {
       "path": "../wasm/tsconfig.lib.json"
     }
   ],

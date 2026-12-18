@@ -476,6 +476,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 'catalog:'
         version: 2.3.1
+      '@saerskriven/canvas':
+        specifier: workspace:*
+        version: link:../canvas
       '@saerskriven/formats':
         specifier: workspace:*
         version: link:../formats

@@ -249,6 +249,18 @@ flags ([the model package](../packages/model/README.md)).
 
 `saer_coverage` reports the elements no threat references, the open threats
 grouped by severity, and the count of threats recorded against every element.
+Its `drawing` section reports what makes each diagram hard to read, as the
+studio lays it out, so an agent placing elements by coordinates can check a
+drawing without rendering it: two actors, processes, stores or notes whose
+boxes overlap (`overlapping`), a flow whose drawn route runs through the box of
+one that is not one of its ends (`crossed`), and an element a box boundary
+lists under `containedElements` that the same diagram draws outside the box
+(`outside`). Boxes that only touch, and a route that runs along an edge, are no
+problem, and a curve boundary has no inside to check. Each element is checked by
+its bounding box, so a process, which the studio draws as an ellipse, can be
+reported where a flow or another box only meets a corner of its box. A drawing
+problem leaves the file valid, so `saer validate` and `saer_validate` do not
+report them, and the studio, which shows the drawing itself, does not either.
 `saer_register` carries the whole Markdown register, which is the document
 `saer render --format md` writes.
 
