@@ -18,9 +18,11 @@ import { decimalsOf } from './decimals.js';
 import { addDiagram } from './diagram-operations.js';
 import {
   addElement,
+  addRelationship,
   editNote,
   moveElement,
   removeElement,
+  removeRelationship,
   renameElement,
   resizeElement,
   setAccent,
@@ -387,6 +389,179 @@ describe('an element operation with references checked later', () => {
     expect(elementIn(removed, 'element-dmz')).toMatchObject({
       containedElements: ['element-ghost'],
     });
+  });
+});
+
+describe('addRelationship and removeRelationship', () => {
+  const perimeter = elementId('element-perimeter');
+  const orderFlow = elementId('element-order-flow');
+  const api = elementId('element-api');
+  const db = elementId('element-db');
+  const customer = elementId('element-customer');
+
+  it('appends an id, and leaves the list on the other side as it is', () => {
+    const next = modelOf(
+      addRelationship(secured, perimeter, 'containedElements', customer),
+    );
+    expect(elementIn(next, 'element-perimeter')).toMatchObject({
+      containedElements: [api, db, customer],
+      crossingFlows: [orderFlow],
+    });
+    const crossing = modelOf(
+      addRelationship(
+        modelOf(
+          removeRelationship(secured, orderFlow, 'trustBoundaryIds', perimeter),
+        ),
+        perimeter,
+        'crossingFlows',
+        orderFlow,
+      ),
+    );
+    expect(flowIn(crossing, 'element-order-flow')).toMatchObject({
+      trustBoundaryIds: [],
+    });
+  });
+
+  it('returns the model it was given for an id the list holds already', () => {
+    expect(
+      modelOf(addRelationship(secured, perimeter, 'containedElements', api)),
+    ).toBe(secured);
+  });
+
+  it('creates a list that is not recorded', () => {
+    const next = modelOf(
+      addRelationship(validModel, perimeter, 'containedElements', api),
+    );
+    expect(elementIn(next, 'element-perimeter')).toMatchObject({
+      containedElements: [api],
+    });
+    expect(elementIn(next, 'element-perimeter')).not.toHaveProperty(
+      'crossingFlows',
+    );
+  });
+
+  it('takes every copy of an id out, and leaves an empty list where it took the last', () => {
+    const repeated = readWith(
+      drawnElementSchema.parse({
+        ...elementIn(validModel, 'element-perimeter'),
+        id: 'element-zone',
+        containedElements: [api, db, api],
+      }),
+    );
+    expect(
+      elementIn(
+        modelOf(
+          removeRelationship(
+            repeated,
+            elementId('element-zone'),
+            'containedElements',
+            api,
+          ),
+        ),
+        'element-zone',
+      ),
+    ).toMatchObject({ containedElements: [db] });
+    const emptied = modelOf(
+      removeRelationship(secured, orderFlow, 'trustBoundaryIds', perimeter),
+    );
+    expect(flowIn(emptied, 'element-order-flow')).toMatchObject({
+      trustBoundaryIds: [],
+    });
+  });
+
+  it('returns the model it was given where the list does not hold the id, or is not recorded', () => {
+    expect(
+      modelOf(
+        removeRelationship(secured, perimeter, 'containedElements', customer),
+      ),
+    ).toBe(secured);
+    expect(
+      modelOf(
+        removeRelationship(validModel, perimeter, 'crossingFlows', orderFlow),
+      ),
+    ).toBe(validModel);
+  });
+
+  it('refuses a list the element kind does not hold, naming the lists it does', () => {
+    expect(
+      errorOf(addRelationship(secured, orderFlow, 'containedElements', api)),
+    ).toEqual(
+      OperationFailure.InvalidElementProperties({
+        elementId: orderFlow,
+        issues: [
+          {
+            path: ['containedElements'],
+            detail: {
+              code: 'value-unexpected',
+              parameters: { values: ['"trustBoundaryIds"'] },
+            },
+          },
+        ],
+      }),
+    );
+  });
+
+  it('refuses any list on a kind that holds none, as a key its kind does not declare', () => {
+    expect(
+      errorOf(removeRelationship(secured, api, 'trustBoundaryIds', perimeter)),
+    ).toEqual(
+      OperationFailure.InvalidElementProperties({
+        elementId: api,
+        issues: [
+          {
+            path: ['trustBoundaryIds'],
+            detail: {
+              code: 'value-refused',
+              parameters: { kind: 'unrecognized-keys' },
+            },
+          },
+        ],
+      }),
+    );
+  });
+
+  it('refuses what setElementProperties refuses: an id of the wrong kind, and one the model does not hold unless checked later', () => {
+    expect(
+      Result.isFailure(
+        addRelationship(secured, perimeter, 'crossingFlows', db),
+      ),
+    ).toBe(true);
+    const ghost = elementId('element-ghost');
+    expect(
+      Result.isFailure(
+        addRelationship(secured, perimeter, 'containedElements', ghost),
+      ),
+    ).toBe(true);
+    expect(
+      unresolvedReferences(
+        modelOf(
+          addRelationship(
+            secured,
+            perimeter,
+            'containedElements',
+            ghost,
+            'later',
+          ),
+        ),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('refuses an element the model does not hold', () => {
+    expect(
+      errorOf(
+        addRelationship(
+          secured,
+          elementId('element-ghost'),
+          'crossingFlows',
+          orderFlow,
+        ),
+      ),
+    ).toEqual(
+      OperationFailure.UnknownElement({
+        elementId: elementId('element-ghost'),
+      }),
+    );
   });
 });
 

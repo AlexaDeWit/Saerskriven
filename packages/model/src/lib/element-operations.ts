@@ -42,7 +42,11 @@ import type { Accent, Placement } from './placements.js';
 import { withPlacedEnds } from './placed-ends.js';
 import { withoutId } from './records.js';
 import { elementsById, type ReferenceCheck } from './references.js';
-import { relistedRelationships } from './relationships.js';
+import {
+  relationshipList,
+  relistedRelationships,
+  type RelationshipField,
+} from './relationships.js';
 import { firstRefusedCharacter } from './text.js';
 import { withCulledThreats } from './threat-operations.js';
 
@@ -432,6 +436,115 @@ export function setElementProperties(
         : Result.fail(failure);
     },
   );
+}
+
+const relationshipFields: Readonly<
+  Partial<Record<Element['kind'], readonly RelationshipField[]>>
+> = {
+  flow: ['trustBoundaryIds'],
+  'trust-boundary': ['containedElements', 'crossingFlows'],
+};
+
+/**
+ * Appends `related` to the relationship list `field` of the element
+ * `elementId` names, creating the list where it is not recorded. A list that
+ * already holds `related` comes back as it is, and so does the model. The
+ * list is checked as {@link setElementProperties} checks it, `references`
+ * included, and a field the element's kind does not hold is refused.
+ */
+export function addRelationship(
+  model: Model,
+  elementId: ElementId,
+  field: RelationshipField,
+  related: ElementId,
+  references: ReferenceCheck = 'now',
+): Result.Result<Model, SetElementPropertiesFailure> {
+  return relisted(model, elementId, field, references, (ids) =>
+    ids?.includes(related) === true ? undefined : [...(ids ?? []), related],
+  );
+}
+
+/**
+ * Takes every copy of `related` out of the relationship list `field` of the
+ * element `elementId` names. Taking the last id leaves the list empty, which
+ * is recorded, not cleared back to not recorded. A list that does not hold
+ * `related`, or is not recorded, comes back as it is, and so does the model,
+ * and a field the element's kind does not hold is refused. The ids the list
+ * keeps are checked as {@link setElementProperties} checks them, `references`
+ * included.
+ */
+export function removeRelationship(
+  model: Model,
+  elementId: ElementId,
+  field: RelationshipField,
+  related: ElementId,
+  references: ReferenceCheck = 'now',
+): Result.Result<Model, SetElementPropertiesFailure> {
+  return relisted(model, elementId, field, references, (ids) =>
+    ids?.includes(related) === true
+      ? ids.filter((id) => id !== related)
+      : undefined,
+  );
+}
+
+function relisted(
+  model: Model,
+  elementId: ElementId,
+  field: RelationshipField,
+  references: ReferenceCheck,
+  relist: (ids: readonly ElementId[] | undefined) => ElementId[] | undefined,
+): Result.Result<Model, SetElementPropertiesFailure> {
+  return Result.flatMap(
+    locatedElement(model, elementId),
+    ({ element }): Result.Result<Model, SetElementPropertiesFailure> => {
+      const fields = relationshipFields[element.kind] ?? [];
+      if (!fields.includes(field)) {
+        return Result.fail(
+          OperationFailure.InvalidElementProperties({
+            elementId,
+            issues: [
+              {
+                path: [field],
+                detail:
+                  fields.length === 0
+                    ? {
+                        code: 'value-refused',
+                        parameters: { kind: 'unrecognized-keys' },
+                      }
+                    : {
+                        code: 'value-unexpected',
+                        parameters: {
+                          values: fields.map((one) => JSON.stringify(one)),
+                        },
+                      },
+              },
+            ],
+          }),
+        );
+      }
+      const next = relist(relationshipList(element, field));
+      return next === undefined
+        ? Result.succeed(model)
+        : setElementProperties(
+            model,
+            elementId,
+            relationshipPatch(field, next),
+            references,
+          );
+    },
+  );
+}
+
+function relationshipPatch(
+  field: RelationshipField,
+  ids: ElementId[],
+): ElementProperties {
+  if (field === 'trustBoundaryIds') {
+    return { kind: 'flow', trustBoundaryIds: ids };
+  }
+  return field === 'containedElements'
+    ? { kind: 'trust-boundary', containedElements: ids }
+    : { kind: 'trust-boundary', crossingFlows: ids };
 }
 
 function withAccentOn(

@@ -1076,6 +1076,19 @@ describe('a reference a later edit of the batch adds', () => {
       ],
       holder: { kind: 'mitigation', id: 'mitigation-tls' },
     },
+    {
+      name: 'a boundary given a member by add_relationship',
+      edits: [
+        {
+          op: 'add_relationship',
+          element: 'element-perimeter',
+          list: 'containedElements',
+          related: 'element-ghost',
+        },
+        { op: 'rename_element', element: 'element-api', name: 'API' },
+      ],
+      holder: { kind: 'element', id: 'element-perimeter' },
+    },
   ])(
     'refuses at the edit that first stored the reference of $name',
     ({ edits, holder }) => {
@@ -1143,5 +1156,56 @@ describe('a reference a later edit of the batch adds', () => {
     expect(
       edited.elements.find(({ id }) => id === 'element-zone'),
     ).toMatchObject({ crossingFlows: [] });
+  });
+});
+
+describe('what add_relationship and remove_relationship do', () => {
+  it('adds a member to a boundary a later edit of the batch adds, and takes one out', () => {
+    const edited = modelAfter(validModel, [
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-auditor',
+      },
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+      {
+        op: 'remove_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+      {
+        op: 'add_element',
+        diagram: 'diagram-main',
+        element: {
+          kind: 'actor',
+          id: 'element-auditor',
+          name: 'Auditor',
+          placement: 'auto',
+        },
+      },
+    ]);
+    expect(
+      edited.elements.find(({ id }) => id === 'element-perimeter'),
+    ).toMatchObject({ containedElements: ['element-auditor'] });
+  });
+
+  it('refuses a list the element kind does not hold', () => {
+    expect(
+      batchOn(validModel, [
+        {
+          op: 'add_relationship',
+          element: 'element-api',
+          list: 'trustBoundaryIds',
+          related: 'element-perimeter',
+        },
+      ]),
+    ).toMatchObject({ failure: { _tag: 'InvalidElementProperties' } });
   });
 });

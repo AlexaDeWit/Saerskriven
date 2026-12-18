@@ -276,6 +276,40 @@ export const editVariants: readonly {
     ],
   },
   {
+    op: 'add_relationship',
+    edits: [
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+    ],
+  },
+  {
+    op: 'remove_relationship',
+    edits: [
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-db',
+      },
+      {
+        op: 'remove_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+    ],
+  },
+  {
     op: 'remove_element',
     edits: [{ op: 'remove_element', element: 'element-note' }],
   },

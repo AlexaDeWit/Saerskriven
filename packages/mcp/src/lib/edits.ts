@@ -4,6 +4,7 @@ import {
   accentSchema,
   addDiagram,
   addElement,
+  addRelationship,
   boundaryShapeSchema,
   diagramIdSchema,
   diagramsNamed,
@@ -22,6 +23,7 @@ import {
   reconnectFlow,
   removeDiagram,
   removeElement,
+  removeRelationship,
   renameDiagram,
   renameElement,
   resizeElement,
@@ -77,6 +79,17 @@ const elementEditSchema = z.object({
   element: elementIdSchema.describe('The id of the element to edit.'),
 });
 
+const relationshipEditSchema = elementEditSchema.extend({
+  list: z
+    .enum(['containedElements', 'crossingFlows', 'trustBoundaryIds'])
+    .describe(
+      "The relationship list: a trust boundary's `containedElements` or `crossingFlows`, or a flow's `trustBoundaryIds`.",
+    ),
+  related: elementIdSchema.describe(
+    'The id to add to or take out of the list.',
+  ),
+});
+
 const diagramEditSchema = z.object({
   diagram: diagramIdSchema.describe(`The diagram. ${diagramNaming}`),
 });
@@ -113,6 +126,8 @@ export const modelEditSchema = z.discriminatedUnion('op', [
       message:
         'Unset fields must belong to the element kind and cannot also have a value.',
     }),
+  relationshipEditSchema.extend({ op: z.literal('add_relationship') }),
+  relationshipEditSchema.extend({ op: z.literal('remove_relationship') }),
   elementEditSchema.extend({ op: z.literal('remove_element') }),
   placementEditSchema.extend({ op: z.literal('place_element') }),
   elementEditSchema.extend({
@@ -452,6 +467,22 @@ function edited(
         model,
         edit.element,
         editedProperties(edit),
+        'later',
+      );
+    case 'add_relationship':
+      return addRelationship(
+        model,
+        edit.element,
+        edit.list,
+        edit.related,
+        'later',
+      );
+    case 'remove_relationship':
+      return removeRelationship(
+        model,
+        edit.element,
+        edit.list,
+        edit.related,
         'later',
       );
     case 'remove_element':

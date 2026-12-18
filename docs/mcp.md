@@ -416,6 +416,29 @@ another kind, or both setting and clearing one field, is refused.
 }
 ```
 
+`add_relationship` and `remove_relationship` change one id of one
+relationship list, so a caller adding a member to a boundary that holds twenty
+need not read and send all twenty-one. `list` names a trust boundary's
+`containedElements` or `crossingFlows`, or a flow's `trustBoundaryIds`, and
+`related` the id. `add_relationship` appends the id, creating a list that is
+not recorded, checks it as `set_element_properties` does, and changes nothing
+where the list holds it already. `remove_relationship` takes every copy of the
+id out, and changes nothing where the list does not hold it. Taking the last
+id leaves an empty list, which is recorded, rather than clearing it back to
+not recorded. Neither edit changes the list on the other side: a flow added to
+a boundary's `crossingFlows` keeps its own `trustBoundaryIds`, as the two
+lists are separate assertions. A list the element's kind does not hold is
+refused.
+
+```json
+{
+  "op": "add_relationship",
+  "element": "boundary-id",
+  "list": "containedElements",
+  "related": "process-id"
+}
+```
+
 `set_element_details` changes any of `description`, `outOfScope` and
 `reasonOutOfScope` on an element of any kind, a text note included, and a
 field left out keeps its value. The scope flag and its reason are
