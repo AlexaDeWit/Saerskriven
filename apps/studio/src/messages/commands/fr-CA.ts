@@ -118,6 +118,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'group-connecting': 'Connexion',
   'group-text-editing': 'Édition de texte',
   'group-panels': 'Volets',
+  'group-toolbars': 'Barres d’outils',
   'key-choose-bend-segment': 'Choisir un segment pour le nouveau coude',
   'key-commit-bend': 'Amorcer ou terminer le placement du coude',
   'key-cancel-bend': 'Annuler la modification du coude',
@@ -151,6 +152,8 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-close-threat-register': 'Fermer le registre des menaces',
   'key-close-add-existing': 'Fermer le sélecteur d’éléments',
   'key-close-shortcut-reference': 'Fermer la liste des raccourcis',
+  'key-move-in-toolbar': 'Passer au bouton suivant ou précédent',
+  'key-toolbar-ends': 'Passer au premier ou au dernier bouton',
   'key-when-choosing-segment':
     'Ajouter un coude est en train de choisir un segment',
   'key-when-segment-or-position':
@@ -194,6 +197,8 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-when-inside-register': 'Le focus est dans le registre des menaces',
   'key-when-inside-add-existing': 'Le focus est dans le sélecteur d’éléments',
   'key-when-inside-reference': 'Le focus est dans la liste des raccourcis',
+  'key-when-inside-toolbar':
+    'Le focus est dans les outils ou dans la barre d’accents',
   'reference-close': 'Fermer les raccourcis clavier',
   'reference-introduction':
     'Les raccourcis ne fonctionnent que dans les contextes indiqués. Une commande tapée dans un champ de texte reste à ce champ, sauf indication contraire de son contexte.',
@@ -214,6 +219,8 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-name-arrow-left': 'Flèche gauche',
   'key-name-page-up': 'Pg préc',
   'key-name-page-down': 'Pg suiv',
+  'key-name-home': 'Début',
+  'key-name-end': 'Fin',
   'key-combination': '{held}+{key}',
   'either-chord': '{first} ou {second}',
   'shortcut-summary': '{label} : {keys}. {when}.',

@@ -458,6 +458,16 @@ export function focusCanvas(): void {
   document.querySelector<HTMLElement>('.react-flow')?.focus();
 }
 
+/** Focuses the one selected element or flow the diagram draws, or else the canvas, where focus goes when the control that held it goes inactive. */
+export function focusSelectedOrCanvas(): void {
+  const selected = selectedElementRecord(modelStore.getState());
+  if (selected === undefined) {
+    focusCanvas();
+  } else {
+    focusElement(selected.id);
+  }
+}
+
 /** Focuses a drawn element, retrying across renders until state or focus changes. */
 export function focusElement(
   elementId: ElementId,

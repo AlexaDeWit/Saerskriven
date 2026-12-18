@@ -51,6 +51,31 @@ describe('Toolbox', () => {
     }
   });
 
+  it('is one toolbar and one Tab stop, the trash included, with the arrow keys inside it', async () => {
+    openCanvas([actorElement]);
+    const user = userEvent.setup();
+    render(<Toolbox />);
+    const row = screen.getByRole('toolbar', { name: 'Tools' });
+    const stops = () =>
+      within(row)
+        .getAllByRole('button')
+        .filter((control) => control.tabIndex === 0)
+        .map((control) => control.getAttribute('aria-label'));
+
+    expect(stops()).toEqual(['Select']);
+    within(row).getByRole('button', { name: 'Select' }).focus();
+    await user.keyboard('{Home}');
+    expect(document.activeElement).toBe(
+      within(row).getByRole('button', { name: 'Delete selection' }),
+    );
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(
+      within(row).getByRole('button', { name: 'Hand' }),
+    );
+    expect(stops()).toEqual(['Hand']);
+    expect(currentTool().active).toBe('select');
+  });
+
   it('selects a mode without editing the model', async () => {
     const user = userEvent.setup();
     render(<Toolbox />);
