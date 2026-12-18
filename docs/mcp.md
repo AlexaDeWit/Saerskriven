@@ -280,9 +280,22 @@ Labels remain visible by default. The model and threat register are unchanged.
 
 `saer_share_link` writes one model as a link to the hosted studio at
 `https://saerskriven.com/`, the link `saer share` prints. It takes `file` and
-nothing else, writes no file and reaches no network. What the file and the
-model do not correspond on is not in the link, and the result lists it under
+`diagram`, writes no file and reaches no network. What the file and the model
+do not correspond on is not in the link, and the result lists it under
 `divergences`.
+
+`diagram`, an id or an exact title, cuts the link to that one diagram: the
+elements it places, each relationship list kept to them, the threats that name
+one of them, naming only those, or apply to the whole model, and the
+mitigations and assumptions linked to a threat it carries, an assumption that
+applies to the whole model too. A flow end drawn away from an element on
+another diagram becomes a free end where it was drawn. The metadata, its
+description included, and every threat number travel as they are, so the
+receiver holds a whole model with the same title, and the gaps in the threat
+numbers show that the model holds other threats. The result's `diagram`
+counts what the link leaves out, what it carries because it applies to the
+whole model, and the ends it freed. `saer share --diagram` and the studio's
+Share diagram as link cut a model the same way.
 
 The result holds the link exactly once: in a text block of its own, after the
 text block that describes it, as `saer_render_diagram` carries its picture in a
@@ -294,20 +307,20 @@ and no link. A link can be very long: usually thousands of characters, and up to
 tool's description says so, so an agent calls the tool when a link is about to
 be handed over and not to read a model.
 
-The link carries the whole model, readable by anyone who sees it. Every
-threat, mitigation and assumption is in the link itself, after its `#`, so
-nothing can take a link back once it is sent, and a chat, a ticket, an email or
-a browser history keeps it for as long as it keeps anything. An agent holds the
-link the moment the tool answers and can put it wherever its other tools reach,
-where a person would have thought twice. The tool's description tells the agent
-to call it only when asked for a link and to hand the link to the person who
-asked. That is a request, not a control: the tool is annotated read-only, which
-a host may approve without asking. Keeping the host's approval prompt on
-`saer_share_link` makes the agent ask before it holds a link. On Codex that
-takes a setting of its own, `approval_mode = "prompt"` under
-`[mcp_servers.saerskriven.tools.saer_share_link]`. It does not keep
-the model on the machine: every read tool hands the agent the same content, so
-what leaves is decided by the agent's other tools and their prompts.
+Without `diagram` the link carries the whole model, readable by anyone who sees
+it. Every threat, mitigation and assumption is in the link itself, after its
+`#`, so nothing can take a link back once it is sent, and a chat, a ticket, an
+email or a browser history keeps it for as long as it keeps anything. An agent
+holds the link the moment the tool answers and can put it wherever its other
+tools reach, where a person would have thought twice. The tool's description
+tells the agent to call it only when asked for a link and to hand the link to
+the person who asked. That is a request, not a control: the tool is annotated
+read-only, which a host may approve without asking. Keeping the host's approval
+prompt on `saer_share_link` makes the agent ask before it holds a link. On Codex
+that takes a setting of its own, `approval_mode = "prompt"` under
+`[mcp_servers.saerskriven.tools.saer_share_link]`. It does not keep the model on
+the machine: every read tool hands the agent the same content, so what leaves is
+decided by the agent's other tools and their prompts.
 
 A link holds at most 1,048,576 characters, the most Firefox opens. A model
 whose link would be longer comes back as an error result giving both lengths

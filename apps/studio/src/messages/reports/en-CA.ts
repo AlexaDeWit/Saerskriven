@@ -30,6 +30,35 @@ export const reportsEnCA = catalogue(reportMessages)('en-CA')({
   'share-clipboard-refused':
     'The browser did not let Saerskriven put the link on the clipboard.',
   'dismiss-share': 'Dismiss link report',
+  'shared-diagram': {
+    one: 'The link to diagram {diagram} is on the clipboard, {length} character long.',
+    other:
+      'The link to diagram {diagram} is on the clipboard, {length} characters long.',
+  },
+  'shared-diagram-left-out': 'The link leaves out {items}.',
+  'shared-diagram-model-wide':
+    'The link also carries what applies to the whole model: {items}.',
+  'shared-diagram-freed-ends': {
+    one: '{count} flow end attached to an element on another diagram is a free end in the link, where it was drawn.',
+    other:
+      '{count} flow ends attached to elements on other diagrams are free ends in the link, where they were drawn.',
+  },
+  'shared-diagram-disclosure':
+    'Anyone who holds the link can read everything it carries.',
+  'count-other-diagrams': {
+    one: '{count} other diagram',
+    other: '{count} other diagrams',
+  },
+  'count-elements': { one: '{count} element', other: '{count} elements' },
+  'count-threats': { one: '{count} threat', other: '{count} threats' },
+  'count-mitigations': {
+    one: '{count} mitigation',
+    other: '{count} mitigations',
+  },
+  'count-assumptions': {
+    one: '{count} assumption',
+    other: '{count} assumptions',
+  },
   unplaced:
     'A flow endpoint names an element the canvas draws as no box, so its flow is not in the drawing.',
   'unplaced-source': 'The source of flow {flow} names {element}.',

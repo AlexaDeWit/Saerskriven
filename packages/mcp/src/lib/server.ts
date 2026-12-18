@@ -116,6 +116,7 @@ import {
   renderShareLink,
   shareLink,
   shareLinkDescription,
+  shareLinkArgumentsSchema,
   shareLinkResultSchema,
   type BrotliModule,
 } from './share-link.js';
@@ -381,7 +382,7 @@ function sharingTools(
     {
       title: 'Share a threat model as a link',
       description: shareLinkDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: shareLinkArgumentsSchema,
       outputSchema: shareLinkResultSchema,
       annotations: reads,
     },

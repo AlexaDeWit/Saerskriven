@@ -100,6 +100,7 @@ describe('ShortcutReference', () => {
       'export-pdf',
       'export-png',
       'share',
+      'share-diagram',
       'close-file',
     ]);
   });

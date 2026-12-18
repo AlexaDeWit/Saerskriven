@@ -138,7 +138,7 @@ export function useFileSession(
     [bridge],
   );
   const link = useShareLink(links, landLink);
-  const { cancel: cancelLink, share } = link;
+  const { cancel: cancelLink, share, shareDiagram } = link;
 
   const attachPicker = useCallback((input: HTMLInputElement | null): void => {
     picker.current = input;
@@ -302,6 +302,7 @@ export function useFileSession(
         exportCommands.png();
       },
       share,
+      shareDiagram,
       close: () => {
         if (holdsUnsavedWork(modelStore.getState())) {
           setClosing(true);
@@ -310,7 +311,7 @@ export function useFileSession(
         closeFile();
       },
     };
-  }, [bridge, closeFile, exportCommands, land, openFile, share]);
+  }, [bridge, closeFile, exportCommands, land, openFile, share, shareDiagram]);
 
   const receive = useCallback(
     async (chosen: ChosenFile | undefined): Promise<void> => {

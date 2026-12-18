@@ -221,6 +221,7 @@ saer render threat-model.yaml --format svg --out -
 saer convert threat-model.yaml --to saerskriven-yaml --out threat-model.yaml
 saer convert threat-model.yaml --to threat-dragon --out threat-model.json
 saer share threat-model.yaml
+saer share threat-model.yaml --diagram payments
 saer compare device.yaml service.yaml
 ```
 
@@ -305,6 +306,15 @@ Firefox opens, and a model whose link would be longer gets no link and exit
 code 2, with a message giving both lengths: send the file itself instead. The
 executable carries the brotli module the link is compressed with, so `share`
 needs no network. No flag points a link at another host.
+
+`share --diagram`, with a diagram's id or exact title, writes a link that holds
+that one diagram, as the studio's Share diagram as link writes one: the
+elements it places, the threats that name one of them or apply to the whole
+model, and the mitigations and assumptions linked to those. A flow end drawn
+away from an element on another diagram becomes a free end where it was drawn.
+Standard error says which diagram the link holds and counts what it leaves out,
+and a name that matches no diagram exits 2, listing the diagrams the model
+holds.
 
 `compare` reads two Saerskriven YAML models that describe one system from two
 sides and share the ids of the records both hold on purpose, such as a device

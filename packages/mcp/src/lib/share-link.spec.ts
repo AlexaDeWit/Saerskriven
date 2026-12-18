@@ -7,8 +7,13 @@ import {
   shareLinkLimit,
   ShareLinkWriteFailure,
 } from '@saerskriven/formats/share-link';
-import { inNumberOrder } from '@saerskriven/model';
-import { incompressibleModel, validModel } from '@saerskriven/model/fixtures';
+import { diagramShare, inNumberOrder } from '@saerskriven/model';
+import {
+  diagramId,
+  incompressibleModel,
+  sharedModel,
+  validModel,
+} from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { occurrencesIn, shareLinkOf } from '../fixtures.js';
@@ -54,7 +59,21 @@ describe('what saer_share_link tells a client', () => {
   });
 });
 
+const twoDiagrams = treeHolding(saerskrivenYamlCodec.write(sharedModel).output);
+
 describe('what saer_share_link refuses', () => {
+  it('refuses a diagram the model does not hold, listing those it does', async () => {
+    expect(
+      refusalOf(
+        await shareLink(twoDiagrams, builtBrotli, { diagram: 'Warehouse' }),
+      ),
+    ).toEqual([
+      'The model holds no diagram named "Warehouse".',
+      '  "overview": High level',
+      '  "payments": Payments',
+    ]);
+  });
+
   it('names the reason where this install carries no brotli module', async () => {
     const missing = Result.getOrThrow(Result.flip(noBrotli()));
     const refused = refusalOf(await shareLink(workspace, noBrotli, {}));
@@ -153,3 +172,60 @@ describe.skipIf(brotliUnbuilt)('what saer_share_link writes', () => {
     );
   });
 });
+
+describe.skipIf(brotliUnbuilt)(
+  'what saer_share_link writes for one diagram',
+  () => {
+    it('holds the diagram a title names, cut as diagramShare cuts it, and counts what it leaves out', async () => {
+      const shared = answerOf(
+        await shareLink(twoDiagrams, builtBrotli, { diagram: 'High level' }),
+      );
+      const read = Result.getOrThrow(
+        await readShareLink(new URL(linkIn(shared)).hash, brotliWasm()),
+      );
+      const { model } = answerOf(readNamed(twoDiagrams, undefined));
+      const cut = Result.getOrThrow(diagramShare(model, diagramId('overview')));
+      expect(read.model).toEqual(cut.model);
+      expect(shared.answer.diagram).toEqual({
+        id: 'overview',
+        title: 'High level',
+        leftOut: {
+          diagrams: 1,
+          elements: 3,
+          threats: 0,
+          mitigations: 0,
+          assumptions: 0,
+        },
+        modelThreats: 0,
+        modelAssumptions: 0,
+        freedEnds: 1,
+      });
+    });
+
+    it('says in its text which diagram the link holds and what it leaves out, leaving counts of none unsaid', async () => {
+      const shared = answerOf(
+        await shareLink(twoDiagrams, builtBrotli, { diagram: 'payments' }),
+      );
+      const rendered = renderShareLink(shared.answer);
+      expect(rendered).toEqual(
+        expect.arrayContaining([
+          'diagram: "payments" (Payments), alone',
+          'left out: 1 other diagram, 4 elements',
+        ]),
+      );
+      expect(
+        rendered.filter(
+          (line) =>
+            line.startsWith('carried because') ||
+            line.startsWith('flow ends freed'),
+        ),
+        'a count of none is left unsaid',
+      ).toEqual([]);
+    });
+
+    it('names no diagram in the answer of a whole-model link', async () => {
+      const shared = answerOf(await shareLink(twoDiagrams, builtBrotli, {}));
+      expect(shared.answer.diagram).toBeUndefined();
+    });
+  },
+);

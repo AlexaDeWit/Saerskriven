@@ -14,6 +14,7 @@ import {
 import { commandById, type CommandId } from '../commands/registry.js';
 import { useTranslator } from '../messages/locale.js';
 import {
+  activeDiagram,
   canRedo,
   canUndo,
   holdsUnsavedWork,
@@ -296,6 +297,9 @@ function FileMenu({
     recent,
   } = session;
   const { t } = useTranslator();
+  const noDiagram = useModelStore(
+    (state) => activeDiagram(state) === undefined,
+  );
   const format = formatOf(file);
   const askingOpen = opening && unsaved;
   const askingClose = closing && unsaved;
@@ -365,6 +369,7 @@ function FileMenu({
         question="menu.discard-and-open-link"
         questionRef={linkQuestion}
       />
+      <MenuCommand command="share-diagram" disabled={noDiagram} />
       <UnsavedChangesCommand
         asking={askingClose}
         asksFirst={unsaved}
