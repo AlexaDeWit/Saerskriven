@@ -111,6 +111,29 @@ describe('useToolbarRow', () => {
     expect(seen).toEqual([true]);
   });
 
+  it('leaves an arrow key with a modifier to the rest of the page', () => {
+    const seen: boolean[] = [];
+    const listener = (event: KeyboardEvent): void => {
+      seen.push(event.defaultPrevented);
+    };
+    document.addEventListener('keydown', listener);
+    render(<Row />);
+    button('One').focus();
+
+    button('One').dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    document.removeEventListener('keydown', listener);
+
+    expect(seen).toEqual([false]);
+    expect(document.activeElement).toBe(button('One'));
+  });
+
   it('offers no Tab stop while no button is active', async () => {
     const user = userEvent.setup();
     render(<Row inactive={names} />);

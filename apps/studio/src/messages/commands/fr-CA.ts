@@ -198,7 +198,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-when-inside-add-existing': 'Le focus est dans le sélecteur d’éléments',
   'key-when-inside-reference': 'Le focus est dans la liste des raccourcis',
   'key-when-inside-toolbar':
-    'Le focus est dans les outils ou dans la barre d’accents',
+    'Le focus est dans les outils ou dans la barre d’accentuation',
   'reference-close': 'Fermer les raccourcis clavier',
   'reference-introduction':
     'Les raccourcis ne fonctionnent que dans les contextes indiqués. Une commande tapée dans un champ de texte reste à ce champ, sauf indication contraire de son contexte.',
@@ -219,7 +219,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-name-arrow-left': 'Flèche gauche',
   'key-name-page-up': 'Pg préc',
   'key-name-page-down': 'Pg suiv',
-  'key-name-home': 'Début',
+  'key-name-home': 'Origine',
   'key-name-end': 'Fin',
   'key-combination': '{held}+{key}',
   'either-chord': '{first} ou {second}',

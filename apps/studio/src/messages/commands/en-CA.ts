@@ -184,7 +184,7 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'key-when-inside-register': 'Focus is inside the threat register',
   'key-when-inside-add-existing': 'Focus is inside the element picker',
   'key-when-inside-reference': 'Focus is inside the shortcut reference',
-  'key-when-inside-toolbar': 'Focus is in the tools or the accent bar',
+  'key-when-inside-toolbar': 'Focus is inside the tools row or the accent bar',
   'reference-close': 'Close keyboard shortcuts',
   'reference-introduction':
     'Shortcuts run only in the contexts shown. Commands typed into a text field stay with that field unless their context says otherwise.',

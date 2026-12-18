@@ -1,4 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, type RefCallback } from 'react';
+import { pressesContextualShortcut } from '../commands/contextual-shortcuts.js';
+import { hostPlatform } from '../commands/shortcuts.js';
 
 const buttonsIn = (row: HTMLElement): HTMLButtonElement[] => [
   ...row.querySelectorAll('button'),
@@ -12,7 +14,7 @@ const activeIn = (row: HTMLElement): HTMLButtonElement[] =>
  * else its pressed one, else its first active one. A row with no active
  * button offers none.
  */
-export function rowTabStop(
+function rowTabStop(
   row: HTMLElement,
   lastFocused: Element | null,
 ): HTMLButtonElement | undefined {
@@ -61,6 +63,11 @@ function keyTarget(
  * key in the row goes no further than the row. When the button that holds
  * focus goes inactive, `onFocusLost` puts focus somewhere else, so no
  * inactive button keeps it. Returns the ref for the row's element.
+ *
+ * Radix Toolbar is not used here: its roving focus maps PageUp and PageDown
+ * to the first and last item and prevents their default, which would swallow
+ * Next and Previous diagram, and it does not enter a row on its pressed
+ * button.
  */
 export function useToolbarRow(
   onFocusLost: () => void,
@@ -105,10 +112,10 @@ export function useToolbarRow(
     const keyDown = (event: KeyboardEvent): void => {
       if (
         !(event.target instanceof HTMLButtonElement) ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey
+        !(
+          pressesContextualShortcut('move-in-toolbar', event, hostPlatform) ||
+          pressesContextualShortcut('toolbar-ends', event, hostPlatform)
+        )
       ) {
         return;
       }
