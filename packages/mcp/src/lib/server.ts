@@ -126,6 +126,13 @@ import {
 } from './stride-pass.js';
 import { attachedToolResult, toolResult } from './tool-result.js';
 import {
+  compare,
+  compareArgumentsSchema,
+  compareDescription,
+  compareResultSchema,
+  renderComparison,
+} from './compare.js';
+import {
   renderValidation,
   validate,
   validateDescription,
@@ -254,6 +261,20 @@ function readTools(server: McpServer, within: Within): void {
       annotations: reads,
     },
     fileTool(within, validate, renderValidation),
+  );
+  server.registerTool(
+    'saer_compare',
+    {
+      title: 'Compare two threat models that share ids',
+      description: compareDescription,
+      inputSchema: compareArgumentsSchema,
+      outputSchema: compareResultSchema,
+      annotations: reads,
+    },
+    (args, ctx) =>
+      within(ctx, [args.file, args.other], (workspace) =>
+        toolResult(compare(workspace, args), renderComparison),
+      ),
   );
   server.registerTool(
     'saer_coverage',

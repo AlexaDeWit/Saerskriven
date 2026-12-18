@@ -1,3 +1,4 @@
+export { comparisonLines } from './lib/compare.js';
 export { type RasterizerAssets } from './lib/render-diagram.js';
 export { revisionOf } from './lib/revision.js';
 export { createSaerskrivenServer, serverName } from './lib/server.js';

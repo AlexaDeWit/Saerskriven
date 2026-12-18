@@ -81,6 +81,7 @@ export {
 export * from './lib/empty.js';
 export * from './lib/operation-failures.js';
 export * from './lib/element-operations.js';
+export * from './lib/compare.js';
 export type { RelationshipField } from './lib/relationships.js';
 export * from './lib/placement-operations.js';
 export * from './lib/merge-operations.js';

@@ -124,23 +124,24 @@ the line back afterwards. That mode also asks before `saer_render_diagram`.
 
 ## Tools
 
-Thirteen tools are registered: eight that read a model, one that draws one,
-one that writes one as a share link, and three that write one to a file. Every
-tool that reads, draws, shares or edits a model takes `file` as a path,
-relative to the root or absolute, or reads the `--file` default where a call
-names none. `saer_create` takes `file` as the path to write, and `saer_import`
-takes `file` as the source and `target` as the path to write. Neither falls
-back to `--file`. Each of those paths, and the `out` of `saer_render_diagram`,
-leaves the root only for a directory the host lists
+Fourteen tools are registered: nine that read a model, one that draws one, one
+that writes one as a share link, and three that write one to a file. Every tool
+that reads, draws, shares or edits a model takes `file` as a path, relative to
+the root or absolute, or reads the `--file` default where a call names none.
+`saer_create` takes `file` as the path to write, and `saer_import` takes `file`
+as the source and `target` as the path to write. Neither falls back to `--file`.
+Each of those paths, the `other` of `saer_compare`, and the `out` of
+`saer_render_diagram`, leaves the root only for a directory the host lists
 ([which directories the server reads](#which-directories-the-server-reads)).
-Every result that names a model file carries `revision`, a SHA-256
-over the file's bytes that a later write quotes back: for `saer_create` and
+Every result that names a model file carries `revision`, a SHA-256 over the
+file's bytes that a later write quotes back: for `saer_create` and
 `saer_import`, that is the file written. The candidates listing `saer_inspect`
 answers with, where it has no file to read, carries no `revision`. A result
 naming a Saerskriven YAML file carries `savesAsVersion` too, the version a save
 of the model writes
 ([which version](saerskriven-yaml.md#which-version-a-save-writes)), and its
-text a `saves as` line.
+text a `saves as` line. The result of `saer_compare`, which reads two files and
+writes neither, carries neither.
 
 ### Reading
 
@@ -162,6 +163,25 @@ claims and refuses comes back naming the path inside the document of every
 issue the schema raised. A Saerskriven YAML file stating a version above those
 this release reads comes back naming that version and the versions read, and
 saying to upgrade saer, as it does from every tool that reads a file.
+
+`saer_compare` reads two Saerskriven YAML models, `file` and `other`, that
+describe one system from two sides and share the ids of the records both hold
+on purpose, such as a device and the service it reports to. For each element,
+threat, mitigation and assumption both files hold under one id, it lists the
+fields that differ with the value in each file (`inFile` and `inOther`, absent
+where that file does not record the field), and `differ` says whether any
+record does. Elements are compared on kind, name, description, note text,
+security facts and relationship lists, threats on title, description, category,
+severity, status and elements, mitigations on title, prose, status and threats,
+and assumptions on prose, status and threats. A list of ids is compared as a
+set, on the ids both files hold, so a list holding no shared id matches one that
+is not recorded. Geometry, accents, threat numbers, a flow's ends and direction,
+scope, whether a record applies to the model, and records only one file holds
+are left out. Two unrelated models can both hold a hand-written id
+such as `api`, so compare only files whose author shares ids deliberately. A
+file in another format comes back as an error result, and the tool never
+writes. `saer compare` prints the same report and exits 3 where a record
+differs.
 
 `saer_search_elements` and `saer_search_threats` find the elements and the
 threats of a model. The first takes `element`, `diagram`, `kind` and `query` and

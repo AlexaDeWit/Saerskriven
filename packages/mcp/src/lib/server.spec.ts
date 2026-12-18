@@ -134,6 +134,14 @@ const callArguments = (
       ],
     ],
     ['saer_validate', [{ file: modelFile }, { file: 'unclaimed.yaml' }, {}]],
+    [
+      'saer_compare',
+      [
+        { file: modelFile, other: modelFile },
+        { other: modelFile },
+        { file: modelFile, other: dragonFile },
+      ],
+    ],
     ['saer_coverage', [{ file: modelFile }, {}]],
     ['saer_register', [{ file: modelFile }, {}]],
     [

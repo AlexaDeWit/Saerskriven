@@ -2,10 +2,10 @@ import { Result } from 'effect';
 
 /**
  * What the process answers with: 0 for the command doing what it was asked,
- * 1 for a file Saerskriven read and refused, and 2 for an invocation it
- * cannot carry out.
+ * 1 for a file Saerskriven read and refused, 2 for an invocation it cannot
+ * carry out, and 3 for `compare` finding that two files disagree.
  */
-export type ExitCode = 0 | 1 | 2;
+export type ExitCode = 0 | 1 | 2 | 3;
 
 /**
  * What a command puts on standard output: the text of a document, or its
@@ -29,6 +29,14 @@ export type CommandOutcome = {
 /** The command did what it was asked, whatever it wrote to either stream. */
 export function succeeded(out: CommandOutput, err: string): CommandOutcome {
   return { code: 0, out, err };
+}
+
+/**
+ * The command did what it was asked and found what it reports as a
+ * difference: two files that disagree, for `compare`.
+ */
+export function differed(out: CommandOutput, err: string): CommandOutcome {
+  return { code: 3, out, err };
 }
 
 /** Saerskriven read the file and refused it. */
