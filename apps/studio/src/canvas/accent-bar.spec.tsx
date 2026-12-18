@@ -62,7 +62,7 @@ describe('AccentBar', () => {
     for (const control of swatches()) {
       expect(drawnAs(control)).toEqual(iconOnly);
     }
-    expect(screen.getByRole('region', { name: 'Accent' })).toBeDefined();
+    expect(screen.getByRole('toolbar', { name: 'Accent' })).toBeDefined();
   });
 
   it('is disabled while nothing is selected', () => {
@@ -178,7 +178,7 @@ describe.each([
     openCanvas([actorElement]);
     render(<AccentBar />);
 
-    expect(screen.getByRole('region', { name: region })).toBeDefined();
+    expect(screen.getByRole('toolbar', { name: region })).toBeDefined();
     const labels = swatches().map((control) =>
       control.getAttribute('aria-label'),
     );

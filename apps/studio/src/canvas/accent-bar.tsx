@@ -4,6 +4,8 @@ import { accentCommands } from '../commands/registry.js';
 import { useTranslator } from '../messages/locale.js';
 import { selectionAccent } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
+import { useToolbarRow } from '../ui/toolbar-row.js';
+import { focusSelectedOrCanvas } from './edits.js';
 import styles from './accent-bar.module.css';
 
 const strengths = [true, false].map((strong) =>
@@ -35,18 +37,21 @@ const glyph = (accent: Accent | undefined) => (
  * each drawn as an element holding it. A press gives the key to every
  * selected element. The pressed swatch is the one they all hold, none is
  * pressed where they differ, and the row is disabled while nothing is
- * selected.
+ * selected. The row is one toolbar and one Tab stop.
  */
 export function AccentBar() {
   const shown = useModelStore(selectionAccent);
   const { t } = useTranslator();
   const inactive = shown === 'inactive';
+  const row = useToolbarRow(focusSelectedOrCanvas);
 
   return (
-    <section
+    <div
       aria-label={t('commands.group-accent')}
       className={styles.row}
       data-testid="accent-bar"
+      ref={row}
+      role="toolbar"
     >
       <IconCommandButton
         className={styles.swatch}
@@ -73,6 +78,6 @@ export function AccentBar() {
           ))}
         </span>
       ))}
-    </section>
+    </div>
   );
 }

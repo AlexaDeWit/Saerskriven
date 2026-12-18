@@ -27,6 +27,7 @@ export const contextualGroups = [
   'commands.group-connecting',
   'commands.group-text-editing',
   'commands.group-panels',
+  'commands.group-toolbars',
 ] as const satisfies readonly CommandMessageId[];
 
 type ContextualShortcutEntry = ShortcutEntry & {
@@ -302,6 +303,20 @@ const table = {
     group: 'commands.group-panels',
     shortcuts: escapeKey,
     when: 'commands.key-when-inside-reference',
+  },
+  'move-in-toolbar': {
+    id: 'move-in-toolbar',
+    label: 'commands.key-move-in-toolbar',
+    group: 'commands.group-toolbars',
+    shortcuts: [bare('ArrowLeft'), bare('ArrowRight')],
+    when: 'commands.key-when-inside-toolbar',
+  },
+  'toolbar-ends': {
+    id: 'toolbar-ends',
+    label: 'commands.key-toolbar-ends',
+    group: 'commands.group-toolbars',
+    shortcuts: [bare('Home'), bare('End')],
+    when: 'commands.key-when-inside-toolbar',
   },
 } as const satisfies Record<string, ContextualShortcutEntry>;
 

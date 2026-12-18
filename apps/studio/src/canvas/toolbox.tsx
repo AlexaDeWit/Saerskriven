@@ -4,6 +4,8 @@ import { IconCommandButton } from '../commands/command-button.js';
 import { toolCommands } from '../commands/registry.js';
 import { useTranslator } from '../messages/locale.js';
 import { useModelStore } from '../store/store.js';
+import { useToolbarRow } from '../ui/toolbar-row.js';
+import { focusSelectedOrCanvas } from './edits.js';
 import { strokeGlyph } from './stroke-glyph.js';
 import { isElementTool, lockTool, tools, useTool, type Tool } from './tools.js';
 import styles from './toolbox.module.css';
@@ -23,12 +25,15 @@ export function Toolbox() {
   const mode = useTool();
   const nothing = useModelStore((state) => state.selection.length === 0);
   const { t } = useTranslator();
+  const row = useToolbarRow(focusSelectedOrCanvas);
 
   return (
-    <section
+    <div
       aria-label={t('commands.group-tools')}
       className={styles.row}
       data-testid="toolbox"
+      ref={row}
+      role="toolbar"
     >
       <fieldset
         aria-label={t('commands.group-edit')}
@@ -61,6 +66,6 @@ export function Toolbox() {
           {glyphs[tool]}
         </IconCommandButton>
       ))}
-    </section>
+    </div>
   );
 }

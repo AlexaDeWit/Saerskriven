@@ -295,6 +295,8 @@ a function key (`S`, `0`, `?`, `F1`) are written as the key cap prints them.
 | Left arrow  | Left arrow  | Flèche gauche  | Vänsterpil | [Microsoft fr-CA Windows][ms-fr-ca-windows], [Microsoft sv guide][ms-sv-guide]                                         |
 | Page up     | Page up     | Pg préc        | Page Up    | [Microsoft fr-CA guide][ms-fr-ca-guide], [Microsoft sv guide][ms-sv-guide]                                             |
 | Page down   | Page down   | Pg suiv        | Page Down  | [Microsoft fr-CA guide][ms-fr-ca-guide], [Microsoft sv guide][ms-sv-guide]                                             |
+| Home        | Home        | Origine        | Home       | [Microsoft fr-CA Windows][ms-fr-ca-windows], [Microsoft sv Windows][ms-sv-windows]                                     |
+| End         | End         | Fin            | End        | [Microsoft fr-CA Windows][ms-fr-ca-windows], [Microsoft sv Windows][ms-sv-windows]                                     |
 
 - **One name, shown and spoken.** The chord a person reads and the chord a
   screen reader reads out use the same name. Microsoft's localization guides

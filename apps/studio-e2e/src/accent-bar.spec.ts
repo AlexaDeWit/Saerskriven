@@ -292,22 +292,30 @@ test("an accented note's field lets its bar and tint show while its text is edit
   expect(await shows(page, field, darkPalette.slot3Tint)).toBe(true);
 });
 
-test('the swatches follow the tools in the tab order while a selection holds, each showing its focus, and Enter applies one', async ({
+test('the accent bar is one tab stop after the tools while a selection holds, the arrow keys move through its swatches showing their focus, and Enter applies one', async ({
   page,
 }) => {
   await openAccents(page);
   const actor = await selectByKeyboard(page, drawn.plainActor);
 
   await beforeCanvas(page).focus();
-  for (const name of swatchNames) {
-    await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(swatch(page, 'No accent')).toBeFocused();
+  await expect(swatch(page, 'No accent')).toHaveCSS('outline-style', 'solid');
+  for (const name of swatchNames.slice(1)) {
+    await page.keyboard.press('ArrowRight');
     await expect(swatch(page, name)).toBeFocused();
     await expect(swatch(page, name)).toHaveCSS('outline-style', 'solid');
   }
+  await expect(actor).toHaveClass(/selected/u);
   await page.keyboard.press('Enter');
 
   await expect(pressedSwatches(page)).toHaveAccessibleName('Light accent 4');
   await expect(actor.locator(`.${accentClassNames.slot4}`)).toHaveCount(1);
+  await expect(swatch(page, 'Light accent 4')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(swatch(page, 'Light accent 4')).not.toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await expect(swatch(page, 'Light accent 4')).toBeFocused();
 });
 

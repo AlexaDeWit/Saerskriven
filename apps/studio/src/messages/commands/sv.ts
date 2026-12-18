@@ -118,6 +118,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'group-connecting': 'Koppling',
   'group-text-editing': 'Textredigering',
   'group-panels': 'Paneler',
+  'group-toolbars': 'Verktygsfält',
   'key-choose-bend-segment': 'Välj ett segment för den nya knäckpunkten',
   'key-commit-bend': 'Starta eller avsluta placeringen av knäckpunkten',
   'key-cancel-bend': 'Avbryt ändringen av knäckpunkten',
@@ -151,6 +152,8 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-close-threat-register': 'Stäng hotregistret',
   'key-close-add-existing': 'Stäng objektväljaren',
   'key-close-shortcut-reference': 'Stäng genvägslistan',
+  'key-move-in-toolbar': 'Gå till nästa eller föregående knapp',
+  'key-toolbar-ends': 'Gå till första eller sista knappen',
   'key-when-choosing-segment': 'Lägg till knäckpunkt väljer ett segment',
   'key-when-segment-or-position':
     'Ett segment eller en knäckpunktsposition håller på att väljas',
@@ -188,6 +191,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-when-inside-register': 'Fokus ligger i hotregistret',
   'key-when-inside-add-existing': 'Fokus ligger i objektväljaren',
   'key-when-inside-reference': 'Fokus ligger i genvägslistan',
+  'key-when-inside-toolbar': 'Fokus ligger i verktygen eller accentfältet',
   'reference-close': 'Stäng tangentbordsgenvägarna',
   'reference-introduction':
     'Genvägarna fungerar bara i de sammanhang som visas. En kommandotangent som skrivs i ett textfält stannar hos fältet, om inte sammanhanget säger något annat.',
@@ -208,6 +212,8 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-name-arrow-left': 'Vänsterpil',
   'key-name-page-up': 'Page Up',
   'key-name-page-down': 'Page Down',
+  'key-name-home': 'Home',
+  'key-name-end': 'End',
   'key-combination': '{held}+{key}',
   'either-chord': '{first} eller {second}',
   'shortcut-summary': '{label}: {keys}. {when}.',

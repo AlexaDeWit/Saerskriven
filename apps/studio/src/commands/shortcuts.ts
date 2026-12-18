@@ -56,6 +56,8 @@ const chordKeys = [
   'ArrowLeft',
   'PageUp',
   'PageDown',
+  'Home',
+  'End',
   '?',
 ] as const;
 
@@ -411,6 +413,8 @@ const keyNames: Record<NamedKey, KeyNameId> = {
   ArrowLeft: 'commands.key-name-arrow-left',
   PageUp: 'commands.key-name-page-up',
   PageDown: 'commands.key-name-page-down',
+  Home: 'commands.key-name-home',
+  End: 'commands.key-name-end',
 };
 
 const ariaNames: Record<Platform, Record<ChordModifier, string>> = {

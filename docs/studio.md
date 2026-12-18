@@ -657,8 +657,9 @@ duplicate keep an element's accent. Only the Saerskriven YAML format saves
 accents ([the `accent` key](saerskriven-yaml.md#accents)): a Threat Dragon
 save drops them and reports how many.
 
-While something is selected, Tab passes the nine swatches after the tools and
-before the diagram.
+While something is selected, the accent bar is one Tab stop after the tools
+and before the diagram. The arrow keys move between its swatches, and Enter or
+Space applies the one focused.
 
 ## Copy, cut, paste and duplicate
 
@@ -1031,6 +1032,10 @@ outside one, and none works while focus is inside an open menu or list.
 
 Enter on a focused element selects it, and a second Enter edits its name.
 
+In the tools row and the accent bar, Left and Right move to the next or
+previous button and Home and End to the first or last, so each row is one Tab
+stop ([Accessibility](#accessibility)).
+
 ## Accessibility
 
 Tab reaches the card, its [accent bar](#accents) last and only while the bar is
@@ -1038,6 +1043,15 @@ active, then the diagram's flows and elements, every flow before every element,
 then the threat register while it is open, then the panel. Where
 the register covers the panel, in a window too narrow for both, Tab skips the
 panel until the register closes.
+
+The tools row, the trash included, and the accent bar are each a toolbar and
+one Tab stop. Inside a row, Left and Right move to the next active button and
+stop at the ends, and Home and End go to the first and last. Tab enters a row
+on the button last focused there, else on the pressed one, else on the first
+active one, and skips a row with no active button. Each button keeps its name,
+its pressed state and its tooltip. When the button that holds focus goes
+inactive, as the trash and the swatches do once nothing is selected, focus
+moves to the selected element or flow, or else to the canvas.
 
 Every element and flow is a tab stop whose accessible name comes from the
 model: its name, its kind, what its badge says, and each flag its threats

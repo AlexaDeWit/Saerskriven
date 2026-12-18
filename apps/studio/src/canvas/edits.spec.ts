@@ -40,6 +40,7 @@ import {
   connectElements,
   describeRemoval,
   focusElement,
+  focusSelectedOrCanvas,
   placeBoundaryCurve,
   placeElement,
   removalCascade,
@@ -114,6 +115,48 @@ describe('focusElement', () => {
     vi.advanceTimersByTime(50);
 
     expect(document.activeElement).not.toBe(drawn);
+  });
+});
+
+describe('focusSelectedOrCanvas', () => {
+  const canvas = document.createElement('div');
+  const drawn = document.createElement('button');
+  canvas.className = 'react-flow';
+  canvas.tabIndex = -1;
+  drawn.className = 'react-flow__node';
+  drawn.dataset['id'] = actorElement;
+
+  beforeEach(() => {
+    document.body.append(canvas, drawn);
+  });
+
+  afterEach(() => {
+    canvas.remove();
+    drawn.remove();
+  });
+
+  it('focuses the one selected element', () => {
+    openCanvas([actorElement]);
+
+    focusSelectedOrCanvas();
+
+    expect(document.activeElement).toBe(drawn);
+  });
+
+  it('focuses the canvas while nothing is selected', () => {
+    openCanvas();
+
+    focusSelectedOrCanvas();
+
+    expect(document.activeElement).toBe(canvas);
+  });
+
+  it('focuses the canvas while several are selected', () => {
+    openCanvas([actorElement, processElement]);
+
+    focusSelectedOrCanvas();
+
+    expect(document.activeElement).toBe(canvas);
   });
 });
 
