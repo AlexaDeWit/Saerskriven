@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { canvasClassNames } from '@saerskriven/canvas';
 import { commandChord } from './chords.fixtures.js';
+import { nextFrame } from './frame-time.fixtures.js';
 import {
   screenBoxOf,
   boxOf,
@@ -137,6 +138,14 @@ test('a group drag carries an attached flow, its label and its badge before poin
   await expect
     .poll(async () => (await boxOf(source)).x)
     .not.toBe(sourceBefore.x);
+  await expect
+    .poll(async () => {
+      const place = await placeOf(source);
+      await nextFrame(page);
+      await nextFrame(page);
+      return place === (await placeOf(source));
+    }, 'the dragged group at rest under the pointer')
+    .toBe(true);
 
   const sourceLive = await boxOf(source);
   const targetLive = await boxOf(target);
