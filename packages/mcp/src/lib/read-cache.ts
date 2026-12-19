@@ -12,12 +12,17 @@ const held = new Map<string, DetectedRead>();
  * where the bytes carry a revision one of them was made from. An agent that
  * draws or searches one model again and again reads the same file each call,
  * and parsing it is most of a call's work on a large model. The key is the
- * hash of the bytes, so a changed file always parses again.
+ * hash of the bytes, so a changed file always parses again. Only a
+ * successful read is kept.
  *
- * Every read tool shares one parse, so its model and divergences are frozen
- * through and through: a tool that changed one would throw, rather than
- * change what the next call reads. The codec and the wire document are not
- * frozen, and no read tool reaches them. Only a successful read is kept.
+ * Every read tool, resource and prompt shares one parse, so none may change
+ * the model or the divergences it is handed: the next call would read the
+ * change. `read-budget.spec.ts` calls each of them on one file and checks
+ * that the shared parse still equals a fresh one. The parse is not frozen:
+ * V8 runs `some` and `includes` over a frozen array several times slower,
+ * which made a review of a large model three times slower. Edits keep a
+ * fresh parse, since they write back through the codec and the wire
+ * document.
  */
 export const heldRead: ModelParse = (text, revision) => {
   const known = held.get(revision);
@@ -27,8 +32,6 @@ export const heldRead: ModelParse = (text, revision) => {
     return Result.succeed(known);
   }
   return Result.map(readAnyFormat(text), (read) => {
-    deepFrozen(read.model);
-    deepFrozen(read.divergences);
     held.set(revision, read);
     for (const oldest of held.keys()) {
       if (held.size <= heldReads) {
@@ -39,13 +42,3 @@ export const heldRead: ModelParse = (text, revision) => {
     return read;
   });
 };
-
-function deepFrozen(value: unknown): void {
-  if (typeof value !== 'object' || value === null || Object.isFrozen(value)) {
-    return;
-  }
-  Object.freeze(value);
-  for (const inner of Object.values(value)) {
-    deepFrozen(inner);
-  }
-}

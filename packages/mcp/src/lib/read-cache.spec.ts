@@ -45,14 +45,6 @@ describe('the parse a read tool shares', () => {
     expect(after.model.metadata.title).toBe('Renamed');
   });
 
-  it('hands out a model no tool can change for the next call', () => {
-    const { model } = read(treeHolding(yamlNumbered(3)));
-    expect(() => {
-      (model.elements as unknown[]).push(model.elements[0]);
-    }).toThrow(TypeError);
-    expect(Object.isFrozen(model.elements[0])).toBe(true);
-  });
-
   it(`keeps the last ${String(heldReads)} files parsed, and parses an older one again`, () => {
     const [oldestWorkspace, ...newerWorkspaces] = Array.from(
       { length: heldReads + 1 },

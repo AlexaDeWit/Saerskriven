@@ -1,4 +1,5 @@
-import { saerskrivenYamlCodec } from '@saerskriven/formats';
+import { readAnyFormat, saerskrivenYamlCodec } from '@saerskriven/formats';
+import { Result } from 'effect';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +12,10 @@ import {
 import { readBudget } from './budget.js';
 import { coverageSections } from './coverage.js';
 import { largeModel } from './large-model.fixtures.js';
+import { builtRasterizer, rasterizerUnbuilt } from './rasterizer.fixtures.js';
+import { readNamed } from './reading.js';
 import { session } from './server.fixtures.js';
+import { openWorkspace, type ModelWorkspace } from './workspace.js';
 
 const systems = 32;
 
@@ -45,6 +49,8 @@ const toolCalls: readonly (readonly [string, Record<string, unknown>])[] = [
 
 const model = largeModel(systems);
 
+const modelYaml = saerskrivenYamlCodec.write(model).output;
+
 const busiest = model.elements
   .filter((element) => element.kind === 'process')
   .map((element) => ({
@@ -66,13 +72,12 @@ const promptCalls: Readonly<Record<string, Record<string, string>>> = {
 
 describe(`every read of a model of ${String(systems)} systems`, () => {
   let fixture: McpSession;
+  let workspace: ModelWorkspace;
 
   beforeAll(async () => {
     const root = mkdtempSync(join(tmpdir(), 'saerskriven-mcp-budget-'));
-    writeFileSync(
-      join(root, 'model.yaml'),
-      saerskrivenYamlCodec.write(model).output,
-    );
+    writeFileSync(join(root, 'model.yaml'), modelYaml);
+    workspace = Result.getOrThrow(openWorkspace({ root, file: 'model.yaml' }));
     writeFileSync(
       join(root, 'other.yaml'),
       saerskrivenYamlCodec.write({
@@ -83,7 +88,12 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
         })),
       }).output,
     );
-    fixture = await session({ root, file: 'model.yaml', era: 'modern' });
+    fixture = await session({
+      root,
+      file: 'model.yaml',
+      era: 'modern',
+      rasterizer: rasterizerUnbuilt ? undefined : builtRasterizer,
+    });
   }, 120_000);
 
   afterAll(async () => {
@@ -138,4 +148,17 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
       );
     }
   }, 120_000);
+
+  // Every call above shares one parse of model.yaml, so a call that changed
+  // the model it was handed would change what the next call reads.
+  it('leaves the parse every read shared as a fresh read of the file', async () => {
+    await fixture.client.callTool({
+      name: 'saer_render_diagram',
+      arguments: { diagram: 'read-and-render-s0' },
+    });
+    const shared = Result.getOrThrow(readNamed(workspace, undefined));
+    const fresh = Result.getOrThrow(readAnyFormat(modelYaml));
+    expect(shared.model).toEqual(fresh.model);
+    expect(shared.divergences).toEqual(fresh.divergences);
+  }, 60_000);
 });

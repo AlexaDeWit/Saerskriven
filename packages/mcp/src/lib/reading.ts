@@ -54,7 +54,7 @@ export type Reading = z.infer<typeof readingSchema>;
  * The model a call names, or the default the server carries. A call naming
  * neither is refused, since `saer_inspect` is the tool that lists. The parse
  * is {@link heldRead}'s, shared with every other read of the same bytes, so
- * the model is frozen.
+ * a caller never changes the model it is handed.
  */
 export function readNamed(
   workspace: ModelWorkspace,
