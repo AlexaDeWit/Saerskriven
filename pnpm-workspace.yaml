@@ -80,12 +80,12 @@ catalog:
   # PDF's bytes, so a bump is a reviewed change. 0.7.0 carries Typst 0.14.2,
   # which the PDF's own Creator field records.
   '@myriaddreamin/typst-ts-web-compiler': 0.7.0
-  '@nx/esbuild': 23.3.0
-  '@nx/eslint-plugin': 23.3.0
-  '@nx/js': 23.3.0
-  '@nx/playwright': 23.3.0
-  '@nx/vite': 23.3.0
-  '@nx/vitest': 23.3.0
+  '@nx/esbuild': 23.3.3
+  '@nx/eslint-plugin': 23.3.3
+  '@nx/js': 23.3.3
+  '@nx/playwright': 23.3.3
+  '@nx/vite': 23.3.3
+  '@nx/vitest': 23.3.3
   # Pinned exactly to the nixpkgs playwright-driver version: the browsers come
   # from the flake, and a driver of one version cannot run browsers installed
   # for another. The version-equality test in apps/studio-e2e reds a mismatch,
@@ -94,8 +94,8 @@ catalog:
   '@playwright/test': 1.59.1
   '@radix-ui/react-icons': ^1.3.2
   '@swc-node/register': 1.12.1
-  '@swc/core': 1.16.18
-  '@swc/helpers': 0.5.23
+  '@swc/core': 1.16.30
+  '@swc/helpers': 0.5.24
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   # Keyboard and pointer interaction in component specs, driven through the
@@ -140,7 +140,7 @@ catalog:
   fast-check: ^4.0.0
   jiti: 2.7.0
   jsdom: ^30.0.0
-  nx: 23.3.0
+  nx: 23.3.3
   # Pinned exactly: a pre-1.0 oxfmt bump may reformat the tree, so it happens
   # only in a reviewed PR. Renovate proposes the bumps.
   oxfmt: 0.72.0
@@ -149,7 +149,7 @@ catalog:
   oxlint: 1.87.0
   # tsgolint bundles its own typescript-go checker, so it does not care about
   # the catalog's typescript version.
-  oxlint-tsgolint: 7.0.2004
+  oxlint-tsgolint: 7.0.2009
   # Radix headless primitives, styled in apps/studio (issue #86). The unified
   # package covers every primitive the panels adopt. Icons remain a separate
   # package because Radix publishes them apart from its primitives.
