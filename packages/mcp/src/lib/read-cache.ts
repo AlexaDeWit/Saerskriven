@@ -17,8 +17,9 @@ const held = new Map<string, DetectedRead>();
  *
  * Every read tool, resource and prompt shares one parse, so none may change
  * the model or the divergences it is handed: the next call would read the
- * change. `read-budget.spec.ts` calls each of them on one file and checks
- * that the shared parse still equals a fresh one. The parse is not frozen:
+ * change. `read-budget.spec.ts` calls each of them, the diagram resource and
+ * the share link on two files, and checks that each shared parse still
+ * equals a fresh one. The parse is not frozen:
  * V8 runs `some` and `includes` over a frozen array several times slower,
  * which made a review of a large model three times slower. Edits keep a
  * fresh parse, since they write back through the codec and the wire

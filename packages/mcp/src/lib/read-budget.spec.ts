@@ -1,4 +1,6 @@
 import { readAnyFormat, saerskrivenYamlCodec } from '@saerskriven/formats';
+import { brotliUnbuilt } from '@saerskriven/formats/fixtures';
+import type { Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,6 +12,7 @@ import {
   resourceProseOf,
 } from '../fixtures.js';
 import { readBudget } from './budget.js';
+import { builtBrotli } from './brotli.fixtures.js';
 import { coverageSections } from './coverage.js';
 import { largeModel } from './large-model.fixtures.js';
 import { builtRasterizer, rasterizerUnbuilt } from './rasterizer.fixtures.js';
@@ -51,6 +54,14 @@ const model = largeModel(systems);
 
 const modelYaml = saerskrivenYamlCodec.write(model).output;
 
+const otherYaml = saerskrivenYamlCodec.write({
+  ...model,
+  threats: model.threats.map((threat) => ({
+    ...threat,
+    title: `${threat.title}, retitled`,
+  })),
+}).output;
+
 const busiest = model.elements
   .filter((element) => element.kind === 'process')
   .map((element) => ({
@@ -73,27 +84,21 @@ const promptCalls: Readonly<Record<string, Record<string, string>>> = {
 describe(`every read of a model of ${String(systems)} systems`, () => {
   let fixture: McpSession;
   let workspace: ModelWorkspace;
+  let firstParse: Model;
 
   beforeAll(async () => {
     const root = mkdtempSync(join(tmpdir(), 'saerskriven-mcp-budget-'));
     writeFileSync(join(root, 'model.yaml'), modelYaml);
     workspace = Result.getOrThrow(openWorkspace({ root, file: 'model.yaml' }));
-    writeFileSync(
-      join(root, 'other.yaml'),
-      saerskrivenYamlCodec.write({
-        ...model,
-        threats: model.threats.map((threat) => ({
-          ...threat,
-          title: `${threat.title}, retitled`,
-        })),
-      }).output,
-    );
+    writeFileSync(join(root, 'other.yaml'), otherYaml);
     fixture = await session({
       root,
       file: 'model.yaml',
       era: 'modern',
       rasterizer: rasterizerUnbuilt ? undefined : builtRasterizer,
+      brotli: brotliUnbuilt ? undefined : builtBrotli,
     });
+    firstParse = Result.getOrThrow(readNamed(workspace, undefined)).model;
   }, 120_000);
 
   afterAll(async () => {
@@ -149,16 +154,34 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
     }
   }, 120_000);
 
-  // Every call above shares one parse of model.yaml, so a call that changed
-  // the model it was handed would change what the next call reads.
+  // Every call above, and the readers below that the budget leaves out,
+  // share one parse of each file. A call that changed the model it was handed
+  // would change what the next call reads.
   it('leaves the parse every read shared as a fresh read of the file', async () => {
     await fixture.client.callTool({
       name: 'saer_render_diagram',
       arguments: { diagram: 'read-and-render-s0' },
     });
-    const shared = Result.getOrThrow(readNamed(workspace, undefined));
-    const fresh = Result.getOrThrow(readAnyFormat(modelYaml));
-    expect(shared.model).toEqual(fresh.model);
-    expect(shared.divergences).toEqual(fresh.divergences);
+    await fixture.client.readResource({
+      uri: 'saer://diagram/read-and-render-s0',
+    });
+    for (const args of [{}, { diagram: 'read-and-render-s0' }]) {
+      await fixture.client.callTool({
+        name: 'saer_share_link',
+        arguments: args,
+      });
+    }
+    for (const [file, yaml] of [
+      ['model.yaml', modelYaml],
+      ['other.yaml', otherYaml],
+    ] as const) {
+      const shared = Result.getOrThrow(readNamed(workspace, file));
+      const fresh = Result.getOrThrow(readAnyFormat(yaml));
+      expect(shared.model).toEqual(fresh.model);
+      expect(shared.divergences).toEqual(fresh.divergences);
+    }
+    expect(Result.getOrThrow(readNamed(workspace, undefined)).model).toBe(
+      firstParse,
+    );
   }, 60_000);
 });
