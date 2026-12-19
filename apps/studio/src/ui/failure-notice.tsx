@@ -243,6 +243,9 @@ export function describeOperation(
     NotFlowElement: ({ elementId }) => [
       t('notice.op-not-flow', { id: elementId }),
     ],
+    NotFlowAnchor: ({ elementId }) => [
+      t('notice.op-not-flow-anchor', { id: elementId }),
+    ],
     NotTrustBoundaryElement: ({ elementId }) => [
       t('notice.op-not-trust-boundary', { id: elementId }),
     ],

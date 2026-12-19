@@ -11,10 +11,12 @@ import {
 import { addElement } from './element-operations.js';
 import { drawnElementSchema } from './drawn-elements.js';
 import {
+  flowsToRoute,
   reconnectFlow,
   reverseFlow,
   setFlowDirection,
   setFlowEndPosition,
+  setFlowRoutes,
   setFlowWaypoints,
 } from './flow-operations.js';
 import { OperationFailure } from './operation-failures.js';
@@ -153,6 +155,101 @@ describe('setFlowWaypoints', () => {
     expect(
       errorOf(setFlowWaypoints(withNote, mainDiagram, note.id, [])),
     ).toEqual(OperationFailure.NotFlowElement({ elementId: note.id }));
+  });
+});
+
+describe('setFlowRoutes', () => {
+  const route = {
+    sourceSide: 'bottom',
+    targetSide: 'top',
+    waypoints: [
+      { x: 10.12345, y: 300 },
+      { x: 500, y: 300 },
+    ],
+  } as const;
+
+  it('pins an attached end to its side and replaces the bends, keeping a free end and the rest', () => {
+    const next = modelOf(
+      setFlowRoutes(validModel, mainDiagram, new Map([[orderFlow, route]]), 3),
+    );
+    const flow = flowIn(next, orderFlow);
+    const held = flowIn(validModel, orderFlow);
+    expect([held.source.kind, held.target.kind]).toEqual(['attached', 'free']);
+    expect(flow).toEqual({
+      ...held,
+      source: { ...held.source, side: 'bottom' },
+      target: held.target,
+      waypoints: [
+        { x: 10.123, y: 300 },
+        { x: 500, y: 300 },
+      ],
+    });
+    expect(next.threats).toBe(validModel.threats);
+    expect(
+      modelOf(
+        setFlowRoutes(next, mainDiagram, new Map([[orderFlow, route]]), 3),
+      ),
+    ).toBe(next);
+  });
+
+  it('stores the bends as given without decimals, and leaves a flow left out as it was', () => {
+    const next = modelOf(
+      setFlowRoutes(
+        noisyModel,
+        noisyDiagram,
+        new Map([
+          [noisyFlow, { targetSide: 'left', waypoints: [{ x: 1, y: 2 }] }],
+        ]),
+      ),
+    );
+    expect(flowIn(next, noisyFlow).target).toEqual(
+      flowIn(noisyModel, noisyFlow).target,
+    );
+    expect(flowIn(next, noisyFlow).waypoints).toEqual([{ x: 1, y: 2 }]);
+    expect(modelOf(setFlowRoutes(next, noisyDiagram, new Map()))).toBe(next);
+  });
+
+  it('refuses a flow the diagram does not draw, and another element kind', () => {
+    expect(
+      errorOf(
+        setFlowRoutes(
+          validModel,
+          mainDiagram,
+          new Map([[elementId('missing'), route]]),
+        ),
+      ),
+    ).toEqual(
+      OperationFailure.UnknownElement({ elementId: elementId('missing') }),
+    );
+    expect(
+      errorOf(
+        setFlowRoutes(withNote, mainDiagram, new Map([[note.id, route]])),
+      ),
+    ).toEqual(OperationFailure.NotFlowElement({ elementId: note.id }));
+  });
+});
+
+const selected = (named: Parameters<typeof flowsToRoute>[2]) =>
+  Result.map(flowsToRoute(withNote, mainDiagram, named), (flows) => [...flows]);
+
+describe('flowsToRoute', () => {
+  it('selects every flow where nothing is named, and only those named otherwise', () => {
+    expect(selected({})).toEqual(Result.succeed([orderFlow]));
+    expect(selected({ elements: [customer] })).toEqual(
+      Result.succeed([orderFlow]),
+    );
+    expect(selected({ elements: [elementId('element-db')] })).toEqual(
+      Result.succeed([]),
+    );
+    expect(selected({ flows: [], elements: [] })).toEqual(Result.succeed([]));
+  });
+
+  it('refuses an element no flow end attaches to', () => {
+    for (const id of [elementId('element-perimeter'), orderFlow, note.id]) {
+      expect(selected({ elements: [id] })).toEqual(
+        Result.fail(OperationFailure.NotFlowAnchor({ elementId: id })),
+      );
+    }
   });
 });
 
@@ -640,6 +737,16 @@ describe('flow operations', () => {
           noisyFlow,
           'target',
           { x: 9.96, y: 5 },
+          1,
+        ),
+    },
+    'setFlowRoutes at one decimal': {
+      input: noisyModel,
+      run: (model) =>
+        setFlowRoutes(
+          model,
+          noisyDiagram,
+          new Map([[noisyFlow, { waypoints: [{ x: 250.14, y: 99.96 }] }]]),
           1,
         ),
     },

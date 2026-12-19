@@ -137,6 +137,62 @@ const troubled: DrawnModelInput = {
   assumptions: [],
 };
 
+const freeFlow = (
+  id: string,
+  from: { readonly x: number; readonly y: number },
+  to: { readonly x: number; readonly y: number },
+  waypoints: readonly { readonly x: number; readonly y: number }[] = [],
+) => ({
+  ...facts,
+  kind: 'flow' as const,
+  id,
+  name: id,
+  source: { kind: 'free' as const, position: from },
+  target: { kind: 'free' as const, position: to },
+  waypoints: [...waypoints],
+  bidirectional: false,
+});
+
+/**
+ * One diagram of flows that cross and labels that lie over something: two
+ * flows drawn across each other, two that run along each other for a
+ * stretch, two that start at one point and part, which do not cross, a flow
+ * drawn inside a store's box, and ten short parallel flows packed so tightly
+ * that their labels find no clear spot.
+ */
+const tangled: DrawnModelInput = {
+  ...troubled,
+  diagrams: [
+    {
+      id: 'diagram-tangled',
+      title: 'Tangled',
+      elements: [
+        { ...node('store', 'pond', 0, 0), size: { width: 400, height: 400 } },
+        freeFlow('swimming', { x: 150, y: 200 }, { x: 250, y: 200 }),
+        freeFlow('down', { x: 600, y: -100 }, { x: 600, y: 100 }),
+        freeFlow('across', { x: 500, y: 0 }, { x: 700, y: 0 }),
+        freeFlow('fan-a', { x: 900, y: 0 }, { x: 1000, y: 0 }),
+        freeFlow('fan-b', { x: 900, y: 0 }, { x: 1000, y: 100 }),
+        freeFlow('split-a', { x: 900, y: 500 }, { x: 1100, y: 600 }, [
+          { x: 1100, y: 500 },
+        ]),
+        freeFlow('split-b', { x: 900, y: 500 }, { x: 1000, y: 400 }, [
+          { x: 1000, y: 500 },
+        ]),
+        freeFlow('along-a', { x: 500, y: 300 }, { x: 700, y: 300 }),
+        freeFlow('along-b', { x: 600, y: 300 }, { x: 800, y: 300 }),
+        ...Array.from({ length: 10 }, (_, index) =>
+          freeFlow(
+            `packed-${String(index)}`,
+            { x: 1200, y: 200 + 2 * index },
+            { x: 1240, y: 200 + 2 * index },
+          ),
+        ),
+      ],
+    },
+  ],
+};
+
 describe('the drawing problems of a model', () => {
   const checks = drawingChecks(drawnFixture(troubled));
 
@@ -169,9 +225,62 @@ describe('the drawing problems of a model', () => {
     ]);
   });
 
+  it('names no crossing flow and no label over anything where there is none', () => {
+    expect([checks.flowCrossings, checks.labelOverlaps]).toEqual([[], []]);
+  });
+
   it('finds nothing in a drawing with no problem', () => {
     expect(renderDrawingChecks(drawingChecks(validModel))).toEqual([
       'drawing problems: 0',
     ]);
+  });
+});
+
+describe('the crossing flows and overlapping labels of a model', () => {
+  const checks = drawingChecks(drawnFixture(tangled));
+
+  it('names two flows that cross or run along each other, and not two that only share an end or run together from it until they part', () => {
+    expect(checks.flowCrossings).toEqual([
+      { diagram: 'diagram-tangled', first: 'down', second: 'across' },
+      { diagram: 'diagram-tangled', first: 'along-a', second: 'along-b' },
+    ]);
+  });
+
+  it('names a label over a box that is not one of its flow ends', () => {
+    expect(checks.labelOverlaps.filter(({ over }) => over === 'box')).toEqual([
+      {
+        diagram: 'diagram-tangled',
+        flow: 'swimming',
+        over: 'box',
+        other: 'pond',
+      },
+    ]);
+  });
+
+  it('names labels packed over each other, once a pair', () => {
+    const labels = checks.labelOverlaps.filter(({ over }) => over === 'label');
+    expect(labels.length).toBeGreaterThan(0);
+    expect(
+      labels.every(
+        ({ flow, other }) =>
+          flow.startsWith('packed-') &&
+          other.startsWith('packed-') &&
+          flow < other,
+      ),
+    ).toBe(true);
+  });
+
+  it('counts them among the drawing problems, a line each', () => {
+    const lines = renderDrawingChecks(checks);
+    expect(lines[0]).toBe(`drawing problems: ${String(lines.length - 1)}`);
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        '  diagram "diagram-tangled": flow "swimming" runs through "pond"',
+        '  diagram "diagram-tangled": flows "down" and "across" cross',
+        '  diagram "diagram-tangled": flows "along-a" and "along-b" cross',
+        '  diagram "diagram-tangled": the label of flow "swimming" lies over the box of "pond"',
+      ]),
+    );
+    expect(lines.length).toBe(4 + checks.labelOverlaps.length);
   });
 });

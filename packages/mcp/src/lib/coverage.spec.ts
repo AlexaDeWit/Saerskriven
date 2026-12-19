@@ -52,8 +52,10 @@ describe('the summary saer_coverage answers with', () => {
 
   it('counts the drawing problems, and the same for each diagram', () => {
     const checks = drawingChecks(model);
-    const total =
-      checks.overlapping.length + checks.crossed.length + checks.outside.length;
+    const total = Object.values(checks).reduce(
+      (sum, entries) => sum + entries.length,
+      0,
+    );
     expect(reported.summary.drawingProblems).toBe(total);
     expect(reported.diagrams.map(({ id }) => id)).toEqual(
       model.diagrams.map(({ id }) => id),

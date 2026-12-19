@@ -68,6 +68,57 @@ flow the drag leaves alone and places a moving flow's block by the same rules.
 A block cannot yet be dragged along its line and kept there, since the file
 format has no field to hold it.
 
+[`flow-routes.ts`](src/lib/flow-routes.ts): `routeFlows(diagram, model, flows)`
+computes right-angled routes for the flows named, for a caller to store with
+the model's `setFlowRoutes`, as the MCP server's `route_flows` edit does and a
+studio command could. It searches lines kept clear of every actor, process,
+store and note, with a cost for each bend, for running near or through a box,
+and for crossing or sharing the routes found before it, shorter flows first. A
+line runs beside each box, between two boxes too close for both, and out of
+each end, and is open only along the free stretch it starts in, between the
+boxes it would enter, so a search turns where lines meet and runs on past the
+rest; a search that finds no way there runs again on the whole grid, boxes
+included at their cost. A line that starts inside a box, such as a port where
+two boxes overlap or a box on a note behind the drawing, runs on through it,
+and a box that holds a whole end of a flow costs that flow nothing to cross
+where every box over the stretch holds that end, which the grid tells in one
+step by keeping, for each stretch, the area all the boxes over it share.
+Searches count the states they take up, against one budget for the whole call:
+2,000,000 and 50,000 per flow, never more than 8,000,000. Half may go to
+picking the sides, three quarters of the rest to routing, and three quarters of
+what then remains to each round that routes again; one search takes at most
+four times an even split of its share among the flows left. A flow whose search
+runs out keeps the cheapest route found or takes a plain one of one or two
+bends, so the searches are bounded and the same on every machine. A grid holds
+at most 360,000 points, its lines merged, nearby ones first, past that, so a
+grid takes at most about 50 MB, or 100 MB where a box holds a whole end; a port
+off the merged lines joins its nearest line with one more bend. The rest of the
+work, laying out, building the grid and moving routes apart, is outside the
+budget and grows with the boxes and flows, but compares no box with every
+other: boxes are found through cells of a grid over the drawing, a channel
+runs from a box to the nearest eight boxes facing it and past those only to a
+box no nearer one hides, and each line is opened by a sweep that keeps the
+boxes it crosses in order. On one machine, with the test runner's 140 MB in
+the peak memory, 1,000 scattered boxes with 1,000 flows took 2.6 s; 6,000
+boxes piled into 500 by 300 with 300 flows 4.4 s and 310 MB; two overlapping
+columns of 3,000 boxes, 1 to 21 apart, with 100 flows 3.3 s and 270 MB; 300
+piled boxes with 5,000 flows 4.0 s and 320 MB; a column of 10,000 boxes with
+2,000 flows 4.3 s; and 20,000 flows between two boxes 2.1 s. Nothing bounds the
+time of a larger drawing. The estimate counts the bends a route still needs, so
+a search looks along its likely course first. A first search
+per flow picks the sides; the second, from the places the spread gives the
+ends, keeps within `flowEndSpacing` times ten of the first route, and searches
+the rest only where that finds no way. Each end on an element is pinned to a
+side, ends that share a side are given the places the spread draws them at, in
+the order their routes leave, and the first bend stands straight out from the
+end, so the spread keeps it there. Routes sharing a corridor are then moved
+apart as far as the boxes beside it allow, and a route the move would take into
+a box it kept clear of stays where it was. The router lays the result out
+again, without placing labels, and routes again, up to four more times, from
+any end the spread drew elsewhere, which only an end sharing a side with a flow
+it did not route can be. It depends on the diagram alone, not on the bends the
+flows held, so a second run gives the same routes.
+
 ## Drawing
 
 [`glyphs.tsx`](src/lib/glyphs.tsx): `ElementGlyph` draws an element in its own
