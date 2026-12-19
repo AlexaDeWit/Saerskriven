@@ -290,7 +290,12 @@ call again with for the rest, and its text says how much of the list it holds.
 `saer_inspect` takes no `offset`: it carries `divergenceCounts`, and
 `saer_validate` reads on from its `nextOffset`. A page always holds at least one
 entry, so a single entry larger than the budget still comes back.
-`structuredContent` follows the same cut.
+`structuredContent` follows the same cut. A spec builds a model of 32 copies of
+Saerskriven's own threat model, reads it through every read tool, every text
+resource and every prompt with no filter, and holds each to the budget.
+`saer_inspect` stays within it there, though its list of diagrams still grows
+with the model. `saer_share_link` is outside it, since its answer is the link
+that was asked for.
 
 ### Drawing
 
@@ -821,10 +826,10 @@ The server also offers the model named by `--file` as resources, for a host
 that attaches documents rather than calling tools. Without `--file` it lists
 `saer://register` alone, and reading it fails as resource not found.
 
-| URI                        | What it holds                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `saer://register`          | The register as `text/markdown`: the text `saer_register` answers with no filter            |
-| `saer://diagram/{diagram}` | One diagram as an `image/png` blob, drawn as `saer_render_diagram` draws it, then that text |
+| URI                        | What it holds                                                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `saer://register`          | The register as `text/markdown`: the text `saer_register` answers with no filter, its first overview page where the whole would pass the read budget |
+| `saer://diagram/{diagram}` | One diagram as an `image/png` blob, drawn as `saer_render_diagram` draws it, then that text                                                          |
 
 `{diagram}` is a diagram's id or exact title, percent-encoded, tried as an id
 before a title and compared only against the diagrams of the model. The

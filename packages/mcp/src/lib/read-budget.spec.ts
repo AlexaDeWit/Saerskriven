@@ -1,0 +1,137 @@
+import { saerskrivenYamlCodec } from '@saerskriven/formats';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  type McpSession,
+  promptProseOf,
+  proseOf,
+  resourceProseOf,
+} from '../fixtures.js';
+import { readBudget } from './budget.js';
+import { coverageSections } from './coverage.js';
+import { largeModel } from './large-model.fixtures.js';
+import { session } from './server.fixtures.js';
+
+const systems = 32;
+
+const bytesOf = (texts: readonly string[]): number =>
+  new TextEncoder().encode(texts.join('\n')).length;
+
+const outsideTheBudget: Readonly<Record<string, string>> = {
+  saer_share_link:
+    'its answer is the link the caller asked for, which grows with the model by design',
+};
+
+const toolCalls: readonly (readonly [string, Record<string, unknown>])[] = [
+  ['saer_inspect', {}],
+  ['saer_validate', {}],
+  ['saer_compare', { other: 'other.yaml' }],
+  ['saer_coverage', {}],
+  ...coverageSections.map((section) => ['saer_coverage', { section }] as const),
+  ['saer_register', {}],
+  ['saer_search_elements', {}],
+  ['saer_search_elements', { response_format: 'detailed' }],
+  ['saer_search_threats', {}],
+  ['saer_search_threats', { response_format: 'detailed' }],
+  ['saer_search_records', {}],
+  ['saer_search_records', { response_format: 'detailed' }],
+  ['saer_get_threat', { ref: '1' }],
+];
+
+const model = largeModel(systems);
+
+const busiest = model.elements
+  .filter((element) => element.kind === 'process')
+  .map((element) => ({
+    id: element.id,
+    flows: model.elements.filter(
+      (flow) =>
+        flow.kind === 'flow' &&
+        [flow.source, flow.target].some(
+          (end) => end.kind === 'attached' && end.element === element.id,
+        ),
+    ).length,
+  }))
+  .reduce((most, one) => (one.flows > most.flows ? one : most)).id;
+
+const promptCalls: Readonly<Record<string, Record<string, string>>> = {
+  stride_pass: { element: busiest },
+  review_model: {},
+};
+
+describe(`every read of a model of ${String(systems)} systems`, () => {
+  let fixture: McpSession;
+
+  beforeAll(async () => {
+    const root = mkdtempSync(join(tmpdir(), 'saerskriven-mcp-budget-'));
+    writeFileSync(
+      join(root, 'model.yaml'),
+      saerskrivenYamlCodec.write(model).output,
+    );
+    writeFileSync(
+      join(root, 'other.yaml'),
+      saerskrivenYamlCodec.write({
+        ...model,
+        threats: model.threats.map((threat) => ({
+          ...threat,
+          title: `${threat.title}, retitled`,
+        })),
+      }).output,
+    );
+    fixture = await session({ root, file: 'model.yaml', era: 'modern' });
+  }, 120_000);
+
+  afterAll(async () => {
+    await fixture.end();
+  });
+
+  it('calls every read tool the server lists, or names why it does not', async () => {
+    const { tools } = await fixture.client.listTools();
+    const reads = tools
+      .filter((tool) => tool.annotations?.readOnlyHint === true)
+      .map((tool) => tool.name);
+    expect(
+      reads.filter(
+        (name) =>
+          !toolCalls.some(([called]) => called === name) &&
+          outsideTheBudget[name] === undefined,
+      ),
+    ).toEqual([]);
+  });
+
+  it.each(toolCalls)(
+    'answers %s %j within the read budget',
+    async (name, args) => {
+      const result = await fixture.client.callTool({ name, arguments: args });
+      expect(result.isError ?? false).toBe(false);
+      expect(bytesOf(proseOf(result).prose)).toBeLessThanOrEqual(readBudget);
+    },
+    60_000,
+  );
+
+  it('reads every text resource the server lists within the read budget', async () => {
+    const { resources } = await fixture.client.listResources();
+    const { resourceTemplates } = await fixture.client.listResourceTemplates();
+    expect(
+      [...resources, ...resourceTemplates]
+        .filter(({ mimeType }) => !(mimeType ?? '').startsWith('image/'))
+        .map((listed) => ('uri' in listed ? listed.uri : listed.uriTemplate)),
+    ).toEqual(['saer://register']);
+    const read = await fixture.client.readResource({ uri: 'saer://register' });
+    expect(bytesOf(resourceProseOf(read).prose)).toBeLessThanOrEqual(
+      readBudget,
+    );
+  }, 60_000);
+
+  it('builds every prompt the server lists within the read budget', async () => {
+    const { prompts } = await fixture.client.listPrompts();
+    expect(prompts.map(({ name }) => name)).toEqual(Object.keys(promptCalls));
+    for (const [name, args] of Object.entries(promptCalls)) {
+      const prompt = await fixture.client.getPrompt({ name, arguments: args });
+      expect(bytesOf(promptProseOf(prompt).prose)).toBeLessThanOrEqual(
+        readBudget,
+      );
+    }
+  }, 120_000);
+});
