@@ -158,13 +158,17 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
   // share one parse of each file. A call that changed the model it was handed
   // would change what the next call reads.
   it('leaves the parse every read shared as a fresh read of the file', async () => {
-    await fixture.client.callTool({
-      name: 'saer_render_diagram',
-      arguments: { diagram: 'read-and-render-s0' },
-    });
-    await fixture.client.readResource({
-      uri: 'saer://diagram/read-and-render-s0',
-    });
+    // A session without the rasterizer draws nothing, and its diagram
+    // resource throws, as `server.spec.ts` skips it.
+    if (!rasterizerUnbuilt) {
+      await fixture.client.callTool({
+        name: 'saer_render_diagram',
+        arguments: { diagram: 'read-and-render-s0' },
+      });
+      await fixture.client.readResource({
+        uri: 'saer://diagram/read-and-render-s0',
+      });
+    }
     for (const args of [{}, { diagram: 'read-and-render-s0' }]) {
       await fixture.client.callTool({
         name: 'saer_share_link',
@@ -177,8 +181,8 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
     ] as const) {
       const shared = Result.getOrThrow(readNamed(workspace, file));
       const fresh = Result.getOrThrow(readAnyFormat(yaml));
-      expect(shared.model).toEqual(fresh.model);
-      expect(shared.divergences).toEqual(fresh.divergences);
+      expect(shared.model).toStrictEqual(fresh.model);
+      expect(shared.divergences).toStrictEqual(fresh.divergences);
     }
     expect(Result.getOrThrow(readNamed(workspace, undefined)).model).toBe(
       firstParse,
