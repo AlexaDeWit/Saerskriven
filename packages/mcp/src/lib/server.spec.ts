@@ -175,6 +175,13 @@ const callArguments = (
       ],
     ],
     [
+      'saer_get_element',
+      [
+        { file: modelFile, element: 'element-api', depth: 2 },
+        { file: modelFile, element: 'nowhere' },
+      ],
+    ],
+    [
       'saer_render_diagram',
       [
         { file: modelFile },

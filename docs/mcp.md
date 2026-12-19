@@ -279,6 +279,24 @@ it and the assumption records its analysis rests on, each assumption saying
 whether it also applies to the model. The flags are the model's derived threat
 flags ([the model package](../packages/model/README.md)).
 
+`saer_get_element` reads one element, named by its id or its exact name, with
+its neighbourhood: its whole record, the trust boundaries that hold it, its
+threats as concise rows, and what touches it (`links`). For an actor, process,
+store or note that is each flow into or out of it, with its direction, the other
+end's id, name and kind, its protocol and encryption, and the boundaries it
+crosses. For a flow it is its two ends and the boundaries it crosses, and for a
+trust boundary what it holds and the flows that cross it, both worked out as
+`saer_inspect`'s outline does. `depth` 2 adds the ids and names of the
+neighbours of its neighbours (`beyond`), at most 50, with `beyondCount` saying
+how many there are. `diagram` keeps the neighbourhood to one diagram, and an
+element that diagram does not draw is refused; the boundaries, the links and
+`beyond` then come from that diagram alone, the file's lists counting only where
+it draws what they name. Left out, every diagram counts, with everything the
+file lists. The links are paged at 50 with `offset` (`counts`), and the threats
+stop at half the read budget, where `saer_search_threats` with `element` reads
+on (`threatCounts`). The `stride_pass` prompt finds an element's flows and the
+stores they reach with the same code.
+
 `saer_coverage` answers with a summary: how many drawn elements no threat
 references, the open threats counted by severity, the number of drawing
 problems, and the same counts for each diagram (`diagrams`). `diagram` narrows

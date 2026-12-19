@@ -317,6 +317,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       ['file', 'saer_search_threats', { file: outside }],
       ['file', 'saer_search_records', { file: outside }],
       ['file', 'saer_get_threat', { file: outside, ref: '1' }],
+      ['file', 'saer_get_element', { file: outside, element: 'nowhere' }],
       ['file', 'saer_render_diagram', { file: outside }],
       [
         'out',

@@ -32,6 +32,13 @@ import {
   renderEdit,
 } from './edit.js';
 import {
+  getElement,
+  getElementArgumentsSchema,
+  getElementDescription,
+  getElementResultSchema,
+  renderElementRecord,
+} from './get-element.js';
+import {
   getThreat,
   getThreatArgumentsSchema,
   getThreatDescription,
@@ -348,6 +355,17 @@ function queryTools(server: McpServer, within: Within): void {
       annotations: reads,
     },
     fileTool(within, getThreat, renderThreatRecord),
+  );
+  server.registerTool(
+    'saer_get_element',
+    {
+      title: 'Read one element and its neighbourhood',
+      description: getElementDescription,
+      inputSchema: getElementArgumentsSchema,
+      outputSchema: getElementResultSchema,
+      annotations: reads,
+    },
+    fileTool(within, getElement, renderElementRecord),
   );
 }
 

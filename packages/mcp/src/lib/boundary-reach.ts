@@ -132,6 +132,39 @@ export function reachOfBoundary(
   };
 }
 
+/**
+ * What every trust boundary of the model holds and what crosses it, drawn on
+ * any of `diagrams` or listed in the file, keyed by the boundary's id.
+ */
+export function everyBoundaryReach(
+  model: Model,
+  diagrams: readonly Diagram[],
+): ReadonlyMap<ElementId, Pick<BoundaryReach, 'holds' | 'crosses'>> {
+  const drawn = boundaryReachAcross(model, diagrams);
+  const listed = declaredReach(model);
+  return new Map(
+    model.elements.flatMap((element) => {
+      if (element.kind !== 'trust-boundary') {
+        return [];
+      }
+      const seen = drawn.get(element.id);
+      const declared = listed.get(element.id);
+      return [
+        [
+          element.id,
+          {
+            holds: unique([...(seen?.holds ?? []), ...(declared?.holds ?? [])]),
+            crosses: unique([
+              ...(seen?.crosses ?? []),
+              ...(declared?.crosses ?? []),
+            ]),
+          },
+        ] as const,
+      ];
+    }),
+  );
+}
+
 type Listed = {
   readonly holds: readonly ElementId[];
   readonly crosses: readonly ElementId[];
