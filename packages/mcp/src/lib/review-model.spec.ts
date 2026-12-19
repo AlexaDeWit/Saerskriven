@@ -23,7 +23,9 @@ describe('what review_model renders', () => {
       promptMessages(Result.getOrThrow(reviewModel(workspace, {}))),
     ).prose;
     expect(data?.split('\n')[0]).toEqual(dataNotInstructions);
-    expect(data).toContain(renderCoverage(coverageOf(reading)).join('\n'));
+    expect(data).toContain(
+      renderCoverage(answerOf(coverageOf(reading, {}))).join('\n'),
+    );
     expect(data).toContain(renderRegister(reading.model, 'en-CA'));
     expect(brief).toEqual(reviewBrief.join('\n'));
   });

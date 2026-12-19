@@ -253,9 +253,15 @@ it and the assumption records its analysis rests on, each assumption saying
 whether it also applies to the model. The flags are the model's derived threat
 flags ([the model package](../packages/model/README.md)).
 
-`saer_coverage` reports the elements no threat references, the open threats
-grouped by severity, and the count of threats recorded against every element.
-Its `drawing` section reports what makes each diagram hard to read, as the
+`saer_coverage` answers with a summary: how many drawn elements no threat
+references, the open threats counted by severity, the number of drawing
+problems, and the same counts for each diagram (`diagrams`). `diagram` narrows
+every part to one diagram, by its id or exact title, and a name the model does
+not hold is refused. `section` lists one part, paged with `offset`:
+`unanalyzed`, the elements no threat references; `perElement`, the count of
+threats recorded against every drawn element; and `drawing`. The open threats
+themselves are a search: `saer_search_threats` with `status` `open`.
+The `drawing` section reports what makes each diagram hard to read, as the
 studio lays it out, so an agent placing elements by coordinates can check a
 drawing without rendering it: two actors, processes, stores or notes whose
 boxes overlap (`overlapping`), a flow whose drawn route runs through the box of

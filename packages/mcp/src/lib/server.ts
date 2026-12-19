@@ -15,6 +15,7 @@ import { Result } from 'effect';
 import {
   coverage,
   coverageDescription,
+  coverageArgumentsSchema,
   coverageResultSchema,
   renderCoverage,
 } from './coverage.js';
@@ -283,7 +284,7 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Report what a threat model covers',
       description: coverageDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: coverageArgumentsSchema,
       outputSchema: coverageResultSchema,
       annotations: reads,
     },

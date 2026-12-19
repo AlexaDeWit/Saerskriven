@@ -44,16 +44,22 @@ export function reviewModel(
   workspace: ModelWorkspace,
   args: ReviewModelArguments,
 ): Result.Result<PromptParts, PromptFailure> {
-  return Result.mapBoth(readNamed(workspace, args.file), {
-    onFailure: () => PromptFailure.NoModel(),
-    onSuccess: (reading) => ({
-      data: [
-        ...renderCoverage(coverageOf(reading)),
-        'register:',
-        '',
-        renderRegister(reading.model, 'en-CA'),
-      ],
-      brief: reviewBrief,
-    }),
-  });
+  return Result.flatMap(
+    Result.mapError(readNamed(workspace, args.file), () =>
+      PromptFailure.NoModel(),
+    ),
+    (reading) =>
+      Result.mapBoth(coverageOf(reading, {}), {
+        onFailure: () => PromptFailure.NoModel(),
+        onSuccess: (covered) => ({
+          data: [
+            ...renderCoverage(covered),
+            'register:',
+            '',
+            renderRegister(reading.model, 'en-CA'),
+          ],
+          brief: reviewBrief,
+        }),
+      }),
+  );
 }
