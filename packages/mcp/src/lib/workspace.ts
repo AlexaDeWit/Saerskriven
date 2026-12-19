@@ -207,19 +207,27 @@ export function readTextFile(
 export function readModelFile(
   workspace: ModelWorkspace,
   requested: string,
+  parse: ModelParse = readAnyFormat,
 ): Result.Result<ReadModelFile, WorkspaceFailure> {
-  return Result.flatMap(readTextFile(workspace, requested), (file) =>
-    Result.mapBoth(readAnyFormat(file.text), {
+  return Result.flatMap(readTextFile(workspace, requested), (file) => {
+    const revision = revisionOf(file.bytes);
+    return Result.mapBoth(parse(file.text, revision), {
       onFailure: (failure) =>
         WorkspaceFailure.Unread({ path: requested, failure }),
-      onSuccess: (read) => ({
-        path: file.path,
-        revision: revisionOf(file.bytes),
-        read,
-      }),
-    }),
-  );
+      onSuccess: (read) => ({ path: file.path, revision, read }),
+    });
+  });
 }
+
+/**
+ * How {@link readModelFile} turns a file's text into a model: format
+ * detection by default, or a caller's own over it, given the revision of the
+ * bytes the text was decoded from.
+ */
+export type ModelParse = (
+  text: string,
+  revision: string,
+) => Result.Result<DetectedRead, ReadFailure | DetectionFailure>;
 
 /**
  * The path a result names a file by: relative to the root for a file under
