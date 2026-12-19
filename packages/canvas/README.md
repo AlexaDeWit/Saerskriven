@@ -131,7 +131,9 @@ side, ends that share a side are given the places the spread draws them at, in
 the order their routes leave, and the first bend stands straight out from the
 end, so the spread keeps it there. Routes sharing a corridor are then moved
 apart as far as the boxes beside it allow, and a route the move would take into
-a box it kept clear of stays where it was. The router lays the result out
+a box it kept clear of stays where it was. Every bend stays within the model's
+geometry limits, so a route around a box that reaches past them runs along the
+limit, and the file that stores it reads back. The router lays the result out
 again, without placing labels, and routes again, up to four more times, from
 any end the spread drew elsewhere, which only an end sharing a side with a flow
 it did not route can be. It depends on the diagram alone, not on the bends the

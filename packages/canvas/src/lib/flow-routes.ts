@@ -1,4 +1,5 @@
 import {
+  geometryLimits,
   storedNumber,
   type Diagram,
   type ElementId,
@@ -69,8 +70,12 @@ import { pointerDecimals } from './resizing.js';
  * drawing, building the grid and moving routes apart, is outside the budget and
  * grows with the number of boxes and flows, so neither the time nor the memory
  * of a call is bounded. The same diagram gives the same routes on every run and
- * machine, whatever bends the routed flows held before. A flow is left out,
- * keeping its bends, only where its route cannot be stored at right angles.
+ * machine, whatever bends the routed flows held before. Every bend stays
+ * within the model's geometry limits, so a route around a box that reaches
+ * past them runs along the limit. A flow is left out, keeping its bends, only
+ * where its route cannot be stored at right angles within those limits, as
+ * where one of its ends lies past a limit and its route must leave it along
+ * that limit.
  */
 export function routeFlows(
   diagram: Diagram,
@@ -768,9 +773,17 @@ function storedBends(
   from: Point,
   to: Point,
 ): Point[] | undefined {
-  const bends = squared(points).slice(1, -1).map(storedPointer);
+  const bends = squared(points).slice(1, -1).map(storedPointer).map(limited);
   const kept = endsKept(squared([from, ...bends, to]).slice(1, -1), from, to);
   return rightAngled([from, ...kept, to]) ? kept : undefined;
+}
+
+function limited(point: Point): Point {
+  return { x: withinLimits(point.x), y: withinLimits(point.y) };
+}
+
+function withinLimits(value: number): number {
+  return Math.min(Math.max(value, -geometryLimits.bound), geometryLimits.bound);
 }
 
 function rightAngled(points: readonly Point[]): boolean {
@@ -1041,9 +1054,11 @@ function portOf(
       stub = Math.min(stub, gap / 2);
     }
   }
-  return dx === 0
-    ? { x: point.x, y: edge + dy * stub }
-    : { x: edge + dx * stub, y: point.y };
+  return limited(
+    dx === 0
+      ? { x: point.x, y: edge + dy * stub }
+      : { x: edge + dx * stub, y: point.y },
+  );
 }
 
 function anchorsOf(
@@ -1183,11 +1198,11 @@ function gridOf(scene: Scene, anchors: readonly Anchor[], work: Work): Grid {
   const xSeeds = [
     ...scene.xSeeds,
     ...anchors.map(({ port }) => ({ at: port.x, from: port.y, to: port.y })),
-  ];
+  ].map(seedWithinLimits);
   const ySeeds = [
     ...scene.ySeeds,
     ...anchors.map(({ port }) => ({ at: port.y, from: port.x, to: port.x })),
-  ];
+  ].map(seedWithinLimits);
   const { xs, ys } = linesOf(
     xSeeds,
     ySeeds,
@@ -1259,6 +1274,15 @@ function gridOf(scene: Scene, anchors: readonly Anchor[], work: Work): Grid {
     grid.down[edge] = weightOf(grid.downBoxes[edge], grid.downClear[edge]);
   });
   return grid;
+}
+
+function seedWithinLimits(seed: Seed): Seed {
+  const at = withinLimits(seed.at);
+  const from = withinLimits(seed.from);
+  const to = withinLimits(seed.to);
+  return at === seed.at && from === seed.from && to === seed.to
+    ? seed
+    : { at, from, to };
 }
 
 type Hull = { readonly across: Float64Array; readonly down: Float64Array };

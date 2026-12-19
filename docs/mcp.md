@@ -821,7 +821,9 @@ columns of 3,000 boxes or 20,000 flows, routed in under 8 seconds.
 Trust boundaries are no obstacle, so a flow crosses one as it did. A free end,
 and an end drawn away from an element the diagram does not place, keep their
 points. The edit changes no element, id, name, position or size, and no
-boundary's contents, and the flows it does not route keep their bends. The same
+boundary's contents, and the flows it does not route keep their bends. Every
+bend stays within the file's geometry limits, so a route around a box that
+reaches past them runs along the limit instead of past it. The same
 drawing routes the same way every time, so running it again changes nothing. It
 does not move elements: a drawing whose boxes leave no way around keeps the
 crossings that routing cannot avoid, and the `drawing` section of
