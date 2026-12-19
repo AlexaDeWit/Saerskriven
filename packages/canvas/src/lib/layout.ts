@@ -132,6 +132,38 @@ export type CanvasLayout = {
  * since a threat names elements without naming a diagram.
  */
 export function layoutDiagram(diagram: Diagram, model: Model): CanvasLayout {
+  const { nodes, edges: drawn, unplaced } = laidOutFlows(diagram, model);
+  const ordered = settledCurveNames([
+    ...nodes.filter((node) => isBoundary(node)),
+    ...nodes.filter((node) => !isBoundary(node)),
+  ]);
+  const labels = flowLabelPlacements(drawn.map(flowGeometry), ordered);
+  const edges = drawn.map((edge, index) => ({ ...edge, label: labels[index] }));
+  return {
+    nodes: ordered,
+    edges,
+    unplaced,
+    bounds: drawnBounds(ordered, edges),
+  };
+}
+
+/**
+ * The nodes of one diagram in diagram order and its flows with their ends
+ * spread along their sides, as {@link layoutDiagram} draws them but with no
+ * flow label placed and no boundary name settled.
+ */
+export type LaidOutFlows = {
+  readonly nodes: readonly CanvasNode[];
+  readonly edges: readonly CanvasEdgeGeometry[];
+  readonly unplaced: readonly UnplacedEndpoint[];
+};
+
+/**
+ * What {@link layoutDiagram} works out before it places the flow labels, for
+ * a caller that needs only where the boxes stand and the flows run, at a
+ * fraction of the cost on a drawing with many flows.
+ */
+export function laidOutFlows(diagram: Diagram, model: Model): LaidOutFlows {
   const badges = badgesByElement(model);
   const elements = drawnElements(model, diagram);
   const nodes = elements.flatMap((element) => nodesOf(element, badges));
@@ -142,22 +174,14 @@ export function layoutDiagram(diagram: Diagram, model: Model): CanvasLayout {
       ? [placeFlow(element, boxes, badges, everywhere)]
       : [],
   );
-  const ordered = settledCurveNames([
-    ...nodes.filter((node) => isBoundary(node)),
-    ...nodes.filter((node) => !isBoundary(node)),
-  ]);
-  const drawn = spreadEdges(
-    placed.flatMap((flow) => (flow.edge === undefined ? [] : [flow.edge])),
-    boxes,
-    processIds(nodes),
-  );
-  const labels = flowLabelPlacements(drawn.map(flowGeometry), ordered);
-  const edges = drawn.map((edge, index) => ({ ...edge, label: labels[index] }));
   return {
-    nodes: ordered,
-    edges,
+    nodes,
+    edges: spreadEdges(
+      placed.flatMap((flow) => (flow.edge === undefined ? [] : [flow.edge])),
+      boxes,
+      processIds(nodes),
+    ),
     unplaced: placed.flatMap((flow) => flow.unplaced),
-    bounds: drawnBounds(ordered, edges),
   };
 }
 

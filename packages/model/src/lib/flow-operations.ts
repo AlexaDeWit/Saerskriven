@@ -1,6 +1,8 @@
 import { Result } from 'effect';
 import {
+  flowAnchorKinds,
   flowEndFailure,
+  locatedDiagram,
   locatedDrawn,
   locatedElement,
   withDiagram,
@@ -11,7 +13,7 @@ import {
   type UndrawnElementFailure,
 } from './diagram-edits.js';
 import { storedPoint, storedPoints, type Decimals } from './decimals.js';
-import { drawnElementOn, placementOf } from './drawing.js';
+import { drawnElementOn, drawnElements, placementOf } from './drawing.js';
 import type { DrawnFlow, DrawnFlowEndpoint } from './drawn-elements.js';
 import { samePoint } from './element-geometry.js';
 import type { Flow } from './elements.js';
@@ -32,6 +34,11 @@ export type FlowEditFailure = Extract<
 export type FlowRouteFailure =
   | UndrawnElementFailure
   | Extract<OperationFailure, { _tag: 'NotFlowElement' }>;
+
+/** The failures {@link flowsToRoute} can produce. */
+export type FlowsToRouteFailure =
+  | FlowRouteFailure
+  | Extract<OperationFailure, { _tag: 'NotFlowAnchor' }>;
 
 /** The failures {@link setAwayEndPosition} can produce. */
 export type SetAwayEndPositionFailure =
@@ -69,6 +76,127 @@ export function setFlowWaypoints(
           );
     },
   );
+}
+
+/**
+ * A flow's route on one diagram: the side each end attached to an element
+ * there is pinned to, and the bends between its ends. A side is left out for
+ * an end that is free or drawn away.
+ */
+export type FlowRoute = {
+  readonly sourceSide?: Side;
+  readonly targetSide?: Side;
+  readonly waypoints: readonly Point[];
+};
+
+/**
+ * Gives each flow `routes` names its route on the diagram `diagramId` names:
+ * its bends replaced by the route's, each stored at `decimals`, and each end
+ * attached to an element pinned to the side the route names. A free end, an
+ * end drawn away, and every flow `routes` leaves out keep what they have.
+ * Preserves the model where every flow already has its route, as given or as
+ * it would be stored, and refuses a flow that diagram does not draw.
+ */
+export function setFlowRoutes(
+  model: Model,
+  diagramId: DiagramId,
+  routes: ReadonlyMap<ElementId, FlowRoute>,
+  decimals?: Decimals,
+): Result.Result<Model, FlowRouteFailure> {
+  return [...routes].reduce<Result.Result<Model, FlowRouteFailure>>(
+    (outcome, [elementId, route]) =>
+      Result.flatMap(outcome, (current) =>
+        Result.map(
+          locatedFlow(current, diagramId, elementId),
+          ({ diagramIndex, drawn: flow }) => {
+            const stored = storedPoints(route.waypoints, decimals);
+            const routed: DrawnFlow = {
+              ...flow,
+              source: pinnedEnd(flow.source, route.sourceSide),
+              target: pinnedEnd(flow.target, route.targetSide),
+              waypoints: sameItems(flow.waypoints, stored, samePoint)
+                ? flow.waypoints
+                : stored,
+            };
+            return routed.source === flow.source &&
+              routed.target === flow.target &&
+              routed.waypoints === flow.waypoints
+              ? current
+              : withPlacement(current, diagramIndex, placementOf(routed));
+          },
+        ),
+      ),
+    Result.succeed(model),
+  );
+}
+
+/**
+ * The flows the diagram `diagramId` names draws that a routing edit selects:
+ * every flow in `flows`, and every flow with an end attached to one of
+ * `elements` there, or every flow the diagram draws where neither is given.
+ * A list that is given but empty adds no flow, so `{ flows: [] }` selects
+ * none. Refuses an unknown diagram, an id that diagram does not draw, a
+ * `flows` entry that is no flow, and an `elements` entry that is not an
+ * actor, process or store, the elements a flow end attaches to.
+ */
+export function flowsToRoute(
+  model: Model,
+  diagramId: DiagramId,
+  named: {
+    readonly elements?: readonly ElementId[] | undefined;
+    readonly flows?: readonly ElementId[] | undefined;
+  },
+): Result.Result<ReadonlySet<ElementId>, FlowsToRouteFailure> {
+  return Result.flatMap(locatedDiagram(model, diagramId), (diagram) => {
+    const checked = [
+      ...(named.flows ?? []).map((id) =>
+        Result.map(locatedFlow(model, diagramId, id), () => id),
+      ),
+      ...(named.elements ?? []).map((id) =>
+        Result.flatMap(
+          locatedDrawn(model, diagramId, id),
+          ({ drawn }): Result.Result<ElementId, FlowsToRouteFailure> =>
+            flowAnchorKinds.has(drawn.kind)
+              ? Result.succeed(id)
+              : Result.fail(OperationFailure.NotFlowAnchor({ elementId: id })),
+        ),
+      ),
+    ];
+    const refused = checked.find(Result.isFailure);
+    if (refused !== undefined) {
+      return Result.fail(refused.failure);
+    }
+    const flows = drawnElements(model, diagram).flatMap((drawn) =>
+      drawn.kind === 'flow' ? [drawn] : [],
+    );
+    if (named.flows === undefined && named.elements === undefined) {
+      return Result.succeed(new Set(flows.map(({ id }) => id)));
+    }
+    const listed = new Set<ElementId>(named.flows ?? []);
+    const ends = new Set<ElementId>(named.elements ?? []);
+    return Result.succeed(
+      new Set(
+        flows
+          .filter(
+            ({ id, source, target }) =>
+              listed.has(id) ||
+              [source, target].some(
+                (end) => end.kind === 'attached' && ends.has(end.element),
+              ),
+          )
+          .map(({ id }) => id),
+      ),
+    );
+  });
+}
+
+function pinnedEnd(
+  end: DrawnFlowEndpoint,
+  side: Side | undefined,
+): DrawnFlowEndpoint {
+  return end.kind !== 'attached' || side === undefined || end.side === side
+    ? end
+    : attachedEndpoint(end.element, side);
 }
 
 /**

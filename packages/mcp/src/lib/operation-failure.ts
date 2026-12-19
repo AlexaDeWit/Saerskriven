@@ -123,6 +123,8 @@ export function describeOperationFailure(failure: OperationFailure): string {
       `Element ${quotedForTerminal(elementId)} is not a canvas note.`,
     NotFlowElement: ({ elementId }) =>
       `Element ${quotedForTerminal(elementId)} is not a flow.`,
+    NotFlowAnchor: ({ elementId }) =>
+      `Element ${quotedForTerminal(elementId)} is not an actor, process or store, the elements a flow end attaches to.`,
     NotTrustBoundaryElement: ({ elementId }) =>
       `Element ${quotedForTerminal(elementId)} is not a trust boundary.`,
     EmptyName: ({ elementId }) =>

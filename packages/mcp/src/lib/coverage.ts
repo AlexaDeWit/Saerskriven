@@ -131,7 +131,7 @@ export type CoverageResult = z.infer<typeof coverageResultSchema>;
 
 export const coverageDescription = [
   'Report what one Saerskriven threat model has analyzed and what it has not. Without `section` the result is a summary: how many drawn elements no threat references, the open threats counted by severity, the number of drawing problems, and the same counts for each diagram.',
-  '`section` lists one part, paged with `offset`: `unanalyzed`, the elements no threat references; `perElement`, the number of threats recorded against every drawn element; `drawing`, what makes a diagram hard to read, so a drawing laid out by coordinates can be checked without rendering it: two actors, processes, stores or notes whose boxes overlap, a flow whose drawn route runs through the box of one that is not one of its ends, and an element a box boundary lists under containedElements but the same diagram draws outside the box. Touching edges count as neither, and a curve boundary is not checked.',
+  '`section` lists one part, paged with `offset`: `unanalyzed`, the elements no threat references; `perElement`, the number of threats recorded against every drawn element; `drawing`, what makes a diagram hard to read, so a drawing laid out by coordinates can be checked without rendering it: two actors, processes, stores or notes whose boxes overlap, a flow whose drawn route runs through the box of one that is not one of its ends, an element a box boundary lists under containedElements but the same diagram draws outside the box, two flows whose routes cross, and a flow label over another label or over a box not at its ends. Touching edges are no overlap and no run through a box, and a curve boundary is not checked.',
   '`diagram` narrows every part to one diagram. Call this to decide where to work next, and to answer whether a model is analyzed at all. Use saer_search_elements where you want to look up particular elements, and saer_search_threats with `status` `open` where you want the open threats themselves rather than their counts.',
   defaultedFileSentence,
   'The unanalyzed list means no threat references the element. It may still hold security properties. The count does not say that no data is recorded or that an element is safe. Scope is reported separately. Counts cover recorded threats, and the open counts only outstanding threats. This tool never writes.',
@@ -279,6 +279,8 @@ const noDrawingProblems: DrawingChecks = {
   overlapping: [],
   crossed: [],
   outside: [],
+  flowCrossings: [],
+  labelOverlaps: [],
 };
 
 type Covered = {
@@ -346,6 +348,14 @@ type DrawingProblem =
   | {
       readonly kind: 'outside';
       readonly entry: DrawingChecks['outside'][number];
+    }
+  | {
+      readonly kind: 'flowCrossings';
+      readonly entry: DrawingChecks['flowCrossings'][number];
+    }
+  | {
+      readonly kind: 'labelOverlaps';
+      readonly entry: DrawingChecks['labelOverlaps'][number];
     };
 
 function problemsOf(checks: DrawingChecks): readonly DrawingProblem[] {
@@ -362,6 +372,14 @@ function problemsOf(checks: DrawingChecks): readonly DrawingProblem[] {
       kind: 'outside',
       entry,
     })),
+    ...checks.flowCrossings.map((entry): DrawingProblem => ({
+      kind: 'flowCrossings',
+      entry,
+    })),
+    ...checks.labelOverlaps.map((entry): DrawingProblem => ({
+      kind: 'labelOverlaps',
+      entry,
+    })),
   ];
 }
 
@@ -375,6 +393,12 @@ function checksOf(problems: readonly DrawingProblem[]): DrawingChecks {
     ),
     outside: problems.flatMap((problem) =>
       problem.kind === 'outside' ? [problem.entry] : [],
+    ),
+    flowCrossings: problems.flatMap((problem) =>
+      problem.kind === 'flowCrossings' ? [problem.entry] : [],
+    ),
+    labelOverlaps: problems.flatMap((problem) =>
+      problem.kind === 'labelOverlaps' ? [problem.entry] : [],
     ),
   };
 }

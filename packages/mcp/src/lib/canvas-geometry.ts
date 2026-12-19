@@ -77,6 +77,167 @@ export function polylinesMeet(
     );
 }
 
+/**
+ * Whether two drawn routes cross: some segment of one meets some segment of
+ * the other, a touch and a stretch run along together included, anywhere but
+ * at a point where both routes end, such as two flows drawn from the same
+ * point of one element, and along the stretch both run together from such a
+ * point up to where they part, such as two flows that leave one point of a
+ * side too short to spread them and turn off apart. Routes that run together
+ * to where one of them ends do not part, and cross.
+ */
+export function routesCross(
+  one: readonly Point[],
+  another: readonly Point[],
+): boolean {
+  const [first, second] = parted(one, another);
+  const ends = [first[0], first.at(-1)].filter(
+    (point): point is Point =>
+      point !== undefined &&
+      [second[0], second.at(-1)].some(
+        (other) => other !== undefined && samePoint(point, other),
+      ),
+  );
+  return first
+    .slice(1)
+    .some((end, index) =>
+      second
+        .slice(1)
+        .some((otherEnd, otherIndex) =>
+          segmentsCross(
+            first[index] ?? end,
+            end,
+            second[otherIndex] ?? otherEnd,
+            otherEnd,
+            ends,
+          ),
+        ),
+    );
+}
+
+function parted(
+  first: readonly Point[],
+  second: readonly Point[],
+): readonly [readonly Point[], readonly Point[]] {
+  let one = first;
+  let other = second;
+  for (const [flipOne, flipOther] of [
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ] as const) {
+    const start = flipOne ? one.at(-1) : one[0];
+    const otherStart = flipOther ? other.at(-1) : other[0];
+    if (
+      start !== undefined &&
+      otherStart !== undefined &&
+      samePoint(start, otherStart)
+    ) {
+      const turnedOne = flipOne ? backwards(one) : one;
+      const turnedOther = flipOther ? backwards(other) : other;
+      const [keptOne, keptOther] = partedFromStart(turnedOne, turnedOther);
+      one = flipOne ? backwards(keptOne) : keptOne;
+      other = flipOther ? backwards(keptOther) : keptOther;
+    }
+  }
+  return [one, other];
+}
+
+function backwards(points: readonly Point[]): Point[] {
+  return points.map((_, index) => points[points.length - 1 - index]);
+}
+
+function partedFromStart(
+  first: readonly Point[],
+  second: readonly Point[],
+): readonly [readonly Point[], readonly Point[]] {
+  let one = first;
+  let other = second;
+  for (;;) {
+    const [start, end] = one;
+    const [, otherEnd] = other;
+    if (start === undefined || end === undefined || otherEnd === undefined) {
+      return [first, second];
+    }
+    if (!sameHeading(start, end, otherEnd)) {
+      return [one, other];
+    }
+    const reach = distance(start, end);
+    const otherReach = distance(start, otherEnd);
+    if (Math.abs(reach - otherReach) <= pointTolerance) {
+      one = one.slice(1);
+      other = other.slice(1);
+    } else if (reach < otherReach) {
+      one = one.slice(1);
+      other = [end, ...other.slice(1)];
+    } else {
+      one = [otherEnd, ...one.slice(1)];
+      other = other.slice(1);
+    }
+  }
+}
+
+function sameHeading(from: Point, to: Point, other: Point): boolean {
+  const ahead = { x: to.x - from.x, y: to.y - from.y };
+  const otherAhead = { x: other.x - from.x, y: other.y - from.y };
+  const across = ahead.x * otherAhead.y - ahead.y * otherAhead.x;
+  const along = ahead.x * otherAhead.x + ahead.y * otherAhead.y;
+  return (
+    along > 0 &&
+    Math.abs(across) <=
+      pointTolerance * distance(from, to) * distance(from, other)
+  );
+}
+
+function distance(one: Point, other: Point): number {
+  return Math.hypot(other.x - one.x, other.y - one.y);
+}
+
+function segmentsCross(
+  a: Point,
+  b: Point,
+  c: Point,
+  d: Point,
+  ends: readonly Point[],
+): boolean {
+  if (!segmentsMeet(a, b, c, d)) {
+    return false;
+  }
+  const met = meetingPoint(a, b, c, d);
+  return met === undefined || !ends.some((end) => samePoint(end, met));
+}
+
+function meetingPoint(
+  a: Point,
+  b: Point,
+  c: Point,
+  d: Point,
+): Point | undefined {
+  const across = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
+  if (across !== 0) {
+    const along =
+      ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / across;
+    return { x: a.x + along * (b.x - a.x), y: a.y + along * (b.y - a.y) };
+  }
+  const shared = [a, b, c, d].filter(
+    (point) => onSegment(a, point, b) && onSegment(c, point, d),
+  );
+  const [first] = shared;
+  return first !== undefined && shared.every((point) => samePoint(point, first))
+    ? first
+    : undefined;
+}
+
+function samePoint(one: Point, other: Point): boolean {
+  return (
+    Math.abs(one.x - other.x) <= pointTolerance &&
+    Math.abs(one.y - other.y) <= pointTolerance
+  );
+}
+
+const pointTolerance = 1e-6;
+
 function segmentEnters(from: Point, to: Point, box: Box): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;

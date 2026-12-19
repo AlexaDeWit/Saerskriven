@@ -6,6 +6,7 @@ export {
 export { drawnBounds, type CanvasBounds } from './lib/bounds.js';
 export { type FlowLabelPlacement } from './lib/flow-blocks.js';
 export { type SideSpread } from './lib/flow-spread.js';
+export { routeFlows } from './lib/flow-routes.js';
 export {
   boxesOverlap,
   boxOfPoints,

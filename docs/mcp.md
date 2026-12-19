@@ -310,16 +310,21 @@ threats recorded against every drawn element; and `drawing`. The open threats
 themselves are a search: `saer_search_threats` with `status` `open`.
 The `drawing` section reports what makes each diagram hard to read, as the
 studio lays it out, so an agent placing elements by coordinates can check a
-drawing without rendering it: two actors, processes, stores or notes whose
-boxes overlap (`overlapping`), a flow whose drawn route runs through the box of
-one that is not one of its ends (`crossed`), and an element a box boundary
-lists under `containedElements` that the same diagram draws outside the box
-(`outside`). Boxes that only touch, and a route that runs along an edge, are no
-problem, and a curve boundary has no inside to check. Each element is checked by
-its bounding box, so a process, which the studio draws as an ellipse, can be
-reported where a flow or another box only meets a corner of its box. A drawing
-problem leaves the file valid, so `saer validate` and `saer_validate` do not
-report them, and the studio, which shows the drawing itself, does not either.
+drawing without rendering it: two actors, processes, stores or notes whose boxes
+overlap (`overlapping`), a flow whose drawn route runs through the box of one
+that is not one of its ends (`crossed`), an element a box boundary lists under
+`containedElements` that the same diagram draws outside the box (`outside`), two
+flows whose drawn routes cross, touch or run along each other anywhere but at a
+point where both end and the stretch they run together from it before they part
+(`flowCrossings`), and a flow's label over another flow's label or over the box
+of an actor, process, store or note that is not one of the flow's ends
+(`labelOverlaps`). Boxes that only touch, and a route that runs along an edge,
+are no problem, and a curve boundary has no inside to check. Each element is
+checked by its bounding box, so a process, which the studio draws as an ellipse,
+can be reported where a flow or another box only meets a corner of its box. A
+drawing problem leaves the file valid, so `saer validate` and `saer_validate` do
+not report them, and the studio, which shows the drawing itself, does not
+either.
 `saer_register` carries the Markdown register, which with no filter is the
 document `saer render --format md` writes. `diagram`, `element`, `status` and
 `severity` keep only the threats they match, as in `saer_search_threats`, and
@@ -782,6 +787,50 @@ ends, each with its pinned side or its position, and reverses the bends, so
 the flow runs the other way along the same route and keeps its id, whether it
 is bidirectional, and the threats attached to it. All five refuse an element
 that is not a flow.
+
+`route_flows` draws the flows of one `diagram` with horizontal and vertical
+segments, so an agent need not compute bends itself. It routes every flow the
+diagram draws, or, where `flows` or `elements` is given, the flows `flows` names
+and those with an end attached to an element `elements` names. It refuses an
+empty `flows` or `elements` list, an id the diagram does not draw, a `flows`
+entry that is not a flow, and an `elements` entry that is not an actor, process
+or store, the only elements a flow end attaches to. Each end attached to one is
+pinned to the side it leaves from, and the flow's bends are replaced, so the
+studio, the SVG and the PNG draw the same right angles. Ends that share a side
+are spread along it in the order their routes leave, and each first segment runs
+straight out of its side. A route keeps clear of every actor, process, store and
+note that is not one of its ends wherever the drawing leaves a way around,
+prefers few bends, avoids crossing the routes made before it, shorter flows
+first, and is moved apart from a route that shares its corridor as far as the
+boxes beside it allow, never into a box it kept clear of. A box that overlaps an
+end's box, or a note behind the drawing, does not stop a route leaving the end.
+The search is bounded by one count of search steps for the whole edit, 2,000,000
+and 60,000 for each flow it routes but at most 20,000,000, and by the size of
+the grid it searches, whose lines are merged past 360,000 points, so the answer
+is the same every time: a flow whose search runs out keeps the cheapest route
+found so far or takes a plain route of one or two bends. The steps an edit needs
+grow with the number of flows and the size of the drawing. On boxes that do not
+overlap and cover about an eighth of the drawing, 300 flows among 300 boxes on a
+drawing 6,000 by 3,600 or 8,000 by 4,800, and 400 among 400 on 8,000 by 4,800,
+routed with no flow through a box; past the bound, as with 400 flows among 400
+boxes packed on a grid 4,800 by 3,600 or 500 among 500 on 9,000 by 5,400,
+searches run out and some routes go through boxes. Laying out the drawing and
+building the grid are outside that bound and grow with its boxes and flows: on
+one machine the largest drawings tried, up to 6,000 piled boxes, two overlapping
+columns of 3,000 boxes or 20,000 flows, routed in under 8 seconds.
+Trust boundaries are no obstacle, so a flow crosses one as it did. A free end,
+and an end drawn away from an element the diagram does not place, keep their
+points. The edit changes no element, id, name, position or size, and no
+boundary's contents, and the flows it does not route keep their bends. The same
+drawing routes the same way every time, so running it again changes nothing. It
+does not move elements: a drawing whose boxes leave no way around keeps the
+crossings that routing cannot avoid, and the `drawing` section of
+`saer_coverage` counts what is left, flows that cross and labels over labels or
+boxes included.
+
+```json
+{ "op": "route_flows", "diagram": "diagram-id", "elements": ["element-id"] }
+```
 
 #### Diagrams
 
