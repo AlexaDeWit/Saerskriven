@@ -80,8 +80,8 @@ pub(crate) fn rasterize(svg: &[u8], long_edge: u32) -> Result<Raster, String> {
 // tiny-skia's own encode_png leaves the png crate's adaptive filter on, which
 // tries every filter on every row and costs most of a render: about 45 of 60
 // ms for a typical diagram at 1568 pixels. A diagram is flat colour, which
-// DEFLATE compresses best unfiltered, so this writes no filter, in a quarter
-// of the time and about a quarter fewer bytes. Taking the pixmap demultiplies
+// DEFLATE compresses best unfiltered, so this writes no filter, in a fifth of
+// the time and about a quarter fewer bytes. Taking the pixmap demultiplies
 // it in place, where tiny-skia's copies it first.
 fn encoded(pixmap: tiny_skia::Pixmap) -> Result<Vec<u8>, png::EncodingError> {
     let (width, height) = (pixmap.width(), pixmap.height());

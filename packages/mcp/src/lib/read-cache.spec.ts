@@ -60,9 +60,9 @@ describe('the parse a read tool shares', () => {
     );
     const oldest = read(oldestWorkspace);
     const newer = newerWorkspaces.map(read);
-    expect(newerWorkspaces.map((workspace) => read(workspace).model)).toEqual(
-      newer.map((reading) => reading.model),
-    );
+    for (const [index, workspace] of newerWorkspaces.entries()) {
+      expect(read(workspace).model).toBe(newer[index]?.model);
+    }
     expect(read(oldestWorkspace).model).not.toBe(oldest.model);
   });
 

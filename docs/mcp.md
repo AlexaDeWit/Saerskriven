@@ -28,8 +28,11 @@ network connection, so a host has to launch it as a process, and a host that
 connects to a URL cannot use it.
 
 The protocol revision is 2026-07-28, and a 2025-era client is served with the
-same tools and results. The server holds no session, no parsed model and no
-list of the host's directories: every call names its file and reads it again.
+same tools and results. The server holds no session and no list of the
+host's directories: every call names its file and reads it again. A read tool
+reuses the parse of the last four files read, keyed by the hash of their
+bytes, so a call on an unchanged file skips the parse and a changed file is
+parsed again.
 
 ## Which directories the server reads
 
