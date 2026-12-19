@@ -8,6 +8,7 @@ import {
 } from '@saerskriven/formats';
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
+import { divergenceOutputSchema } from './divergence-output.js';
 import { pathReach } from './path-arguments.js';
 import {
   createdModel,
@@ -40,6 +41,11 @@ export const importResultSchema = writeReportSchema.extend({
     .describe(
       'Whether the converted model was written as Saerskriven YAML version 3, because it holds what version 2 cannot, such as an element on more than one diagram. A release that reads only versions 1 and 2 refuses the file whole.',
     ),
+});
+
+/** {@link importResultSchema} as the tool advertises it. */
+export const importOutputSchema = importResultSchema.extend({
+  divergences: z.array(divergenceOutputSchema),
 });
 
 export type ImportResult = z.infer<typeof importResultSchema>;

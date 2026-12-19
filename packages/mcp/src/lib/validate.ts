@@ -6,6 +6,7 @@ import {
 } from '@saerskriven/formats';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { divergenceOutputSchema } from './divergence-output.js';
 import { defaultedFileSentence, fileArgumentSchema } from './path-arguments.js';
 import {
   readNamed,
@@ -33,6 +34,11 @@ export const validateResultSchema = readingSchema.extend({
   counts: searchCountsSchema.describe(
     'Where `divergences` stands in the whole list: how many there are, and the offset to read on from where it stopped at the size limit.',
   ),
+});
+
+/** {@link validateResultSchema} as the tool advertises it. */
+export const validateOutputSchema = validateResultSchema.extend({
+  divergences: z.array(divergenceOutputSchema),
 });
 
 export type ValidateResult = z.infer<typeof validateResultSchema>;

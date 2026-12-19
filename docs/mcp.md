@@ -325,6 +325,25 @@ threats kept would pass the read budget, the result is its overview table
 alone, one row per threat in number order, paged with `offset` (`form`
 `overview` rather than `whole`), and its text says which filters narrow it.
 
+### Reading a large model
+
+A large model does not fit an agent's context, and its file passes 25,000 tokens
+at two systems, so an agent reads it by its structure rather than whole.
+`saer_inspect` gives the outline, a row per diagram. `diagram` on `saer_inspect`
+then gives one diagram's trust boundaries, with what each holds and what crosses
+it. `saer_get_element` reads one element with what touches it, and
+`saer_search_elements` and `saer_search_threats` find what a boundary holds or
+crosses, what flows into an element, or several ids at once, with their exact
+filters. `saer_inspect`'s description says this to the agent, and tells it not
+to read the file whole.
+
+The tools these reads added are paid for in the catalogue a client lists: the
+output schemas no longer spell out each of the hundred divergence codes, which
+put the same 14 KB into every tool that reports divergences. A host is told a
+divergence's `code` and that its facts follow it, and the result's text words
+each one in full. A spec holds the catalogue within its size before these reads,
+250,256 bytes.
+
 ### How long a result is
 
 The text of every result that reads a model stays within a read budget of 16 KB,

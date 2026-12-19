@@ -18,6 +18,7 @@ import {
 } from '@saerskriven/model';
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
+import { divergenceOutputSchema } from './divergence-output.js';
 import {
   applyEdits,
   editOps,
@@ -93,6 +94,14 @@ export const editResultSchema = writeReportSchema.extend({
     .describe(
       'Whether the batch moved a Saerskriven YAML file read as version 1 or 2 to version 3, by making the model hold what version 2 cannot. A release that reads only versions 1 and 2 refuses the file whole from then on. Always false for a file read as version 3, and for a Threat Dragon file.',
     ),
+});
+
+/** {@link editResultSchema} as the tool advertises it. */
+export const editOutputSchema = editResultSchema.extend({
+  divergences: z.array(divergenceOutputSchema),
+  dropped: z
+    .array(divergenceOutputSchema)
+    .describe(editResultSchema.shape.dropped.description ?? ''),
 });
 
 export type EditResult = z.infer<typeof editResultSchema>;

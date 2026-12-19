@@ -20,6 +20,7 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { divergenceOutputSchema } from './divergence-output.js';
 import { readBudget } from './budget.js';
 import { boundaryReachOn } from './boundary-reach.js';
 import { candidateFiles } from './candidates.js';
@@ -46,6 +47,7 @@ import type { ModelWorkspace } from './workspace.js';
 export const inspectDescription = [
   "Read model metadata, model-wide assumptions, totals, format divergences and the model's outline: one row per diagram with its elements by kind, its open and total threats and its elements shared with other diagrams. A list of divergences too long for one result stops early, and saer_validate reads on from where it stopped.",
   'Call first for an unread model. Quote its fresh `revision` in writes.',
+  'Work through a large model from here: the outline, then one diagram with `diagram`, then one element with saer_get_element, and search with the exact filters of saer_search_elements and saer_search_threats. Do not read the model file whole: it passes 25,000 tokens at two systems.',
   "The outline is paged at 50 diagrams with `offset`. Name a `diagram`, by id or exact title, for that diagram's trust boundaries, each with how many elements it holds and how many flows cross it, paged with `offset` in its place.",
   'Use saer_search_records for all mitigations and assumptions, including unlinked records.',
   defaultedFileSentence,
@@ -171,6 +173,15 @@ const candidatesSchema = z.object({
 export const inspectResultSchema = z.object({
   root: z.string(),
   result: z.discriminatedUnion('kind', [inspectedSchema, candidatesSchema]),
+});
+
+/** {@link inspectResultSchema} as the tool advertises it. */
+export const inspectOutputSchema = z.object({
+  root: z.string(),
+  result: z.discriminatedUnion('kind', [
+    inspectedSchema.extend({ divergences: z.array(divergenceOutputSchema) }),
+    candidatesSchema,
+  ]),
 });
 
 export type InspectResult = z.infer<typeof inspectResultSchema>;
