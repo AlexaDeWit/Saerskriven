@@ -457,6 +457,10 @@ export const editVariants: readonly {
     op: 'route_flows',
     edits: [{ op: 'route_flows', diagram: 'diagram-main' }],
   },
+  {
+    op: 'lay_out_diagram',
+    edits: [{ op: 'lay_out_diagram', diagram: 'diagram-main' }],
+  },
   { op: 'add_threat', edits: [secondThreat] },
   {
     op: 'replace_threat',

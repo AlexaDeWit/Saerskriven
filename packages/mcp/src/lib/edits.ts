@@ -1,4 +1,4 @@
-import { routeFlows } from '@saerskriven/canvas';
+import { placeElements, routeFlows } from '@saerskriven/canvas';
 import {
   OperationFailure,
   acceptedTextSchema,
@@ -15,6 +15,7 @@ import {
   editNote,
   elementDetailsChangeSchema,
   elementIdSchema,
+  elementsToPlace,
   flowsToRoute,
   mergeElements,
   mergeOutcome,
@@ -32,6 +33,7 @@ import {
   reverseFlow,
   setAccent,
   setBoundaryShape,
+  setElementBoxes,
   setFlowDirection,
   setFlowEndPosition,
   setFlowRoutes,
@@ -234,6 +236,25 @@ export const modelEditSchema = z.discriminatedUnion('op', [
       .min(1)
       .optional()
       .describe('Route these flows of the diagram.'),
+  }),
+  diagramEditSchema.extend({
+    op: z.literal('lay_out_diagram'),
+    elements: z
+      .array(elementIdSchema)
+      .min(1)
+      .optional()
+      .describe(
+        'Move only these actors, processes, stores, notes and box boundaries, a boundary with all it holds. Default: all of them.',
+      ),
+    pinned: z
+      .array(elementIdSchema)
+      .min(1)
+      .optional()
+      .describe('Keep these where they are.'),
+    direction: z
+      .enum(['right', 'down'])
+      .optional()
+      .describe('The way flows run from layer to layer. Default right.'),
   }),
   ...registerEditSchemas,
   z.object({
@@ -566,6 +587,8 @@ function edited(
       return reverseFlow(model, edit.element);
     case 'route_flows':
       return routedFlows(model, edit);
+    case 'lay_out_diagram':
+      return laidOutDiagram(model, edit);
     case 'add_diagram':
       return addDiagram(model, { id: edit.diagram, title: edit.title });
     case 'rename_diagram':
@@ -644,6 +667,43 @@ function routedFlows(
       return diagram === undefined
         ? Result.succeed(model)
         : setFlowRoutes(model, diagram.id, routeFlows(diagram, model, flows));
+    },
+  );
+}
+
+function laidOutDiagram(
+  model: Model,
+  edit: Extract<ModelEdit, { op: 'lay_out_diagram' }>,
+): Result.Result<Model, OperationFailure> {
+  return Result.flatMap(
+    elementsToPlace(model, edit.diagram, edit),
+    ({ elements, pinned }): Result.Result<Model, OperationFailure> => {
+      const diagram = model.diagrams.find(({ id }) => id === edit.diagram);
+      if (diagram === undefined) {
+        return Result.succeed(model);
+      }
+      const boxes = placeElements(diagram, model, {
+        elements,
+        pinned,
+        direction: edit.direction,
+      });
+      return Result.flatMap(
+        setElementBoxes(model, diagram.id, boxes),
+        (placed): Result.Result<Model, OperationFailure> =>
+          Result.flatMap(
+            flowsToRoute(placed, diagram.id, {}),
+            (flows): Result.Result<Model, OperationFailure> => {
+              const drawn = placed.diagrams.find(({ id }) => id === diagram.id);
+              return drawn === undefined
+                ? Result.succeed(placed)
+                : setFlowRoutes(
+                    placed,
+                    diagram.id,
+                    routeFlows(drawn, placed, flows),
+                  );
+            },
+          ),
+      );
     },
   );
 }

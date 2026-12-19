@@ -107,6 +107,8 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   'op-not-resizable': 'Element {id} has no size to set.',
   'op-not-note': 'Element {id} is not a canvas note.',
   'op-not-flow': 'Element {id} is not a flow.',
+  'op-not-box-element':
+    'Diagram {diagram} does not draw element {id} as a box: only an actor, process, store, note or trust boundary drawn as a box can be laid out.',
   'op-not-flow-anchor':
     'Element {id} cannot take a flow end: only an actor, process or store can.',
   'op-not-trust-boundary': 'Element {id} is not a trust boundary.',

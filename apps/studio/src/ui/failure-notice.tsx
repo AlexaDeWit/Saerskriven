@@ -243,6 +243,9 @@ export function describeOperation(
     NotFlowElement: ({ elementId }) => [
       t('notice.op-not-flow', { id: elementId }),
     ],
+    NotBoxElement: ({ elementId, diagramId }) => [
+      t('notice.op-not-box-element', { id: elementId, diagram: diagramId }),
+    ],
     NotFlowAnchor: ({ elementId }) => [
       t('notice.op-not-flow-anchor', { id: elementId }),
     ],

@@ -8,6 +8,11 @@ export { type FlowLabelPlacement } from './lib/flow-blocks.js';
 export { type SideSpread } from './lib/flow-spread.js';
 export { routeFlows } from './lib/flow-routes.js';
 export {
+  placeElements,
+  type LayoutDirection,
+  type PlacementOptions,
+} from './lib/element-placement.js';
+export {
   boxesOverlap,
   boxOfPoints,
   shiftedBy,

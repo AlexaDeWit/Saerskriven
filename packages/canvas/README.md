@@ -139,6 +139,87 @@ any end the spread drew elsewhere, which only an end sharing a side with a flow
 it did not route can be. It depends on the diagram alone, not on the bends the
 flows held, so a second run gives the same routes.
 
+[`element-placement.ts`](src/lib/element-placement.ts):
+`placeElements(diagram, model, options)` computes new boxes for the actors,
+processes, stores, notes and box boundaries of one diagram, for a caller to
+store with the model's `setElementBoxes` and then route with `routeFlows`, as
+the MCP server's `lay_out_diagram` edit does and a studio command could. It
+is a layered layout run once per box boundary, from the innermost out, and
+once for what lies outside them all, where each box boundary is one block.
+Flows give the edges between the blocks at each level: a cycle is broken by a
+depth-first walk in diagram order, each block takes the layer after the
+latest block a flow reaches it from, a block with flows only out of it moves
+up to just before the first it reaches, and a block with no flow fills the
+shortest layer, up to the square root of the blocks or the longest layer. A
+flow that spans layers passes through a point in each layer between, so the
+order of each layer, chosen by sweeping the layers down and up and sorting
+each by the mean place of its neighbours, keeps the best of up to 24 sweeps by
+count of crossings, stopping after three without a better count. Each block
+is then pulled toward the mean of its neighbours across the layers, keeping
+the order and the gaps, by pooling adjacent blocks that would cross, and a
+block with no flow at either end of a layer closes up to its neighbour. The
+gap between two layers is 100 units, or the widest label of the flows across
+it with 50 either side, up to 300, and blocks in a layer stand 50 apart. Inside
+a boundary, a block with a flow from outside joins a point before the first
+layer and one with a flow to outside a point after the last, so flows enter
+at the start and leave at the end. A box boundary is then sized to fit its
+blocks with 50 units around them and its wrapped name above them, and every
+position is rounded to the studio's grid of 25.
+
+What a boundary holds never changes. An element inside a box boundary is laid
+out with the other blocks of that boundary, and the block of what one boundary
+or the drawing holds is put where its elements were, or at the nearest place 50
+units clear of what stays in place, a box that reaches into the boundary across
+its edge included, tried at the edges of those boxes, 40 places along each axis,
+and then past them all along the direction. An element that is pinned, left out
+of `elements`, or held by a box boundary that overlaps another box boundary
+without holding it stays where it is. A flow end that is free, or drawn away
+from an element the diagram does not place, keeps its point, so every box
+boundary keeps exactly the ends of that kind it held: the moved blocks keep 50
+units clear of those points, and a box boundary holding one does not move. A box
+boundary that holds such an element or such an end, or that a curve boundary
+crosses, keeps its top left corner and grows to the right and down to fit, where
+it may move, and keeps its size where it may not. A curve boundary has no inside
+and does not move: the blocks on each side of it, by where their centres lie,
+are laid out apart, and each block must stay on its side, 50 units clear of the
+curve and of the lines that continue it from its ends. Where no clear place is
+found, a boundary that may not grow is too small, growing one would cover
+something outside it, a box reaching into it across its edge or a free or away
+end included, or reach a curve boundary it did not, or a boundary would need a
+size or place within 1,000 units of the model's geometry limits or past them,
+that boundary and everything it holds keep their places, so moved boxes never
+overlap and every box can be stored. Boundaries are laid out from the innermost
+depth out, and at each depth those moved as blocks come before those that grow
+in place, so one that grows knows which neighbours could not be laid out and
+stay where they were. Once a boundary's blocks, or the drawing's, are placed,
+each element there that moved or grew is checked against the others and what
+stays, and a boundary that grew over a box that stayed keeps its place and size.
+Last, what each box boundary holds, its elements and its free and away ends, is
+compared with what it held, and the boundary and the elements that changed it go
+back with all that moved with them, until nothing changes, or after four rounds
+everything does, so no case changes what a boundary holds. The work is counted
+in steps against one budget, 1,000,000 and 10,000 for each element drawn as a
+box, at most 10,000,000: no sweep or pull starts past three quarters of it and
+no search for a place past all of it, so the result is the same on every
+machine. The points of flows that span layers count too, 64 steps each, and a
+flow gets them only while they fit in what is left of the three quarters,
+shorter flows first; a flow without them takes no part in ordering or levelling,
+so those points stay within the budget however far flows reach. The passes
+outside the rounds count against the budget as well; they grow with the
+elements, the flows, the pairs of an element and a box boundary, the pairs of a
+box boundary and an element that stays beside it or beside a boundary holding
+it, and the pairs of an element that moved or grew and an element near it. On
+one machine, one case per process, placing 300 boxes with 300 flows took 0.06 s
+and 185,000 steps, 1,000 boxes with 1,500 flows 0.8 to 1.2 s and 7.9 million,
+and 3,000 with 5,000 flows 1.6 to 1.8 s, 8.1 million steps and 370 to 390 MB at
+peak, test runner included, past which the sweeps stop early. A chain of 1,000,
+2,000 or 3,000 processes with as many flows each spanning about half the layers,
+which before the cap on those points took 14 to 69 million steps and up to 4.6
+GB, took 0.8 to 1.5 s, 7.7 million steps and 340 to 370 MB. Positions depend on
+the diagram, not on where the moved elements stood, except for the side of a
+curve each is on and where a block is put, which is where they stood, so a
+second run moves nothing.
+
 ## Drawing
 
 [`glyphs.tsx`](src/lib/glyphs.tsx): `ElementGlyph` draws an element in its own

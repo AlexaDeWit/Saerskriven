@@ -120,6 +120,8 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
   'op-not-resizable': 'L’élément {id} n’a pas de taille à définir.',
   'op-not-note': 'L’élément {id} n’est pas une note du canevas.',
   'op-not-flow': 'L’élément {id} n’est pas un flux.',
+  'op-not-box-element':
+    'Le diagramme {diagram} ne dessine pas l’élément {id} comme une boîte : seuls un acteur, un processus, un magasin de données, une note ou une frontière de confiance dessinée en rectangle peuvent être disposés.',
   'op-not-flow-anchor':
     'L’élément {id} ne peut pas recevoir d’extrémité de flux : seul un acteur, un processus ou un magasin de données le peut.',
   'op-not-trust-boundary':

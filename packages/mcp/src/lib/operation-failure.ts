@@ -125,6 +125,8 @@ export function describeOperationFailure(failure: OperationFailure): string {
       `Element ${quotedForTerminal(elementId)} is not a flow.`,
     NotFlowAnchor: ({ elementId }) =>
       `Element ${quotedForTerminal(elementId)} is not an actor, process or store, the elements a flow end attaches to.`,
+    NotBoxElement: ({ elementId, diagramId }) =>
+      `Diagram ${quotedForTerminal(diagramId)} does not draw element ${quotedForTerminal(elementId)} as a box: only an actor, process, store, note or box boundary has a place a layout moves.`,
     NotTrustBoundaryElement: ({ elementId }) =>
       `Element ${quotedForTerminal(elementId)} is not a trust boundary.`,
     EmptyName: ({ elementId }) =>

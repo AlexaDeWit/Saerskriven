@@ -1,9 +1,12 @@
+import { Result } from 'effect';
 import {
   diagramId,
   drawnOn,
   elementId,
+  elementIn,
   placementIn,
   sharedModel,
+  validModel,
 } from '../fixtures.js';
 import { firstDrawings, placementOn } from './drawing.js';
 import {
@@ -18,9 +21,20 @@ import {
   setAwayEndPosition,
   setFlowEndPosition,
 } from './flow-operations.js';
+import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
-import { errorOf, modelOf, operationContract } from './operations.fixtures.js';
-import { placeElement, unplaceElement } from './placement-operations.js';
+import {
+  errorOf,
+  mainDiagram,
+  modelOf,
+  operationContract,
+} from './operations.fixtures.js';
+import {
+  elementsToPlace,
+  placeElement,
+  setElementBoxes,
+  unplaceElement,
+} from './placement-operations.js';
 
 const overview = diagramId('overview');
 const payments = diagramId('payments');
@@ -345,7 +359,148 @@ describe('firstDrawings', () => {
   });
 });
 
+describe('setElementBoxes', () => {
+  const customer = elementId('element-customer');
+  const perimeter = elementId('element-perimeter');
+  const customerBox = {
+    position: { x: 25.04, y: 50 },
+    size: { width: 160, height: 80 },
+  };
+  const moved = new Map([
+    [customer, customerBox],
+    [
+      perimeter,
+      {
+        position: { x: 250, y: 25 },
+        size: { width: 600.123, height: 300 },
+      },
+    ],
+  ]);
+
+  it('moves a node and a box boundary, stored at the decimals given, and keeps the rest', () => {
+    const next = modelOf(setElementBoxes(validModel, mainDiagram, moved, 1));
+    expect(elementIn(next, customer)).toEqual({
+      ...elementIn(validModel, customer),
+      position: { x: 25, y: 50 },
+    });
+    expect(elementIn(next, perimeter)).toEqual({
+      ...elementIn(validModel, perimeter),
+      shape: {
+        kind: 'box',
+        position: { x: 250, y: 25 },
+        size: { width: 600.1, height: 300 },
+      },
+    });
+    expect(next.elements).toBe(validModel.elements);
+    expect(
+      next.diagrams[0].placements.filter(
+        (placement, index) =>
+          placement !== validModel.diagrams[0].placements[index],
+      ),
+    ).toHaveLength(2);
+    expect(modelOf(setElementBoxes(next, mainDiagram, moved, 1))).toBe(next);
+  });
+
+  it('refuses an element the diagram does not draw, and one with no box', () => {
+    expect(
+      errorOf(
+        setElementBoxes(
+          validModel,
+          mainDiagram,
+          new Map([[elementId('missing'), customerBox]]),
+        ),
+      ),
+    ).toEqual(
+      OperationFailure.UnknownElement({ elementId: elementId('missing') }),
+    );
+    for (const id of ['element-order-flow', 'element-billing-zone']) {
+      expect(
+        errorOf(
+          setElementBoxes(
+            validModel,
+            mainDiagram,
+            new Map([[elementId(id), customerBox]]),
+          ),
+        ),
+      ).toEqual(
+        OperationFailure.NotBoxElement({
+          elementId: elementId(id),
+          diagramId: mainDiagram,
+        }),
+      );
+    }
+  });
+});
+
+const refusal = (outcome: ReturnType<typeof elementsToPlace>) =>
+  Result.isFailure(outcome) ? outcome.failure : undefined;
+
+describe('elementsToPlace', () => {
+  it('names the elements to move, or none where none is named, and those to keep', () => {
+    expect(
+      elementsToPlace(validModel, mainDiagram, {
+        elements: [elementId('element-perimeter')],
+        pinned: [elementId('element-db')],
+      }),
+    ).toEqual(
+      Result.succeed({
+        elements: new Set([elementId('element-perimeter')]),
+        pinned: new Set([elementId('element-db')]),
+      }),
+    );
+    expect(elementsToPlace(validModel, mainDiagram, {})).toEqual(
+      Result.succeed({ elements: undefined, pinned: new Set() }),
+    );
+  });
+
+  it('refuses an unknown diagram, an element the diagram does not draw, and one with no box', () => {
+    expect(
+      refusal(elementsToPlace(validModel, diagramId('missing'), {})),
+    ).toEqual(
+      OperationFailure.UnknownDiagram({ diagramId: diagramId('missing') }),
+    );
+    expect(
+      refusal(
+        elementsToPlace(validModel, mainDiagram, {
+          pinned: [elementId('missing')],
+        }),
+      ),
+    ).toEqual(
+      OperationFailure.UnknownElement({ elementId: elementId('missing') }),
+    );
+    expect(
+      refusal(
+        elementsToPlace(validModel, mainDiagram, {
+          elements: [elementId('element-billing-zone')],
+        }),
+      ),
+    ).toEqual(
+      OperationFailure.NotBoxElement({
+        elementId: elementId('element-billing-zone'),
+        diagramId: mainDiagram,
+      }),
+    );
+  });
+});
+
 operationContract({
+  setElementBoxes: {
+    input: validModel,
+    run: (model) =>
+      setElementBoxes(
+        model,
+        mainDiagram,
+        new Map([
+          [
+            elementId('element-perimeter'),
+            {
+              position: { x: 0, y: 0 },
+              size: { width: 900, height: 400 },
+            },
+          ],
+        ]),
+      ),
+  },
   placeElement: {
     input: sharedModel,
     run: (model) => placeElement(model, overview, vaultBox),

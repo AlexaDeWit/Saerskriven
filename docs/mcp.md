@@ -825,13 +825,69 @@ boundary's contents, and the flows it does not route keep their bends. Every
 bend stays within the file's geometry limits, so a route around a box that
 reaches past them runs along the limit instead of past it. The same
 drawing routes the same way every time, so running it again changes nothing. It
-does not move elements: a drawing whose boxes leave no way around keeps the
-crossings that routing cannot avoid, and the `drawing` section of
-`saer_coverage` counts what is left, flows that cross and labels over labels or
-boxes included.
+does not move elements, which `lay_out_diagram` does: a drawing whose boxes
+leave no way around keeps the crossings that routing cannot avoid, and the
+`drawing` section of `saer_coverage` counts what is left, flows that cross and
+labels over labels or boxes included.
 
 ```json
 { "op": "route_flows", "diagram": "diagram-id", "elements": ["element-id"] }
+```
+
+`lay_out_diagram` moves the boxes of one `diagram` so its flows read in one
+direction, then routes every flow there as `route_flows` does, so an agent need
+not pick positions or bends itself. It moves every actor, process, store, note
+and box boundary the diagram draws, or, where `elements` is given, those it
+names, a box boundary with everything it holds, and keeps those `pinned` names
+where they are. `direction` is `right`, the default, or `down`. Inside each box
+boundary, from the innermost out, and outside them all, where each box boundary
+moves as one block, it puts the elements in layers so that most flows run from
+one layer to a later one, orders each layer to cross few flows, draws each
+element level with those it shares flows with where there is room, and leaves
+room between layers for the labels of the flows that cross them. Each box
+boundary it moves is sized to fit what it holds, its name included, and every
+position falls on the studio's grid. Routing every flow afterwards replaces
+bends the moves left pointing at old places, and the same drawing always gives
+the same layout and routes, so running it again changes nothing.
+
+Nothing moves into or out of a boundary, and no id, name or element changes. An
+element it keeps, by `pinned`, by leaving it out of `elements`, or because a box
+boundary holding it overlaps another box boundary without either holding the
+other, stays where it is, and the moved boxes keep 50 units clear of it, also
+where it reaches into their boundary across its edge. Free flow ends and ends
+drawn away keep their points, and the moved boxes keep 50 units clear of them
+too, so each box boundary holds the same ends as before. A box boundary holding
+such an element or such an end, or crossed by a curve boundary, keeps its top
+left corner and grows right and down to fit, or keeps its size where it may not
+move. A curve boundary does not move, and the elements on each side of it stay
+on that side. Where no clear place is found within the edit's work budget, a
+boundary cannot fit what it holds, or it would need a size or place within 1,000
+units of the file's coordinate limits or past them, that boundary's elements
+keep their places, so moved boxes never overlap and every box stays within those
+limits. A last check compares what each box boundary holds with what it held and
+puts back whatever changed it, so no case moves an element into or out of a
+boundary. It refuses an empty `elements` or `pinned` list, an id the diagram does
+not draw, and a flow or a boundary drawn as a curve there, which have no box to
+move. On Saerskriven's own model and on sixteen copies of it, laying out every
+diagram leaves no overlapping boxes, no flow through a box, no slanted segment
+and no covered label, no crossing flows to the right and one in each copy down,
+and changes nothing a second time. On generated diagrams of 50 to 300 boxes with
+80 to 300 flows, some boxes overlapping and some inside nested box boundaries,
+it left no overlapping box and no flow through a box. Crossing flows went from
+488 to 26 with 169 boxes and 80 flows, from 8,504 to 885 with 300 boxes and 300
+flows, and from 9,899 to 6,502 with 300 boxes, a fifth of them in each of four
+box boundaries, and 300 flows, but from 6,592 to 6,851 with 50 boxes and 300
+flows. The edit with its routing took up to about 4 to 5 seconds on those on one
+machine, the slowest case varying with the machine's load. The `drawing` section
+of `saer_coverage` counts what is left.
+
+```json
+{
+  "op": "lay_out_diagram",
+  "diagram": "diagram-id",
+  "pinned": ["element-id"],
+  "direction": "down"
+}
 ```
 
 #### Diagrams
