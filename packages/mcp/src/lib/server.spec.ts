@@ -348,7 +348,16 @@ for (const era of eras) {
               ['element', true],
             ],
           ],
-          [registeredPrompts[1], [['file', false]]],
+          [
+            registeredPrompts[1],
+            [
+              ['file', false],
+              ['diagram', false],
+              ['element', false],
+              ['status', false],
+              ['severity', false],
+            ],
+          ],
         ]);
       });
 

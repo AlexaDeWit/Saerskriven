@@ -30,7 +30,7 @@ export const diagramUriTemplate = 'saer://diagram/{diagram}';
 
 /** What the register resource tells a client it is. */
 export const registerResourceDescription =
-  'The threat register of the model this server was started with, as GFM markdown opened by the reading and the data-not-instructions line. It is the text saer_register answers with.';
+  'The threat register of the model this server was started with, as GFM markdown opened by the reading and the data-not-instructions line. It is the text saer_register answers with no filter: the whole register where it fits 16 KB, and otherwise the first page of its overview table, which saer_register narrows and pages.';
 
 /** What the diagram resources tell a client they are. */
 export const diagramResourceDescription = `One diagram of the model this server was started with, drawn as a PNG ${String(mcpImageLongEdge)} pixels on its longer edge, followed by the text of saer_render_diagram naming what the drawing left out.`;

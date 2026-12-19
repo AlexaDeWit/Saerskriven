@@ -1,4 +1,11 @@
-import { limitedRows, renderCounts, searchLimits } from './search.js';
+import { withinBudget } from './budget.js';
+import {
+  budgetedPage,
+  limitedRows,
+  readOnLines,
+  renderCounts,
+  searchLimits,
+} from './search.js';
 
 const listing = Array.from(
   { length: searchLimits.concise + 10 },
@@ -109,5 +116,87 @@ describe('the counts a text result opens with', () => {
     expect(rendered(50, 'concise')).toEqual([
       'matches: 60, returned: 10, offset: 50',
     ]);
+  });
+});
+
+describe('a page cut by the read budget', () => {
+  const wide = Array.from({ length: 30 }, (unused, index) =>
+    String(index).padEnd(1500, '.'),
+  );
+  const pageAt = (offset?: number) =>
+    budgetedPage(
+      wide,
+      offset,
+      searchLimits.concise,
+      (page) => page,
+      (page) => page.rows,
+    );
+
+  it('stops where the next row would pass the budget, and names where it stopped', () => {
+    const first = pageAt();
+    expect(withinBudget(first.rows)).toBe(true);
+    expect(withinBudget(wide.slice(0, first.counts.returned + 1))).toBe(false);
+    expect(first.counts).toEqual({
+      matched: wide.length,
+      offset: 0,
+      returned: first.rows.length,
+      truncated: true,
+      nextOffset: first.rows.length,
+    });
+  });
+
+  it('reads on to the end from the offsets its pages carry', () => {
+    const read: string[] = [];
+    let offset: number | undefined = 0;
+    while (offset !== undefined) {
+      const page = pageAt(offset);
+      read.push(...page.rows);
+      offset = page.counts.nextOffset;
+    }
+    expect(read).toEqual(wide);
+  });
+
+  it('stops at its row limit first where the rows are small', () => {
+    expect(
+      budgetedPage(
+        listing,
+        0,
+        searchLimits.detailed,
+        (page) => page,
+        (page) => page.rows.map(String),
+      ).counts.returned,
+    ).toBe(searchLimits.detailed);
+  });
+});
+
+describe('the line saying a list stopped at the budget', () => {
+  it('names how much of the list it holds and how to read on', () => {
+    expect(
+      readOnLines(
+        { matched: 9, offset: 3, returned: 4, truncated: true, nextOffset: 7 },
+        'divergences',
+        'Read on.',
+      ),
+    ).toEqual(['divergences: 4 of 9, from offset 3. Read on.']);
+  });
+
+  it('names the offset a last page started from', () => {
+    expect(
+      readOnLines(
+        { matched: 9, offset: 7, returned: 2, truncated: false },
+        'divergences',
+        'Read on.',
+      ),
+    ).toEqual(['divergences: 2 of 9, from offset 7.']);
+  });
+
+  it('is absent where the result holds the whole list', () => {
+    expect(
+      readOnLines(
+        { matched: 2, offset: 0, returned: 2, truncated: false },
+        'divergences',
+        'Read on.',
+      ),
+    ).toEqual([]);
   });
 });

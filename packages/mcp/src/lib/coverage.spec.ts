@@ -2,13 +2,17 @@ import {
   elementsWithoutThreats,
   openThreatsBySeverity,
   threatCountByElement,
+  threatsOnDiagrams,
 } from '@saerskriven/model';
+import { withinBudget } from './budget.js';
 import { coverage, renderCoverage } from './coverage.js';
-import { drawingChecks, renderDrawingChecks } from './drawing-checks.js';
+import { drawingChecks } from './drawing-checks.js';
+import { largeModelWorkspace } from './large-model.fixtures.js';
 import {
   answerOf,
   featureCompleteFile,
   featureCompleteWorkspace,
+  refusalOf,
   sharedTree,
 } from './read-tools.fixtures.js';
 import { readNamed } from './reading.js';
@@ -21,33 +25,51 @@ const reading = answerOf(readNamed(workspace, undefined));
 
 const { model } = reading;
 
-describe('what saer_coverage reports', () => {
-  it('lists the elements the model coverage query calls unanalyzed', () => {
-    expect(reported.unanalyzed.map((row) => row.id)).toEqual(
-      elementsWithoutThreats(model).map((element) => element.id),
+const placedIds = (section: 'unanalyzed' | 'perElement') =>
+  answerOf(coverage(workspace, { section }))[section].map((row) => row.id);
+
+describe('the summary saer_coverage answers with', () => {
+  it('counts the drawn elements no threat references', () => {
+    const unanalyzed = new Set<string>(
+      elementsWithoutThreats(model).map(({ id }) => id),
+    );
+    const drawn = placedIds('perElement');
+    expect(reported.summary.elements).toBe(drawn.length);
+    expect(reported.summary.unanalyzed).toBe(
+      drawn.filter((id) => unanalyzed.has(id)).length,
     );
   });
 
-  it('groups the open threats by every severity the model knows', () => {
-    const grouped = openThreatsBySeverity(model);
-    expect(reported.open.map((group) => [group.severity, group.count])).toEqual(
-      Object.entries(grouped).map(([severity, threats]) => [
-        severity,
-        threats.length,
-      ]),
-    );
-  });
-
-  it('counts the threats of every element across every diagram', () => {
+  it('counts the open threats by every severity the model knows', () => {
     expect(
-      new Map(reported.perElement.map((row) => [row.id, row.threats])),
-    ).toEqual(threatCountByElement(model));
+      reported.summary.open.map((group) => [group.severity, group.count]),
+    ).toEqual(
+      Object.entries(openThreatsBySeverity(model)).map(
+        ([severity, threats]) => [severity, threats.length],
+      ),
+    );
   });
 
-  it('reports the drawing problems of every diagram, and ends its text with them', () => {
-    expect(reported.drawing).toEqual(drawingChecks(model));
-    const drawn = renderDrawingChecks(reported.drawing);
-    expect(renderCoverage(reported).slice(-drawn.length)).toEqual(drawn);
+  it('counts the drawing problems, and the same for each diagram', () => {
+    const checks = drawingChecks(model);
+    const total =
+      checks.overlapping.length + checks.crossed.length + checks.outside.length;
+    expect(reported.summary.drawingProblems).toBe(total);
+    expect(reported.diagrams.map(({ id }) => id)).toEqual(
+      model.diagrams.map(({ id }) => id),
+    );
+    expect(
+      reported.diagrams.reduce((sum, one) => sum + one.drawingProblems, 0),
+    ).toBe(total);
+  });
+
+  it('lists no section where none was asked for', () => {
+    expect(reported.section).toBeUndefined();
+    expect([
+      reported.unanalyzed,
+      reported.perElement,
+      reported.drawing.overlapping,
+    ]).toEqual([[], [], []]);
   });
 
   it('opens its text with the file, the format and the revision', () => {
@@ -59,13 +81,89 @@ describe('what saer_coverage reports', () => {
   });
 });
 
-describe('the coverage of a model sharing elements', () => {
+describe('a section of saer_coverage', () => {
+  it('lists the drawn elements the model coverage query calls unanalyzed', () => {
+    const unanalyzed = new Set<string>(
+      elementsWithoutThreats(model).map(({ id }) => id),
+    );
+    expect(placedIds('unanalyzed')).toEqual(
+      placedIds('perElement').filter((id) => unanalyzed.has(id)),
+    );
+  });
+
+  it('counts the threats of every element across every diagram', () => {
+    expect(
+      new Map(
+        answerOf(coverage(workspace, { section: 'perElement' })).perElement.map(
+          (row) => [row.id, row.threats],
+        ),
+      ),
+    ).toEqual(threatCountByElement(model));
+  });
+
+  it('lists the drawing problems of every diagram', () => {
+    expect(
+      answerOf(coverage(workspace, { section: 'drawing' })).drawing,
+    ).toEqual(drawingChecks(model));
+  });
+
   it('lists each element once, with every diagram it is on', () => {
-    const shared = answerOf(coverage(sharedTree(), {}));
+    const shared = answerOf(coverage(sharedTree(), { section: 'perElement' }));
     const ids = shared.perElement.map(({ id }) => id);
     expect(ids).toEqual([...new Set(ids)]);
     expect(
       shared.perElement.find(({ id }) => id === 'payments-api')?.diagrams,
     ).toEqual(['overview', 'payments']);
+  });
+});
+
+describe('saer_coverage narrowed to one diagram', () => {
+  const tree = sharedTree();
+  const shared = answerOf(readNamed(tree, undefined)).model;
+
+  it('covers only the elements and the threats of that diagram', () => {
+    const scoped = answerOf(
+      coverage(tree, { diagram: 'payments', section: 'perElement' }),
+    );
+    const payments = shared.diagrams.filter(({ id }) => id === 'payments');
+    expect(scoped.diagram).toBe('payments');
+    expect(scoped.perElement.map(({ id }) => id)).toEqual(
+      payments.flatMap(({ placements }) =>
+        placements.map(({ element }) => element),
+      ),
+    );
+    expect(scoped.summary.open.reduce((sum, { count }) => sum + count, 0)).toBe(
+      threatsOnDiagrams(shared, payments).filter(
+        ({ status }) => status === 'open',
+      ).length,
+    );
+    expect(scoped.diagrams).toEqual([]);
+  });
+
+  it('refuses a diagram the model does not hold', () => {
+    expect(refusalOf(coverage(tree, { diagram: 'nowhere' }))[0]).toBe(
+      'The model holds no diagram named "nowhere".',
+    );
+  });
+});
+
+describe('saer_coverage of a model of many systems', () => {
+  const large = largeModelWorkspace(16);
+  const all = answerOf(coverage(large, { section: 'perElement' }));
+
+  it('stops a section at the read budget and reads on from where it stopped', () => {
+    expect(withinBudget(renderCoverage(all))).toBe(true);
+    expect(all.counts.truncated).toBe(true);
+    const next = answerOf(
+      coverage(large, {
+        section: 'perElement',
+        offset: all.counts.nextOffset,
+      }),
+    );
+    expect(next.counts.offset).toBe(all.counts.returned);
+    expect(next.perElement[0]?.id).not.toBe(all.perElement[0]?.id);
+    expect(renderCoverage(all).at(-1)).toBe(
+      `rows: ${String(all.counts.returned)} of ${String(all.counts.matched)}, from offset 0. Call saer_coverage with \`offset\` ${String(all.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
+    );
   });
 });

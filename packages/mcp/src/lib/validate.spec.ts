@@ -11,7 +11,8 @@ import {
   twoDiagramsYaml,
   unreadableTree,
 } from './read-tools.fixtures.js';
-import { validate } from './validate.js';
+import { readNamed } from './reading.js';
+import { renderValidation, validate } from './validate.js';
 
 const workspace = featureCompleteWorkspace();
 
@@ -79,5 +80,29 @@ describe('what saer_validate reports', () => {
     expect(refused).toHaveLength(2);
     expect(refused[0]).toContain(unnamed.root);
     expect(refused[1]).toContain('saer_inspect');
+  });
+});
+
+describe('the divergences saer_validate lists', () => {
+  const all = answerOf(readNamed(workspace, undefined)).divergences;
+
+  it('lists every one, with counts that say so, where they fit', () => {
+    const checked = answerOf(validate(workspace, {}));
+    expect(checked.divergences).toEqual(all);
+    expect(checked.counts).toEqual({
+      matched: all.length,
+      offset: 0,
+      returned: all.length,
+      truncated: false,
+    });
+  });
+
+  it('reads on from an offset, saying how much of the list it holds', () => {
+    const checked = answerOf(validate(workspace, { offset: 1 }));
+    expect(checked.divergences).toEqual(all.slice(1));
+    expect(checked.diverged).toBe(true);
+    expect(renderValidation(checked).at(-1)).toBe(
+      `divergences: ${String(all.length - 1)} of ${String(all.length)}, from offset 1.`,
+    );
   });
 });

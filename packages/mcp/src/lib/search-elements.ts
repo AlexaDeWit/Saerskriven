@@ -24,13 +24,14 @@ import {
 } from './reading.js';
 import {
   diagramsOf,
-  limitedRows,
+  budgetedPage,
   matchesQuery,
   renderCounts,
   responseFormatSchema,
   searchArgumentsSchema,
   searchCountsSchema,
   type ResponseFormat,
+  searchLimits,
 } from './search.js';
 import type { ModelWorkspace } from './workspace.js';
 
@@ -106,16 +107,21 @@ function found(
   return Result.map(
     searched(reading.model, args),
     (placed): SearchElementsResult => {
-      const limited = limitedRows(placed, args);
       const counts = threatCountByElement(reading.model);
-      return {
-        ...reportedReading(reading),
-        counts: limited.counts,
-        response_format: args.response_format,
-        elements: limited.rows.map((one) =>
-          rowOf(one, counts, args.response_format),
-        ),
-      };
+      return budgetedPage(
+        placed,
+        args.offset,
+        searchLimits[args.response_format],
+        (page) => ({
+          ...reportedReading(reading),
+          counts: page.counts,
+          response_format: args.response_format,
+          elements: page.rows.map((one) =>
+            rowOf(one, counts, args.response_format),
+          ),
+        }),
+        renderElementSearch,
+      );
     },
   );
 }

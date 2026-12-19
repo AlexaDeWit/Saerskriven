@@ -154,6 +154,31 @@ export function registerDocument(
   };
 }
 
+/**
+ * The register's title heading and its overview table alone, one row per
+ * threat in number order. With no threat sections to link to, a row's number
+ * is plain text rather than a link.
+ */
+export function registerOverviewDocument(model: Model, locale: Locale): Root {
+  const threats = inNumberOrder(model.threats);
+  const context: SectionContext = {
+    messages: exportText(locale),
+    terms: renderTerms(locale),
+    model,
+    elements: elementsById(model.elements),
+    depth: 2,
+  };
+  return {
+    type: 'root',
+    children: [
+      heading(1, registerTitle(model, context)),
+      threats.length === 0
+        ? paragraph(context.messages.t('register.no-threats'))
+        : overviewTable(threats, context, (number) => text(String(number))),
+    ],
+  };
+}
+
 function registerTitle(model: Model, { messages }: Wording): string {
   const title = headingText(model.metadata.title);
   return title.length === 0
@@ -164,6 +189,7 @@ function registerTitle(model: Model, { messages }: Wording): string {
 function overviewTable(
   threats: readonly Threat[],
   context: SectionContext,
+  numberCell: (number: number) => PhrasingContent = threatLink,
 ): Table {
   return {
     type: 'table',
@@ -171,7 +197,7 @@ function overviewTable(
       tableRow(overviewColumns.map((column) => context.messages.t(column))),
       ...threats.map((threat) =>
         tableRow([
-          threatLink(threat.number),
+          numberCell(threat.number),
           threat.title,
           elementNames(threat, context),
           categoryLabel(threat.category, context.terms),

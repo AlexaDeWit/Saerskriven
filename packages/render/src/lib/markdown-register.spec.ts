@@ -33,7 +33,7 @@ import {
   translatedLocales,
   twoDiagramsModel,
 } from '../render.fixtures.js';
-import { renderRegister } from './markdown-register.js';
+import { renderRegister, renderRegisterOverview } from './markdown-register.js';
 import {
   badgesIn,
   badgeTextsIn,
@@ -270,6 +270,30 @@ describe('the two-diagram register', () => {
         target: `#threat-${String(number)}`,
       })),
     );
+  });
+});
+
+describe('the register overview', () => {
+  const model = twoDiagramsModel;
+  const overview = renderRegisterOverview(model, 'en-CA');
+
+  it('is the title and the overview table of the register, and nothing after it', () => {
+    expect(headingsOf(overview)).toEqual([
+      headingsOf(renderRegister(model, 'en-CA'))[0],
+    ]);
+    expect(tableRowsOf(overview)).toEqual(
+      tableRowsOf(renderRegister(model, 'en-CA')),
+    );
+  });
+
+  it('numbers its rows in plain text, with no section to link to', () => {
+    expect(overviewLinksOf(overview)).toEqual([]);
+  });
+
+  it('states that a model holding no threats records none', () => {
+    expect(
+      tableRowsOf(renderRegisterOverview({ ...model, threats: [] }, 'en-CA')),
+    ).toEqual([]);
   });
 });
 

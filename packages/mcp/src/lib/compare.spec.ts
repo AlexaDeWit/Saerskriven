@@ -1,10 +1,13 @@
 import { saerskrivenYamlCodec } from '@saerskriven/formats';
+import type { Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compare, renderComparison } from './compare.js';
 import { dragonFile, editableModel, editableTree } from './edit.fixtures.js';
+import { withinBudget } from './budget.js';
+import { largeModel } from './large-model.fixtures.js';
 import { answerOf, refusalOf } from './read-tools.fixtures.js';
 import { openWorkspace, type ModelWorkspace } from './workspace.js';
 
@@ -15,12 +18,15 @@ const renamedStore = {
   ),
 };
 
-/** A root holding the editable model as `first.yaml` and `second.yaml`. */
-function pairTree(second = editableModel): ModelWorkspace {
+/** A root holding `first` as `first.yaml` and `second` as `second.yaml`. */
+function pairTree(
+  second: Model = editableModel,
+  first: Model = editableModel,
+): ModelWorkspace {
   const root = mkdtempSync(join(tmpdir(), 'saerskriven-mcp-compare-'));
   writeFileSync(
     join(root, 'first.yaml'),
-    saerskrivenYamlCodec.write(editableModel).output,
+    saerskrivenYamlCodec.write(first).output,
   );
   writeFileSync(
     join(root, 'second.yaml'),
@@ -76,5 +82,38 @@ describe('what saer_compare reports', () => {
     expect(lines).toEqual([
       `${dragonFile} reads as threat-dragon, and only Saerskriven YAML files are compared. Convert it first.`,
     ]);
+  });
+});
+
+describe('the differences of two models of many systems', () => {
+  const many = largeModel(8);
+  const retitled = {
+    ...many,
+    threats: many.threats.map((threat) => ({
+      ...threat,
+      title: `${threat.title}, retitled`,
+    })),
+  };
+  const tree = pairTree(retitled, many);
+  const first = answerOf(compare(tree, { other: 'second.yaml' }));
+
+  it('stop at the read budget, counting every record that differs', () => {
+    expect(withinBudget(renderComparison(first))).toBe(true);
+    expect(first.counts.matched).toBe(many.threats.length);
+    expect(first.differences).toHaveLength(first.counts.returned);
+    expect(renderComparison(first)[0]).toBe(
+      `The two files share ${String(first.shared)} records, and ${String(many.threats.length)} of them differ.`,
+    );
+    expect(renderComparison(first).at(-1)).toBe(
+      `records that differ: ${String(first.counts.returned)} of ${String(many.threats.length)}, from offset 0. Use \`offset\` ${String(first.counts.nextOffset)} for the rest.`,
+    );
+  });
+
+  it('read on from the offset a cut list carries', () => {
+    const next = answerOf(
+      compare(tree, { other: 'second.yaml', offset: first.counts.nextOffset }),
+    );
+    expect(next.counts.offset).toBe(first.counts.returned);
+    expect(next.differences[0]?.id).not.toBe(first.differences[0]?.id);
   });
 });

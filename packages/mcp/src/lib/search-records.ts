@@ -24,12 +24,13 @@ import {
   type KindedRecord,
 } from './record-rows.js';
 import {
-  limitedRows,
+  budgetedPage,
   matchesQuery,
   renderCounts,
   responseFormatSchema,
   searchArgumentsSchema,
   searchCountsSchema,
+  searchLimits,
 } from './search.js';
 import { threatNamed } from './threat-rows.js';
 import type { ModelWorkspace } from './workspace.js';
@@ -166,18 +167,20 @@ function found(
   candidates: readonly KindedRecord[],
   args: SearchRecordsArguments,
 ): SearchRecordsResult {
-  const limited = limitedRows(
+  return budgetedPage(
     candidates.filter((record) => keeps(record, args)),
-    args,
+    args.offset,
+    searchLimits[args.response_format],
+    (page) => ({
+      ...reportedReading(reading),
+      counts: page.counts,
+      response_format: args.response_format,
+      records: page.rows.map((record) =>
+        recordRow(record, args.response_format),
+      ),
+    }),
+    renderRecordSearch,
   );
-  return {
-    ...reportedReading(reading),
-    counts: limited.counts,
-    response_format: args.response_format,
-    records: limited.rows.map((record) =>
-      recordRow(record, args.response_format),
-    ),
-  };
 }
 
 function keeps(record: KindedRecord, args: SearchRecordsArguments): boolean {

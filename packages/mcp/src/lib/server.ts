@@ -15,6 +15,7 @@ import { Result } from 'effect';
 import {
   coverage,
   coverageDescription,
+  coverageArgumentsSchema,
   coverageResultSchema,
   renderCoverage,
 } from './coverage.js';
@@ -59,6 +60,7 @@ import { fileArgumentSchema } from './path-arguments.js';
 import {
   register,
   registerDescription,
+  registerArgumentsSchema,
   registerResultSchema,
   renderRegisterResult,
 } from './register.js';
@@ -137,6 +139,7 @@ import {
   renderValidation,
   validate,
   validateDescription,
+  validateArgumentsSchema,
   validateResultSchema,
 } from './validate.js';
 import { renderWriteReport, writeReportSchema } from './write.js';
@@ -257,7 +260,7 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Check a threat model file',
       description: validateDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: validateArgumentsSchema,
       outputSchema: validateResultSchema,
       annotations: reads,
     },
@@ -282,7 +285,7 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Report what a threat model covers',
       description: coverageDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: coverageArgumentsSchema,
       outputSchema: coverageResultSchema,
       annotations: reads,
     },
@@ -293,7 +296,7 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Write the threat register',
       description: registerDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: registerArgumentsSchema,
       outputSchema: registerResultSchema,
       annotations: reads,
     },
@@ -528,6 +531,8 @@ function promptOrThrow(
         PromptFailure.$match(failure, {
           NoModel: () =>
             'There is no model to read. Name a readable model file in `file`, under the server root or a directory the host lists, or start the server with --file.',
+          NoSuchDiagram: () =>
+            'The model holds no diagram with that id or title. Call saer_inspect for the id and the title of every diagram it holds.',
           NoSuchElement: () =>
             'The model holds no element with that id or name. Call saer_search_elements for the ids of its elements.',
           SharedName: () =>
