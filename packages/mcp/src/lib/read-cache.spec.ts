@@ -10,7 +10,7 @@ import type { ModelWorkspace } from './workspace.js';
 
 const sharedYaml = saerskrivenYamlCodec.write(sharedModel).output;
 
-// A comment changes the bytes, and so the revision, and nothing the model holds.
+/** The shared model's YAML under a comment that changes its revision alone. */
 const yamlNumbered = (number: number): string =>
   `${sharedYaml}# copy ${String(number)}\n`;
 

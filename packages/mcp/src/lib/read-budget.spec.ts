@@ -154,21 +154,20 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
     }
   }, 120_000);
 
-  // Every call above, and the readers below that the budget leaves out,
-  // share one parse of each file. A call that changed the model it was handed
-  // would change what the next call reads.
-  it('leaves the parse every read shared as a fresh read of the file', async () => {
-    // A session without the rasterizer draws nothing, and its diagram
-    // resource throws, as `server.spec.ts` skips it.
-    if (!rasterizerUnbuilt) {
-      await fixture.client.callTool({
+  describe.skipIf(rasterizerUnbuilt)('with the rasterizer built', () => {
+    it('draws a diagram as a tool result and as a resource', async () => {
+      const drawn = await fixture.client.callTool({
         name: 'saer_render_diagram',
         arguments: { diagram: 'read-and-render-s0' },
       });
+      expect(drawn.isError ?? false).toBe(false);
       await fixture.client.readResource({
         uri: 'saer://diagram/read-and-render-s0',
       });
-    }
+    }, 60_000);
+  });
+
+  it('leaves the parse every read shared as a fresh read of the file', async () => {
     for (const args of [{}, { diagram: 'read-and-render-s0' }]) {
       await fixture.client.callTool({
         name: 'saer_share_link',
