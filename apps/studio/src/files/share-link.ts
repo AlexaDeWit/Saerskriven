@@ -5,12 +5,12 @@ import {
   writeShareLink,
   type ShareLinkFailure,
 } from '@saerskriven/formats/share-link';
-import type { Model } from '@saerskriven/model';
+import { diagramShare, type Diagram, type Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AssetFailure } from '../asset-failure.js';
 import { Action } from '../store/actions.js';
-import { holdsUnsavedWork } from '../store/selectors.js';
+import { activeDiagram, holdsUnsavedWork } from '../store/selectors.js';
 import { LinkFailure } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { writeClipboard } from '../system-clipboard.js';
@@ -49,10 +49,43 @@ export type LinkRead = {
  * that asked for Share keeps that press for the write. The module loads here
  * and nowhere earlier.
  */
-export async function shareModel(
+export function shareModel(
   model: Model,
   base: string,
   links: ShareLinks,
+): Promise<ShareNotice> {
+  return sharedLink(model, base, links, (length) =>
+    ShareNotice.Shared({ length }),
+  );
+}
+
+/**
+ * Writes `diagram` alone as a share link on the page at `base`, as
+ * {@link shareModel} writes a model: the link holds the model `diagramShare`
+ * cuts down to that diagram, and the notice counts what it leaves out. A
+ * diagram the model would not cut out answers its refusal and copies nothing.
+ */
+export function shareDiagram(
+  model: Model,
+  diagram: Diagram,
+  base: string,
+  links: ShareLinks,
+): Promise<ShareNotice> {
+  const cut = diagramShare(model, diagram.id);
+  if (Result.isFailure(cut)) {
+    return Promise.resolve(ShareNotice.Unshareable({ failure: cut.failure }));
+  }
+  const { model: shared, ...counts } = cut.success;
+  return sharedLink(shared, base, links, (length) =>
+    ShareNotice.DiagramShared({ length, diagram: diagram.title, counts }),
+  );
+}
+
+async function sharedLink(
+  model: Model,
+  base: string,
+  links: ShareLinks,
+  shared: (length: number) => ShareNotice,
 ): Promise<ShareNotice> {
   const encoded = encodedLink(model, base, links);
   const copied = links.copy(
@@ -64,7 +97,7 @@ export async function shareModel(
   }
   return Result.match(await copied, {
     onFailure: (reason) => ShareNotice.ClipboardRefused({ reason }),
-    onSuccess: () => ShareNotice.Shared({ length: link.success.length }),
+    onSuccess: () => shared(link.success.length),
   });
 }
 
@@ -95,9 +128,13 @@ export function linkLanding(read: LinkRead, untitled: string): Action {
   });
 }
 
-/** Share, its report, and the question a link arriving over unsaved work asks. */
+/**
+ * Share, Share diagram, their report, and the question a link arriving over
+ * unsaved work asks.
+ */
 export type ShareLinkSession = {
   readonly share: () => void;
+  readonly shareDiagram: () => void;
   readonly notice: ShareNotice | undefined;
   readonly dismissNotice: () => void;
   readonly asking: boolean;
@@ -188,20 +225,26 @@ export function useShareLink(
     [finish, land],
   );
 
-  const share = useCallback((): void => {
+  const report = useCallback((written: Promise<ShareNotice>): void => {
     const run = async (): Promise<void> => {
-      setNotice(undefined);
-      const { origin, pathname } = globalThis.location;
-      setNotice(
-        await shareModel(
-          modelStore.getState().present,
-          `${origin}${pathname}`,
-          links,
-        ),
-      );
+      setNotice(await written);
     };
+    setNotice(undefined);
     void run();
-  }, [links]);
+  }, []);
+
+  const share = useCallback((): void => {
+    report(shareModel(modelStore.getState().present, pageBase(), links));
+  }, [links, report]);
+
+  const shareOnScreen = useCallback((): void => {
+    const state = modelStore.getState();
+    const diagram = activeDiagram(state);
+    if (diagram === undefined) {
+      return;
+    }
+    report(shareDiagram(state.present, diagram, pageBase(), links));
+  }, [links, report]);
 
   const dismissNotice = useCallback((): void => {
     setNotice(undefined);
@@ -216,9 +259,22 @@ export function useShareLink(
   }, [settle]);
 
   return useMemo(
-    () => ({ share, notice, dismissNotice, asking, confirm, cancel }),
-    [asking, cancel, confirm, dismissNotice, notice, share],
+    () => ({
+      share,
+      shareDiagram: shareOnScreen,
+      notice,
+      dismissNotice,
+      asking,
+      confirm,
+      cancel,
+    }),
+    [asking, cancel, confirm, dismissNotice, notice, share, shareOnScreen],
   );
+}
+
+function pageBase(): string {
+  const { origin, pathname } = globalThis.location;
+  return `${origin}${pathname}`;
 }
 
 async function encodedLink(

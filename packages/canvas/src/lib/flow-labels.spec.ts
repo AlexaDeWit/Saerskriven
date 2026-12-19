@@ -741,8 +741,8 @@ describe('the placement on a diagram crowded with crossings', () => {
 
 describe('the placement as a function of the model alone', () => {
   const sharedLine = [
-    boxAt('el-left', 0, 0),
-    boxAt('el-right', 460, 0),
+    boxAt('el-left', 0, 0, 'actor', { width: 120, height: 40 }),
+    boxAt('el-right', 460, 0, 'actor', { width: 120, height: 40 }),
     flowFrom('el-out', 'el-left', 'el-right', 'ship the parcel'),
     flowFrom('el-back', 'el-right', 'el-left', 'return the parcel'),
   ];

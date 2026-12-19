@@ -13,6 +13,7 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'label-export-png': 'Diagram as PNG',
   'label-close-file': 'New model',
   'label-share': 'Share as link',
+  'label-share-diagram': 'Share diagram as link',
   'label-copy': 'Copy',
   'label-cut': 'Cut',
   'label-paste': 'Paste',
@@ -71,6 +72,8 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'when-outside-text-fields': 'Outside text fields',
   'when-share':
     'Copy a link that holds the whole model to the clipboard, from the File menu',
+  'when-share-diagram':
+    'Copy a link that holds only the diagram on screen to the clipboard, from the File menu',
   'when-anywhere': 'Anywhere in the studio',
   'when-file-menu': 'From the File menu',
   'when-view-menu': 'From the View menu',

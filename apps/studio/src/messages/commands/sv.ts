@@ -13,6 +13,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'label-export-png': 'Diagram som PNG',
   'label-close-file': 'Ny modell',
   'label-share': 'Dela som länk',
+  'label-share-diagram': 'Dela diagrammet som länk',
   'label-copy': 'Kopiera',
   'label-cut': 'Klipp ut',
   'label-paste': 'Klistra in',
@@ -71,6 +72,8 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'when-outside-text-fields': 'Utanför textfält',
   'when-share':
     'Kopiera en länk som rymmer hela modellen till urklipp, från menyn Arkiv',
+  'when-share-diagram':
+    'Kopiera en länk som bara rymmer diagrammet som visas till urklipp, från menyn Arkiv',
   'when-anywhere': 'Var som helst i studion',
   'when-file-menu': 'Från menyn Arkiv',
   'when-view-menu': 'Från menyn Visa',

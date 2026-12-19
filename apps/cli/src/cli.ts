@@ -46,7 +46,11 @@ type Request =
       readonly file: string;
       readonly options: ConvertOptions;
     }
-  | { readonly kind: 'share'; readonly file: string }
+  | {
+      readonly kind: 'share';
+      readonly file: string;
+      readonly diagram: string | undefined;
+    }
   | { readonly kind: 'mcp'; readonly options: McpOptions }
   | { readonly kind: 'mcp-install'; readonly options: InstallOptions }
   | { readonly kind: 'usage'; readonly text: string };
@@ -256,8 +260,12 @@ function shareCommand(program: Command, state: ParseState): void {
       'print a link that opens the model in the hosted studio, readable by anyone who holds it',
     )
     .argument('<file>', 'the model file to read')
-    .action((file: string) => {
-      state.request = { kind: 'share', file };
+    .option(
+      '--diagram <id or title>',
+      'share that one diagram, with only what it shows',
+    )
+    .action((file: string, options: { readonly diagram?: string }) => {
+      state.request = { kind: 'share', file, diagram: options.diagram };
     });
 }
 
@@ -319,7 +327,7 @@ function outcomeOf(request: Request): Promise<CommandOutcome> {
     case 'convert':
       return Promise.resolve(convert(request.file, request.options));
     case 'share':
-      return share(request.file);
+      return share(request.file, request.diagram);
     case 'mcp':
       return serveMcp(request.options);
     case 'mcp-install':

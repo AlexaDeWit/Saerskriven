@@ -29,6 +29,7 @@ export function recordingSurface(): RecordingSurface {
         exportPdf: note('exportPdf'),
         exportPng: note('exportPng'),
         share: note('share'),
+        shareDiagram: note('shareDiagram'),
         close: note('close'),
       },
       reference: { toggle: note('toggleReference') },

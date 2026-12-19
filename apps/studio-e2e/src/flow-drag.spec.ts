@@ -6,10 +6,9 @@ import {
   boxOf,
   canvasSettled,
   drawnBy,
-  endsOn,
+  endsOnOutline,
   flowBlockOf,
   geometryBoxOf,
-  handlesOf,
   lineOf,
   placeOf,
   pressOn,
@@ -76,7 +75,7 @@ test('a flow follows the element it attaches to through a drag, at either end', 
   await page.mouse.move(at.x + 70, at.y + 55, { steps: 8 });
   await expect.poll(() => placeOf(dragged)).not.toBe(placed);
 
-  const handles = handlesOf(await boxOf(dragged));
+  const live = await boxOf(dragged);
   const inFlight = await Promise.all(attached.map(drawnBy));
   const labelInFlight = await screenBoxOf(badgedLabel);
   const badgeInFlight = await badgedBadge.boundingBox();
@@ -86,8 +85,8 @@ test('a flow follows the element it attaches to through a drag, at either end', 
       settled[index],
     );
     expect(
-      endsOn(drawn, handles),
-      `${drawn} ends on a handle of ${JSON.stringify(handles)}`,
+      endsOnOutline(drawn, live, 'ellipse'),
+      `${drawn} ends on the outline of ${JSON.stringify(live)}`,
     ).toHaveLength(1);
   }
   expect(
@@ -148,8 +147,10 @@ test('a group drag carries an attached flow, its label and its badge before poin
   };
   expect(targetLive.x - targetBefore.x).toBeCloseTo(offset.x);
   expect(targetLive.y - targetBefore.y).toBeCloseTo(offset.y);
-  expect(endsOn(await drawnBy(line), handlesOf(sourceLive))).toHaveLength(1);
-  expect(endsOn(await drawnBy(line), handlesOf(targetLive))).toHaveLength(1);
+  expect(
+    endsOnOutline(await drawnBy(line), sourceLive, 'ellipse'),
+  ).toHaveLength(1);
+  expect(endsOnOutline(await drawnBy(line), targetLive, 'box')).toHaveLength(1);
 
   expect(sourceScreenLive).not.toBeNull();
   const screenOffset = {

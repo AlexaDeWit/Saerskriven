@@ -24,6 +24,7 @@ export const unmountedSurface: CommandSurface = {
     exportPdf: nothing,
     exportPng: nothing,
     share: nothing,
+    shareDiagram: nothing,
     close: nothing,
   },
   reference: { toggle: nothing },

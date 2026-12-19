@@ -5,6 +5,7 @@ export {
 } from './lib/badges.js';
 export { drawnBounds, type CanvasBounds } from './lib/bounds.js';
 export { type FlowLabelPlacement } from './lib/flow-blocks.js';
+export { type SideSpread } from './lib/flow-spread.js';
 export {
   boxesOverlap,
   boxOfPoints,
@@ -74,6 +75,7 @@ export {
   isResizeKey,
   keyboardResizeStep,
   minimumNodeExtent,
+  pointerDecimals,
   resizableAxes,
   resizeControlPositions,
   resizeKeys,

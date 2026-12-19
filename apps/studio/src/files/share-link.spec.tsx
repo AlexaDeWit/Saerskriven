@@ -4,7 +4,13 @@ import {
   ShareLinkFailure,
   shareLinkLimit,
 } from '@saerskriven/formats/share-link';
-import type { Model } from '@saerskriven/model';
+import {
+  diagramShare,
+  OperationFailure,
+  type Diagram,
+  type Model,
+} from '@saerskriven/model';
+import { diagramId, sharedModel } from '@saerskriven/model/fixtures';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Result } from 'effect';
 import { brotliCompressSync } from 'node:zlib';
@@ -12,6 +18,7 @@ import { StrictMode } from 'react';
 import { AssetFailure } from '../asset-failure.js';
 import { recordingClipboard } from '../canvas/canvas.fixtures.js';
 import { activeTranslator } from '../messages/locale.js';
+import { inLocale } from '../messages/messages.fixtures.js';
 import { Action } from '../store/actions.js';
 import { RecoveryProblem } from '../store/recovery-storage.js';
 import { isDirty } from '../store/selectors.js';
@@ -39,8 +46,17 @@ import {
   specRenders,
   visit,
 } from './files.fixtures.js';
-import { linkLanding, readLink, type ShareLinks } from './share-link.js';
-import { describeShareNotice, ShareNotice } from './share-notice.js';
+import {
+  linkLanding,
+  readLink,
+  shareDiagram,
+  type ShareLinks,
+} from './share-link.js';
+import {
+  describeShareNotice,
+  ShareNotice,
+  type DiagramShareCounts,
+} from './share-notice.js';
 
 const settled = { timeout: 5_000 };
 
@@ -358,9 +374,10 @@ describe.skipIf(brotliUnbuilt)('a refused link', () => {
 
 const shareNotice = async (
   result: ReturnType<typeof session>,
+  command: 'share' | 'shareDiagram' = 'share',
 ): Promise<ShareNotice> => {
   act(() => {
-    result.current.commands.share();
+    result.current.commands[command]();
   });
   await waitFor(() => {
     expect(result.current.shareNotice).toBeDefined();
@@ -459,6 +476,104 @@ describe.skipIf(brotliUnbuilt)('Share', () => {
   });
 });
 
+const payments = diagramId('payments');
+
+const paymentsDiagram = (): Diagram => {
+  const diagram = sharedModel.diagrams.find(({ id }) => id === payments);
+  if (diagram === undefined) {
+    throw new Error('The shared model holds no payments diagram.');
+  }
+  return diagram;
+};
+
+describe.skipIf(brotliUnbuilt)('Share diagram', () => {
+  beforeEach(() => {
+    modelStore.setState(
+      { ...initialState(sharedModel), activeDiagram: payments },
+      true,
+    );
+  });
+
+  it('puts a link holding the diagram on screen on the clipboard, which reads back as that diagram alone under the model title, and counts what it leaves out', async () => {
+    const clipboard = recordingClipboard();
+    const { links } = specLinks();
+    const { model: cut, ...counts } = Result.getOrThrow(
+      diagramShare(sharedModel, payments),
+    );
+
+    const notice = await shareNotice(session(links), 'shareDiagram');
+
+    const link = clipboard.text();
+    expect(
+      link.startsWith(`${globalThis.location.origin}/studio/#share=1.`),
+    ).toBe(true);
+    expect(notice).toEqual(
+      ShareNotice.DiagramShared({
+        length: link.length,
+        diagram: paymentsDiagram().title,
+        counts,
+      }),
+    );
+    expect(counts.left.diagrams).toBe(1);
+    const read = Result.getOrThrow(
+      await readLink(new URL(link).hash, links),
+    ).model;
+    expect(read).toEqual(asRead(cut));
+    expect(read.metadata).toEqual(sharedModel.metadata);
+    expect(read.diagrams.map(({ id }) => id)).toEqual([payments]);
+  });
+
+  it('reports the text the browser refused the clipboard write with', async () => {
+    const clipboard = recordingClipboard();
+    clipboard.writeText.mockRejectedValueOnce(
+      new Error('Document is not focused.'),
+    );
+
+    const notice = await shareNotice(
+      session(specLinks().links),
+      'shareDiagram',
+    );
+
+    expect(notice).toEqual(
+      ShareNotice.ClipboardRefused({ reason: 'Document is not focused.' }),
+    );
+  });
+
+  it('refuses a link past the ceiling, pointing to Save', async () => {
+    const clipboard = recordingClipboard();
+    visit(`/${'x'.repeat(shareLinkLimit)}`);
+
+    const notice = await shareNotice(
+      session(specLinks().links),
+      'shareDiagram',
+    );
+
+    expect(describeShareNotice(activeTranslator().t, notice).headline).toBe(
+      activeTranslator().t('reports.share-too-large'),
+    );
+    expect(clipboard.text()).toBe('existing clipboard');
+  });
+
+  it('answers the refusal for a diagram the model does not hold, and asks for no clipboard write', async () => {
+    const copy = vi.fn<ShareLinks['copy']>(writeClipboard);
+    const missing = diagramId('missing');
+
+    const notice = await shareDiagram(
+      sharedModel,
+      { ...paymentsDiagram(), id: missing },
+      globalThis.location.href,
+      { ...specLinks().links, copy },
+    );
+
+    expect(notice).toEqual(
+      ShareNotice.Unshareable({
+        failure: OperationFailure.UnknownDiagram({ diagramId: missing }),
+      }),
+    );
+    expect(copy).not.toHaveBeenCalled();
+  });
+});
+
 describe('the action a link lands with', () => {
   it('opens the link as its own action, named after the title, rather than as an import', () => {
     expect(
@@ -467,6 +582,24 @@ describe('the action a link lands with', () => {
       Action.LinkOpened({ model: shared, name: 'Checkout_ payments.yaml' }),
     );
   });
+});
+
+const counts = (
+  changes: Partial<Omit<DiagramShareCounts, 'left'>> & {
+    readonly left?: Partial<DiagramShareCounts['left']>;
+  } = {},
+): DiagramShareCounts => ({
+  freedEnds: changes.freedEnds ?? 0,
+  modelThreats: changes.modelThreats ?? 0,
+  modelAssumptions: changes.modelAssumptions ?? 0,
+  left: {
+    diagrams: 0,
+    elements: 0,
+    threats: 0,
+    mitigations: 0,
+    assumptions: 0,
+    ...changes.left,
+  },
 });
 
 describe('a share notice', () => {
@@ -478,6 +611,138 @@ describe('a share notice', () => {
     ).toEqual({
       headline: t('reports.shared', { length: 18_044 }),
       details: [t('reports.shared-disclosure')],
+    });
+  });
+
+  it('names the diagram a one-diagram link holds and counts what it leaves out, what applies to the whole model, and the ends it frees', () => {
+    const { t } = activeTranslator();
+
+    expect(
+      describeShareNotice(
+        t,
+        ShareNotice.DiagramShared({
+          length: 2_048,
+          diagram: 'Payments',
+          counts: counts({
+            freedEnds: 1,
+            modelThreats: 1,
+            left: {
+              diagrams: 1,
+              elements: 4,
+              threats: 1,
+              mitigations: 1,
+              assumptions: 1,
+            },
+          }),
+        }),
+      ),
+    ).toEqual({
+      headline: t('reports.shared-diagram', {
+        length: 2_048,
+        diagram: 'Payments',
+      }),
+      details: [
+        t('reports.shared-diagram-left-out', {
+          items: [
+            t('reports.count-other-diagrams', { count: 1 }),
+            t('reports.count-elements', { count: 4 }),
+            t('reports.count-threats', { count: 1 }),
+            t('reports.count-mitigations', { count: 1 }),
+            t('reports.count-assumptions', { count: 1 }),
+          ],
+        }),
+        t('reports.shared-diagram-model-wide', {
+          items: [t('reports.count-threats', { count: 1 })],
+        }),
+        t('reports.shared-diagram-freed-ends', { count: 1 }),
+        t('reports.shared-diagram-disclosure'),
+      ],
+    });
+  });
+
+  it('words each count in en-CA, in one sentence per kind of count', () => {
+    const { details } = describeShareNotice(
+      inLocale('en-CA'),
+      ShareNotice.DiagramShared({
+        length: 2_048,
+        diagram: 'Payments',
+        counts: counts({
+          freedEnds: 2,
+          modelThreats: 1,
+          left: { diagrams: 1, elements: 4, mitigations: 1 },
+        }),
+      }),
+    );
+
+    expect(details).toHaveLength(4);
+    for (const counted of ['1 other diagram', '4 elements', '1 mitigation']) {
+      expect(details[0]).toContain(counted);
+    }
+    expect(details[1]).toContain('1 threat');
+    expect(details[2]).toContain('2 flow ends');
+  });
+
+  it('skips every count that is zero, leaving a model of one diagram the disclosure alone', () => {
+    const { t } = activeTranslator();
+    const details = (carried: DiagramShareCounts): readonly string[] =>
+      describeShareNotice(
+        t,
+        ShareNotice.DiagramShared({
+          length: 900,
+          diagram: '',
+          counts: carried,
+        }),
+      ).details;
+
+    expect(details(counts())).toEqual([t('reports.shared-diagram-disclosure')]);
+    expect(
+      details(counts({ modelAssumptions: 2, left: { elements: 3 } })),
+    ).toEqual([
+      t('reports.shared-diagram-left-out', {
+        items: [t('reports.count-elements', { count: 3 })],
+      }),
+      t('reports.shared-diagram-model-wide', {
+        items: [t('reports.count-assumptions', { count: 2 })],
+      }),
+      t('reports.shared-diagram-disclosure'),
+    ]);
+  });
+
+  it('names an untitled diagram by the untitled default', () => {
+    const { t } = activeTranslator();
+
+    expect(
+      describeShareNotice(
+        t,
+        ShareNotice.DiagramShared({
+          length: 900,
+          diagram: ' ',
+          counts: counts(),
+        }),
+      ).headline,
+    ).toBe(
+      t('reports.shared-diagram', {
+        length: 900,
+        diagram: t('defaults.untitled-diagram'),
+      }),
+    );
+  });
+
+  it('words a diagram the model would not cut out as a refused link, with the operation it refused', () => {
+    const { t } = activeTranslator();
+
+    expect(
+      describeShareNotice(
+        t,
+        ShareNotice.Unshareable({
+          failure: OperationFailure.UnknownDiagram({
+            diagramId: diagramId('missing'),
+          }),
+        }),
+      ),
+    ).toEqual({
+      headline: t('reports.share-refused'),
+      details: [t('notice.op-unknown-diagram', { id: 'missing' })],
     });
   });
 

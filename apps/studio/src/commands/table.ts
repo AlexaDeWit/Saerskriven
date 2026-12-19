@@ -35,7 +35,7 @@ import {
 } from '../panel/panel-focus.js';
 import { openThreatRegister } from '../panel/threat-register-state.js';
 import { Action } from '../store/actions.js';
-import { severalDiagrams } from '../store/selectors.js';
+import { activeDiagram, severalDiagrams } from '../store/selectors.js';
 import type { State } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
@@ -94,7 +94,7 @@ const editCommand = <const Id extends string>(
 const fileCommand = <const Id extends string>({
   operation,
   ...entry
-}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts' | 'when'> & {
+}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts' | 'when' | 'available'> & {
   readonly inTextFields?: boolean;
   readonly operation: keyof FileCommands;
 }): Built<Id> =>
@@ -244,6 +244,14 @@ export const commandTable = {
     shortcuts: [],
     when: 'commands.when-share',
     operation: 'share',
+  }),
+  'share-diagram': fileCommand({
+    id: 'share-diagram',
+    label: 'commands.label-share-diagram',
+    shortcuts: [],
+    when: 'commands.when-share-diagram',
+    available: (state) => activeDiagram(state) !== undefined,
+    operation: 'shareDiagram',
   }),
   'close-file': fileCommand({
     id: 'close-file',

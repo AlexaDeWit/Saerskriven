@@ -4,6 +4,7 @@ import {
   edgePoints,
   flowGeometry,
   type PlacedEndpoint,
+  type SpreadOnSide,
 } from './flow-anchors.js';
 import type { FlowLabelPlacement } from './flow-blocks.js';
 import {
@@ -12,18 +13,28 @@ import {
   movedFlowLabel,
 } from './flow-labels.js';
 import { sameCoordinate, shiftedBy } from './geometry.js';
-import { sameNodeBox, type NodeBox } from './handles.js';
-import type {
-  CanvasEdge,
-  CanvasEdgeGeometry,
-  CanvasLayout,
-  CanvasNode,
+import type { SideSpread } from './flow-spread.js';
+import {
+  nodeBoxesOf,
+  sameNodeBox,
+  type HandleSide,
+  type NodeBox,
+} from './handles.js';
+import { spreadEdges } from './edge-spread.js';
+import {
+  processIds,
+  type CanvasEdge,
+  type CanvasEdgeGeometry,
+  type CanvasLayout,
+  type CanvasNode,
 } from './layout.js';
 
 /**
  * A settled layout with its nodes at the boxes React Flow holds during a
  * gesture. A flow in `moving` shifts its waypoints and free ends by `offset`,
- * and a flow on a box that changed re-anchors its attached ends. With
+ * and a flow on a box that changed re-anchors its attached ends. The ends
+ * that share a side are spread again, as the settled layout will spread
+ * them, so a flow whose end the spread moves counts as changed. With
  * `exactLabels` every block is placed afresh, as the settled layout places
  * it. Without it, a flow whose shape changed and that is not in `moving` is
  * placed by the same rules clear of the other blocks, and every other flow
@@ -41,9 +52,18 @@ export function layoutDuringMove(
   labelBases: ReadonlyMap<string, CanvasEdge> = new Map(),
 ): CanvasLayout {
   const { nodes, changed } = movedNodes(layout.nodes, boxes);
-  const affected = affectedFlowIds(layout.edges, moving, offset, changed);
-  const geometry = layout.edges.map((edge) =>
-    affected.has(edge.id) ? movedGeometry(edge, boxes, moving, offset) : edge,
+  const moved = affectedFlowIds(layout.edges, moving, offset, changed);
+  const geometry = spreadEdges(
+    layout.edges.map((edge) =>
+      moved.has(edge.id) ? movedGeometry(edge, boxes, moving, offset) : edge,
+    ),
+    nodeBoxesOf(nodes),
+    processIds(nodes),
+  );
+  const affected = new Set(
+    geometry.flatMap((edge, index) =>
+      moved.has(edge.id) || edge !== layout.edges[index] ? [edge.id] : [],
+    ),
   );
   const flows = geometry.map(flowGeometry);
   const labels = exactLabels
@@ -204,14 +224,34 @@ function reanchoredGeometry(
     edge.waypoints,
     edge.sourcePin,
     edge.targetPin,
+    {
+      source: heldSpread(edge.sourceSide, edge.sourceSpread),
+      target: heldSpread(edge.targetSide, edge.targetSpread),
+    },
   );
+  const { sourceSpread, targetSpread, ...rest } = edge;
   return {
-    ...edge,
+    ...rest,
     source: anchors.source.point,
     target: anchors.target.point,
     sourceSide: anchors.source.side ?? edge.sourceSide,
     targetSide: anchors.target.side ?? edge.targetSide,
+    ...(sourceSpread !== undefined && anchors.source.side === edge.sourceSide
+      ? { sourceSpread }
+      : {}),
+    ...(targetSpread !== undefined && anchors.target.side === edge.targetSide
+      ? { targetSpread }
+      : {}),
   };
+}
+
+function heldSpread(
+  side: HandleSide | undefined,
+  spread: SideSpread | undefined,
+): SpreadOnSide | undefined {
+  return side === undefined || spread === undefined
+    ? undefined
+    : { side, spread };
 }
 
 function endpointAt(

@@ -191,6 +191,7 @@ describe('what the menu offers', () => {
       'Save as',
       'Export',
       'Share as link',
+      'Share diagram as link',
       'New model',
     ]) {
       expect(item(name)).toBeDefined();
@@ -1395,5 +1396,44 @@ describe.skipIf(brotliUnbuilt)('a shared link', () => {
     );
 
     expect(screen.queryByTestId('share-report')).toBe(null);
+  });
+
+  it('offers no diagram to share when the model holds none', async () => {
+    const user = userEvent.setup();
+    modelStore.setState(initialState(emptyModel), true);
+    mounted(specBridge());
+
+    await openMenu(user);
+
+    expect(
+      item('Share diagram as link').getAttribute('data-disabled'),
+    ).not.toBeNull();
+  });
+
+  it('reports the diagram it shares, what the link leaves out, and who can read it', async () => {
+    const user = userEvent.setup();
+    recordingClipboard();
+    modelStore.setState(initialState(twoDiagramModel), true);
+    mounted(specBridge(), undefined, undefined, specLinks().links);
+
+    await choose(user, 'Share diagram as link');
+
+    const report = await screen.findByTestId(
+      'share-report',
+      {},
+      { timeout: 5_000 },
+    );
+    const { t } = activeTranslator();
+    expect(
+      [...report.querySelectorAll('li')].map((line) => line.textContent),
+    ).toEqual([
+      t('reports.shared-diagram-left-out', {
+        items: [
+          t('reports.count-other-diagrams', { count: 1 }),
+          t('reports.count-elements', { count: 1 }),
+        ],
+      }),
+      t('reports.shared-diagram-disclosure'),
+    ]);
   });
 });

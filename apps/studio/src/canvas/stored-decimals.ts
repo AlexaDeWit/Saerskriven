@@ -1,4 +1,4 @@
-import type { GestureInput } from '@saerskriven/canvas';
+import { pointerDecimals, type GestureInput } from '@saerskriven/canvas';
 import { decimalsOf, type Decimals } from '@saerskriven/model';
 
 /**
@@ -7,7 +7,7 @@ import { decimalsOf, type Decimals } from '@saerskriven/model';
  * the keyboard, which moves in whole steps and is read out by a screen reader.
  */
 export const gestureDecimals = {
-  pointer: 3,
+  pointer: pointerDecimals,
   keyboard: 1,
 } as const satisfies Record<GestureInput, Decimals>;
 

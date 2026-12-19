@@ -61,6 +61,7 @@ test('every item is reached, run and left by the keyboard alone', async ({
     'Save as',
     'Export',
     'Share as link',
+    'Share diagram as link',
     'New model',
     /^Appearance: /u,
     /^Language: /u,
@@ -120,6 +121,7 @@ test('closing asks in the menu before it drops work that is in no file', async (
     'Save as',
     'Export',
     'Share as link',
+    'Share diagram as link',
     'New model',
   ]) {
     await page.keyboard.press('ArrowDown');

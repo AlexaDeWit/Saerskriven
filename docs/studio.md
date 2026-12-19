@@ -23,7 +23,7 @@ button, the diagram switcher joined to it, the tool modes, and under them the
 [accent bar](#accents). The threat panel
 floats over the right edge while something is selected, and the zoom controls
 float at the bottom right. Notices hang under the card: a refused edit, file or
-link, what a save or an open could not keep, and the link Share copied. Each
+link, what a save or an open could not keep, and the link a share copied. Each
 stands until you dismiss it or the state it describes resolves. None is removed
 by a timer.
 
@@ -163,6 +163,22 @@ log the link passes through. A link holds at most 1,048,576 characters, the
 most Firefox opens, and a model whose link would be longer is refused with a
 pointer to Save, so it can be shared as a file instead. The report stands until
 dismissed or until a later Share.
+
+**Share diagram as link** copies a link the same way, holding only the diagram
+on screen. The link holds a whole model that a reader opens like any other: the
+model's title, owner, description and contributors as they are, that diagram,
+the elements it places, the threats that name one of them, cut to name only
+those, and the mitigations and assumptions linked to those threats. Threats and
+assumptions that apply to the whole model travel too. Other diagrams, the
+elements this one does not place, and the records linked to none of what
+travels stay out. A flow end attached to an element on another diagram becomes
+a free end at the point where it was drawn, without the frame naming that
+element. Threat numbers keep their gaps, so a reader can tell that the model
+holds other threats. The report names the diagram, and counts what the link
+leaves out, what travels because it applies to the whole model, and the flow
+ends that became free, skipping any count that is zero.
+Anyone who holds the link can read everything in it, and the length limit and
+the clipboard behave as they do for Share as link.
 
 Opening a link, in a new tab or pasted into the address bar of an open one,
 loads the model it holds as an unsaved model named after its title. Over
@@ -520,6 +536,14 @@ readers announce placement instructions.
   an arrow key as the side it points at, and Delete or Backspace returns it to
   following the route. A
   pinned side is saved, and a Threat Dragon file carries it as a port.
+- Ends that meet one side of an element, pinned or not, are spread evenly
+  along it, in the order of where each flow heads, so they leave from
+  separate points and two flows that share a side do not cross. On a process
+  they sit on its outline, each side keeping to its own quarter of the
+  ellipse. Where the side, or that quarter, is too short to keep sixteen units
+  between the ends and from its corners, they all meet at its middle. The spread is drawn and never saved: a pin holds a side,
+  not a place on it. The SVG, PNG and PDF exports place the ends the same way,
+  and the Mermaid export leaves them to Mermaid.
 - A free end has a handle too. Drag it, or focus it and press an arrow key to
   move it five units or twenty with Shift, and drop it on an actor, process or
   store to attach it there. Delete or Backspace on it leaves the end where it

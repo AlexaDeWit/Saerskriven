@@ -156,8 +156,10 @@ test('a flow is renamed by double-clicking the label it draws', async ({
 }) => {
   await openPlaceholder(page);
   await drawFlow(page);
+  await page.keyboard.press('Escape');
 
   const flow = nodeNamed(page, /^New flow, flow/u);
+  await expect(flow).not.toHaveClass(/selected/u);
   await clickSvgText(
     drawnName(await flowBlockOf(flow), canvasClassNames.flowLabel),
     2,

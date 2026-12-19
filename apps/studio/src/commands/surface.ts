@@ -12,6 +12,7 @@ export type FileCommands = {
   exportPdf(): void;
   exportPng(): void;
   share(): void;
+  shareDiagram(): void;
   close(): void;
 };
 

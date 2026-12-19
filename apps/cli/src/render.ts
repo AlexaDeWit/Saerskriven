@@ -338,7 +338,8 @@ function refusedChoice(failure: DiagramChoiceFailure): string {
   });
 }
 
-function diagramList(diagrams: readonly Diagram[]): readonly string[] {
+/** Each diagram as one indented line of its id and title, for a refusal. */
+export function diagramList(diagrams: readonly Diagram[]): readonly string[] {
   return diagrams.map((diagram) =>
     escapedForTerminal(
       `  ${diagram.id}: ${collapsedWhitespace(diagram.title)}`,
