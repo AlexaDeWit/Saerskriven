@@ -1,13 +1,20 @@
 import { Result } from 'effect';
-import { inspect, renderInspection } from './inspect.js';
+import { withinBudget } from './budget.js';
+import { inspect, outlineLimit, renderInspection } from './inspect.js';
+import { largeModelWorkspace } from './large-model.fixtures.js';
 import {
+  answerOf,
   everyRecordTree,
+  featureCompleteWorkspace,
   forgedIdsTree,
   forgedLinesIn,
   forgedPathTree,
   recordLinksTree,
+  refusalOf,
   sharedTree,
+  twoDiagramsWorkspace,
 } from './read-tools.fixtures.js';
+import { readNamed } from './reading.js';
 import { workspaceTree } from './workspace.fixtures.js';
 import { openWorkspace } from './workspace.js';
 
@@ -137,5 +144,109 @@ describe('an inspection of a file whose path carries a control character', () =>
     expect(renderInspection(inspection)[0]).toEqual(
       'file: model\\u001b[31m\\u0007.yaml',
     );
+  });
+});
+
+describe('the outline an inspection gives of a large model', () => {
+  const large = largeModelWorkspace(26);
+  const inspected = (args: Parameters<typeof inspect>[1]) => {
+    const { result } = answerOf(inspect(large, args));
+    if (result.kind !== 'inspected') {
+      throw new Error('expected an inspected model');
+    }
+    return result;
+  };
+
+  it('outlines each diagram by kind, open threats and shared elements, paged', () => {
+    const first = inspected({});
+    const shown = first.diagramCounts.returned;
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThanOrEqual(outlineLimit);
+    expect(first.diagrams).toHaveLength(shown);
+    expect(first.diagramCounts).toEqual({
+      matched: 52,
+      offset: 0,
+      returned: shown,
+      truncated: true,
+      nextOffset: shown,
+    });
+    const [read] = first.diagrams;
+    expect(read?.kinds.boundaries).toBe(2);
+    expect(read?.elements).toBe(
+      Object.values(read?.kinds ?? {}).reduce((sum, one) => sum + one, 0),
+    );
+    expect(read?.openThreats).toBeLessThanOrEqual(read?.threats ?? 0);
+    expect(first.boundaries).toBeUndefined();
+    expect(renderInspection({ root: '', result: first })).toContain(
+      `diagrams: ${String(shown)} of 52, from offset 0. Call saer_inspect with \`offset\` ${String(shown)} for the rest, or name a \`diagram\` for its trust boundaries.`,
+    );
+  });
+
+  it('stops at 50 diagrams where the budget allows more', () => {
+    const small = answerOf(readNamed(twoDiagramsWorkspace(), undefined)).model;
+    const { result } = answerOf(inspect(largeModelWorkspace(30, small), {}));
+    expect(
+      result.kind === 'inspected' ? result.diagramCounts : undefined,
+    ).toEqual({
+      matched: 60,
+      offset: 0,
+      returned: outlineLimit,
+      truncated: true,
+      nextOffset: outlineLimit,
+    });
+  });
+
+  it('reads on from the offset the outline carries', () => {
+    const next = inspected({ offset: outlineLimit });
+    expect(next.diagrams.map(({ id }) => id)).toEqual([
+      'read-and-render-s25',
+      'agent-and-desktop-s25',
+    ]);
+    expect(next.diagramCounts.nextOffset).toBeUndefined();
+  });
+
+  it("lists a named diagram's trust boundaries with what each holds and what crosses it", () => {
+    const one = inspected({ diagram: 'agent-and-desktop-s3' });
+    expect(one.diagram).toBe('agent-and-desktop-s3');
+    expect(one.diagrams.map(({ id }) => id)).toEqual(['agent-and-desktop-s3']);
+    expect(one.boundaries).toEqual([
+      expect.objectContaining({
+        diagram: 'agent-and-desktop-s3',
+        id: 'tb-untrusted-s3',
+        shape: 'curve',
+        holds: 0,
+        crosses: 2,
+      }),
+      expect.objectContaining({
+        id: 'tb-desktop-s3',
+        shape: 'box',
+        holds: 1,
+        crosses: 2,
+      }),
+    ]);
+    expect(renderInspection({ root: '', result: one })).toContain(
+      'trust boundaries:',
+    );
+  });
+
+  it('refuses a diagram the model does not hold', () => {
+    expect(refusalOf(inspect(large, { diagram: 'nowhere' }))).toContain(
+      'The model holds no diagram named "nowhere".',
+    );
+  });
+
+  it('stays within the read budget', () => {
+    expect(withinBudget(renderInspection(answerOf(inspect(large, {}))))).toBe(
+      true,
+    );
+  });
+});
+
+describe('an inspection of a file with divergences', () => {
+  it('lists them beside the outline', () => {
+    const { result } = answerOf(inspect(featureCompleteWorkspace(), {}));
+    expect(
+      result.kind === 'inspected' ? result.divergenceCounts.returned : 0,
+    ).toBeGreaterThan(0);
   });
 });

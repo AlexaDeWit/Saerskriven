@@ -23,6 +23,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
+import { divergenceOutputSchema } from './divergence-output.js';
 import { fileArgumentSchema } from './path-arguments.js';
 import { readingSchema, renderReading, savedVersion } from './reading.js';
 import { revisionOf } from './revision.js';
@@ -92,6 +93,11 @@ export const revisionArgumentSchema = fileArgumentSchema.extend({
 /** What every write tool reports about the file it produced. */
 export const writeReportSchema = readingSchema.extend({
   divergences: z.array(divergenceSchema),
+});
+
+/** {@link writeReportSchema} as a write tool advertises it. */
+export const writeReportOutputSchema = writeReportSchema.extend({
+  divergences: z.array(divergenceOutputSchema),
 });
 
 /** {@link writeReportSchema} as the value a write tool builds. */

@@ -48,6 +48,7 @@ export const registeredTools: readonly string[] = [
   'saer_search_threats',
   'saer_search_records',
   'saer_get_threat',
+  'saer_get_element',
   'saer_render_diagram',
   'saer_share_link',
   'saer_edit',

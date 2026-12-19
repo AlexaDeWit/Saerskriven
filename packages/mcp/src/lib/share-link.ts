@@ -21,6 +21,7 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { divergenceOutputSchema } from './divergence-output.js';
 import { defaultedFileSentence, fileArgumentSchema } from './path-arguments.js';
 import { prefaced } from './preface.js';
 import {
@@ -90,6 +91,11 @@ export const shareLinkResultSchema = readingSchema.extend({
   diagram: sharedDiagramSchema
     .optional()
     .describe('The one diagram the link holds, where `diagram` named one.'),
+});
+
+/** {@link shareLinkResultSchema} as the tool advertises it. */
+export const shareLinkOutputSchema = shareLinkResultSchema.extend({
+  divergences: z.array(divergenceOutputSchema),
 });
 
 export type ShareLinkResult = z.infer<typeof shareLinkResultSchema>;

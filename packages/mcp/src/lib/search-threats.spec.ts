@@ -1,4 +1,6 @@
+import { elementId } from '@saerskriven/model/fixtures';
 import { smallYaml } from '../fixtures.js';
+import { largeModelWorkspace } from './large-model.fixtures.js';
 import {
   answerOf,
   crowdedThreats,
@@ -10,6 +12,7 @@ import {
   twoDiagramsWorkspace,
 } from './read-tools.fixtures.js';
 import { dataNotInstructions } from './preface.js';
+import { readNamed } from './reading.js';
 import { renderThreatSearch, searchThreats } from './search-threats.js';
 import { searchLimits } from './search.js';
 import { toolResult } from './tool-result.js';
@@ -357,5 +360,36 @@ describe('a concise listing past its limit', () => {
         answerOf(searchThreats(crowdedTree(), { response_format: 'detailed' })),
       ).join('\n'),
     ).toContain('or ask for the concise form');
+  });
+});
+
+describe('a threat search by structure', () => {
+  const own = largeModelWorkspace(1);
+  const model = answerOf(readNamed(own, undefined)).model;
+  const numbers = (
+    args: Omit<Parameters<typeof searchThreats>[1], 'response_format'>,
+  ) =>
+    answerOf(
+      searchThreats(own, { response_format: 'concise', ...args }),
+    ).threats.map(({ number }) => number);
+  const referencing = (ids: readonly string[]) =>
+    model.threats
+      .filter((threat) => threat.elements.some((id) => ids.includes(id)))
+      .map(({ number }) => number);
+
+  it('keeps the threats on any of several exact elements', () => {
+    expect(
+      numbers({ elements: [elementId('el-main-s0'), elementId('el-read-s0')] }),
+    ).toEqual(referencing(['el-main-s0', 'el-read-s0']));
+  });
+
+  it('keeps the threats on what a trust boundary holds', () => {
+    const held = numbers({ within: elementId('tb-desktop-s0') });
+    expect(held.length).toBeGreaterThan(0);
+    expect(held).toEqual(referencing(['el-main-s0']));
+  });
+
+  it('matches nothing for an id that is no trust boundary', () => {
+    expect(numbers({ within: elementId('el-main-s0') })).toEqual([]);
   });
 });

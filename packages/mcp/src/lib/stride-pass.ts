@@ -13,6 +13,7 @@ import {
   renderElement,
   type ElementOnDiagram,
 } from './element-rows.js';
+import { flowsOf, namedElement, storesReached } from './neighbourhood.js';
 import { fileArgumentSchema } from './path-arguments.js';
 import {
   PromptFailure,
@@ -96,7 +97,12 @@ export function stridePass(
   );
   return Result.flatMap(read, (reading) => {
     const placed = elementsOnDiagrams(reading.model, reading.model.diagrams);
-    return Result.flatMap(namedElement(placed, args.element), (chosen) =>
+    const picked = Result.mapError(namedElement(placed, args.element), (why) =>
+      why === 'none'
+        ? PromptFailure.NoSuchElement()
+        : PromptFailure.SharedName(),
+    );
+    return Result.flatMap(picked, (chosen) =>
       Result.map(analyzedKind(chosen.element), (kind) => ({
         data: passData(reading, chosen, placed),
         brief: strideBrief(kind),
@@ -143,66 +149,10 @@ function passData(
   ];
 }
 
-function namedElement(
-  placed: readonly ElementOnDiagram[],
-  named: string,
-): Result.Result<ElementOnDiagram, PromptFailure> {
-  const byId = placed.find((one) => one.element.id === named);
-  if (byId !== undefined) {
-    return Result.succeed(byId);
-  }
-  const byName = placed.filter((one) => one.element.name === named);
-  const [only] = byName;
-  if (only !== undefined && byName.length === 1) {
-    return Result.succeed(only);
-  }
-  return Result.fail(
-    byName.length === 0
-      ? PromptFailure.NoSuchElement()
-      : PromptFailure.SharedName(),
-  );
-}
-
 function analyzedKind(
   element: DrawnElement,
 ): Result.Result<AnalyzedKind, PromptFailure> {
   return element.kind === 'trust-boundary' || element.kind === 'text'
     ? Result.fail(PromptFailure.UncoveredKind())
     : Result.succeed(element.kind);
-}
-
-function flowsOf(
-  chosen: ElementOnDiagram,
-  placed: readonly ElementOnDiagram[],
-): ElementOnDiagram[] {
-  return placed.filter(
-    ({ element }) =>
-      element.kind === 'flow' &&
-      element.id !== chosen.element.id &&
-      endpointsOf(element).includes(chosen.element.id),
-  );
-}
-
-function storesReached(
-  chosen: ElementOnDiagram,
-  flows: readonly ElementOnDiagram[],
-  placed: readonly ElementOnDiagram[],
-): ElementOnDiagram[] {
-  const reached = new Set(
-    [chosen, ...flows].flatMap((one) => endpointsOf(one.element)),
-  );
-  return placed.filter(
-    ({ element }) =>
-      element.kind === 'store' &&
-      element.id !== chosen.element.id &&
-      reached.has(element.id),
-  );
-}
-
-function endpointsOf(element: DrawnElement): readonly string[] {
-  return element.kind === 'flow'
-    ? [element.source, element.target].flatMap((endpoint) =>
-        endpoint.kind === 'free' ? [] : [endpoint.element],
-      )
-    : [];
 }

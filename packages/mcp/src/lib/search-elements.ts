@@ -2,10 +2,12 @@ import {
   elementIdSchema,
   elementKindSchema,
   threatCountByElement,
+  type ElementId,
   type Model,
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { reachOfBoundary } from './boundary-reach.js';
 import {
   elementDetail,
   elementResultSchema,
@@ -52,6 +54,25 @@ export const searchElementsArgumentsSchema = searchArgumentsSchema.extend({
     .describe(
       'Keep only elements of this kind. `flow` is data in motion, `trust-boundary` a line across which trust changes, and `text` a note on the canvas that carries no threats.',
     ),
+  elements: z
+    .array(elementIdSchema)
+    .optional()
+    .describe('Keep only these exact element ids, in one call.'),
+  touches: elementIdSchema
+    .optional()
+    .describe(
+      'Keep only the flows with an end on this exact element id: what flows into and out of it.',
+    ),
+  within: elementIdSchema
+    .optional()
+    .describe(
+      'Keep only the elements this trust boundary holds, by its exact id: drawn wholly inside its box on a searched diagram, or listed under its containedElements, which with `diagram` counts only where that diagram draws it. A curve holds only what it lists. An id that is no trust boundary matches nothing.',
+    ),
+  crosses: elementIdSchema
+    .optional()
+    .describe(
+      'Keep only the flows that cross this trust boundary, by its exact id: drawn with one end inside its box, through its box, or across its curve, on a searched diagram, or listed under its crossingFlows or their trustBoundaryIds, which with `diagram` counts only where that diagram draws it. An id that is no trust boundary matches nothing.',
+    ),
 });
 
 export type SearchElementsArguments = z.infer<
@@ -69,9 +90,9 @@ export type SearchElementsResult = z.infer<typeof searchElementsResultSchema>;
 export const searchElementsDescription = [
   'Find actors, processes, stores, flows, trust boundaries and canvas notes. Returns ids, diagram membership, kind, name, scope, optional accent and recorded threat counts.',
   defaultedFileSentence,
-  'Use element ids to search threats or attach new threats. Use saer_coverage for analysis gaps.',
+  'Use element ids to search threats or attach new threats, and saer_get_element to read one with what touches it. Use saer_coverage for analysis gaps.',
   'An element shared by diagrams appears once, using the first searched diagram. Select `diagram` by id or exact title for its geometry and accent.',
-  '`query` searches ids, names, descriptions, note text, protocol, privilege level and declared relationship ids.',
+  '`query` searches ids, names, descriptions, note text, protocol, privilege level and declared relationship ids, as a substring. For structure, use the exact filters: `elements` for several ids, `touches` for the flows into and out of an element, `within` for what a trust boundary holds and `crosses` for the flows crossing it.',
   '`concise` returns identifying fields. `detailed` adds the complete element, geometry, flow direction, scope reason, security facts and boundary relationships. Absent optional fields mean unrecorded, distinct from false, empty text and empty lists. Use `element` for an exact id.',
   'Read-only. Threat counts include all recorded threats, regardless of status.',
 ].join(' ');
@@ -98,7 +119,16 @@ export function renderElementSearch(
   ];
 }
 
-const narrowing = ['`element`', '`diagram`', '`kind`', '`query`'];
+const narrowing = [
+  '`element`',
+  '`elements`',
+  '`diagram`',
+  '`kind`',
+  '`touches`',
+  '`within`',
+  '`crosses`',
+  '`query`',
+];
 
 function found(
   reading: ModelReading,
@@ -130,18 +160,60 @@ function searched(
   model: Model,
   args: SearchElementsArguments,
 ): Result.Result<readonly ElementOnDiagram[], readonly string[]> {
-  return Result.map(diagramsOf(model, args.diagram), (diagrams) =>
-    elementsOnDiagrams(model, diagrams).filter((placed) => keeps(placed, args)),
-  );
+  return Result.map(diagramsOf(model, args.diagram), (diagrams) => {
+    const structure = structureOf(model, args, diagrams);
+    return elementsOnDiagrams(model, diagrams).filter((placed) =>
+      keeps(placed, args, structure),
+    );
+  });
+}
+
+type Structure = {
+  readonly within: ReadonlySet<string> | undefined;
+  readonly crosses: ReadonlySet<string> | undefined;
+};
+
+function structureOf(
+  model: Model,
+  args: SearchElementsArguments,
+  diagrams: Model['diagrams'],
+): Structure {
+  const reached = (boundary: ElementId | undefined) =>
+    boundary === undefined
+      ? undefined
+      : reachOfBoundary(
+          model,
+          boundary,
+          diagrams,
+          args.diagram === undefined ? 'everywhere' : 'drawn',
+        );
+  const within = reached(args.within);
+  const crosses = reached(args.crosses);
+  return {
+    within:
+      args.within === undefined ? undefined : new Set(within?.holds ?? []),
+    crosses:
+      args.crosses === undefined ? undefined : new Set(crosses?.crosses ?? []),
+  };
 }
 
 function keeps(
   { element }: ElementOnDiagram,
   args: SearchElementsArguments,
+  structure: Structure,
 ): boolean {
   return (
     (args.element === undefined || element.id === args.element) &&
+    (args.elements === undefined ||
+      args.elements.some((id) => id === element.id)) &&
     (args.kind === undefined || element.kind === args.kind) &&
+    (args.touches === undefined ||
+      (element.kind === 'flow' &&
+        [element.source, element.target].some(
+          (end) => end.kind !== 'free' && end.element === args.touches,
+        ))) &&
+    (structure.within === undefined || structure.within.has(element.id)) &&
+    (structure.crosses === undefined || structure.crosses.has(element.id)) &&
     matchesQuery(args.query, [
       element.id,
       element.name,

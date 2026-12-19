@@ -147,16 +147,32 @@ writes neither, carries neither.
 
 `saer_inspect` reports the format a file was read as, its metadata (title,
 owner, description and contributors), the assumptions that apply to the model
-(including one that also links threats), one line per diagram with its element
-and threat counts, the totals, and every place the file and the model do not
-correspond exactly. The totals count the elements on more than one diagram
-(`sharedElements`), each of which the count of every diagram it is on
-includes. It lists no mitigation, and no assumption but those:
-`saer_search_records` finds every record, a record linked to nothing included.
-A list of divergences too long for one result stops early, and
-`saer_validate` reads on from where it stopped. Called with neither a `file`
+(including one that also links threats), the totals, every place the file and
+the model do not correspond exactly, and the model's outline. The totals count
+the elements on more than one diagram (`sharedElements`), each of which the
+count of every diagram it is on includes. It lists no mitigation, and no
+assumption but those: `saer_search_records` finds every record, a record linked
+to nothing included. A list of divergences too long for one result stops early,
+and `saer_validate` reads on from where it stopped. Called with neither a `file`
 argument nor a `--file` default, it lists the model files under the root
 instead.
+
+The outline is one row per diagram: its id and title, its elements by kind
+(`kinds`), its threats and how many of them are open (`openThreats`), and how
+many of its elements another diagram draws too (`shared`). It is paged at 50
+diagrams with `offset`, and `diagramCounts` says where a page stands. Named by
+its id or exact title, `diagram` outlines that diagram alone with its trust
+boundaries (`boundaries`), each with its shape and how many elements it holds
+and flows cross it, paged at 50 with `offset` (`boundaryCounts`). A box boundary
+holds the actors, processes, stores and notes drawn wholly inside its box, and
+the flows whose ends both lie inside it: an end on a node counts where the box
+holds that node, and any other end by its point. A flow crosses a box when one
+of its ends lies inside and the other does not, or when its route runs through
+the box with neither end inside. A curve has no inside, so it holds nothing
+drawn, and a flow crosses it when its route meets the curve as it is drawn. The
+ids the file lists under a boundary's `containedElements` and `crossingFlows`,
+and the flows that name it under `trustBoundaryIds`, count as well where the
+diagram draws them. A diagram the model does not hold is refused.
 
 `saer_validate` answers whether a file reads at all, and reports every place
 the file and the model do not correspond exactly. A file no format claims comes
@@ -189,38 +205,48 @@ counts every record that differs. `saer compare` prints the same report, whole,
 and exits 3 where a record differs.
 
 `saer_search_elements` and `saer_search_threats` find the elements and the
-threats of a model. The first takes `element`, `diagram`, `kind` and `query` and
-carries the element id, the diagram the row draws it from (`diagram`), every
-diagram it is on (`diagrams`), its kind, its name, whether it is out of scope
-(`outOfScope`), its `accent` where it holds one, and how many threats reference
-it. An element on more than one diagram is one match, drawn as the first
-diagram the search covers draws it, and its text line names the others, as in
-`diagram overview, also on payments`. Pass `diagram` for its accent and
-geometry on another. A flow left
-unlabelled keeps its stored `name` and adds `namedFromEnds`, which names it from
-its ends: `Flow from Shopper to Web shop`, `Flow between Shopper and Web shop`
-for a flow that runs both ways, `a free point` for an end attached to nothing,
-and the element's id for an end whose name is empty or white space alone. Its
-text line shows that name. Every element row carries it the same
-way: the rows of `saer_coverage`, the elements `saer_get_threat` lists, and the
-element the `stride_pass` prompt lays out. Each of those rows names an element
-once and carries `diagrams` and the `accent` too, and its text line names
-them. The second takes
-`status`, `severity`, `category`, `diagram`, `element` and `query` and carries
-the threat number and id, its title, status, severity, category, attached
-elements, whether it applies to the model as a whole (`appliesToModel`), and
-its flags. Its text says "applies to the model" on the row of a threat that
-does. Its `category` is the pair a result names, such as
-`STRIDE/tampering`, compared without case, and its `diagram` keeps the threats
-that reference an element drawn on that diagram, so a threat that applies to
-the model and attaches to no element is on no diagram. Both searches refuse a
-`diagram` the model does not hold. Both take `response_format`: `concise` is
-those fields, and `detailed` adds the complete model record, including an
-element's description, out-of-scope reason, geometry, flow direction, security
-facts and declared relationships, or a threat's prose and the mitigation and
-assumption records linked to it. Use `element` for an exact element-id lookup.
-Element queries also search ids, protocol, privilege level and declared
-relationship ids.
+threats of a model. The first takes `element`, `elements`, `diagram`, `kind`,
+`touches`, `within`, `crosses` and `query` and carries the element id, the
+diagram the row draws it from (`diagram`), every diagram it is on (`diagrams`),
+its kind, its name, whether it is out of scope (`outOfScope`), its `accent`
+where it holds one, and how many threats reference it. An element on more than
+one diagram is one match, drawn as the first diagram the search covers draws it,
+and its text line names the others, as in `diagram overview, also on payments`.
+Pass `diagram` for its accent and geometry on another. A flow left unlabelled
+keeps its stored `name` and adds `namedFromEnds`, which names it from its ends:
+`Flow from Shopper to Web shop`, `Flow between Shopper and Web shop` for a flow
+that runs both ways, `a free point` for an end attached to nothing, and the
+element's id for an end whose name is empty or white space alone. Its text line
+shows that name. Every element row carries it the same way: the rows of
+`saer_coverage`, the elements `saer_get_threat` lists, and the element the
+`stride_pass` prompt lays out. Each of those rows names an element once and
+carries `diagrams` and the `accent` too, and its text line names them. The
+second takes `status`, `severity`, `category`, `diagram`, `element`, `elements`,
+`within` and `query` and carries the threat number and id, its title, status,
+severity, category, attached elements, whether it applies to the model as a
+whole (`appliesToModel`), and its flags. Its text says "applies to the model" on
+the row of a threat that does. Its `category` is the pair a result names, such
+as `STRIDE/tampering`, compared without case, and its `diagram` keeps the
+threats that reference an element drawn on that diagram, so a threat that
+applies to the model and attaches to no element is on no diagram. Both searches
+refuse a `diagram` the model does not hold. Both take `response_format`:
+`concise` is those fields, and `detailed` adds the complete model record,
+including an element's description, out-of-scope reason, geometry, flow
+direction, security facts and declared relationships, or a threat's prose and
+the mitigation and assumption records linked to it. Use `element` for an exact
+element-id lookup. Element queries also search ids, protocol, privilege level
+and declared relationship ids.
+
+The structural filters match exact ids, where `query` matches a substring and so
+finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several ids
+in one call, and in `saer_search_threats` the threats that reference any of
+them. `touches` keeps the flows with an end on one element. `within` keeps what
+a trust boundary holds and `crosses` the flows that cross it, drawn as
+`saer_inspect`'s outline works them out on the diagrams the search covers,
+together with the ids the file lists for the boundary: every one of them, or
+with `diagram` those the named diagram draws; in `saer_search_threats`, `within`
+keeps the threats that reference an element the boundary holds. An id that is no
+trust boundary matches nothing.
 
 `saer_search_records` finds the mitigations and assumptions of a model,
 including a record linked to nothing, which no other tool shows. It takes
@@ -253,6 +279,24 @@ it and the assumption records its analysis rests on, each assumption saying
 whether it also applies to the model. The flags are the model's derived threat
 flags ([the model package](../packages/model/README.md)).
 
+`saer_get_element` reads one element, named by its id or its exact name, with
+its neighbourhood: its whole record, the trust boundaries that hold it, its
+threats as concise rows, and what touches it (`links`). For an actor, process,
+store or note that is each flow into or out of it, with its direction, the other
+end's id, name and kind, its protocol and encryption, and the boundaries it
+crosses. For a flow it is its two ends and the boundaries it crosses, and for a
+trust boundary what it holds and the flows that cross it, both worked out as
+`saer_inspect`'s outline does. `depth` 2 adds the ids and names of the
+neighbours of its neighbours (`beyond`), at most 50, with `beyondCount` saying
+how many there are. `diagram` keeps the neighbourhood to one diagram, and an
+element that diagram does not draw is refused; the boundaries, the links and
+`beyond` then come from that diagram alone, the file's lists counting only where
+it draws what they name. Left out, every diagram counts, with everything the
+file lists. The links are paged at 50 with `offset` (`counts`), and the threats
+stop at half the read budget, where `saer_search_threats` with `element` reads
+on (`threatCounts`). The `stride_pass` prompt finds an element's flows and the
+stores they reach with the same code.
+
 `saer_coverage` answers with a summary: how many drawn elements no threat
 references, the open threats counted by severity, the number of drawing
 problems, and the same counts for each diagram (`diagrams`). `diagram` narrows
@@ -281,21 +325,40 @@ threats kept would pass the read budget, the result is its overview table
 alone, one row per threat in number order, paged with `offset` (`form`
 `overview` rather than `whole`), and its text says which filters narrow it.
 
+### Reading a large model
+
+A large model does not fit an agent's context, and its file passes 25,000 tokens
+at two systems, so an agent reads it by its structure rather than whole.
+`saer_inspect` gives the outline, a row per diagram. `diagram` on `saer_inspect`
+then gives one diagram's trust boundaries, with what each holds and what crosses
+it. `saer_get_element` reads one element with what touches it, and
+`saer_search_elements` and `saer_search_threats` find what a boundary holds or
+crosses, what flows into an element, or several ids at once, with their exact
+filters. `saer_inspect`'s description says this to the agent, and tells it not
+to read the file whole.
+
+The tools these reads added are paid for in the catalogue a client lists: the
+output schemas no longer spell out each of the hundred divergence codes, which
+put the same 14 KB into every tool that reports divergences. A host is told a
+divergence's `code` and that its facts follow it, and the result's text words
+each one in full. A spec holds the catalogue within its size before these reads,
+250,256 bytes.
+
 ### How long a result is
 
 The text of every result that reads a model stays within a read budget of 16 KB,
 about 4,000 tokens, its opening data line included. A list that would pass it
 stops early: the result carries `counts`, with `nextOffset`, the `offset` to
 call again with for the rest, and its text says how much of the list it holds.
-`saer_inspect` takes no `offset`: it carries `divergenceCounts`, and
-`saer_validate` reads on from its `nextOffset`. A page always holds at least one
-entry, so a single entry larger than the budget still comes back.
+`saer_inspect` carries `divergenceCounts`, and `saer_validate` reads on from its
+`nextOffset`; its outline carries `diagramCounts` and `boundaryCounts`, and
+`saer_inspect` reads on from those with `offset`. A page always holds at least
+one entry, so a single entry larger than the budget still comes back.
 `structuredContent` follows the same cut. A spec builds a model of 32 copies of
 Saerskriven's own threat model, reads it through every read tool, every text
 resource and every prompt with no filter, and holds each to the budget.
-`saer_inspect` stays within it there, though its list of diagrams still grows
-with the model. `saer_share_link` is outside it, since its answer is the link
-that was asked for.
+`saer_share_link` is outside it, since its answer is the link that was asked
+for.
 
 ### Drawing
 

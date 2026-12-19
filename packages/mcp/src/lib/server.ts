@@ -28,9 +28,16 @@ import {
   editArgumentsSchema,
   editDescription,
   editModel,
-  editResultSchema,
+  editOutputSchema,
   renderEdit,
 } from './edit.js';
+import {
+  getElement,
+  getElementArgumentsSchema,
+  getElementDescription,
+  getElementResultSchema,
+  renderElementRecord,
+} from './get-element.js';
 import {
   getThreat,
   getThreatArgumentsSchema,
@@ -47,16 +54,16 @@ import {
   importArgumentsSchema,
   importDescription,
   importIntoModel,
-  importResultSchema,
+  importOutputSchema,
   renderImport,
 } from './import.js';
 import {
   inspect,
+  inspectArgumentsSchema,
   inspectDescription,
-  inspectResultSchema,
+  inspectOutputSchema,
   renderInspection,
 } from './inspect.js';
-import { fileArgumentSchema } from './path-arguments.js';
 import {
   register,
   registerDescription,
@@ -119,7 +126,7 @@ import {
   shareLink,
   shareLinkDescription,
   shareLinkArgumentsSchema,
-  shareLinkResultSchema,
+  shareLinkOutputSchema,
   type BrotliModule,
 } from './share-link.js';
 import {
@@ -140,9 +147,9 @@ import {
   validate,
   validateDescription,
   validateArgumentsSchema,
-  validateResultSchema,
+  validateOutputSchema,
 } from './validate.js';
-import { renderWriteReport, writeReportSchema } from './write.js';
+import { renderWriteReport, writeReportOutputSchema } from './write.js';
 import type { ModelWorkspace } from './workspace.js';
 
 /** The name the server reports to a host, and the prefix every tool carries. */
@@ -249,8 +256,8 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Inspect a threat model',
       description: inspectDescription,
-      inputSchema: fileArgumentSchema,
-      outputSchema: inspectResultSchema,
+      inputSchema: inspectArgumentsSchema,
+      outputSchema: inspectOutputSchema,
       annotations: reads,
     },
     fileTool(within, inspect, renderInspection),
@@ -261,7 +268,7 @@ function readTools(server: McpServer, within: Within): void {
       title: 'Check a threat model file',
       description: validateDescription,
       inputSchema: validateArgumentsSchema,
-      outputSchema: validateResultSchema,
+      outputSchema: validateOutputSchema,
       annotations: reads,
     },
     fileTool(within, validate, renderValidation),
@@ -349,6 +356,17 @@ function queryTools(server: McpServer, within: Within): void {
     },
     fileTool(within, getThreat, renderThreatRecord),
   );
+  server.registerTool(
+    'saer_get_element',
+    {
+      title: 'Read one element and its neighbourhood',
+      description: getElementDescription,
+      inputSchema: getElementArgumentsSchema,
+      outputSchema: getElementResultSchema,
+      annotations: reads,
+    },
+    fileTool(within, getElement, renderElementRecord),
+  );
 }
 
 function drawingTools(
@@ -386,7 +404,7 @@ function sharingTools(
       title: 'Share a threat model as a link',
       description: shareLinkDescription,
       inputSchema: shareLinkArgumentsSchema,
-      outputSchema: shareLinkResultSchema,
+      outputSchema: shareLinkOutputSchema,
       annotations: reads,
     },
     (args, ctx) =>
@@ -406,7 +424,7 @@ function writeTools(server: McpServer, within: Within): void {
       title: 'Edit a threat model',
       description: editDescription,
       inputSchema: editArgumentsSchema,
-      outputSchema: editResultSchema,
+      outputSchema: editOutputSchema,
       annotations: { ...writes, destructiveHint: true },
     },
     fileTool(within, editModel, renderEdit),
@@ -417,7 +435,7 @@ function writeTools(server: McpServer, within: Within): void {
       title: 'Start a threat model',
       description: createDescription,
       inputSchema: createArgumentsSchema,
-      outputSchema: writeReportSchema,
+      outputSchema: writeReportOutputSchema,
       annotations: { ...writes, destructiveHint: false },
     },
     fileTool(within, createModel, renderWriteReport),
@@ -428,7 +446,7 @@ function writeTools(server: McpServer, within: Within): void {
       title: 'Convert a foreign threat model',
       description: importDescription,
       inputSchema: importArgumentsSchema,
-      outputSchema: importResultSchema,
+      outputSchema: importOutputSchema,
       annotations: { ...writes, destructiveHint: false },
     },
     (args, ctx) =>

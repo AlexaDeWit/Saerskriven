@@ -37,6 +37,10 @@ const toolCalls: readonly (readonly [string, Record<string, unknown>])[] = [
   ['saer_search_records', {}],
   ['saer_search_records', { response_format: 'detailed' }],
   ['saer_get_threat', { ref: '1' }],
+  ['saer_inspect', { diagram: 'read-and-render-s0' }],
+  ['saer_get_element', { element: 'el-read-s0', depth: 2 }],
+  ['saer_get_element', { element: 'tb-saerskriven-s0' }],
+  ['saer_get_element', { element: 'fl-open-s0' }],
 ];
 
 const model = largeModel(systems);
