@@ -310,16 +310,21 @@ threats recorded against every drawn element; and `drawing`. The open threats
 themselves are a search: `saer_search_threats` with `status` `open`.
 The `drawing` section reports what makes each diagram hard to read, as the
 studio lays it out, so an agent placing elements by coordinates can check a
-drawing without rendering it: two actors, processes, stores or notes whose
-boxes overlap (`overlapping`), a flow whose drawn route runs through the box of
-one that is not one of its ends (`crossed`), and an element a box boundary
-lists under `containedElements` that the same diagram draws outside the box
-(`outside`). Boxes that only touch, and a route that runs along an edge, are no
-problem, and a curve boundary has no inside to check. Each element is checked by
-its bounding box, so a process, which the studio draws as an ellipse, can be
-reported where a flow or another box only meets a corner of its box. A drawing
-problem leaves the file valid, so `saer validate` and `saer_validate` do not
-report them, and the studio, which shows the drawing itself, does not either.
+drawing without rendering it: two actors, processes, stores or notes whose boxes
+overlap (`overlapping`), a flow whose drawn route runs through the box of one
+that is not one of its ends (`crossed`), an element a box boundary lists under
+`containedElements` that the same diagram draws outside the box (`outside`), two
+flows whose drawn routes cross, touch or run along each other anywhere but at a
+point where both end and the stretch they run together from it before they part
+(`flowCrossings`), and a flow's label over another flow's label or over the box
+of an actor, process, store or note that is not one of the flow's ends
+(`labelOverlaps`). Boxes that only touch, and a route that runs along an edge,
+are no problem, and a curve boundary has no inside to check. Each element is
+checked by its bounding box, so a process, which the studio draws as an ellipse,
+can be reported where a flow or another box only meets a corner of its box. A
+drawing problem leaves the file valid, so `saer validate` and `saer_validate` do
+not report them, and the studio, which shows the drawing itself, does not
+either.
 `saer_register` carries the Markdown register, which with no filter is the
 document `saer render --format md` writes. `diagram`, `element`, `status` and
 `severity` keep only the threats they match, as in `saer_search_threats`, and
