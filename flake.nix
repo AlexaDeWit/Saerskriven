@@ -110,19 +110,19 @@
         nodeRuntimePins = {
           "x86_64-unknown-linux-gnu" = {
             platform = "linux-x64";
-            hash = "sha256-jMouemfo59Ibp5KWOLGMWtHHejIpwRBbaH3RUit8P8Y=";
+            hash = "sha256-OC5/iklsJC/PogY9I9eQTLWwYppssFniZUjwR1EeQa4=";
           };
           "aarch64-unknown-linux-gnu" = {
             platform = "linux-arm64";
-            hash = "sha256-nluFvPlNAU+heQoyFfnXKXStWDL6n5uUWfoB1BX9MK8=";
+            hash = "sha256-R3QMR5yDnewXS//8zaggdUAhHE0zAxdZ+haEcvL6ZCA=";
           };
           "aarch64-apple-darwin" = {
             platform = "darwin-arm64";
-            hash = "sha256-MBulQHrGhQmBRdVC7ry6eZN1lQZNS2WlepQyGCHCzx8=";
+            hash = "sha256-bAuxXe/i9c6EBFbB+7R6nlOleDrmptoAFLc7uB8NLSA=";
           };
           "x86_64-pc-windows-msvc" = {
             platform = "win-x64";
-            hash = "sha256-gzVp8btYbqLnVHOD8CtfH8P7cP2SBDmcQGJWA8N5RYg=";
+            hash = "sha256-sazjeSgqQh/dFE57S2hwvsI9q6Jo+JGeNAWzB9fFUA4=";
           };
         };
 
