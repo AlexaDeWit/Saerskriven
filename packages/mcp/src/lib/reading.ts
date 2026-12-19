@@ -10,6 +10,7 @@ import {
 import type { Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { heldRead } from './read-cache.js';
 import {
   namedModel,
   readModelFile,
@@ -51,7 +52,9 @@ export type Reading = z.infer<typeof readingSchema>;
 
 /**
  * The model a call names, or the default the server carries. A call naming
- * neither is refused, since `saer_inspect` is the tool that lists.
+ * neither is refused, since `saer_inspect` is the tool that lists. The parse
+ * is {@link heldRead}'s, shared with every other read of the same bytes, so
+ * a caller never changes the model it is handed.
  */
 export function readNamed(
   workspace: ModelWorkspace,
@@ -60,7 +63,7 @@ export function readNamed(
   const named = namedModel(workspace, file);
   return named === undefined
     ? Result.fail(unnamed(workspace))
-    : Result.mapBoth(readModelFile(named.workspace, named.file), {
+    : Result.mapBoth(readModelFile(named.workspace, named.file, heldRead), {
         onFailure: renderWorkspaceFailure,
         onSuccess: (read) => ({
           file: resultPath(workspace, read.path),

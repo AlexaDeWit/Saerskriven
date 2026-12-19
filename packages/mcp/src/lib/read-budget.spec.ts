@@ -1,4 +1,7 @@
-import { saerskrivenYamlCodec } from '@saerskriven/formats';
+import { readAnyFormat, saerskrivenYamlCodec } from '@saerskriven/formats';
+import { brotliUnbuilt } from '@saerskriven/formats/fixtures';
+import type { Model } from '@saerskriven/model';
+import { Result } from 'effect';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,9 +12,13 @@ import {
   resourceProseOf,
 } from '../fixtures.js';
 import { readBudget } from './budget.js';
+import { builtBrotli } from './brotli.fixtures.js';
 import { coverageSections } from './coverage.js';
 import { largeModel } from './large-model.fixtures.js';
+import { builtRasterizer, rasterizerUnbuilt } from './rasterizer.fixtures.js';
+import { readNamed } from './reading.js';
 import { session } from './server.fixtures.js';
+import { openWorkspace, type ModelWorkspace } from './workspace.js';
 
 const systems = 32;
 
@@ -45,6 +52,16 @@ const toolCalls: readonly (readonly [string, Record<string, unknown>])[] = [
 
 const model = largeModel(systems);
 
+const modelYaml = saerskrivenYamlCodec.write(model).output;
+
+const otherYaml = saerskrivenYamlCodec.write({
+  ...model,
+  threats: model.threats.map((threat) => ({
+    ...threat,
+    title: `${threat.title}, retitled`,
+  })),
+}).output;
+
 const busiest = model.elements
   .filter((element) => element.kind === 'process')
   .map((element) => ({
@@ -66,24 +83,22 @@ const promptCalls: Readonly<Record<string, Record<string, string>>> = {
 
 describe(`every read of a model of ${String(systems)} systems`, () => {
   let fixture: McpSession;
+  let workspace: ModelWorkspace;
+  let firstParse: Model;
 
   beforeAll(async () => {
     const root = mkdtempSync(join(tmpdir(), 'saerskriven-mcp-budget-'));
-    writeFileSync(
-      join(root, 'model.yaml'),
-      saerskrivenYamlCodec.write(model).output,
-    );
-    writeFileSync(
-      join(root, 'other.yaml'),
-      saerskrivenYamlCodec.write({
-        ...model,
-        threats: model.threats.map((threat) => ({
-          ...threat,
-          title: `${threat.title}, retitled`,
-        })),
-      }).output,
-    );
-    fixture = await session({ root, file: 'model.yaml', era: 'modern' });
+    writeFileSync(join(root, 'model.yaml'), modelYaml);
+    workspace = Result.getOrThrow(openWorkspace({ root, file: 'model.yaml' }));
+    writeFileSync(join(root, 'other.yaml'), otherYaml);
+    fixture = await session({
+      root,
+      file: 'model.yaml',
+      era: 'modern',
+      rasterizer: rasterizerUnbuilt ? undefined : builtRasterizer,
+      brotli: brotliUnbuilt ? undefined : builtBrotli,
+    });
+    firstParse = Result.getOrThrow(readNamed(workspace, undefined)).model;
   }, 120_000);
 
   afterAll(async () => {
@@ -138,4 +153,38 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
       );
     }
   }, 120_000);
+
+  describe.skipIf(rasterizerUnbuilt)('with the rasterizer built', () => {
+    it('draws a diagram as a tool result and as a resource', async () => {
+      const drawn = await fixture.client.callTool({
+        name: 'saer_render_diagram',
+        arguments: { diagram: 'read-and-render-s0' },
+      });
+      expect(drawn.isError ?? false).toBe(false);
+      await fixture.client.readResource({
+        uri: 'saer://diagram/read-and-render-s0',
+      });
+    }, 60_000);
+  });
+
+  it('leaves the parse every read shared as a fresh read of the file', async () => {
+    for (const args of [{}, { diagram: 'read-and-render-s0' }]) {
+      await fixture.client.callTool({
+        name: 'saer_share_link',
+        arguments: args,
+      });
+    }
+    for (const [file, yaml] of [
+      ['model.yaml', modelYaml],
+      ['other.yaml', otherYaml],
+    ] as const) {
+      const shared = Result.getOrThrow(readNamed(workspace, file));
+      const fresh = Result.getOrThrow(readAnyFormat(yaml));
+      expect(shared.model).toStrictEqual(fresh.model);
+      expect(shared.divergences).toStrictEqual(fresh.divergences);
+    }
+    expect(Result.getOrThrow(readNamed(workspace, undefined)).model).toBe(
+      firstParse,
+    );
+  }, 60_000);
 });

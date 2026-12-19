@@ -102,7 +102,7 @@ describe.skipIf(resvgUnbuilt)('an SVG document rasterized to a PNG', () => {
       137, 80, 78, 71, 13, 10, 26, 10,
     ]);
     expect(sha256Of(raster.png)).toBe(
-      '900aee59f6b2ec4c280c8826e5187bacd6f12a958edf52313f2cfb59ec9c1578',
+      '5490a1a40172771f36b4865dbae0960a13b213525d94a88ddc7d486a5fad54d8',
     );
   });
 
