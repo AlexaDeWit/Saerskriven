@@ -788,6 +788,50 @@ the flow runs the other way along the same route and keeps its id, whether it
 is bidirectional, and the threats attached to it. All five refuse an element
 that is not a flow.
 
+`route_flows` draws the flows of one `diagram` with horizontal and vertical
+segments, so an agent need not compute bends itself. It routes every flow the
+diagram draws, or, where `flows` or `elements` is given, the flows `flows` names
+and those with an end attached to an element `elements` names. It refuses an
+empty `flows` or `elements` list, an id the diagram does not draw, a `flows`
+entry that is not a flow, and an `elements` entry that is not an actor, process
+or store, the only elements a flow end attaches to. Each end attached to one is
+pinned to the side it leaves from, and the flow's bends are replaced, so the
+studio, the SVG and the PNG draw the same right angles. Ends that share a side
+are spread along it in the order their routes leave, and each first segment runs
+straight out of its side. A route keeps clear of every actor, process, store and
+note that is not one of its ends wherever the drawing leaves a way around,
+prefers few bends, avoids crossing the routes made before it, shorter flows
+first, and is moved apart from a route that shares its corridor as far as the
+boxes beside it allow, never into a box it kept clear of. A box that overlaps an
+end's box, or a note behind the drawing, does not stop a route leaving the end.
+The search is bounded by one count of search steps for the whole edit, 2,000,000
+and 60,000 for each flow it routes but at most 20,000,000, and by the size of
+the grid it searches, whose lines are merged past 360,000 points, so the answer
+is the same every time: a flow whose search runs out keeps the cheapest route
+found so far or takes a plain route of one or two bends. The steps an edit needs
+grow with the number of flows and the size of the drawing. On boxes that do not
+overlap and cover about an eighth of the drawing, 300 flows among 300 boxes on a
+drawing 6,000 by 3,600 or 8,000 by 4,800, and 400 among 400 on 8,000 by 4,800,
+routed with no flow through a box; past the bound, as with 400 flows among 400
+boxes packed on a grid 4,800 by 3,600 or 500 among 500 on 9,000 by 5,400,
+searches run out and some routes go through boxes. Laying out the drawing and
+building the grid are outside that bound and grow with its boxes and flows: on
+one machine the largest drawings tried, up to 6,000 piled boxes, two overlapping
+columns of 3,000 boxes or 20,000 flows, routed in under 8 seconds.
+Trust boundaries are no obstacle, so a flow crosses one as it did. A free end,
+and an end drawn away from an element the diagram does not place, keep their
+points. The edit changes no element, id, name, position or size, and no
+boundary's contents, and the flows it does not route keep their bends. The same
+drawing routes the same way every time, so running it again changes nothing. It
+does not move elements: a drawing whose boxes leave no way around keeps the
+crossings that routing cannot avoid, and the `drawing` section of
+`saer_coverage` counts what is left, flows that cross and labels over labels or
+boxes included.
+
+```json
+{ "op": "route_flows", "diagram": "diagram-id", "elements": ["element-id"] }
+```
+
 #### Diagrams
 
 `add_diagram` adds an empty diagram with the id and title given, after the

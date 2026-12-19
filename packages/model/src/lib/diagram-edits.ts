@@ -163,7 +163,10 @@ type InvalidFlowEndpointFailure = Extract<
   { _tag: 'InvalidFlowEndpoint' }
 >;
 
-const flowAnchorKinds = new Set<Element['kind']>(['actor', 'process', 'store']);
+/** The kinds of element a flow end attaches to. */
+export const flowAnchorKinds: ReadonlySet<Element['kind']> = new Set<
+  Element['kind']
+>(['actor', 'process', 'store']);
 
 /**
  * The refusal of a flow's `side` end, or undefined where the edit operations

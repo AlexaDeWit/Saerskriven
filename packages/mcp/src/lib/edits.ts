@@ -1,3 +1,4 @@
+import { routeFlows } from '@saerskriven/canvas';
 import {
   OperationFailure,
   acceptedTextSchema,
@@ -14,6 +15,7 @@ import {
   editNote,
   elementDetailsChangeSchema,
   elementIdSchema,
+  flowsToRoute,
   mergeElements,
   mergeOutcome,
   modelMetadataChangeSchema,
@@ -32,6 +34,7 @@ import {
   setBoundaryShape,
   setFlowDirection,
   setFlowEndPosition,
+  setFlowRoutes,
   setFlowWaypoints,
   setModelMetadata,
   setElementDetails,
@@ -217,6 +220,21 @@ export const modelEditSchema = z.discriminatedUnion('op', [
     ),
   }),
   elementEditSchema.extend({ op: z.literal('reverse_flow') }),
+  diagramEditSchema.extend({
+    op: z.literal('route_flows'),
+    elements: z
+      .array(elementIdSchema)
+      .min(1)
+      .optional()
+      .describe(
+        'Route the flows with an end attached to one of these elements of the diagram.',
+      ),
+    flows: z
+      .array(elementIdSchema)
+      .min(1)
+      .optional()
+      .describe('Route these flows of the diagram.'),
+  }),
   ...registerEditSchemas,
   z.object({
     op: z.literal('add_diagram'),
@@ -546,6 +564,8 @@ function edited(
       );
     case 'reverse_flow':
       return reverseFlow(model, edit.element);
+    case 'route_flows':
+      return routedFlows(model, edit);
     case 'add_diagram':
       return addDiagram(model, { id: edit.diagram, title: edit.title });
     case 'rename_diagram':
@@ -611,6 +631,21 @@ function onItsDiagram(
           diagramIds: diagrams.map(({ id }) => id),
         }),
       );
+}
+
+function routedFlows(
+  model: Model,
+  edit: Extract<ModelEdit, { op: 'route_flows' }>,
+): Result.Result<Model, OperationFailure> {
+  return Result.flatMap(
+    flowsToRoute(model, edit.diagram, edit),
+    (flows): Result.Result<Model, OperationFailure> => {
+      const diagram = model.diagrams.find(({ id }) => id === edit.diagram);
+      return diagram === undefined
+        ? Result.succeed(model)
+        : setFlowRoutes(model, diagram.id, routeFlows(diagram, model, flows));
+    },
+  );
 }
 
 function accented(

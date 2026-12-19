@@ -453,6 +453,10 @@ export const editVariants: readonly {
     op: 'reverse_flow',
     edits: [{ op: 'reverse_flow', element: 'element-order-flow' }],
   },
+  {
+    op: 'route_flows',
+    edits: [{ op: 'route_flows', diagram: 'diagram-main' }],
+  },
   { op: 'add_threat', edits: [secondThreat] },
   {
     op: 'replace_threat',
