@@ -23,6 +23,7 @@ import {
   twoDiagramsWorkspace,
 } from './read-tools.fixtures.js';
 import { renderElement } from './element-rows.js';
+import { largeModelWorkspace, ownModel } from './large-model.fixtures.js';
 import { readNamed } from './reading.js';
 import { renderElementSearch, searchElements } from './search-elements.js';
 import { searchLimits } from './search.js';
@@ -384,5 +385,88 @@ describe('the row of an element on more than one diagram', () => {
       position: { x: 240, y: 100 },
     });
     expect(row).not.toHaveProperty('accent');
+  });
+});
+
+describe('a search by structure', () => {
+  const own = largeModelWorkspace(1);
+  const ids = (
+    args: Omit<Parameters<typeof searchElements>[1], 'response_format'>,
+  ) =>
+    answerOf(
+      searchElements(own, { response_format: 'concise', ...args }),
+    ).elements.map(({ id }) => id);
+
+  it('finds the flows into and out of one element', () => {
+    expect(ids({ touches: elementId('el-main-s0') })).toEqual([
+      'fl-bridge-main-s0',
+      'fl-main-fs-s0',
+    ]);
+  });
+
+  it('finds what a trust boundary holds, and the flows that cross it', () => {
+    expect(ids({ within: elementId('tb-desktop-s0') })).toEqual(['el-main-s0']);
+    expect(ids({ crosses: elementId('tb-untrusted-s0') })).toEqual([
+      'fl-tool-call-s0',
+      'fl-renderer-bridge-s0',
+    ]);
+  });
+
+  it('matches an exact id inside a boundary and not the ids that share its start', () => {
+    const held = ids({
+      within: elementId('tb-saerskriven-s0'),
+      kind: 'process',
+    });
+    expect(held).toContain('el-read-s0');
+    expect(held.every((id) => id.endsWith('-s0'))).toBe(true);
+  });
+
+  it('keeps several exact ids in one call', () => {
+    expect(
+      ids({ elements: [elementId('el-main-s0'), elementId('fl-open-s0')] }),
+    ).toEqual(['fl-open-s0', 'el-main-s0']);
+  });
+
+  it('matches nothing for an id that is no trust boundary', () => {
+    expect(ids({ within: elementId('el-main-s0') })).toEqual([]);
+    expect(ids({ crosses: elementId('nowhere') })).toEqual([]);
+  });
+
+  it('names the structural filters among the ones that narrow a long result', () => {
+    const rendered = renderElementSearch(
+      answerOf(searchElements(own, { response_format: 'detailed' })),
+    ).join('\n');
+    expect(rendered).toContain('`touches`, `within`, `crosses`');
+  });
+});
+
+describe('a search by structure of what the file lists', () => {
+  const own = ownModel();
+  const listed = treeHolding(
+    saerskrivenYamlCodec.write({
+      ...own,
+      elements: own.elements.map((element) =>
+        element.id === 'tb-desktop' && element.kind === 'trust-boundary'
+          ? { ...element, containedElements: [elementId('el-read')] }
+          : element,
+      ),
+    }).output,
+  );
+  const within = (diagram?: string) =>
+    answerOf(
+      searchElements(listed, {
+        response_format: 'concise',
+        within: elementId('tb-desktop'),
+        ...(diagram === undefined ? {} : { diagram }),
+      }),
+    ).elements.map(({ id }) => id);
+
+  it('counts every id the file lists where no diagram is named', () => {
+    expect(within()).toEqual(['el-read', 'el-main']);
+  });
+
+  it('counts a listed id only where the named diagram draws the boundary', () => {
+    expect(within('read-and-render')).toEqual([]);
+    expect(within('agent-and-desktop')).toEqual(['el-main']);
   });
 });

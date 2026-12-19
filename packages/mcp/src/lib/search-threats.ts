@@ -1,4 +1,5 @@
 import {
+  elementIdSchema,
   recordsLinkedTo,
   severitySchema,
   threatStatusSchema,
@@ -8,6 +9,7 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { reachOfBoundary } from './boundary-reach.js';
 import { defaultedFileSentence } from './path-arguments.js';
 import {
   readNamed,
@@ -65,6 +67,17 @@ export const searchThreatsArgumentsSchema = searchArgumentsSchema.extend({
     .describe(
       'Keep only threats that reference this element id. Find an id with saer_search_elements. An id no element carries matches nothing rather than being refused.',
     ),
+  elements: z
+    .array(elementIdSchema)
+    .optional()
+    .describe(
+      'Keep only threats that reference any of these exact element ids, in one call.',
+    ),
+  within: elementIdSchema
+    .optional()
+    .describe(
+      'Keep only threats that reference an element this trust boundary holds, by its exact id: drawn wholly inside its box on a searched diagram, or listed under its containedElements, which with `diagram` counts only where that diagram draws it. An id that is no trust boundary matches nothing.',
+    ),
 });
 
 export type SearchThreatsArguments = z.infer<
@@ -84,7 +97,7 @@ export const searchThreatsDescription = [
   defaultedFileSentence,
   flagsDescription,
   'Use saer_get_threat for a complete threat with linked records, or saer_coverage for analysis gaps.',
-  'Filters combine: `status`, `severity`, `category`, `diagram` and `element`. `query` searches threat title and description plus linked mitigation titles and prose.',
+  'Filters combine: `status`, `severity`, `category`, `diagram`, `element`, `elements` and `within`, a trust boundary whose held elements the threats reference. `query` searches threat title and description plus linked mitigation titles and prose, as a substring.',
   '`concise` omits record prose. `detailed` adds threat descriptions and linked mitigations and assumptions. Filter before requesting details.',
   'Read-only. Threat numbers remain unique and stable while their threats exist.',
 ].join(' ');
@@ -95,8 +108,15 @@ export function searchThreats(
   args: SearchThreatsArguments,
 ): Result.Result<SearchThreatsResult, readonly string[]> {
   return Result.flatMap(readNamed(workspace, args.file), (reading) =>
-    Result.map(threatsDrawnOn(reading.model, args.diagram), (candidates) =>
-      found(reading, candidates, args),
+    Result.map(diagramsOf(reading.model, args.diagram), (diagrams) =>
+      found(
+        reading,
+        args.diagram === undefined
+          ? reading.model.threats
+          : threatsOnDiagrams(reading.model, diagrams),
+        args,
+        heldWithin(reading.model, args, diagrams),
+      ),
     ),
   );
 }
@@ -119,17 +139,25 @@ const narrowing = [
   '`category`',
   '`diagram`',
   '`element`',
+  '`elements`',
+  '`within`',
   '`query`',
 ];
 
-function threatsDrawnOn(
+function heldWithin(
   model: Model,
-  diagram: string | undefined,
-): Result.Result<readonly Threat[], readonly string[]> {
-  return diagram === undefined
-    ? Result.succeed(model.threats)
-    : Result.map(diagramsOf(model, diagram), (diagrams) =>
-        threatsOnDiagrams(model, diagrams),
+  args: SearchThreatsArguments,
+  diagrams: Model['diagrams'],
+): ReadonlySet<string> | undefined {
+  return args.within === undefined
+    ? undefined
+    : new Set(
+        reachOfBoundary(
+          model,
+          args.within,
+          diagrams,
+          args.diagram === undefined ? 'everywhere' : 'drawn',
+        )?.holds ?? [],
       );
 }
 
@@ -137,9 +165,10 @@ function found(
   reading: ModelReading,
   candidates: readonly Threat[],
   args: SearchThreatsArguments,
+  within: ReadonlySet<string> | undefined,
 ): SearchThreatsResult {
   return budgetedPage(
-    candidates.filter((threat) => keeps(threat, reading.model, args)),
+    candidates.filter((threat) => keeps(threat, reading.model, args, within)),
     args.offset,
     searchLimits[args.response_format],
     (page) => ({
@@ -160,6 +189,7 @@ function keeps(
   threat: Threat,
   model: Model,
   args: SearchThreatsArguments,
+  within: ReadonlySet<string> | undefined,
 ): boolean {
   return (
     (args.status === undefined || threat.status === args.status) &&
@@ -169,6 +199,12 @@ function keeps(
         args.category.toLowerCase()) &&
     (args.element === undefined ||
       threat.elements.some((element) => element === args.element)) &&
+    (args.elements === undefined ||
+      threat.elements.some((element) =>
+        args.elements?.some((id) => id === element),
+      )) &&
+    (within === undefined ||
+      threat.elements.some((element) => within.has(element))) &&
     matchesQuery(args.query, [
       threat.title,
       threat.description,

@@ -205,38 +205,48 @@ counts every record that differs. `saer compare` prints the same report, whole,
 and exits 3 where a record differs.
 
 `saer_search_elements` and `saer_search_threats` find the elements and the
-threats of a model. The first takes `element`, `diagram`, `kind` and `query` and
-carries the element id, the diagram the row draws it from (`diagram`), every
-diagram it is on (`diagrams`), its kind, its name, whether it is out of scope
-(`outOfScope`), its `accent` where it holds one, and how many threats reference
-it. An element on more than one diagram is one match, drawn as the first
-diagram the search covers draws it, and its text line names the others, as in
-`diagram overview, also on payments`. Pass `diagram` for its accent and
-geometry on another. A flow left
-unlabelled keeps its stored `name` and adds `namedFromEnds`, which names it from
-its ends: `Flow from Shopper to Web shop`, `Flow between Shopper and Web shop`
-for a flow that runs both ways, `a free point` for an end attached to nothing,
-and the element's id for an end whose name is empty or white space alone. Its
-text line shows that name. Every element row carries it the same
-way: the rows of `saer_coverage`, the elements `saer_get_threat` lists, and the
-element the `stride_pass` prompt lays out. Each of those rows names an element
-once and carries `diagrams` and the `accent` too, and its text line names
-them. The second takes
-`status`, `severity`, `category`, `diagram`, `element` and `query` and carries
-the threat number and id, its title, status, severity, category, attached
-elements, whether it applies to the model as a whole (`appliesToModel`), and
-its flags. Its text says "applies to the model" on the row of a threat that
-does. Its `category` is the pair a result names, such as
-`STRIDE/tampering`, compared without case, and its `diagram` keeps the threats
-that reference an element drawn on that diagram, so a threat that applies to
-the model and attaches to no element is on no diagram. Both searches refuse a
-`diagram` the model does not hold. Both take `response_format`: `concise` is
-those fields, and `detailed` adds the complete model record, including an
-element's description, out-of-scope reason, geometry, flow direction, security
-facts and declared relationships, or a threat's prose and the mitigation and
-assumption records linked to it. Use `element` for an exact element-id lookup.
-Element queries also search ids, protocol, privilege level and declared
-relationship ids.
+threats of a model. The first takes `element`, `elements`, `diagram`, `kind`,
+`touches`, `within`, `crosses` and `query` and carries the element id, the
+diagram the row draws it from (`diagram`), every diagram it is on (`diagrams`),
+its kind, its name, whether it is out of scope (`outOfScope`), its `accent`
+where it holds one, and how many threats reference it. An element on more than
+one diagram is one match, drawn as the first diagram the search covers draws it,
+and its text line names the others, as in `diagram overview, also on payments`.
+Pass `diagram` for its accent and geometry on another. A flow left unlabelled
+keeps its stored `name` and adds `namedFromEnds`, which names it from its ends:
+`Flow from Shopper to Web shop`, `Flow between Shopper and Web shop` for a flow
+that runs both ways, `a free point` for an end attached to nothing, and the
+element's id for an end whose name is empty or white space alone. Its text line
+shows that name. Every element row carries it the same way: the rows of
+`saer_coverage`, the elements `saer_get_threat` lists, and the element the
+`stride_pass` prompt lays out. Each of those rows names an element once and
+carries `diagrams` and the `accent` too, and its text line names them. The
+second takes `status`, `severity`, `category`, `diagram`, `element`, `elements`,
+`within` and `query` and carries the threat number and id, its title, status,
+severity, category, attached elements, whether it applies to the model as a
+whole (`appliesToModel`), and its flags. Its text says "applies to the model" on
+the row of a threat that does. Its `category` is the pair a result names, such
+as `STRIDE/tampering`, compared without case, and its `diagram` keeps the
+threats that reference an element drawn on that diagram, so a threat that
+applies to the model and attaches to no element is on no diagram. Both searches
+refuse a `diagram` the model does not hold. Both take `response_format`:
+`concise` is those fields, and `detailed` adds the complete model record,
+including an element's description, out-of-scope reason, geometry, flow
+direction, security facts and declared relationships, or a threat's prose and
+the mitigation and assumption records linked to it. Use `element` for an exact
+element-id lookup. Element queries also search ids, protocol, privilege level
+and declared relationship ids.
+
+The structural filters match exact ids, where `query` matches a substring and so
+finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several ids
+in one call, and in `saer_search_threats` the threats that reference any of
+them. `touches` keeps the flows with an end on one element. `within` keeps what
+a trust boundary holds and `crosses` the flows that cross it, drawn as
+`saer_inspect`'s outline works them out on the diagrams the search covers,
+together with the ids the file lists for the boundary: every one of them, or
+with `diagram` those the named diagram draws; in `saer_search_threats`, `within`
+keeps the threats that reference an element the boundary holds. An id that is no
+trust boundary matches nothing.
 
 `saer_search_records` finds the mitigations and assumptions of a model,
 including a record linked to nothing, which no other tool shows. It takes
