@@ -86,40 +86,56 @@ export function spreadFlowEnds(
   const groups = new Map<string, number[]>();
   ends.forEach((end, index) => {
     const key = `${end.side} ${end.element}`;
-    groups.set(key, [...(groups.get(key) ?? []), index]);
+    const members = groups.get(key);
+    if (members === undefined) {
+      groups.set(key, [index]);
+    } else {
+      members.push(index);
+    }
   });
   const spreads: (SideSpread | undefined)[] = ends.map(() => undefined);
   for (const members of groups.values()) {
     const first = ends[members[0]];
     const box = boxes.get(first.element);
-    const ellipse = ellipses.has(first.element);
-    if (
-      box === undefined ||
-      !spreadable(box, first.side, members.length, ellipse)
-    ) {
+    const slots =
+      box === undefined
+        ? undefined
+        : sideSlots(
+            box,
+            first.side,
+            members.length,
+            ellipses.has(first.element),
+          );
+    if (box === undefined || slots === undefined) {
       continue;
     }
-    const ordered = orderedOnSide(members, ends, box, first.side);
-    ordered.forEach((member, rank) => {
-      spreads[member] = {
-        fraction: (rank + 1) / (ordered.length + 1),
-        ellipse,
-      };
+    orderedOnSide(members, ends, box, first.side).forEach((member, rank) => {
+      spreads[member] = slots[rank];
     });
   }
   return spreads;
 }
 
-function spreadable(
+/**
+ * The spreads of `count` ends sharing one side of a box, from the side's top
+ * or left end, or undefined where they share none: one end alone, or a side
+ * too short to give each {@link flowEndSpacing}, draws them at its middle.
+ */
+export function sideSlots(
   box: NodeBox,
   side: HandleSide,
   count: number,
   ellipse: boolean,
-): boolean {
+): SideSpread[] | undefined {
   const length =
     side === 'top' || side === 'bottom' ? box.size.width : box.size.height;
   const span = ellipse ? arcSpan(length) : length;
-  return count > 1 && span / (count + 1) >= flowEndSpacing;
+  return count > 1 && span / (count + 1) >= flowEndSpacing
+    ? Array.from({ length: count }, (_, rank) => ({
+        fraction: (rank + 1) / (count + 1),
+        ellipse,
+      }))
+    : undefined;
 }
 
 function arcSpan(length: number): number {
