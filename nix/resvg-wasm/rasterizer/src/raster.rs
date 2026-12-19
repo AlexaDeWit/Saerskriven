@@ -72,10 +72,28 @@ pub(crate) fn rasterize(svg: &[u8], long_edge: u32) -> Result<Raster, String> {
         tiny_skia::Transform::from_scale(scale, scale),
         &mut pixmap.as_mut(),
     );
-    let png = pixmap
-        .encode_png()
+    let png = encoded(pixmap)
         .map_err(|refusal| format!("the image did not encode as a PNG: {refusal}"))?;
     Ok(Raster { width, height, png })
+}
+
+// tiny-skia's own encode_png leaves the png crate's adaptive filter on, which
+// tries every filter on every row and costs most of a render: about 45 of 60
+// ms for a typical diagram at 1568 pixels. A diagram is flat colour, which
+// DEFLATE compresses best unfiltered, so this writes no filter, in a quarter
+// of the time and about a quarter fewer bytes. Taking the pixmap demultiplies
+// it in place, where tiny-skia's copies it first.
+fn encoded(pixmap: tiny_skia::Pixmap) -> Result<Vec<u8>, png::EncodingError> {
+    let (width, height) = (pixmap.width(), pixmap.height());
+    let pixels = pixmap.take_demultiplied();
+    let mut png = Vec::new();
+    let mut encoder = png::Encoder::new(&mut png, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Balanced);
+    encoder.set_filter(png::Filter::NoFilter);
+    encoder.write_header()?.write_image_data(&pixels)?;
+    Ok(png)
 }
 
 // No image is resolved from an href in the document render is given. usvg's

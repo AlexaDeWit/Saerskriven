@@ -10,7 +10,7 @@
   upstream = "resvg";
   # The logic crate's direct dependencies, part of the ban on unsafe Rust
   # because their macros can expand to unsafe code the forbid does not see.
-  dependencies = [ "resvg" ];
+  dependencies = [ "png" "resvg" ];
   exports = [
     "input" "add_font" "render" "width" "height" "output" "output_length"
   ];
