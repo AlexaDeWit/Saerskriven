@@ -147,16 +147,32 @@ writes neither, carries neither.
 
 `saer_inspect` reports the format a file was read as, its metadata (title,
 owner, description and contributors), the assumptions that apply to the model
-(including one that also links threats), one line per diagram with its element
-and threat counts, the totals, and every place the file and the model do not
-correspond exactly. The totals count the elements on more than one diagram
-(`sharedElements`), each of which the count of every diagram it is on
-includes. It lists no mitigation, and no assumption but those:
-`saer_search_records` finds every record, a record linked to nothing included.
-A list of divergences too long for one result stops early, and
-`saer_validate` reads on from where it stopped. Called with neither a `file`
+(including one that also links threats), the totals, every place the file and
+the model do not correspond exactly, and the model's outline. The totals count
+the elements on more than one diagram (`sharedElements`), each of which the
+count of every diagram it is on includes. It lists no mitigation, and no
+assumption but those: `saer_search_records` finds every record, a record linked
+to nothing included. A list of divergences too long for one result stops early,
+and `saer_validate` reads on from where it stopped. Called with neither a `file`
 argument nor a `--file` default, it lists the model files under the root
 instead.
+
+The outline is one row per diagram: its id and title, its elements by kind
+(`kinds`), its threats and how many of them are open (`openThreats`), and how
+many of its elements another diagram draws too (`shared`). It is paged at 50
+diagrams with `offset`, and `diagramCounts` says where a page stands. Named by
+its id or exact title, `diagram` outlines that diagram alone with its trust
+boundaries (`boundaries`), each with its shape and how many elements it holds
+and flows cross it, paged at 50 with `offset` (`boundaryCounts`). A box boundary
+holds the actors, processes, stores and notes drawn wholly inside its box, and
+the flows whose ends both lie inside it: an end on a node counts where the box
+holds that node, and any other end by its point. A flow crosses a box when one
+of its ends lies inside and the other does not, or when its route runs through
+the box with neither end inside. A curve has no inside, so it holds nothing
+drawn, and a flow crosses it when its route meets the curve as it is drawn. The
+ids the file lists under a boundary's `containedElements` and `crossingFlows`,
+and the flows that name it under `trustBoundaryIds`, count as well where the
+diagram draws them. A diagram the model does not hold is refused.
 
 `saer_validate` answers whether a file reads at all, and reports every place
 the file and the model do not correspond exactly. A file no format claims comes
@@ -287,15 +303,15 @@ The text of every result that reads a model stays within a read budget of 16 KB,
 about 4,000 tokens, its opening data line included. A list that would pass it
 stops early: the result carries `counts`, with `nextOffset`, the `offset` to
 call again with for the rest, and its text says how much of the list it holds.
-`saer_inspect` takes no `offset`: it carries `divergenceCounts`, and
-`saer_validate` reads on from its `nextOffset`. A page always holds at least one
-entry, so a single entry larger than the budget still comes back.
+`saer_inspect` carries `divergenceCounts`, and `saer_validate` reads on from its
+`nextOffset`; its outline carries `diagramCounts` and `boundaryCounts`, and
+`saer_inspect` reads on from those with `offset`. A page always holds at least
+one entry, so a single entry larger than the budget still comes back.
 `structuredContent` follows the same cut. A spec builds a model of 32 copies of
 Saerskriven's own threat model, reads it through every read tool, every text
 resource and every prompt with no filter, and holds each to the budget.
-`saer_inspect` stays within it there, though its list of diagrams still grows
-with the model. `saer_share_link` is outside it, since its answer is the link
-that was asked for.
+`saer_share_link` is outside it, since its answer is the link that was asked
+for.
 
 ### Drawing
 

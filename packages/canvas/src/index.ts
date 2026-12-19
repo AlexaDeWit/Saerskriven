@@ -40,6 +40,7 @@ export { svgNumber } from './lib/numbers.js';
 export {
   curveMidpoints,
   polylinePath,
+  sampledCurve,
   smoothPath,
   type CurveMidpoint,
 } from './lib/paths.js';

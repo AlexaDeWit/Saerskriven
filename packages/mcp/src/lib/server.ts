@@ -52,11 +52,11 @@ import {
 } from './import.js';
 import {
   inspect,
+  inspectArgumentsSchema,
   inspectDescription,
   inspectResultSchema,
   renderInspection,
 } from './inspect.js';
-import { fileArgumentSchema } from './path-arguments.js';
 import {
   register,
   registerDescription,
@@ -249,7 +249,7 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Inspect a threat model',
       description: inspectDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: inspectArgumentsSchema,
       outputSchema: inspectResultSchema,
       annotations: reads,
     },
