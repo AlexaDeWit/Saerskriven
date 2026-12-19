@@ -153,8 +153,10 @@ correspond exactly. The totals count the elements on more than one diagram
 (`sharedElements`), each of which the count of every diagram it is on
 includes. It lists no mitigation, and no assumption but those:
 `saer_search_records` finds every record, a record linked to nothing included.
-Called with neither a `file` argument nor a `--file` default, it lists the
-model files under the root instead.
+A list of divergences too long for one result stops early, and
+`saer_validate` reads on from where it stopped. Called with neither a `file`
+argument nor a `--file` default, it lists the model files under the root
+instead.
 
 `saer_validate` answers whether a file reads at all, and reports every place
 the file and the model do not correspond exactly. A file no format claims comes
@@ -162,7 +164,9 @@ back as an error result naming the formats that were tried, and a file a format
 claims and refuses comes back naming the path inside the document of every
 issue the schema raised. A Saerskriven YAML file stating a version above those
 this release reads comes back naming that version and the versions read, and
-saying to upgrade saer, as it does from every tool that reads a file.
+saying to upgrade saer, as it does from every tool that reads a file. Its list
+of divergences is paged with `offset`
+([how long a result is](#how-long-a-result-is)).
 
 `saer_compare` reads two Saerskriven YAML models, `file` and `other`, that
 describe one system from two sides and share the ids of the records both hold
@@ -180,8 +184,9 @@ scope, whether a record applies to the model, and records only one file holds
 are left out. Two unrelated models can both hold a hand-written id
 such as `api`, so compare only files whose author shares ids deliberately. A
 file in another format comes back as an error result, and the tool never
-writes. `saer compare` prints the same report and exits 3 where a record
-differs.
+writes. Its list of differences is paged with `offset`, and `counts.matched`
+counts every record that differs. `saer compare` prints the same report, whole,
+and exits 3 where a record differs.
 
 `saer_search_elements` and `saer_search_threats` find the elements and the
 threats of a model. The first takes `element`, `diagram`, `kind` and `query` and
@@ -233,12 +238,13 @@ looks in the title and the prose. The matches come mitigations first, then
 assumptions, each in register order. `concise` carries no mitigation prose, and
 `detailed` adds it, so an assumption row is the same in both.
 
-A search listing is cut at fifty concise matches or twenty detailed ones. A
-cut result says what it matched, names the arguments that narrow it, and
-carries `nextOffset`, the `offset` to call again with for the next page. The
-server keeps no session between pages, so compare the `revision` of each: a
-changed revision means the file changed between the calls, and the pages can
-skip or repeat a match.
+A search listing is cut at fifty concise matches or twenty detailed ones, or
+sooner where its text would pass the read budget
+([how long a result is](#how-long-a-result-is)). A cut result says what it
+matched, names the arguments that narrow it, and carries `nextOffset`, the
+`offset` to call again with for the next page. The server keeps no session
+between pages, so compare the `revision` of each: a changed revision means the
+file changed between the calls, and the pages can skip or repeat a match.
 
 `saer_get_threat` reads one threat by number or id: the whole record, which
 says whether the threat applies to the model as a whole (`appliesToModel`),
@@ -263,6 +269,17 @@ problem leaves the file valid, so `saer validate` and `saer_validate` do not
 report them, and the studio, which shows the drawing itself, does not either.
 `saer_register` carries the whole Markdown register, which is the document
 `saer render --format md` writes.
+
+### How long a result is
+
+The text of every result that reads a model stays within a read budget of 16 KB,
+about 4,000 tokens, its opening data line included. A list that would pass it
+stops early: the result carries `counts`, with `nextOffset`, the `offset` to
+call again with for the rest, and its text says how much of the list it holds.
+`saer_inspect` takes no `offset`: it carries `divergenceCounts`, and
+`saer_validate` reads on from its `nextOffset`. A page always holds at least one
+entry, so a single entry larger than the budget still comes back.
+`structuredContent` follows the same cut.
 
 ### Drawing
 

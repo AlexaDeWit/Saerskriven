@@ -18,12 +18,13 @@ import {
 } from './reading.js';
 import {
   diagramsOf,
-  limitedRows,
+  budgetedPage,
   matchesQuery,
   renderCounts,
   responseFormatSchema,
   searchArgumentsSchema,
   searchCountsSchema,
+  searchLimits,
 } from './search.js';
 import {
   categoryName,
@@ -137,20 +138,22 @@ function found(
   candidates: readonly Threat[],
   args: SearchThreatsArguments,
 ): SearchThreatsResult {
-  const limited = limitedRows(
+  return budgetedPage(
     candidates.filter((threat) => keeps(threat, reading.model, args)),
-    args,
+    args.offset,
+    searchLimits[args.response_format],
+    (page) => ({
+      ...reportedReading(reading),
+      counts: page.counts,
+      response_format: args.response_format,
+      threats: page.rows.map((threat) =>
+        args.response_format === 'detailed'
+          ? threatDetail(threat, reading.model)
+          : threatRow(threat, reading.model),
+      ),
+    }),
+    renderThreatSearch,
   );
-  return {
-    ...reportedReading(reading),
-    counts: limited.counts,
-    response_format: args.response_format,
-    threats: limited.rows.map((threat) =>
-      args.response_format === 'detailed'
-        ? threatDetail(threat, reading.model)
-        : threatRow(threat, reading.model),
-    ),
-  };
 }
 
 function keeps(

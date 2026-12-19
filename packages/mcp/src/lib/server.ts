@@ -137,6 +137,7 @@ import {
   renderValidation,
   validate,
   validateDescription,
+  validateArgumentsSchema,
   validateResultSchema,
 } from './validate.js';
 import { renderWriteReport, writeReportSchema } from './write.js';
@@ -257,7 +258,7 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Check a threat model file',
       description: validateDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: validateArgumentsSchema,
       outputSchema: validateResultSchema,
       annotations: reads,
     },

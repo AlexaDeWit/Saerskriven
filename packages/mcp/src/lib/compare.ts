@@ -9,6 +9,12 @@ import { Result } from 'effect';
 import { z } from 'zod';
 import { defaultedFileSentence, pathReach } from './path-arguments.js';
 import { readNamed, type ModelReading } from './reading.js';
+import {
+  budgetedPage,
+  listOffsetSchema,
+  readOnLines,
+  searchCountsSchema,
+} from './search.js';
 import type { ModelWorkspace } from './workspace.js';
 
 export const compareArgumentsSchema = z.object({
@@ -19,6 +25,7 @@ export const compareArgumentsSchema = z.object({
       `Path to the first model file. ${pathReach} Omit to use the default model.`,
     ),
   other: z.string().describe(`Path to the second model file. ${pathReach}`),
+  offset: listOffsetSchema('Records that differ'),
 });
 
 export type CompareArguments = z.infer<typeof compareArgumentsSchema>;
@@ -55,6 +62,9 @@ export const compareResultSchema = z.object({
       fields: z.array(fieldDifferenceSchema),
     }),
   ),
+  counts: searchCountsSchema.describe(
+    'Where `differences` stands among every record that differs: how many there are, and the offset to read on from where the list stopped at the size limit.',
+  ),
 });
 
 export type CompareResult = z.infer<typeof compareResultSchema>;
@@ -63,7 +73,7 @@ export const compareDescription = [
   'Compare two Saerskriven YAML model files that describe one system from two sides and share the ids of the records both hold on purpose, such as a device and the service it reports to, and report the records both hold under one id that disagree. Two unrelated models can both hold a hand-written id such as `api`, so compare only files whose author shares ids deliberately.',
   "For each element, threat, mitigation and assumption both files hold, it names the fields that differ and both values. Elements are compared on kind, name, description, note text, security facts and relationship lists, threats on title, description, category, severity, status and elements, mitigations on title, prose, status and threats, and assumptions on prose, status and threats. A list of ids is compared as a set on the ids both files hold, so a list holding no shared id matches one that is not recorded. Geometry, accents, threat numbers, a flow's ends and direction, scope, whether a record applies to the model, and records only one file holds are left out.",
   defaultedFileSentence,
-  '`other` names the second file and is required. A file in another format, or one that does not read, comes back as an error result. This tool never writes.',
+  '`other` names the second file and is required. A file in another format, or one that does not read, comes back as an error result. A list of differences too long for one result stops early, and `offset` reads on from where it stopped. This tool never writes.',
 ].join(' ');
 
 /** The two files' readings, compared, or why one did not read. */
@@ -74,23 +84,30 @@ export function compare(
   return Result.flatMap(saerskrivenYaml(workspace, args.file), (first) =>
     Result.map(saerskrivenYaml(workspace, args.other), (second) => {
       const comparison = compareModels(first.model, second.model);
-      return {
-        file: first.file,
-        other: second.file,
-        shared: comparison.shared,
-        differ: comparison.differences.length > 0,
-        differences: comparison.differences.map((difference) => ({
-          register: difference.register,
-          id: difference.id,
-          fields: difference.fields.map(
-            ({ field, first: inFile, second: inOther }) => ({
-              field,
-              inFile,
-              inOther,
-            }),
-          ),
-        })),
-      };
+      return budgetedPage(
+        comparison.differences,
+        args.offset,
+        Number.POSITIVE_INFINITY,
+        (page) => ({
+          file: first.file,
+          other: second.file,
+          shared: comparison.shared,
+          differ: comparison.differences.length > 0,
+          differences: page.rows.map((difference) => ({
+            register: difference.register,
+            id: difference.id,
+            fields: difference.fields.map(
+              ({ field, first: inFile, second: inOther }) => ({
+                field,
+                inFile,
+                inOther,
+              }),
+            ),
+          })),
+          counts: page.counts,
+        }),
+        renderComparison,
+      );
     }),
   );
 }
@@ -110,7 +127,7 @@ function saerskrivenYaml(
 
 /** The comparison as the lines its text result carries. */
 export function renderComparison(result: CompareResult): readonly string[] {
-  return comparisonLines(result.file, result.other, {
+  const [, ...differences] = comparisonLines(result.file, result.other, {
     shared: result.shared,
     differences: result.differences.map((difference) => ({
       ...difference,
@@ -121,6 +138,15 @@ export function renderComparison(result: CompareResult): readonly string[] {
       })),
     })),
   });
+  return [
+    summaryLine(result.shared, result.counts.matched),
+    ...differences,
+    ...readOnLines(
+      result.counts,
+      'records that differ',
+      `Use \`offset\` ${String(result.counts.nextOffset)} for the rest.`,
+    ),
+  ];
 }
 
 /**
@@ -135,7 +161,7 @@ export function comparisonLines(
 ): string[] {
   const named = [escapedForTerminal(first), escapedForTerminal(second)];
   return [
-    summaryOf(comparison),
+    summaryLine(comparison.shared, comparison.differences.length),
     ...comparison.differences.flatMap((difference) => [
       `${difference.register} ${quotedForTerminal(difference.id)}`,
       ...difference.fields.flatMap(
@@ -149,14 +175,14 @@ export function comparisonLines(
   ];
 }
 
-function summaryOf({ shared, differences }: ModelComparison): string {
+function summaryLine(shared: number, differing: number): string {
   if (shared === 0) {
     return 'The two files hold no record under the same id, so there is nothing to compare.';
   }
   const records = `${String(shared)} record${shared === 1 ? '' : 's'}`;
-  return differences.length === 0
+  return differing === 0
     ? `The two files share ${records}, and agree on each.`
-    : `The two files share ${records}, and ${String(differences.length)} of them differ.`;
+    : `The two files share ${records}, and ${String(differing)} of them differ.`;
 }
 
 function valueText(value: unknown): string {

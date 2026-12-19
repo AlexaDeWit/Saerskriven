@@ -2,6 +2,7 @@ import { quotedForTerminal } from '@saerskriven/formats';
 import { diagramsNamed, type Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { readBudget, rowsWithinBudget } from './budget.js';
 import { fileArgumentSchema } from './path-arguments.js';
 
 export const responseFormatSchema = z.enum(['concise', 'detailed']);
@@ -18,7 +19,7 @@ export const searchArgumentsSchema = fileArgumentSchema.extend({
   response_format: responseFormatSchema
     .default('concise')
     .describe(
-      '`concise` returns identifying fields, at most 50 matches. `detailed` returns whole records, at most 20. Filter before requesting details.',
+      '`concise` returns identifying fields, at most 50 matches. `detailed` returns whole records, at most 20. Either stops sooner where its text would pass 16 KB. Filter before requesting details.',
     ),
   offset: z
     .int()
@@ -57,9 +58,40 @@ export function limitedRows<Row>(
   matched: readonly Row[],
   page: SearchPage,
 ): LimitedRows<Row> {
-  const offset = page.offset ?? 0;
-  const end = offset + searchLimits[page.response_format];
-  const rows = matched.slice(offset, end);
+  return pageOf(matched, page.offset ?? 0, searchLimits[page.response_format]);
+}
+
+/**
+ * The page of `matched` from `offset`: at most `limit` rows, and only as many
+ * as the result `answerOf` builds from them carries within `budget`, the read
+ * budget unless a caller shares it out, as `render` writes its text. A page cut short by the budget carries the
+ * offset its next page starts at, as one cut by its row count does.
+ */
+export function budgetedPage<Row, Answer>(
+  matched: readonly Row[],
+  offset: number | undefined,
+  limit: number,
+  answerOf: (page: LimitedRows<Row>) => Answer,
+  render: (answer: Answer) => readonly string[],
+  budget: number = readBudget,
+): Answer {
+  const from = offset ?? 0;
+  const most = Math.max(0, Math.min(limit, matched.length - from));
+  const rows = rowsWithinBudget(
+    most,
+    (size) => render(answerOf(pageOf(matched, from, size))),
+    budget,
+  );
+  return answerOf(pageOf(matched, from, rows));
+}
+
+function pageOf<Row>(
+  matched: readonly Row[],
+  offset: number,
+  size: number,
+): LimitedRows<Row> {
+  const rows = matched.slice(offset, offset + size);
+  const end = offset + size;
   const truncated = matched.length > end;
   return {
     rows,
@@ -71,6 +103,37 @@ export function limitedRows<Row>(
       ...(truncated ? { nextOffset: end } : {}),
     },
   };
+}
+
+/**
+ * The `offset` argument of a list that stops at the read budget: how many of
+ * its entries to skip.
+ */
+export function listOffsetSchema(entries: string) {
+  return z
+    .int()
+    .nonnegative()
+    .optional()
+    .describe(
+      `${entries} to skip, default 0. A list that would pass 16 KB of text stops early and carries \`nextOffset\`, the offset to read on from.`,
+    );
+}
+
+/**
+ * The line saying how much of a list a result holds: where it stopped at the
+ * read budget, with how to read on, or where it started from an offset. None
+ * where the result holds the whole list.
+ */
+export function readOnLines(
+  counts: SearchCounts,
+  list: string,
+  readOn: string,
+): readonly string[] {
+  const held = `${list}: ${String(counts.returned)} of ${String(counts.matched)}, from offset ${String(counts.offset)}.`;
+  if (counts.nextOffset !== undefined) {
+    return [`${held} ${readOn}`];
+  }
+  return counts.offset === 0 ? [] : [held];
 }
 
 /** Include the next offset and narrowing filters for truncated pages. */

@@ -1,4 +1,5 @@
 import {
+  divergenceLines,
   divergenceSchema,
   escapedForTerminal,
   quotedForTerminal,
@@ -27,10 +28,11 @@ import {
   type ModelReading,
 } from './reading.js';
 import { renderAssumption } from './record-rows.js';
+import { budgetedPage, readOnLines, searchCountsSchema } from './search.js';
 import type { ModelWorkspace } from './workspace.js';
 
 export const inspectDescription = [
-  'Read model metadata, model-wide assumptions, diagram summaries, totals, shared-element counts and format divergences.',
+  'Read model metadata, model-wide assumptions, diagram summaries, totals, shared-element counts and format divergences. A list of divergences too long for one result stops early, and saer_validate reads on from where it stopped.',
   'Call first for an unread model. Quote its fresh `revision` in writes.',
   'Use saer_search_records for all mitigations and assumptions, including unlinked records.',
   defaultedFileSentence,
@@ -71,6 +73,9 @@ const inspectedSchema = z
     diagrams: z.array(diagramSummarySchema),
     totals: totalsSchema,
     divergences: z.array(divergenceSchema),
+    divergenceCounts: searchCountsSchema.describe(
+      'Where `divergences` stands in the whole list. A list that would pass the size limit stops early, and saer_validate reads on from `nextOffset`.',
+    ),
   });
 
 const candidatesSchema = z.object({
@@ -97,10 +102,18 @@ export function inspect(
 ): Result.Result<InspectResult, readonly string[]> {
   return file === undefined && workspace.defaultFile === undefined
     ? Result.succeed({ root: workspace.root, result: candidates(workspace) })
-    : Result.map(readNamed(workspace, file), (reading) => ({
-        root: workspace.root,
-        result: inspected(reading),
-      }));
+    : Result.map(readNamed(workspace, file), (reading) =>
+        budgetedPage(
+          reading.divergences,
+          0,
+          Number.POSITIVE_INFINITY,
+          (page): InspectResult => ({
+            root: workspace.root,
+            result: inspected(reading, page.rows, page.counts),
+          }),
+          renderInspection,
+        ),
+      );
 }
 
 /** The inspection as the lines its text result carries. */
@@ -121,7 +134,11 @@ function candidates(
   };
 }
 
-function inspected(reading: ModelReading): z.infer<typeof inspectedSchema> {
+function inspected(
+  reading: ModelReading,
+  divergences: ModelReading['divergences'],
+  divergenceCounts: z.infer<typeof searchCountsSchema>,
+): z.infer<typeof inspectedSchema> {
   const { model } = reading;
   return {
     kind: 'inspected',
@@ -132,7 +149,8 @@ function inspected(reading: ModelReading): z.infer<typeof inspectedSchema> {
     ),
     diagrams: model.diagrams.map((diagram) => summaryOf(diagram, model)),
     totals: totalsOf(model),
-    divergences: [...reading.divergences],
+    divergences: [...divergences],
+    divergenceCounts,
   };
 }
 
@@ -183,7 +201,14 @@ function renderModel(
         `  ${quotedForTerminal(diagram.id)}: ${escapedForTerminal(diagram.title)} (elements ${String(diagram.elements)}, threats ${String(diagram.threats)})`,
     ),
     'divergences:',
-    renderDivergences(reading.divergences),
+    ...(reading.divergenceCounts.matched === reading.divergenceCounts.returned
+      ? [renderDivergences(reading.divergences)]
+      : divergenceLines(reading.divergences)),
+    ...readOnLines(
+      reading.divergenceCounts,
+      'divergences',
+      `Call saer_validate with \`offset\` ${String(reading.divergenceCounts.nextOffset)} for the rest.`,
+    ),
   ];
 }
 
