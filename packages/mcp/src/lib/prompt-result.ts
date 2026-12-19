@@ -17,6 +17,7 @@ export type PromptParts = {
  */
 export type PromptFailure = Data.TaggedEnum<{
   NoModel: {};
+  NoSuchDiagram: {};
   NoSuchElement: {};
   SharedName: {};
   UncoveredKind: {};

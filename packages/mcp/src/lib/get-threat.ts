@@ -63,7 +63,7 @@ export type GetThreatResult = z.infer<typeof getThreatResultSchema>;
 export const getThreatDescription = [
   'Read one threat of a Saerskriven threat model in full: the whole record, which says whether the threat applies to the model as a whole (`appliesToModel`), the flags its records raise, the elements it attaches to, the mitigation records addressing it, and the assumption records its analysis rests on, each assumption saying whether it also applies to the model.',
   flagsDescription,
-  'Use this once you know which threat you mean. Find that threat with saer_search_threats, which takes the filters and carries the numbers, and use saer_register where you want every threat rather than one.',
+  'Use this once you know which threat you mean. Find that threat with saer_search_threats, which takes the filters and carries the numbers, and use saer_register where you want the register, which comes whole or, on a large model, as its overview, paged.',
   'Pass `ref` as the threat number or the threat id.',
   defaultedFileSentence,
   'A ref naming no threat of the model is refused with the count of threats it holds rather than answered with an empty record. This tool never writes.',

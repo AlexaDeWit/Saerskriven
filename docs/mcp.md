@@ -273,8 +273,13 @@ its bounding box, so a process, which the studio draws as an ellipse, can be
 reported where a flow or another box only meets a corner of its box. A drawing
 problem leaves the file valid, so `saer validate` and `saer_validate` do not
 report them, and the studio, which shows the drawing itself, does not either.
-`saer_register` carries the whole Markdown register, which is the document
-`saer render --format md` writes.
+`saer_register` carries the Markdown register, which with no filter is the
+document `saer render --format md` writes. `diagram`, `element`, `status` and
+`severity` keep only the threats they match, as in `saer_search_threats`, and
+the register is then written of those threats alone. Where the register of the
+threats kept would pass the read budget, the result is its overview table
+alone, one row per threat in number order, paged with `offset` (`form`
+`overview` rather than `whole`), and its text says which filters narrow it.
 
 ### How long a result is
 
@@ -818,7 +823,7 @@ that attaches documents rather than calling tools. Without `--file` it lists
 
 | URI                        | What it holds                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------- |
-| `saer://register`          | The register as `text/markdown`: the text `saer_register` answers with                      |
+| `saer://register`          | The register as `text/markdown`: the text `saer_register` answers with no filter            |
 | `saer://diagram/{diagram}` | One diagram as an `image/png` blob, drawn as `saer_render_diagram` draws it, then that text |
 
 `{diagram}` is a diagram's id or exact title, percent-encoded, tried as an id
@@ -844,14 +849,19 @@ Whether Claude Code sends a prompt again with its list is not established.
   threats already recorded against it, then asks the STRIDE questions that
   apply to its kind. An actor, a process, a store and a flow each have a pass.
   A trust boundary and a canvas note do not.
-- `review_model` lays out the coverage summary and the whole register, then
-  asks for a review of the gaps, the open threats and the records that do not
-  hold together.
+- `review_model` lays out the coverage summary and the register, then asks
+  for a review of the gaps, the open threats and the records that do not hold
+  together. It takes `diagram`, `element`, `status` and `severity` as
+  `saer_register` does. Its coverage summary lists diagrams up to half the
+  read budget, and where the register would pass the budget with the coverage
+  beside it, the prompt carries its overview, and the brief says how to read
+  the model a part at a time.
 
 Each prompt is two messages: the model data, and the brief, which carries no
 text out of the model file. A prompt whose arguments name no readable model,
 no element, a name several elements share or a kind the pass does not cover
-fails with error `-32602`, whose message carries no text out of the model file.
+fails with error `-32602`, whose message carries no text out of the model file,
+and so does a `diagram` the model does not hold.
 
 On the 2026-07-28 revision every list, every resource read and the discovery
 result carry `ttlMs: 0` and `cacheScope: "private"`, since another process can

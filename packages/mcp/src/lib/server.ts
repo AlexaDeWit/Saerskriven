@@ -60,6 +60,7 @@ import { fileArgumentSchema } from './path-arguments.js';
 import {
   register,
   registerDescription,
+  registerArgumentsSchema,
   registerResultSchema,
   renderRegisterResult,
 } from './register.js';
@@ -295,7 +296,7 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Write the threat register',
       description: registerDescription,
-      inputSchema: fileArgumentSchema,
+      inputSchema: registerArgumentsSchema,
       outputSchema: registerResultSchema,
       annotations: reads,
     },
@@ -530,6 +531,8 @@ function promptOrThrow(
         PromptFailure.$match(failure, {
           NoModel: () =>
             'There is no model to read. Name a readable model file in `file`, under the server root or a directory the host lists, or start the server with --file.',
+          NoSuchDiagram: () =>
+            'The model holds no diagram with that id or title. Call saer_inspect for the id and the title of every diagram it holds.',
           NoSuchElement: () =>
             'The model holds no element with that id or name. Call saer_search_elements for the ids of its elements.',
           SharedName: () =>

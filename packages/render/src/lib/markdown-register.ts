@@ -14,7 +14,7 @@ import {
   registerClassNames,
   registerStylesheet,
 } from './register-stylesheet.js';
-import { registerDocument } from './register-tree.js';
+import { registerDocument, registerOverviewDocument } from './register-tree.js';
 
 /**
  * The register as Markdown, framed in `locale`'s words. Portable by default.
@@ -36,6 +36,15 @@ export function renderRegister(
 }
 
 const markdown = unified().use(remarkStringify, { bullet: '-' }).use(remarkGfm);
+
+/**
+ * The register's title and its overview table alone, as Markdown framed in
+ * `locale`'s words: one row per threat, with no threat sections after it.
+ * It is what a reader gets where the whole register is too long to send.
+ */
+export function renderRegisterOverview(model: Model, locale: Locale): string {
+  return markdown.stringify(registerOverviewDocument(model, locale));
+}
 
 function styledTree(tree: Root, options: MarkdownOptions): Root {
   visit(tree, 'text', (node, index, parent) => {
