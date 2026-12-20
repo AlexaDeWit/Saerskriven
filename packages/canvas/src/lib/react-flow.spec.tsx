@@ -35,7 +35,7 @@ import { svgNumber } from './numbers.js';
 import { resizeControlPositions } from './resizing.js';
 import { canvasClassNames, canvasInteractionClassNames } from './stylesheet.js';
 import type { CanvasNode } from './layout.js';
-import { resizeHandle } from './tokens.js';
+import { resizeFrame, resizeHandle } from './tokens.js';
 import {
   CanvasEdgeBody,
   CanvasFreeEndBody,
@@ -269,6 +269,25 @@ describe('CanvasNodeBody', () => {
     expect(markup).toContain('aria-keyshortcuts="ArrowUp ArrowDown"');
     expect(markup.match(/class="[^"]*\bline\b/gu)).toHaveLength(4);
     expect(markup.match(/class="[^"]*\bhandle\b/gu)).toHaveLength(4);
+  });
+
+  it("sets each resize control's frame on screen at full zoom: a box element's on its sides, a curve's its gap outside its points, and the left and right strips short of the line the others cross", () => {
+    const box = bodyMarkup(nodeNamed('el-client'), true);
+    expect(box.match(/--saer-resize-scale:1;/gu)).toHaveLength(8);
+    expect(box.match(/--saer-resize-out:0px/gu)).toHaveLength(8);
+    expect(
+      box.match(/--saer-resize-start:0px;--saer-resize-end:0px/gu),
+    ).toHaveLength(2);
+    const corner = `${String(resizeFrame.overLine)}px`;
+    expect(
+      box.split(`--saer-resize-start:${corner};--saer-resize-end:${corner}`),
+    ).toHaveLength(3);
+
+    assert.isDefined(curveNode);
+    const curve = bodyMarkup(curveNode, true);
+    expect(curve.match(/--saer-resize-out:12px/gu)).toHaveLength(
+      curve.match(/react-flow__resize-control/gu)?.length ?? 0,
+    );
   });
 
   it('draws the badge once, after the resize controls, so they stack under it', () => {

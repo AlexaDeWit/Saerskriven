@@ -5,8 +5,8 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { minimumNodeExtent } from '@saerskriven/canvas';
-import { strokeWidths } from '@saerskriven/canvas/tokens';
+import { canvasClassNames, minimumNodeExtent } from '@saerskriven/canvas';
+import { resizeFrame, strokeWidths } from '@saerskriven/canvas/tokens';
 import { saerskrivenYamlCodec } from '@saerskriven/formats';
 import {
   boxAt,
@@ -27,15 +27,16 @@ import {
   pointHandles,
   pressOn,
   reachesAt,
-  roomiestPointOn,
   screenBoxOf,
   touchCancel,
   touchDown,
   touchDrag,
   touchFingers,
   touchSession,
+  touchedAt,
   touchUp,
   viewportZoom,
+  zoomOutTo,
 } from './canvas.fixtures.js';
 import {
   editAnnouncement,
@@ -137,14 +138,21 @@ const chipModel = modelWith({
   elements: [boxAt('el-chip', 0, 0, 'actor', chip.size, 'Chip')],
 });
 
-const selectAloneAtFullZoom = async (
+const openAloneAtFullZoom = async (
   page: Page,
   element: unknown,
 ): Promise<Locator> => {
   await openModelDocument(page, modelWith({ elements: [element] }));
   await page.getByRole('button', { name: 'Reset zoom to 100%' }).click();
   await canvasSettled(page);
-  const node = elementNodes(page);
+  return elementNodes(page);
+};
+
+const selectAloneAtFullZoom = async (
+  page: Page,
+  element: unknown,
+): Promise<Locator> => {
+  const node = await openAloneAtFullZoom(page, element);
   await node.focus();
   await page.keyboard.press('Enter');
   await expect(node).toHaveClass(/selected/u);
@@ -161,7 +169,35 @@ const selectAloneAtFullZoom = async (
 
 const pressInputs = ['mouse', 'touch'] as const;
 
-const pressRoom = 2;
+const sides = ['top', 'right', 'bottom', 'left'] as const;
+
+const stripTolerance = 1;
+
+const aboutHalf = 0.5;
+
+const expectStripOutside = (
+  side: (typeof sides)[number],
+  strip: Box,
+  frame: Box,
+): void => {
+  const [from, length, thickness] =
+    side === 'top' || side === 'bottom'
+      ? [strip.x - frame.x, strip.width - frame.width, strip.height]
+      : [strip.y - frame.y, strip.height - frame.height, strip.width];
+  const inside =
+    side === 'top'
+      ? strip.y + strip.height - frame.y
+      : side === 'bottom'
+        ? frame.y + frame.height - strip.y
+        : side === 'left'
+          ? strip.x + strip.width - frame.x
+          : frame.x + frame.width - strip.x;
+  const corner = side === 'left' || side === 'right' ? resizeFrame.overLine : 0;
+  expect(Math.abs(from - corner)).toBeLessThanOrEqual(stripTolerance);
+  expect(Math.abs(length + corner * 2)).toBeLessThanOrEqual(stripTolerance);
+  expect(thickness).toBeGreaterThanOrEqual(resizeFrame.fine);
+  expect(inside).toBeLessThanOrEqual(resizeFrame.overLine + stripTolerance);
+};
 
 const pressedStillAt = async (
   page: Page,
@@ -342,21 +378,209 @@ for (const [kind, element] of [
 
 for (const [kind, element] of boxesAtTheFloor) {
   test(
-    `at the floor each side control of ${kind} takes a mouse press at the roomiest point of its own inside the element`,
+    `at the floor each side control of ${kind} is a strip along the whole side, outside the element, and takes a mouse press at its centre`,
     { tag: '@phone' },
     async ({ page }) => {
       const node = await selectAloneAtFullZoom(page, element);
       expect(await boxOf(node)).toMatchObject(floorSize);
-      const sides = node.locator('.react-flow__resize-control.line > button');
-      await expect(sides).toHaveCount(4);
+      const frame = await screenBoxOf(node);
+      await expect(
+        node.locator('.react-flow__resize-control.line > button'),
+      ).toHaveCount(4);
 
-      for (const side of await sides.all()) {
-        const { at, room } = await roomiestPointOn(side, node);
-        expect(room).toBeGreaterThanOrEqual(pressRoom);
-        await pressedStillAt(page, side, at, undefined);
+      for (const side of sides) {
+        const strip = sideControl(node, side, 'Floor');
+        expectStripOutside(side, await screenBoxOf(strip), frame);
+        await pressedStillAt(page, strip, await centreOf(strip), undefined);
       }
 
       expect(await boxOf(node)).toMatchObject(floorSize);
+    },
+  );
+}
+
+for (const [kind, element] of [
+  boxesAtTheFloor[0],
+  boxesAtTheFloor[3],
+  ['a curve boundary', archAtTheFloor],
+] as const) {
+  for (const zoom of [1, aboutHalf]) {
+    test(
+      `by touch at the floor${zoom < 1 ? ' and zoomed out to about half' : ''}, every resize control of ${kind} takes the press at its centre`,
+      { tag: '@phone' },
+      async ({ page }) => {
+        const session = await touchSession(page);
+        const node = await selectAloneAtFullZoom(page, element);
+        if (zoom < 1) {
+          await zoomOutTo(page, zoom);
+        }
+        const controls = node.locator('.react-flow__resize-control > button');
+        await expect(controls).toHaveCount(8);
+
+        for (const control of await controls.all()) {
+          expect(await touchedAt(page, session, await centreOf(control))).toBe(
+            await control.getAttribute('aria-label'),
+          );
+        }
+
+        expect(await boxOf(node)).toMatchObject(floorSize);
+        await session.detach();
+      },
+    );
+  }
+}
+
+const frameDepth = async (page: Page): Promise<number> =>
+  page.evaluate(() =>
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(
+        '--saer-resize-frame',
+      ),
+    ),
+  );
+
+const contains = (box: Box, at: Point): boolean =>
+  at.x > box.x &&
+  at.x < box.x + box.width &&
+  at.y > box.y &&
+  at.y < box.y + box.height;
+
+const selectedCurveName = async (
+  page: Page,
+  element: unknown,
+  name: string,
+): Promise<{ readonly node: Locator; readonly label: Locator }> => {
+  const node = await openAloneAtFullZoom(page, element);
+  const label = node.locator(`.${canvasClassNames.label}`);
+  await expect(label).toHaveText(name);
+  const before = await screenBoxOf(label);
+
+  await node.focus();
+  await page.keyboard.press('Enter');
+  await expect(node).toHaveClass(/selected/u);
+  await canvasSettled(page);
+  expect(await screenBoxOf(label)).toEqual(before);
+  return { node, label };
+};
+
+for (const [size, element, name] of [
+  [
+    'a curve boundary',
+    curveBoundary('el-perimeter', perimeter.points, perimeter.name),
+    perimeter.name,
+  ],
+  ['a curve boundary at the floor', archAtTheFloor, 'Floor'],
+] as const) {
+  test(
+    `the name of ${size} keeps its place when the curve is selected, clear of every resize control but a top strip kept as deep as the frame, and takes a touch at its centre`,
+    { tag: '@phone' },
+    async ({ page }) => {
+      const session = await touchSession(page);
+      const { node, label } = await selectedCurveName(page, element, name);
+      const drawn = await screenBoxOf(label);
+      const middle = await centreOf(label);
+      const depth = await frameDepth(page);
+      const top = `Resize ${name} from top`;
+      const controls = node.locator('.react-flow__resize-control > button');
+      await expect(controls).toHaveCount(8);
+      for (const control of await controls.all()) {
+        const box = await screenBoxOf(control);
+        if (boxesOverlap(box, drawn)) {
+          expect(await control.getAttribute('aria-label')).toBe(top);
+          expect(box.width).toBeCloseTo(depth, 0);
+        }
+        expect(contains(box, middle)).toBe(false);
+      }
+
+      expect(await touchedAt(page, session, middle)).toBe('name');
+      await expect(node).toHaveClass(/selected/u);
+      await session.detach();
+    },
+  );
+}
+
+const longName = 'Internal network zone';
+
+const longNamedArchAtTheFloor = curveBoundary(
+  'el-floor',
+  archAtTheFloor.shape.waypoints,
+  longName,
+);
+
+test(
+  'by touch, the top side of a curve at the floor whose name is wider than its frame takes the press at its centre, and so does the name',
+  { tag: '@phone' },
+  async ({ page }) => {
+    const session = await touchSession(page);
+    const { node, label } = await selectedCurveName(
+      page,
+      longNamedArchAtTheFloor,
+      longName,
+    );
+    const frame = await screenBoxOf(node);
+    const drawn = await screenBoxOf(label);
+    expect(drawn.x).toBeLessThan(frame.x);
+    expect(drawn.x + drawn.width).toBeGreaterThan(frame.x + frame.width);
+    const top = sideControl(node, 'top', longName);
+    const strip = await screenBoxOf(top);
+    expect(boxesOverlap(strip, drawn)).toBe(true);
+    expect(strip.width).toBeGreaterThanOrEqual(
+      (await frameDepth(page)) - stripTolerance,
+    );
+
+    expect(await touchedAt(page, session, await centreOf(top))).toBe(
+      `Resize ${longName} from top`,
+    );
+    expect(await touchedAt(page, session, await centreOf(label))).toBe('name');
+    await expect(node).toHaveClass(/selected/u);
+    expect(await boxOf(node)).toMatchObject(floorSize);
+    await session.detach();
+  },
+);
+
+const disjointTolerance = 0.05;
+
+const sharesArea = (one: Box, other: Box): boolean =>
+  Math.min(one.x + one.width, other.x + other.width) -
+    Math.max(one.x, other.x) >
+    disjointTolerance &&
+  Math.min(one.y + one.height, other.y + other.height) -
+    Math.max(one.y, other.y) >
+    disjointTolerance;
+
+for (const [kind, element] of [
+  ['an actor at the floor', boxesAtTheFloor[0][1]],
+  [
+    'an actor at its default size',
+    boxAt('el-kiosk', 0, 0, 'actor', kiosk.size, kiosk.name),
+  ],
+  ['a curve boundary at the floor', archAtTheFloor],
+  [
+    'a curve boundary at its drawn size',
+    curveBoundary('el-perimeter', perimeter.points, perimeter.name),
+  ],
+] as const) {
+  test(
+    `no two of the eight resize targets of ${kind} share any area`,
+    { tag: '@phone' },
+    async ({ page }) => {
+      const node = await selectAloneAtFullZoom(page, element);
+      const controls = node.locator('.react-flow__resize-control > button');
+      await expect(controls).toHaveCount(8);
+      const boxes = await Promise.all(
+        (await controls.all()).map(async (control) => ({
+          name: await control.getAttribute('aria-label'),
+          box: await screenBoxOf(control),
+        })),
+      );
+
+      const shared = boxes.flatMap((one, index) =>
+        boxes
+          .slice(index + 1)
+          .filter((other) => sharesArea(one.box, other.box))
+          .map((other) => `${String(one.name)} and ${String(other.name)}`),
+      );
+      expect(shared).toEqual([]);
     },
   );
 }
@@ -574,7 +798,7 @@ test('a second finger on another control resizes nothing while the first holds t
   await session.detach();
 });
 
-test('a second finger on the border of a corner handle leaves the resize under the first as it is', async ({
+test('a second finger on the drawn border of a corner handle, inside its target, leaves the resize under the first as it is', async ({
   page,
 }) => {
   const session = await touchSession(page);
@@ -595,8 +819,7 @@ test('a second finger on the border of a corner handle leaves the resize under t
     x: Math.round(drawn.x + (await viewportZoom(page)) / 2),
     y: Math.round(drawn.y + drawn.height / 2),
   };
-  expect(await reachesAt(corner, border)).toBe(true);
-  expect(await reachesAt(button, border)).toBe(false);
+  expect(await reachesAt(button, border)).toBe(true);
   await touchFingers(session, 'touchStart', [
     [1, held],
     [2, border],

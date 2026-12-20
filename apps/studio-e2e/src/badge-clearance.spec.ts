@@ -10,6 +10,8 @@ import {
   onScreen,
   reachesAt,
   screenBoxOf,
+  touchedAt,
+  touchSession,
   zoomOutTo,
 } from './canvas.fixtures.js';
 import {
@@ -35,12 +37,6 @@ const corners = [
   ['top', 'right'],
   ['bottom', 'right'],
   ['bottom', 'left'],
-] as const;
-
-const inwardCorners = [
-  ['top', 'left'],
-  ['top', 'right'],
-  ['bottom', 'right'],
 ] as const;
 
 const openWithFlagOnlyStore = async (page: Page): Promise<void> => {
@@ -91,15 +87,26 @@ const cornerHandle = (
 ): Locator =>
   node.locator(`.react-flow__resize-control.handle.${vertical}.${horizontal}`);
 
-const expectInwardHandlesWithinSides = async (node: Locator): Promise<void> => {
+const expectHandlesOutsideCorners = async (node: Locator): Promise<void> => {
   const frame = await screenBoxOf(node);
-  for (const corner of inwardCorners) {
-    const square = await screenBoxOf(cornerHandle(node, corner));
-    expect(square.x).toBeGreaterThanOrEqual(frame.x - cornerTolerance);
-    expect(square.x + square.width).toBeLessThanOrEqual(
-      frame.x + frame.width + cornerTolerance,
-    );
+  const inside = {
+    x: frame.x + cornerTolerance,
+    y: frame.y + cornerTolerance,
+    width: frame.width - cornerTolerance * 2,
+    height: frame.height - cornerTolerance * 2,
+  };
+  for (const corner of corners) {
+    expect(
+      boxesOverlap(await screenBoxOf(cornerHandle(node, corner)), inside),
+    ).toBe(false);
   }
+};
+
+const expectBadgeClearOfCornerTarget = async (node: Locator): Promise<void> => {
+  const target = await screenBoxOf(
+    cornerHandle(node, ['top', 'right']).locator('button'),
+  );
+  expect(boxesOverlap(target, await badgeInk(node))).toBe(false);
 };
 
 const expectHandlesOnCornersClearOfBadge = async (
@@ -169,11 +176,12 @@ for (const [badge, element, name, counts] of cases) {
         }
       });
 
-      await test.step('the badge steps out past the top right corner and takes the pointer there', async () => {
+      await test.step('the badge steps out past the top right corner and its resize target, and takes the pointer there', async () => {
         const frame = await screenBoxOf(node);
         const ink = await badgeInk(node);
         expect(ink.x).toBeGreaterThan(frame.x + frame.width);
         expect(ink.y).toBeLessThan(frame.y);
+        await expectBadgeClearOfCornerTarget(node);
         expect(
           await reachesAt(
             node.locator(`.${canvasClassNames.badge}`),
@@ -182,11 +190,33 @@ for (const [badge, element, name, counts] of cases) {
         ).toBe(true);
       });
 
-      await test.step('at low zoom every corner handle still sits on its corner, clear of the badge, and the top left and right-hand ones grow inward', async () => {
+      await test.step('at low zoom every corner handle still sits on its corner, clear of the badge, and grows outward, away from the element', async () => {
         await zoomOutTo(page, lowZoom);
         await expectHandlesOnCornersClearOfBadge(node);
-        await expectInwardHandlesWithinSides(node);
+        await expectHandlesOutsideCorners(node);
+        await expectBadgeClearOfCornerTarget(node);
       });
+    },
+  );
+
+  test(
+    `by touch the stepped-out badge of a selected element with ${badge} takes the press at its centre, at full zoom and at low zoom`,
+    { tag: '@phone' },
+    async ({ page }) => {
+      const session = await touchSession(page);
+      const node = await selectClear(page, name);
+
+      for (const zoom of [undefined, lowZoom]) {
+        if (zoom !== undefined) {
+          await zoomOutTo(page, zoom);
+        }
+        await expectBadgeClearOfCornerTarget(node);
+        expect(
+          await touchedAt(page, session, await centreOf(badgeFace(node))),
+        ).toBe('badge');
+        await expect(node).toHaveClass(/selected/u);
+      }
+      await session.detach();
     },
   );
 

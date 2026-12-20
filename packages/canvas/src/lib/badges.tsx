@@ -14,6 +14,12 @@ import type { NodeBox } from './handles.js';
 import type { CanvasNode } from './layout.js';
 import { svgNumber } from './numbers.js';
 import { polylinePath, translate } from './paths.js';
+import {
+  frameReachAt,
+  fullZoomFine,
+  zoomedOutScale,
+  type FrameView,
+} from './resize-frame.js';
 import { canvasClassNames, severityToneClass } from './stylesheet.js';
 import { badgeRadius, strokeWidths } from './tokens.js';
 
@@ -120,18 +126,39 @@ export function badgeStepsOut(node: CanvasNode): boolean {
 /**
  * Where a selected node hangs its badge, in its own coordinates. A badge that
  * {@link badgeStepsOut} moves out along the top-right corner's diagonal by
- * its reach, ring included, and the gap between its stacked marks, so all of
- * it lies right of the node's right side, clear of a resize handle on that
- * corner. The layout and every export keep the badge on {@link badgeAnchor}.
+ * its reach, ring included, the gap between its stacked marks and the
+ * thickness of the frame of resize targets for the view's pointer, so all of
+ * it lies clear of the corner's target just outside that corner and takes a
+ * press at its centre. Like the frame, the step keeps its length on screen
+ * when the view is zoomed out, so the badge stands as far from the target
+ * there as at full zoom. A view left out is full zoom on a fine pointer. The
+ * layout and every export keep the badge on {@link badgeAnchor}.
  */
-export function selectedBadgeAnchor(node: CanvasNode): Point {
+export function selectedBadgeAnchor(
+  node: CanvasNode,
+  view: FrameView = fullZoomFine,
+): Point {
+  return selectedBadgeAnchorAt(node, zoomedOutScale(view.zoom), view.coarse);
+}
+
+/**
+ * {@link selectedBadgeAnchor} in a view given by its {@link zoomedOutScale}
+ * rather than its zoom, which a canvas reads once per change of scale.
+ */
+export function selectedBadgeAnchorAt(
+  node: CanvasNode,
+  scale: number,
+  coarse: boolean,
+): Point {
   const corner = badgeAnchor(node.size);
   const badge = badgeStepsOut(node) ? node.badge : undefined;
   if (badge === undefined) {
     return corner;
   }
   const step =
-    badgeExtent(badge).radius + strokeWidths.badgeRing / 2 + badgeGap;
+    (badgeExtent(badge).radius + strokeWidths.badgeRing / 2 + badgeGap) *
+      scale +
+    frameReachAt(scale, coarse);
   return shiftedBy(corner, { x: step, y: -step });
 }
 

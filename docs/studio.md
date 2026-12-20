@@ -430,31 +430,34 @@ one decimal, and a drag to three
 the browser window, before the release puts every dragged element back where it
 was, with no undo step. Escape also clears the selection, as it does anywhere.
 
-A selected element carries a line on each side and a handle at each corner.
-Drag a side to change one axis or a corner to change both, with the opposite
-side fixed. A side takes the press on a small square a quarter of the way along
-its line, from the left or the top. Focus a control and press an arrow key to
-move that edge five units, or twenty with Shift. The resize controls stop
-shrinking at forty units. At that size some of them overlap: on a side forty
-units long, the corner handle beside the side's square covers the middle of it.
-At 100% zoom and above every corner handle takes a press at its centre, by
-mouse and by touch. A mouse still reaches the side's square just past that
-corner handle. A touch there can land on the handle beside it, and on an actor,
-a process and a store the top side takes no touch at 100% zoom, so by touch use
-a corner handle, zoom in, or Position and size. Zooming in makes each control's
-own part larger without uncovering the middle. An element made smaller in
-Position and size or in a file keeps its size until it is grown. While a width
-or height is under forty units the controls only grow it, so Undo or Position
-and size makes it smaller again. An arrow key that would shrink a width or
-height already at forty units or less changes nothing and says so. An arrow key
-off the focused control's axis changes nothing: Up or Down on the left or right
-line, Left or Right on the top or bottom line. On a trust boundary curve the
-same controls scale its points ([Trust boundaries](#trust-boundaries)).
+A selected element carries a line on each side and a handle just outside each
+corner. Drag a side to change one axis or a corner to change both, with the
+opposite side fixed. The resize controls lie on a frame around the element,
+outside it: a side takes the press anywhere on a strip along its whole length,
+outside the element, and on its line, and a corner on a square just outside the
+corner, where its handle is drawn. The frame is twelve pixels deep, or 24 where
+a finger is the main pointer, as on a phone or a tablet, and keeps that depth on
+screen when zoomed out. So no two resize controls share any of their area, and
+none covers an element's connection handles inside it, at any size or zoom.
+Each takes a press at its centre by mouse and by touch. A press that close outside a selected element resizes it
+rather than reaching what lies beyond, so to reach a neighbour there, press
+elsewhere first. Focus a control and press an arrow key to move that edge five
+units, or twenty with Shift. The resize controls stop shrinking at forty units.
+An element made smaller in Position and size or in a file keeps its size until
+it is grown. While a width or height is under forty units the controls only grow
+it, so Undo or Position and size makes it smaller again. An arrow key that would
+shrink a width or height already at forty units or less changes nothing and says
+so. An arrow key off the focused control's axis changes nothing: Up or Down on
+the left or right line, Left or Right on the top or bottom line. On a trust
+boundary curve the same controls scale its points
+([Trust boundaries](#trust-boundaries)).
 
 While an element with a threat badge is selected, the badge steps out past its
-top-right corner, so the handle there stays on the corner, and it draws above
-neighbouring elements and flow names. The bounds a drag starts in and **Fit
-selection** fits include it there. Deselected, the badge sits back on the
+top-right corner, clear of that corner's part of the frame, so by touch too the
+badge and the corner each take a press at their centres. Zoomed out, it stands
+as far from the frame on screen as at 100%. It draws above neighbouring elements
+and flow names. The bounds a drag starts in and **Fit selection** fits include
+it there, at the zoom each works at. Deselected, the badge sits back on the
 corner, and an export always draws it there.
 
 Position and size opens an editor for exact coordinates and dimensions, and
@@ -584,6 +587,10 @@ the box around its points, at least forty units each way. A box at least forty
 units each way, turned into a curve and back, is the same box.
 The boundary keeps its name, its threats and the elements and flows it declares.
 
+A trust boundary box's outline is its side lines, so once the box is selected a
+press on its outline resizes it, as on any element. Drag it from just inside the
+outline, or from its name.
+
 A selected trust boundary curve carries a handle on each of its points, and a
 smaller midpoint handle halfway along the curve between each point and the
 next, wherever that stretch is drawn at least twice as long as a point handle.
@@ -602,18 +609,22 @@ arrow keys move it. For a midpoint handle and Add point alike, halfway is
 measured along the curve's length and the new point lies on the curve, so the
 curve stays close to its shape.
 
-A selected curve also carries a box's side lines and corner handles around its
-points, each corner handle just outside its corner so that a point there keeps
-its own handle, and so that its threat badge, unlike an element's, stays on the
-corner while the curve is selected. Where a point's handle lies over a side
-line, the point's handle takes the press. Dragging a control, or pressing an
-arrow key on a focused one, scales every point against the opposite side or
-corner as one undo step, and the boundary keeps its name and its threats. The
-controls stop at forty units, as they do on an element. Width and height in
-Position and size scale the points the same way, to no less than ten units. A
-curve whose points all lie on one horizontal or vertical line has only the two
-side lines that lengthen it, and the form shows only the width or the height
-that does.
+A selected curve also carries an element's frame of resize controls, twelve
+pixels outside the box around its points, so that a point there keeps its own
+handle, and so that its threat badge, unlike an element's, stays on the corner
+while the curve is selected. A side's strip stops short of the curve's name, so
+the name keeps its place and still takes a press, to move the curve or to rename
+it. A strip never gets shorter than the frame is deep, though: a name wider than
+the curve's frame, as a long name on a small curve can be, lies partly under the
+corner targets and under a top strip that short, and a press there resizes. The
+name's centre stays clear of them and takes a press. Where a point's handle lies over a side's strip, the point's handle takes
+the press. Dragging a control, or pressing an arrow key on a focused one, scales
+every point against the opposite side or corner as one undo step, and the
+boundary keeps its name and its threats. The controls stop at forty units, as
+they do on an element. Width and height in Position and size scale the points
+the same way, to no less than ten units. A curve whose points all lie on one
+horizontal or vertical line has only the two side lines that lengthen it, and
+the form shows only the width or the height that does.
 
 ## Names and Note text
 

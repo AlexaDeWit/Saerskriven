@@ -1,4 +1,5 @@
 import {
+  CoarsePointer,
   gridSpacing,
   ResizeMouseCancellation,
   themedCanvasStylesheet,
@@ -49,6 +50,7 @@ import { dispatch, useModelStore } from '../store/store.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
 import { useBoxSelection } from './box-selection.js';
 import { applyConnection, betweenTwoElements } from './changes.js';
+import { useCoarsePointer } from './coarse-pointer.js';
 import {
   beginEditingText,
   drawnElement,
@@ -201,6 +203,7 @@ export function DiagramCanvas({
   const positions = useMemo(() => nodesById(layout), [layout]);
   const surface = useRef<HTMLDivElement>(null);
   const resizeCancellation = useResizeCancellation(surface);
+  const coarse = useCoarsePointer();
   const [blockSurface, setBlockSurface] = useState<SVGSVGElement | null>(null);
   const boxSelection = useBoxSelection(surface, elements);
   const view = useRef<ReactFlowInstance<DiagramNode, CanvasFlowEdge> | null>(
@@ -481,9 +484,11 @@ export function DiagramCanvas({
   );
   return (
     <ResizeMouseCancellation value={resizeCancellation.subscribe}>
-      <NodeFold.Provider value={liveEdges.fold}>
-        <FlowBlockTarget value={blockSurface}>{canvas}</FlowBlockTarget>
-      </NodeFold.Provider>
+      <CoarsePointer value={coarse}>
+        <NodeFold.Provider value={liveEdges.fold}>
+          <FlowBlockTarget value={blockSurface}>{canvas}</FlowBlockTarget>
+        </NodeFold.Provider>
+      </CoarsePointer>
     </ResizeMouseCancellation>
   );
 }

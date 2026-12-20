@@ -19,6 +19,7 @@ import {
   badgesByElement,
   badgeStepsOut,
   selectedBadgeAnchor,
+  selectedBadgeAnchorAt,
   severityRank,
   ThreatBadgeGlyph,
   type ThreatBadge,
@@ -29,8 +30,14 @@ import {
   nodeNamed,
   specMarks,
 } from './canvas.fixtures.js';
+import { resizeFrameReach, zoomedOutScale } from './resize-frame.js';
 import { canvasClassNames, severityToneClass } from './stylesheet.js';
-import { badgeRadius, canvasType, strokeWidths } from './tokens.js';
+import {
+  badgeRadius,
+  canvasType,
+  resizeFrame,
+  strokeWidths,
+} from './tokens.js';
 import { textExtent } from './typography.js';
 
 const badges = badgesByElement(everyGlyphModel);
@@ -315,20 +322,70 @@ describe('selectedBadgeAnchor', () => {
     flagOnly,
   ] as const;
 
-  it("steps a selected element's or boundary box's badge out along its top-right corner's diagonal, ring and all just past the corner's edges", () => {
-    for (const node of ['el-api', 'el-zone'].flatMap((id) =>
-      kinds.map((badge) => carrying(id, badge)),
-    )) {
-      const at = selectedBadgeAnchor(node);
-      const ring = strokeWidths.badgeRing / 2;
-      const drawn = badgeBox(at, node.badge);
-      const clearance = drawn.minX - ring - node.size.width;
+  it.each([false, true])(
+    "steps a selected element's or boundary box's badge out along its top-right corner's diagonal, ring and all just past the corner's resize target, coarse %s",
+    (coarse) => {
+      for (const node of ['el-api', 'el-zone'].flatMap((id) =>
+        kinds.map((badge) => carrying(id, badge)),
+      )) {
+        const view = { zoom: 1, coarse };
+        const at = selectedBadgeAnchor(node, view);
+        const ring = strokeWidths.badgeRing / 2;
+        const drawn = badgeBox(at, node.badge);
+        const clearance =
+          drawn.minX - ring - (node.size.width + resizeFrameReach(view));
 
-      expect(badgeStepsOut(node)).toBe(true);
-      expect(at.x - node.size.width).toBe(-at.y);
-      expect(clearance).toBeGreaterThan(0);
-      expect(clearance).toBeLessThanOrEqual(strokeWidths.badgeRing);
-    }
+        expect(badgeStepsOut(node)).toBe(true);
+        expect(at.x - node.size.width).toBe(-at.y);
+        expect(clearance).toBeGreaterThan(0);
+        expect(clearance).toBeLessThanOrEqual(strokeWidths.badgeRing);
+      }
+    },
+  );
+
+  it.each([false, true])(
+    "keeps the selected badge's centre as far from the corner's resize target on screen when zoomed out as at full zoom, and steps it no further zoomed in, coarse %s",
+    (coarse) => {
+      const node = carrying('el-api', counted(3, 'high', 1, true));
+      const onScreen = (zoom: number): number =>
+        (selectedBadgeAnchor(node, { zoom, coarse }).x -
+          node.size.width -
+          resizeFrameReach({ zoom, coarse })) *
+        Math.min(zoom, 1);
+
+      expect(onScreen(0.5)).toBeCloseTo(onScreen(1));
+      expect(onScreen(0.1)).toBeCloseTo(onScreen(1));
+      expect(selectedBadgeAnchor(node, { zoom: 2, coarse })).toEqual(
+        selectedBadgeAnchor(node, { zoom: 1, coarse }),
+      );
+    },
+  );
+
+  it.each([
+    [0.25, false],
+    [0.5, true],
+    [1, false],
+    [3, true],
+  ])(
+    'puts the badge in the same place from the zoomed-out scale as from the zoom %d, coarse %s',
+    (zoom, coarse) => {
+      const node = carrying('el-api', counted(3, 'high', 1, true));
+
+      expect(selectedBadgeAnchorAt(node, zoomedOutScale(zoom), coarse)).toEqual(
+        selectedBadgeAnchor(node, { zoom, coarse }),
+      );
+    },
+  );
+
+  it('steps out for full zoom on a fine pointer when given no view', () => {
+    const node = carrying('el-api', flagOnly);
+
+    expect(selectedBadgeAnchor(node)).toEqual(
+      selectedBadgeAnchor(node, { zoom: 1, coarse: false }),
+    );
+    expect(selectedBadgeAnchor(node, { zoom: 1, coarse: true }).x).toBe(
+      selectedBadgeAnchor(node).x + resizeFrame.coarse - resizeFrame.fine,
+    );
   });
 
   it("keeps a boundary curve's badge on its corner, which its corner handles leave clear", () => {

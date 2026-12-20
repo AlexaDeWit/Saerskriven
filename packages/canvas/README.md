@@ -333,11 +333,23 @@ React Flow's public `handles` field and draws the same invisible handle.
 Resolving a free end does not wait for browser handle measurement.
 `layoutAtReactFlowNodes` lays the
 diagram out at the node positions React Flow holds during a gesture.
+A selected node's resize controls lie on a frame outside it: each corner's
+target is a square just outside its corner and each side's a strip along the
+side, `resizeFrame` thick (12 pixels, 24 under `(pointer: coarse)`, published
+as `--saer-resize-frame`) and kept that size on screen when zoomed out. A strip
+reaches `resizeFrame.overLine` (`--saer-resize-over-line`) past the drawn line,
+and the left and right strips stop that far short of each end, so no two
+targets share a point. A boundary curve's frame sits `resizeHandle.curveGap`
+outside its points, and a side strip there stops short of the curve's name,
+though never shorter than the frame is deep.
 `CanvasNodeBody` draws a selected node's badge at `selectedBadgeAnchor`,
-stepped out past its top-right corner and clear of a resize handle inside it.
-That is drawing only: the layout, flow name placement and every export keep the
-badge on the corner. A canvas measuring a selection as drawn passes
-`selectedBadgeAnchor` to `drawnBounds`.
+stepped out past its top-right corner and clear of that corner's target by
+the frame's reach, which `resizeFrameReach` gives for a zoom and a pointer.
+The mounting canvas says whether the pointer is coarse through the
+`CoarsePointer` context, from the query the token sheet reads. That is drawing
+only: the layout, flow name placement and every export keep the badge on the
+corner. A canvas measuring a selection as drawn passes `selectedBadgeAnchor`
+with that reach to `drawnBounds`.
 [`resizing.ts`](src/lib/resizing.ts): `resizeKeys`, `keyboardResizeStep` and
 `shiftedKeyboardResizeStep` are the keyboard resize the node body's controls
 use, one control per `resizeControlPositions` entry, less those a boundary

@@ -8,6 +8,7 @@ import {
   elementNodes,
   emptyCanvasPoint,
   inkBoxOf,
+  screenBoxOf,
   touchDrag,
   touchSession,
   viewportTransform,
@@ -83,6 +84,25 @@ const expectInside = (
   expect(inner.y).toBeGreaterThanOrEqual(outer.y);
   expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
   expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
+};
+
+const cornerTolerance = 1;
+
+const near = (one: number, other: number): boolean =>
+  Math.abs(one - other) <= cornerTolerance;
+
+const expectJustOutsideACorner = (
+  inner: { x: number; y: number; width: number; height: number },
+  outer: { x: number; y: number; width: number; height: number },
+): void => {
+  expect(
+    near(inner.x + inner.width, outer.x) ||
+      near(inner.x, outer.x + outer.width),
+  ).toBe(true);
+  expect(
+    near(inner.y + inner.height, outer.y) ||
+      near(inner.y, outer.y + outer.height),
+  ).toBe(true);
 };
 
 test('each box tool places its element by pointer with its name open', async ({
@@ -286,7 +306,7 @@ test('a flow is drawn by keyboard alone, from the selected element', async ({
 });
 
 for (const [tool, named, shape, shapeCount] of previewedBoxTools) {
-  test(`the ${tool} drag previews and commits its geometry`, async ({
+  test(`the ${tool} drag previews and commits its geometry, with its resize corners just outside it`, async ({
     page,
   }) => {
     await openPlaceholder(page);
@@ -347,12 +367,18 @@ for (const [tool, named, shape, shapeCount] of previewedBoxTools) {
     await page.keyboard.press('Enter');
     await expect(node).toBeFocused();
     const controls = node.locator(
-      '.react-flow__handle:visible, .react-flow__resize-control:visible',
+      '.react-flow__handle:visible, .react-flow__resize-control.line:visible',
     );
     for (const control of await controls.all()) {
       const bounds = await control.boundingBox();
       expect(bounds).not.toBeNull();
       expectInside(bounds ?? committed, committed);
+    }
+    const corners = node.locator('.react-flow__resize-control.handle:visible');
+    await expect(corners).toHaveCount(4);
+    const placed = await screenBoxOf(node);
+    for (const corner of await corners.all()) {
+      expectJustOutsideACorner(await screenBoxOf(corner), placed);
     }
     await tabTo(page, node);
     const ring = await node.evaluate((element) => {

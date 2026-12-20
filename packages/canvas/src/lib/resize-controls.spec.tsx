@@ -6,18 +6,22 @@ import {
 } from '@xyflow/react';
 import { act, useState, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { curveBoundary, modelWith } from '@saerskriven/model/fixtures';
 import { finger, mouseEvent, touchEvent, type Finger } from '../fixtures.js';
-import { nodeNamed, specResizeLabels } from './canvas.fixtures.js';
-import type { NodeBox } from './handles.js';
+import { layoutOf, nodeNamed, specResizeLabels } from './canvas.fixtures.js';
+import { handleSides, type HandleSide, type NodeBox } from './handles.js';
 import type { CanvasNode } from './layout.js';
 import type { CanvasNodeData } from './react-flow.js';
-import { ResizeControls } from './resize-controls.js';
+import { ResizeControls, sideStripEnds } from './resize-controls.js';
+import { resizeFrameReach } from './resize-frame.js';
 import {
   keyboardResizeStep,
   minimumNodeExtent,
   type GestureInput,
   type ResizeControlPosition,
 } from './resizing.js';
+import { nodeTextPlacement, textPlacementCorners } from './text-placement.js';
+import { resizeFrame, resizeHandle, strokeWidths } from './tokens.js';
 
 type HostNode = Node<CanvasNodeData, 'host'>;
 
@@ -564,4 +568,155 @@ describe('ResizeControls', () => {
       expect(canvasKeyDown).toHaveBeenCalledOnce();
     },
   );
+});
+
+const archNamed = (name: string): CanvasNode => {
+  const [arch] = layoutOf(
+    modelWith({
+      elements: [
+        curveBoundary(
+          'el-arch',
+          [
+            { x: 0, y: 60 },
+            { x: 60, y: 0 },
+            { x: 120, y: 60 },
+          ],
+          name,
+        ),
+      ],
+    }),
+  ).nodes;
+  assert.isDefined(arch);
+  return arch;
+};
+
+const cornerOf = (side: HandleSide): number =>
+  side === 'left' || side === 'right' ? resizeFrame.overLine : 0;
+
+const wholeStrip = (side: HandleSide) => ({
+  start: cornerOf(side),
+  end: cornerOf(side),
+});
+
+const floorSpan = minimumNodeExtent - strokeWidths.outline * 2;
+
+const archAtTheFloorNamed = (name: string): CanvasNode => {
+  const [arch] = layoutOf(
+    modelWith({
+      elements: [
+        curveBoundary(
+          'el-arch',
+          [
+            { x: 0, y: floorSpan },
+            { x: floorSpan / 2, y: 0 },
+            { x: floorSpan, y: floorSpan },
+          ],
+          name,
+        ),
+      ],
+    }),
+  ).nodes;
+  assert.isDefined(arch);
+  return arch;
+};
+
+describe('sideStripEnds', () => {
+  const arch = archNamed('Perimeter');
+  const [nameFrom, nameTo] = textPlacementCorners(nodeTextPlacement(arch));
+
+  it("runs a box element's top and bottom strips the whole length of their sides, and its left and right strips short of the line the others cross", () => {
+    for (const side of handleSides) {
+      expect(sideStripEnds(client, side, 1, resizeFrame.coarse)).toEqual(
+        wholeStrip(side),
+      );
+    }
+  });
+
+  it.each([1, 2.5])(
+    'leaves no point that two strips share, at the scale %d',
+    (scale) => {
+      const reach = resizeFrame.fine * scale;
+      const { width, height } = client.size;
+      const top = sideStripEnds(client, 'top', scale, reach);
+      const left = sideStripEnds(client, 'left', scale, reach);
+      const topReach = { from: top.start, to: width - top.end };
+      const leftReach = { from: left.start, to: height - left.end };
+
+      expect(leftReach.from).toBeGreaterThanOrEqual(resizeFrame.overLine);
+      expect(leftReach.to).toBeLessThanOrEqual(height - resizeFrame.overLine);
+      expect(topReach).toEqual({ from: 0, to: width });
+    },
+  );
+
+  it.each([resizeFrame.fine, resizeFrame.coarse])(
+    "stops an arch's top strip short of the name over its apex, from a corner, on the longer side, and leaves its other strips whole, frame %d",
+    (reach) => {
+      assert.isDefined(nameFrom);
+      assert.isDefined(nameTo);
+      const out = resizeHandle.curveGap;
+      const length = arch.size.width + out * 2;
+      const short = sideStripEnds(arch, 'top', 1, reach);
+      const kept = { from: short.start - out, to: length - short.end - out };
+
+      expect(nameTo.y).toBeGreaterThan(-out - reach);
+      expect(kept.to - kept.from).toBeGreaterThan(reach);
+      expect(kept.to <= nameFrom.x || kept.from >= nameTo.x).toBe(true);
+      expect(short.start === 0 || short.end === 0).toBe(true);
+      expect(kept.to <= nameFrom.x).toBe(
+        nameFrom.x + out >= arch.size.width + out - nameTo.x,
+      );
+      for (const side of ['right', 'bottom', 'left'] as const) {
+        expect(sideStripEnds(arch, side, 1, reach)).toEqual(wholeStrip(side));
+      }
+    },
+  );
+
+  it.each([
+    ['a name about as wide as the frame', 'Perimeter'],
+    ['a name wider than the frame', 'Internal network zone'],
+  ])(
+    "keeps the top strip of a curve at the floor at least as long as the frame is deep, from its corner, under %s, so the name's centre stays clear of it",
+    (named, name) => {
+      const floorArch = archAtTheFloorNamed(name);
+      const [from, to] = textPlacementCorners(nodeTextPlacement(floorArch));
+      assert.isDefined(from);
+      assert.isDefined(to);
+      const out = resizeHandle.curveGap;
+      const length = floorArch.size.width + out * 2;
+      const nameMiddle = (from.x + to.x) / 2 + out;
+      for (const reach of [resizeFrame.fine, resizeFrame.coarse]) {
+        const short = sideStripEnds(floorArch, 'top', 1, reach);
+        const run = { from: short.start, to: length - short.end };
+
+        expect(run.to - run.from).toBeCloseTo(reach);
+        expect(short.start === 0 || short.end === 0).toBe(true);
+        expect(nameMiddle > run.to || nameMiddle < run.from).toBe(true);
+      }
+    },
+  );
+
+  it('runs the top strip whole once the frame, zoomed out, lies beyond the name', () => {
+    assert.isDefined(nameFrom);
+    const scale = 4;
+    const out = resizeHandle.curveGap * scale;
+
+    expect(nameFrom.y).toBeGreaterThan(-out + resizeFrame.overLine);
+    expect(
+      sideStripEnds(
+        arch,
+        'top',
+        scale,
+        resizeFrameReach({ zoom: 1 / scale, coarse: false }),
+      ),
+    ).toEqual(wholeStrip('top'));
+  });
+
+  it('runs every strip whole round a curve with no name', () => {
+    const unnamed = archNamed('');
+    for (const side of handleSides) {
+      expect(sideStripEnds(unnamed, side, 1, resizeFrame.coarse)).toEqual(
+        wholeStrip(side),
+      );
+    }
+  });
 });

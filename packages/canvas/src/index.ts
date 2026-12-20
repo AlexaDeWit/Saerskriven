@@ -79,6 +79,11 @@ export {
   type ResizeLabels,
 } from './lib/resize-controls.js';
 export {
+  CoarsePointer,
+  resizeFrameReach,
+  type FrameView,
+} from './lib/resize-frame.js';
+export {
   isResizeKey,
   keyboardResizeStep,
   minimumNodeExtent,

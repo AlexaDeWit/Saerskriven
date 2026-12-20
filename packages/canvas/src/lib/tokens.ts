@@ -248,13 +248,32 @@ export const noteAccentBar = strokeWidths.strongFlow;
 /**
  * A square resize handle in the interactive canvas, in pixels at full zoom:
  * `size` is its side inside React Flow's 1px border. `curveGap` is how far a
- * boundary curve's corner handle sits outside the corner on each axis, on
- * screen at every zoom out, so a control about 30 pixels across centred on a
- * point at that corner leaves it uncovered, and so does the badge.
+ * boundary curve's frame of resize controls, its corner handles and side
+ * strips, sits outside the box around its points on each axis, on screen at
+ * every zoom out, so a control about 30 pixels across centred on a point at
+ * a corner leaves the corner's handle uncovered, and so does the badge.
  */
 export const resizeHandle = {
   size: 9,
   curveGap: 12,
+} as const;
+
+/**
+ * How thick the frame of resize targets around a selected element is, in
+ * pixels on screen at full zoom and below: `fine` for a fine pointer and
+ * `coarse` under `(pointer: coarse)`, WCAG 2.5.8's 24 pixels. A corner's
+ * target is a square this size just outside its corner, and a side's is a
+ * strip this thick along the side, outside it. The token sheet publishes it
+ * as `--saer-resize-frame`, so the controls' CSS and the badge's step out
+ * read one number. `overLine` is how far, in the diagram's own units, a
+ * side's strip reaches past the outer edge of the drawn line, so a press on
+ * the line itself resizes. The token sheet publishes it as
+ * `--saer-resize-over-line`.
+ */
+export const resizeFrame = {
+  fine: 12,
+  coarse: 24,
+  overLine: 2,
 } as const;
 
 /** The invisible stroke widths that make thin diagram lines easier to grab. */
@@ -386,7 +405,9 @@ const colourBlock = (palette: Palette, indent: string): string => {
  * overwrites with its measured height, since its tool row can wrap.
  * `--saer-scroll-cue-size` is the strip a listbox lays over an edge its
  * options run on past, and the scroll padding that keeps the keyboard's
- * option clear of it.
+ * option clear of it. `--saer-resize-frame` is {@link resizeFrame}'s fine
+ * thickness, and its coarse one under `(pointer: coarse)`;
+ * `--saer-resize-over-line` is its `overLine`.
  */
 export const tokenStylesheet = `:root {
   color-scheme: light dark;
@@ -427,7 +448,15 @@ ${colourBlock(lightPalette, '  ')}
   --saer-dot-pitch-ratio: ${dotPitchRatio};
 
   --saer-resize-handle-size: ${String(resizeHandle.size)}px;
+  --saer-resize-frame: ${String(resizeFrame.fine)}px;
+  --saer-resize-over-line: ${String(resizeFrame.overLine)}px;
   --saer-scroll-cue-size: ${scrollCue};
+}
+
+@media (pointer: coarse) {
+  :root {
+    --saer-resize-frame: ${String(resizeFrame.coarse)}px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

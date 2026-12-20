@@ -5,10 +5,13 @@ import {
   selectedBadgeAnchor,
   type CanvasBounds,
   type CanvasLayout,
+  type FrameView,
 } from '@saerskriven/canvas';
 import type { DiagramId, ElementId, Model, Point } from '@saerskriven/model';
+import type { Viewport } from '@xyflow/react';
 import { activeDiagram } from '../store/selectors.js';
 import type { State } from '../store/state.js';
+import { fitViewport, type FitArea } from './viewport.js';
 
 const laidOut = new WeakMap<Model, Map<DiagramId, CanvasLayout>>();
 
@@ -45,19 +48,50 @@ export function currentLayout(
 
 /**
  * The drawn extent of the selected elements and flows, as `drawnBounds`
- * measures it, with each badge where a selected element draws it.
+ * measures it, with each badge where a selected element draws it in `view`:
+ * stepped out past the resize frame for that zoom and pointer.
  */
 export function selectionBounds(
   layout: CanvasLayout,
   selection: readonly ElementId[],
+  view: FrameView,
 ): CanvasBounds {
   const selected = new Set(selection);
   return drawnBounds(
     layout.nodes.filter((node) => selected.has(node.id)),
     layout.edges.filter((edge) => selected.has(edge.id)),
-    selectedBadgeAnchor,
+    (node) => selectedBadgeAnchor(node, view),
   );
 }
+
+/**
+ * The view **Fit selection** sets: `fitViewport` of the selection's
+ * {@link selectionBounds}, with each badge stepped out for the zoom the fit
+ * lands on, on a coarse pointer or a fine one. The step grows as the fit
+ * zooms out, which widens the bounds, so the fit is taken again at its own
+ * zoom until the zoom stops falling, a few passes at most.
+ */
+export function fitSelectionViewport(
+  layout: CanvasLayout,
+  selection: readonly ElementId[],
+  area: FitArea,
+  coarse: boolean,
+): Viewport | undefined {
+  const fitAt = (zoom: number): Viewport | undefined =>
+    fitViewport(selectionBounds(layout, selection, { zoom, coarse }), area);
+  let zoom = 1;
+  let viewport = fitAt(zoom);
+  for (let pass = 0; pass < fitPasses && viewport !== undefined; pass += 1) {
+    if (viewport.zoom >= zoom) {
+      return viewport;
+    }
+    zoom = viewport.zoom;
+    viewport = fitAt(zoom);
+  }
+  return viewport;
+}
+
+const fitPasses = 4;
 
 /**
  * Where Position and size places the selection: the least x and the least y
