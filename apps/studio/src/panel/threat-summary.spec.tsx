@@ -334,6 +334,7 @@ describe('ThreatSummary', () => {
           prose: 'The model is written by hand.',
           status: 'invalidated',
           threats: [],
+          elements: [],
           appliesToModel: true,
         },
       }),

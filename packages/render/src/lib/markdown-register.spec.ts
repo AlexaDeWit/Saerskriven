@@ -1145,3 +1145,64 @@ describe.each(translatedLocales)('the register in %s', (locale) => {
     );
   });
 });
+
+describe('the assumptions on elements', () => {
+  const onElements = modelWith({
+    elements: [
+      boxAt('el-a', 0, 0, 'process', undefined, 'Gateway'),
+      boxAt('el-b', 300, 0, 'store', undefined, 'Ledger'),
+    ],
+    threats: [threatOf({ number: 1, elements: ['el-a'] })],
+    assumptions: [
+      assumptionOf({
+        id: 'assumption-model',
+        threats: [],
+        appliesToModel: true,
+        prose: 'model wide',
+      }),
+      assumptionOf({
+        id: 'assumption-port',
+        threats: [],
+        elements: ['el-a', 'el-b'],
+        prose: 'admin port on localhost',
+      }),
+      assumptionOf({
+        id: 'assumption-ledger',
+        threats: ['threat-1'],
+        elements: ['el-b'],
+        status: 'valid',
+        prose: 'ledger append only',
+      }),
+    ],
+  });
+  const { t } = exportText('en-CA');
+  const section = modelSectionIn(registerDocument(onElements, 'en-CA'));
+
+  it('share the section of the model, under a heading naming both, each group under its element', () => {
+    expect(textOf(section.slice(0, 1))).toBe(
+      t('terms.model-and-element-assumptions'),
+    );
+    expect(
+      section
+        .filter((node) => node.type === 'paragraph')
+        .map((node) => textOf([node])),
+    ).toEqual([t('register.whole-model'), 'Gateway', 'Ledger']);
+  });
+
+  it('list an assumption on several elements under each of them', () => {
+    const written = renderRegister(onElements, 'en-CA');
+    expect(written.split('admin port on localhost')).toHaveLength(3);
+    expect(written.split('ledger append only')).toHaveLength(3);
+  });
+
+  it('keep the heading of the model alone where no assumption is on an element', () => {
+    expect(
+      textOf(
+        modelSectionIn(registerDocument(scopedAssumptionsModel, 'en-CA')).slice(
+          0,
+          1,
+        ),
+      ),
+    ).toBe(t('terms.model-assumptions'));
+  });
+});

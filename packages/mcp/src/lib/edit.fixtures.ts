@@ -689,6 +689,36 @@ export const editVariants: readonly {
     ],
   },
   {
+    op: 'link_assumption_to_element',
+    edits: [
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-db',
+      },
+    ],
+  },
+  {
+    op: 'unlink_assumption_from_element',
+    edits: [
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-db',
+      },
+      {
+        op: 'unlink_assumption',
+        assumption: 'assumption-managed-db',
+        threat: 'threat-tamper-order',
+      },
+      {
+        op: 'unlink_assumption_from_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-db',
+      },
+    ],
+  },
+  {
     op: 'link_assumption_to_model',
     edits: [
       { op: 'link_assumption_to_model', assumption: 'assumption-managed-db' },

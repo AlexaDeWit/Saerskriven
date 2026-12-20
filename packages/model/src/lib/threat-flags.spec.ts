@@ -39,6 +39,7 @@ const flagsOf = (
       prose: '',
       status: assumptionStatus,
       threats: [threat.id],
+      elements: [],
       appliesToModel: false,
     })),
   });
@@ -116,6 +117,7 @@ const flaggedByModelWideAssumption = (threats: readonly string[]): string[] => {
         prose: '',
         status: 'invalidated',
         threats: [...threats],
+        elements: [],
         appliesToModel: true,
       },
     ],

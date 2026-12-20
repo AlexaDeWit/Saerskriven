@@ -324,12 +324,13 @@ the value in each file, and exits 3 where any record differs. Elements are
 compared on kind, name, description, note text, security facts and relationship
 lists, threats on title, description, category, severity, status and elements,
 mitigations on title, prose, status and threats, and assumptions on prose,
-status and threats. Lists of ids are compared as sets, on the ids both files
-hold. Geometry, accents, threat numbers, a flow's ends and direction, scope,
-whether a record applies to the model, and records only one file holds are left
-out. Two unrelated models can both hold a hand-written id such as `api`, so
-compare only files whose author shares ids deliberately. A file in another
-format exits 1: convert it to Saerskriven YAML first. `compare` writes nothing.
+status, threats and elements. Lists of ids are compared as sets, on the ids both
+files hold. Geometry, accents, threat numbers, a flow's ends and direction,
+scope, whether a record applies to the model, and records only one file holds
+are left out. Two unrelated models can both hold a hand-written id such as
+`api`, so compare only files whose author shares ids deliberately. A file in
+another format exits 1: convert it to Saerskriven YAML first. `compare` writes
+nothing.
 
 | Exit code | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

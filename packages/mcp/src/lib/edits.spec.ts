@@ -798,6 +798,7 @@ describe('what merge_elements does', () => {
         movedOn: ['fulfilment'],
         droppedOn: [],
         threats: [],
+        assumptions: [],
         flows: ['reserve-copy'],
       },
       {
@@ -806,6 +807,7 @@ describe('what merge_elements does', () => {
         movedOn: ['fulfilment'],
         droppedOn: [],
         threats: ['threat-stock-read'],
+        assumptions: [],
         flows: ['reserve-copy'],
       },
       {
@@ -814,6 +816,7 @@ describe('what merge_elements does', () => {
         movedOn: ['fulfilment'],
         droppedOn: [],
         threats: ['threat-reservation-replayed'],
+        assumptions: [],
         flows: [],
       },
     ]);

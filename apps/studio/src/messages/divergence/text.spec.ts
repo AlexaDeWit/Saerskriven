@@ -112,6 +112,10 @@ const reported: readonly DivergenceDetail[] = [
   { code: 'scope-marking-dropped' },
   { code: 'accents-dropped', parameters: { count: 24 } },
   { code: 'accent-unknown', parameters: { accent: 'unknown-accent' } },
+  {
+    code: 'assumption-element-links-unknown',
+    parameters: { elements: ['element-8', 'element-9'] },
+  },
   raisedSize,
   {
     code: 'threat-attachment-stray',
@@ -153,7 +157,6 @@ const reported: readonly DivergenceDetail[] = [
     parameters: { category: 'unmapped-category' },
   },
   { code: 'key-undeclared', parameters: { path: 'undeclared.path' } },
-  { code: 'assumption-element-links-dropped' },
   { code: 'otm-threat-split', parameters: { id: 'otm-split-threat' } },
   {
     code: 'otm-threat-status-unmapped',

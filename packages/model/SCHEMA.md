@@ -194,4 +194,5 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
   - `prose`: text
   - `status`: one of `unconfirmed`, `valid`, `invalidated`
   - `threats`: list of ThreatId (text, at least 2 characters)
+  - `elements`: list of ElementId (text, at least 2 characters)
   - `appliesToModel`: boolean

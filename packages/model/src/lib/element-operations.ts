@@ -40,7 +40,7 @@ import type { Model } from './parse.js';
 import { toParseIssues } from './parse-issue.js';
 import type { Accent, Placement } from './placements.js';
 import { withPlacedEnds } from './placed-ends.js';
-import { withoutId } from './records.js';
+import { assumptionHasReference, culledAfter, withoutId } from './records.js';
 import { elementsById, type ReferenceCheck } from './references.js';
 import {
   relationshipList,
@@ -156,12 +156,13 @@ export function addElement(
 }
 
 /**
- * Removes an element from the model and from every diagram, and its threat
- * and boundary references. A threat the element was the last reference of
- * goes with it, carrying the cascade {@link removeThreat} does, and one that
- * applies to the model stays. Attached flows keep their identity and acquire
- * free endpoints, on each diagram at the removed element's anchor there,
- * stored at `decimals`.
+ * Removes an element from the model and from every diagram, and its threat,
+ * assumption and boundary references. A threat the element was the last
+ * reference of goes with it, carrying the cascade {@link removeThreat} does,
+ * and one that applies to the model stays. So does an assumption whose last
+ * reference was the element, or a threat that went with it. Attached flows
+ * keep their identity and acquire free endpoints, on each diagram at the
+ * removed element's anchor there, stored at `decimals`.
  */
 export function removeElement(
   model: Model,
@@ -198,10 +199,26 @@ export function removeElement(
       },
       decimals,
     );
-    return withCulledThreats(trimmed, (threat) => ({
-      ...threat,
-      elements: withoutId(threat.elements, elementId),
-    }));
+    return withCulledThreats(
+      {
+        ...trimmed,
+        assumptions: culledAfter(
+          trimmed.assumptions,
+          assumptionHasReference,
+          (assumption) =>
+            assumption.elements.includes(elementId)
+              ? {
+                  ...assumption,
+                  elements: withoutId(assumption.elements, elementId),
+                }
+              : assumption,
+        ),
+      },
+      (threat) => ({
+        ...threat,
+        elements: withoutId(threat.elements, elementId),
+      }),
+    );
   });
 }
 

@@ -67,7 +67,8 @@ export function recordRow(
 
 /**
  * Whether a record is linked to nothing: a mitigation linking no threat, or
- * an assumption linking no threat that does not apply to the model.
+ * an assumption linking no threat and no element that does not apply to the
+ * model.
  */
 export function linkedToNothing(record: KindedRecord): boolean {
   return record.kind === 'mitigation'
@@ -103,6 +104,23 @@ export function renderAssumption(
   return `${recordHeading(assumption, qualifiers)}: ${escapedForTerminal(assumption.prose)}`;
 }
 
+/**
+ * One assumption as the lines a text result carries: the line
+ * {@link renderAssumption} writes, then, indented beneath, the elements it
+ * links where it links any.
+ */
+export function renderAssumptionLines(
+  assumption: Assumption,
+  qualifiers: readonly string[] = [],
+): readonly string[] {
+  return [
+    renderAssumption(assumption, qualifiers),
+    ...(assumption.elements.length === 0
+      ? []
+      : [`  elements: ${quotedList(assumption.elements)}`]),
+  ];
+}
+
 /** What a text result says of an assumption or a threat that applies to the model. */
 export const appliesToModelQualifier = 'applies to the model';
 
@@ -120,8 +138,9 @@ export function threatReadQualifiers(
  * One record of a record search as the lines its text result carries: its
  * kind and the lines of its renderer, whose heading says where an
  * assumption applies to the model and where the record is linked to
- * nothing, then the threats it links. A mitigation's prose, where the row
- * carries it, comes after the threats and one level deeper.
+ * nothing, then the threats it links, and the elements an assumption links
+ * where it links any. A mitigation's prose, where the row carries it, comes
+ * after the threats and one level deeper.
  */
 export function renderRecord(row: RecordRow): readonly string[] {
   const qualifiers = [
@@ -132,7 +151,13 @@ export function renderRecord(row: RecordRow): readonly string[] {
   ];
   const threats = `    threats: ${quotedList(row.threats)}`;
   if (row.kind === 'assumption') {
-    return [`  assumption ${renderAssumption(row, qualifiers)}`, threats];
+    return [
+      `  assumption ${renderAssumption(row, qualifiers)}`,
+      threats,
+      ...(row.elements.length === 0
+        ? []
+        : [`    elements: ${quotedList(row.elements)}`]),
+    ];
   }
   const [heading = '', ...prose] = renderMitigation(
     { ...row, prose: row.prose ?? '' },

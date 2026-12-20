@@ -57,6 +57,7 @@ export const divergenceMessages = {
   'scope-marking-dropped': text(),
   'accents-dropped': plural('count'),
   'accent-unknown': text({ accent: 'text' }),
+  'assumption-element-links-unknown': plural('count', { elements: 'text' }),
   'size-raised': text({
     width: 'number',
     height: 'number',
@@ -78,7 +79,6 @@ export const divergenceMessages = {
   'threat-category-eop-suit': text(),
   'threat-category-unmapped': text({ category: 'text' }),
   'key-undeclared': text(path),
-  'assumption-element-links-dropped': text(),
   'otm-threat-split': text(),
   'otm-threat-status-unmapped': text({ status: 'text' }),
   'otm-mitigation-split': text(),

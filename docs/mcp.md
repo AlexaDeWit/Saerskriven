@@ -188,24 +188,24 @@ of divergences is paged with `offset`
 ([how long a result is](#how-long-a-result-is)).
 
 `saer_compare` reads two Saerskriven YAML models, `file` and `other`, that
-describe one system from two sides and share the ids of the records both hold
-on purpose, such as a device and the service it reports to. For each element,
+describe one system from two sides and share the ids of the records both hold on
+purpose, such as a device and the service it reports to. For each element,
 threat, mitigation and assumption both files hold under one id, it lists the
 fields that differ with the value in each file (`inFile` and `inOther`, absent
-where that file does not record the field), and `differ` says whether any
-record does. Elements are compared on kind, name, description, note text,
-security facts and relationship lists, threats on title, description, category,
-severity, status and elements, mitigations on title, prose, status and threats,
-and assumptions on prose, status and threats. A list of ids is compared as a
-set, on the ids both files hold, so a list holding no shared id matches one that
-is not recorded. Geometry, accents, threat numbers, a flow's ends and direction,
-scope, whether a record applies to the model, and records only one file holds
-are left out. Two unrelated models can both hold a hand-written id
+where that file does not record the field), and `differ` says whether any record
+does. Elements are compared on kind, name, description, note text, security
+facts and relationship lists, threats on title, description, category, severity,
+status and elements, mitigations on title, prose, status and threats, and
+assumptions on prose, status, threats and elements. A list of ids is compared as
+a set, on the ids both files hold, so a list holding no shared id matches one
+that is not recorded. Geometry, accents, threat numbers, a flow's ends and
+direction, scope, whether a record applies to the model, and records only one
+file holds are left out. Two unrelated models can both hold a hand-written id
 such as `api`, so compare only files whose author shares ids deliberately. A
-file in another format comes back as an error result, and the tool never
-writes. Its list of differences is paged with `offset`, and `counts.matched`
-counts every record that differs. `saer compare` prints the same report, whole,
-and exits 3 where a record differs.
+file in another format comes back as an error result, and the tool never writes.
+Its list of differences is paged with `offset`, and `counts.matched` counts
+every record that differs. `saer compare` prints the same report, whole, and
+exits 3 where a record differs.
 
 `saer_search_elements` and `saer_search_threats` find the elements and the
 threats of a model. The first takes `element`, `elements`, `diagram`, `kind`,
@@ -253,14 +253,17 @@ trust boundary matches nothing.
 
 `saer_search_records` finds the mitigations and assumptions of a model,
 including a record linked to nothing, which no other tool shows. It takes
-`kind`, `id`, `status`, `threat`, `unlinked` and `query`, and carries the record
-kind and id, its status, the ids of the threats it links, a mitigation's title
-or an assumption's prose, whether an assumption applies to the model
-(`appliesToModel`), and `unlinked`, true where the record is linked to nothing.
-A mitigation's links are its threat links, and an assumption's are its threat
+`kind`, `id`, `status`, `threat`, `element`, `unlinked` and `query`, and carries
+the record kind and id, its status, the ids of the threats it links, the ids of
+the elements an assumption links, a mitigation's title or an assumption's
+prose, whether an assumption applies to the model (`appliesToModel`), and
+`unlinked`, true where the record is linked to nothing. A mitigation's links
+are its threat links, and an assumption's are its threat links, its element
 links and its model link, so `unlinked: true` keeps a mitigation linking no
-threat and an assumption linking no threat that does not apply to the model, and
-`unlinked: false` keeps the rest. `threat` names a threat by id or number, as
+threat and an assumption linking no threat and no element that does not apply
+to the model, and `unlinked: false` keeps the rest. `element` keeps the
+assumptions linking that element id, and an id no element carries matches
+nothing. `threat` names a threat by id or number, as
 `saer_get_threat` takes it, and a threat the model does not hold is refused. A
 `status` belongs to one kind, so it keeps records of that kind alone. `query`
 looks in the title and the prose. The matches come mitigations first, then
@@ -275,12 +278,12 @@ matched, names the arguments that narrow it, and carries `nextOffset`, the
 between pages, so compare the `revision` of each: a changed revision means the
 file changed between the calls, and the pages can skip or repeat a match.
 
-`saer_get_threat` reads one threat by number or id: the whole record, which
-says whether the threat applies to the model as a whole (`appliesToModel`),
-with its flags, the elements it attaches to, the mitigation records addressing
-it and the assumption records its analysis rests on, each assumption saying
-whether it also applies to the model. The flags are the model's derived threat
-flags ([the model package](../packages/model/README.md)).
+`saer_get_threat` reads one threat by number or id: the whole record, which says
+whether the threat applies to the model as a whole (`appliesToModel`), with its
+flags, the elements it attaches to, the mitigation records addressing it and the
+assumption records its analysis rests on, each assumption saying whether it also
+applies to the model and which elements it links. The flags are the model's
+derived threat flags ([the model package](../packages/model/README.md)).
 
 `saer_get_element` reads one element, named by its id or its exact name, with
 its neighbourhood: its whole record, the trust boundaries that hold it, its
@@ -297,15 +300,18 @@ element that diagram does not draw is refused; the boundaries, the links and
 it draws what they name. Left out, every diagram counts, with everything the
 file lists. The links are paged at 50 with `offset` (`counts`), and the threats
 stop at half the read budget, where `saer_search_threats` with `element` reads
-on (`threatCounts`). The `stride_pass` prompt finds an element's flows and the
-stores they reach with the same code.
+on (`threatCounts`). It lists the assumptions linking the element too, which
+stop at a quarter of the read budget, where `saer_search_records` with `element`
+reads on (`assumptionCounts`). The `stride_pass` prompt finds an element's flows
+and the stores they reach with the same code.
 
 `saer_coverage` answers with a summary: how many drawn elements no threat
 references, the open threats counted by severity, the number of drawing
 problems, and the same counts for each diagram (`diagrams`). `diagram` narrows
 every part to one diagram, by its id or exact title, and a name the model does
 not hold is refused. `section` lists one part, paged with `offset`:
-`unanalyzed`, the elements no threat references; `perElement`, the count of
+`unanalyzed`, the elements no threat references, whether or not an assumption
+links them; `perElement`, the count of
 threats recorded against every drawn element; and `drawing`. The open threats
 themselves are a search: `saer_search_threats` with `status` `open`.
 The `drawing` section reports what makes each diagram hard to read, as the
@@ -437,38 +443,36 @@ named.
 
 `saer_edit` applies a batch of edits to one model and saves the file in the
 format it is already in. A Saerskriven YAML file is written as version 2 while
-version 2 holds the model, and as version 3 once it does not
-([which version a save writes](saerskriven-yaml.md#which-version-a-save-writes)).
-A batch that moves a file read as version 1 or 2 to version 3 says so in the
-result under `movedToVersion3` and in a line of its text, since a release that
-reads only versions 1 and 2 refuses the file from then on. The
-batch is all or nothing: the edits go onto one parsed model in the order
-given, and the first one the model refuses stops the batch, so nothing is
-written and the result names the index that was refused and what the model
-said. An edit that takes a mitigation's last threat link, or an assumption's
-last threat link and model link, away removes the record with it, and the
-result names each record the batch culled under `culled`. A threat's
-references are its element attachments and its model link (`appliesToModel`).
-An edit that takes a threat's last reference away (`detach_threat`,
-`remove_element` on its last element, `unlink_threat_from_model` where it
-attaches to no element, or a `replace_threat` that leaves it none) removes the
-threat with it and everything that removal cascades to, and the result names
-each such threat under `culledThreats`. A threat that applies to the model
-stays when its last attachment goes, and a threat the file already held with
-no reference stays.
+version 2 holds the model, and as version 3 once it does not ([which version a
+save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
+moves a file read as version 1 or 2 to version 3 says so in the result under
+`movedToVersion3` and in a line of its text, since a release that reads only
+versions 1 and 2 refuses the file from then on. The batch is all or nothing: the
+edits go onto one parsed model in the order given, and the first one the model
+refuses stops the batch, so nothing is written and the result names the index
+that was refused and what the model said. An edit that takes a mitigation's last
+threat link, or an assumption's last threat link, element link and model link,
+away removes the record with it, and the result names each record the batch
+culled under `culled`. A threat's references are its element attachments and its
+model link (`appliesToModel`). An edit that takes a threat's last reference away
+(`detach_threat`, `remove_element` on its last element,
+`unlink_threat_from_model` where it attaches to no element, or a
+`replace_threat` that leaves it none) removes the threat with it and everything
+that removal cascades to, and the result names each such threat under
+`culledThreats`. A threat that applies to the model stays when its last
+attachment goes, and a threat the file already held with no reference stays.
 
-A reference may name an element or a threat that a later edit of the same
-batch adds, so two records that name each other go in one batch in either
-order: a trust boundary listing a flow among its `crossingFlows` and the flow
-listing the boundary among its `trustBoundaryIds`, say. The ids in a
-boundary's or a flow's relationship lists, a threat's elements, and a
-mitigation's or an assumption's threats are checked once the last edit has
-run, and a reference that still names nothing, or names a record of the wrong
-kind, then refuses the batch at the edit that stored it, naming the record that
-holds it and the id it names.
-Every other check runs as its edit does: an id that already names something of
-the wrong kind, a flow end, and an edit of an element or a record the model does
-not hold yet are refused at their own index.
+A reference may name an element or a threat that a later edit of the same batch
+adds, so two records that name each other go in one batch in either order: a
+trust boundary listing a flow among its `crossingFlows` and the flow listing the
+boundary among its `trustBoundaryIds`, say. The ids in a boundary's or a flow's
+relationship lists, a threat's or an assumption's elements, and a mitigation's
+or an assumption's threats are checked once the last edit has run, and a
+reference that still names nothing, or names a record of the wrong kind, then
+refuses the batch at the edit that stored it, naming the record that holds it
+and the id it names. Every other check runs as its edit does: an id that already
+names something of the wrong kind, a flow end, and an edit of an element or a
+record the model does not hold yet are refused at their own index.
 
 Every call quotes the `revision` a read returned, and a file that changed
 before the call is refused rather than overwritten. The revision is checked
@@ -633,13 +637,13 @@ any other kind. `set_element_properties`, `set_element_details`, `set_accent`,
 diagram.
 
 `remove_element` takes the element out of every diagram it is on, out of every
-declared boundary relationship and off every threat, and culls the threats it
-was the last attachment of, so use `unplace_element` to take an element off one
-diagram and keep it on the others. The flows attached to it stay, each end
-that was attached to it freed at its anchor: the centre of an actor, process,
-store, text note or box boundary, the first point of a curve boundary, or, for
-a removed flow, its first bend, else its first free end, else the canvas
-origin.
+declared boundary relationship, off every threat and off every assumption, and
+culls the threats and assumptions it was the last reference of, so use
+`unplace_element` to take an element off one diagram and keep it on the others.
+The flows attached to it stay, each end that was attached to it freed at its
+anchor: the centre of an actor, process, store, text note or box boundary, the
+first point of a curve boundary, or, for a removed flow, its first bend, else
+its first free end, else the canvas origin.
 
 #### Shared elements
 
@@ -697,8 +701,8 @@ whose own are dropped. Each boundary relationship list of `into` (a flow's
 `trustBoundaryIds`, a boundary's `containedElements` and `crossingFlows`)
 takes the ids of the same list of `element` after its own, once each and never
 naming `into`, so a copied boundary keeps the members of every diagram. Every
-other threat, flow end and boundary relationship naming `element` names `into`
-instead, once each, and nothing is culled. Each drawing
+other threat, assumption, flow end and boundary relationship naming `element`
+names `into` instead, once each, and nothing is culled. Each drawing
 of `element` becomes a drawing of `into`, with its geometry and accent, except
 on a diagram that already draws `into`: there the drawing of `element` is
 dropped, and its flows there attach to `into`.
@@ -707,14 +711,14 @@ dropped, and its flows there attach to `into`.
 { "op": "merge_elements", "element": "process-copy-id", "into": "process-id" }
 ```
 
-It refuses one id given as both, two kinds, naming both, and a flow joining
-the two, naming the flow. Two flows merge only where they join the same two
-elements in the same direction, since a flow has the same ends on every
-diagram, so merge the elements at the ends of two copied flows first. The
-result names each merge under `merged`: the diagrams its drawing moved on
-(`movedOn`) and was dropped on (`droppedOn`), and the threats and flows that
-moved to `into`. A merge that leaves `into` on more than one diagram moves a
-version 2 file to version 3.
+It refuses one id given as both, two kinds, naming both, and a flow joining the
+two, naming the flow. Two flows merge only where they join the same two elements
+in the same direction, since a flow has the same ends on every diagram, so merge
+the elements at the ends of two copied flows first. The result names each merge
+under `merged`: the diagrams its drawing moved on (`movedOn`) and was dropped on
+(`droppedOn`), and the threats, assumptions and flows that moved to `into`. A
+merge that leaves `into` on more than one diagram moves a version 2 file to
+version 3.
 
 #### Geometry
 
@@ -935,14 +939,18 @@ the threat already carries, or detaching one it does not, changes nothing.
 #### Mitigations and assumptions
 
 A mitigation is added on at least one threat, and an assumption on at least one
-threat or applying to the model. `add_mitigation` and `replace_mitigation` take
-the whole mitigation, and `replace_assumption` the whole assumption,
-`appliesToModel` included. `set_mitigation_details` changes any of a
+threat or element, or applying to the model. `add_mitigation` and
+`replace_mitigation` take the whole mitigation, and `replace_assumption` the
+whole assumption, `appliesToModel` included, keeping the element links it holds
+where `elements` is left out. `set_mitigation_details` changes any of a
 mitigation's `title` and `prose`, and `set_assumption_details` an assumption's
 `prose`, each keeping every other field and link of the record.
-`add_assumption` starts an assumption `unconfirmed` and not applying to the
-model where those fields are left out. `link_mitigation`, `unlink_mitigation`,
-`link_assumption` and `unlink_assumption` take the record id and a threat id,
+`add_assumption` starts an assumption `unconfirmed`, on no element and not
+applying to the model where those fields are left out. `link_mitigation`,
+`unlink_mitigation`, `link_assumption` and `unlink_assumption` take the record
+id and a threat id, `link_assumption_to_element` and
+`unlink_assumption_from_element` the assumption id and an element id, a link
+that holds on every diagram the element is on, and
 `link_assumption_to_model` and `unlink_assumption_from_model` take the
 assumption id, and `set_mitigation_status` and `set_assumption_status` change
 the status alone. `remove_mitigation` and `remove_assumption` take the record

@@ -68,11 +68,17 @@ export const searchRecordsArgumentsSchema = searchArgumentsSchema.extend({
     .describe(
       'Keep only the records linked to this threat, named by its id or its number as digits, an id tried first. A threat the model does not hold is refused.',
     ),
+  element: z
+    .string()
+    .optional()
+    .describe(
+      'Keep only the assumptions linking this element id. A mitigation links no element, so it matches nothing. An id no element carries matches nothing rather than being refused.',
+    ),
   unlinked: z
     .boolean()
     .optional()
     .describe(
-      '`true` keeps only the records linked to nothing: a mitigation linking no threat, or an assumption linking no threat that does not apply to the model. `false` keeps only the records linked to something. Left out, both are matched.',
+      '`true` keeps only the records linked to nothing: a mitigation linking no threat, or an assumption linking no threat and no element that does not apply to the model. `false` keeps only the records linked to something. Left out, both are matched.',
     ),
 });
 
@@ -89,11 +95,11 @@ export const searchRecordsResultSchema = readingSchema.extend({
 export type SearchRecordsResult = z.infer<typeof searchRecordsResultSchema>;
 
 export const searchRecordsDescription = [
-  'Find mitigations and assumptions, including unlinked records. Returns kind, id, status, linked threat ids, mitigation title or assumption prose, model applicability and derived `unlinked`.',
+  'Find mitigations and assumptions, including unlinked records. Returns kind, id, status, linked threat ids, the element ids of an assumption, mitigation title or assumption prose, model applicability and derived `unlinked`.',
   defaultedFileSentence,
   'Order: mitigations, then assumptions, each in register order. An assumption linked to the model is not unlinked. Removing the last link through an edit deletes the record.',
   'Use record ids for edits, saer_get_threat for one threat and its records, or saer_inspect for model-wide assumptions.',
-  'Filters combine: `kind`, `id`, `status`, `threat` and `unlinked`. `query` searches record titles and prose.',
+  'Filters combine: `kind`, `id`, `status`, `threat`, `element` and `unlinked`. `query` searches record titles and prose.',
   '`concise` omits mitigation prose. `detailed` adds it. Assumption rows are identical in both formats. Read-only.',
 ].join(' ');
 
@@ -126,6 +132,7 @@ const narrowing = [
   '`id`',
   '`status`',
   '`threat`',
+  '`element`',
   '`unlinked`',
   '`query`',
 ];
@@ -188,6 +195,9 @@ function keeps(record: KindedRecord, args: SearchRecordsArguments): boolean {
     (args.kind === undefined || record.kind === args.kind) &&
     (args.id === undefined || record.id === args.id) &&
     (args.status === undefined || record.status === args.status) &&
+    (args.element === undefined ||
+      (record.kind === 'assumption' &&
+        record.elements.some((element) => element === args.element))) &&
     (args.unlinked === undefined ||
       linkedToNothing(record) === args.unlinked) &&
     matchesQuery(args.query, [

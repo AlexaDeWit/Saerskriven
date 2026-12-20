@@ -129,6 +129,7 @@ export const assumptionOf = (
   assumptionSchema.parse({
     prose: '',
     status: 'unconfirmed',
+    elements: [],
     appliesToModel: false,
     ...fields,
   });

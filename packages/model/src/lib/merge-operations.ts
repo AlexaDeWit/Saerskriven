@@ -2,7 +2,7 @@ import { Result } from 'effect';
 import { locatedElement, type UnknownElementFailure } from './diagram-edits.js';
 import { diagramsOf, placementOn } from './drawing.js';
 import type { Element, Flow, FlowEndpoint } from './elements.js';
-import type { ElementId, ThreatId } from './ids.js';
+import type { AssumptionId, ElementId, ThreatId } from './ids.js';
 import type { Diagram } from './model.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
@@ -27,12 +27,14 @@ export type MergeElementsFailure =
  * What {@link mergeElements} takes from the merged element onto the kept one:
  * the diagrams whose placement of it becomes the kept element's, the diagrams
  * that already place the kept element, where its placement is dropped, the
- * threats attached to it, and the flows with an end attached to it.
+ * threats attached to it, the assumptions linking it, and the flows with an
+ * end attached to it.
  */
 export type MergeOutcome = {
   readonly moved: readonly Diagram[];
   readonly dropped: readonly Diagram[];
   readonly threats: readonly ThreatId[];
+  readonly assumptions: readonly AssumptionId[];
   readonly flows: readonly ElementId[];
 };
 
@@ -42,8 +44,8 @@ export type MergeOutcome = {
  * element's own. Each relationship list of the kept element becomes its own
  * ids followed by the merged element's, once each and never its own id, and
  * stays absent where both are. Every other reference to the merged element
- * names the kept one instead, once each: threat attachments, flow ends and
- * the relationship lists of other elements. Each placement of the merged
+ * names the kept one instead, once each: threat attachments, assumption
+ * links, flow ends and the relationship lists of other elements. Each placement of the merged
  * element becomes the kept element's, with its geometry and accent, except on
  * a diagram already placing the kept element, where it is dropped and the
  * flow ends there attached to it attach to the kept one. A flow end keeps its
@@ -89,6 +91,9 @@ export function mergeOutcome(
     dropped,
     threats: model.threats
       .filter((threat) => threat.elements.includes(elementId))
+      .map(({ id }) => id),
+    assumptions: model.assumptions
+      .filter((assumption) => assumption.elements.includes(elementId))
       .map(({ id }) => id),
     flows: model.elements
       .filter(
@@ -156,6 +161,14 @@ function merged(model: Model, element: Element, intoId: ElementId): Model {
             elements: distinctMerged(threat.elements, elementId, intoId),
           }
         : threat,
+    ),
+    assumptions: model.assumptions.map((assumption) =>
+      assumption.elements.includes(elementId)
+        ? {
+            ...assumption,
+            elements: distinctMerged(assumption.elements, elementId, intoId),
+          }
+        : assumption,
     ),
   });
 }

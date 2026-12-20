@@ -76,14 +76,18 @@ export function mitigationHasReference(
 }
 
 /**
- * Whether an assumption has a reference: a threat link or its model link. An
- * edit that takes the last one away culls the assumption, and a file can
- * hold one with none.
+ * Whether an assumption has a reference: a threat link, an element link or
+ * its model link. An edit that takes the last one away culls the assumption,
+ * and a file can hold one with none.
  */
 export function assumptionHasReference(
-  assumption: Pick<Assumption, 'threats' | 'appliesToModel'>,
+  assumption: Pick<Assumption, 'threats' | 'elements' | 'appliesToModel'>,
 ): boolean {
-  return assumption.appliesToModel || assumption.threats.length > 0;
+  return (
+    assumption.appliesToModel ||
+    assumption.threats.length > 0 ||
+    assumption.elements.length > 0
+  );
 }
 
 /**
@@ -118,7 +122,7 @@ export const mitigationRegister: RecordRegister<
   referenced: mitigationHasReference,
 };
 
-/** The assumption register. An assumption's references are its threat links and its model link. */
+/** The assumption register. An assumption's references are its threat links, its element links and its model link. */
 export const assumptionRegister: RecordRegister<
   'assumptions',
   {

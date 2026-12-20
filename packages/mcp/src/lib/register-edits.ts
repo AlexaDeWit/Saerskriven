@@ -10,6 +10,7 @@ import {
   detachThreat,
   elementIdSchema,
   linkAssumption,
+  linkAssumptionToElement,
   linkAssumptionToModel,
   linkMitigation,
   linkThreatToModel,
@@ -31,6 +32,7 @@ import {
   threatSchema,
   threatStatusSchema,
   unlinkAssumption,
+  unlinkAssumptionFromElement,
   unlinkAssumptionFromModel,
   unlinkMitigation,
   unlinkThreatFromModel,
@@ -76,10 +78,29 @@ const linkedThreatSchema = z.object({
   ),
 });
 
+const linkedElementSchema = z.object({
+  element: elementIdSchema.describe(
+    'The element the link is made to or taken from.',
+  ),
+});
+
+const replacedAssumptionSchema = assumptionSchema.extend({
+  elements: z
+    .array(elementIdSchema)
+    .optional()
+    .describe(
+      'The elements the assumption links. Left out, it keeps the element links it holds.',
+    ),
+});
+
 const addedAssumptionSchema = assumptionSchema.extend({
   status: assumptionStatusSchema
     .default('unconfirmed')
     .describe('Left out, the assumption starts `unconfirmed`.'),
+  elements: z
+    .array(elementIdSchema)
+    .default([])
+    .describe('The elements the assumption links. Left out, it links none.'),
   appliesToModel: z
     .boolean()
     .default(false)
@@ -161,7 +182,7 @@ export const registerEditSchemas = [
   }),
   z.object({
     op: z.literal('replace_assumption'),
-    assumption: assumptionSchema,
+    assumption: replacedAssumptionSchema,
   }),
   z.object({
     op: z.literal('remove_assumption'),
@@ -173,6 +194,12 @@ export const registerEditSchemas = [
   assumptionEditSchema
     .extend(linkedThreatSchema.shape)
     .extend({ op: z.literal('unlink_assumption') }),
+  assumptionEditSchema
+    .extend(linkedElementSchema.shape)
+    .extend({ op: z.literal('link_assumption_to_element') }),
+  assumptionEditSchema
+    .extend(linkedElementSchema.shape)
+    .extend({ op: z.literal('unlink_assumption_from_element') }),
   assumptionEditSchema.extend({ op: z.literal('link_assumption_to_model') }),
   assumptionEditSchema.extend({
     op: z.literal('unlink_assumption_from_model'),
@@ -279,13 +306,33 @@ export function applyRegisterEdit(
     case 'add_assumption':
       return addAssumption(model, edit.assumption, later);
     case 'replace_assumption':
-      return replaceAssumption(model, edit.assumption, later);
+      return replaceAssumption(
+        model,
+        {
+          ...edit.assumption,
+          elements:
+            edit.assumption.elements ??
+            model.assumptions.find(({ id }) => id === edit.assumption.id)
+              ?.elements ??
+            [],
+        },
+        later,
+      );
     case 'remove_assumption':
       return removeAssumption(model, edit.assumption);
     case 'link_assumption':
       return linkAssumption(model, edit.assumption, edit.threat, later);
     case 'unlink_assumption':
       return unlinkAssumption(model, edit.assumption, edit.threat);
+    case 'link_assumption_to_element':
+      return linkAssumptionToElement(
+        model,
+        edit.assumption,
+        edit.element,
+        later,
+      );
+    case 'unlink_assumption_from_element':
+      return unlinkAssumptionFromElement(model, edit.assumption, edit.element);
     case 'link_assumption_to_model':
       return linkAssumptionToModel(model, edit.assumption);
     case 'unlink_assumption_from_model':

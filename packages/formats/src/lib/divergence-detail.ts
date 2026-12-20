@@ -54,6 +54,9 @@ export const divergenceDetailSchema = z.discriminatedUnion('code', [
   coded('scope-marking-dropped'),
   carrying('accents-dropped', { count: z.number() }),
   carrying('accent-unknown', { accent: z.string() }),
+  carrying('assumption-element-links-unknown', {
+    elements: z.array(z.string()),
+  }),
   carrying('cell-reshaped', { shape: z.string(), kind: elementKindSchema }),
   carrying('size-raised', {
     width: z.number(),
@@ -100,7 +103,6 @@ export const divergenceDetailSchema = z.discriminatedUnion('code', [
   coded('threat-category-eop-suit'),
   carrying('threat-category-unmapped', { category: z.string() }),
   carrying('key-undeclared', { path: z.string() }),
-  coded('assumption-element-links-dropped'),
   carrying('otm-threat-split', { id: z.string() }),
   carrying('otm-threat-undecided', { id: z.string() }),
   carrying('otm-threat-status-unmapped', {
@@ -166,6 +168,8 @@ export function divergenceDetailText(detail: DivergenceDetail): string {
       return `${detail.parameters.count === 1 ? 'the accent on 1 element' : `the accents on ${detail.parameters.count} elements`}, which the format has no key for`;
     case 'accent-unknown':
       return `the accent "${detail.parameters.accent}", which the model has no key for`;
+    case 'assumption-element-links-unknown':
+      return `the ${detail.parameters.elements.length === 1 ? 'link' : 'links'} to ${detail.parameters.elements.map((element) => `"${element}"`).join(', ')}, which ${detail.parameters.elements.length === 1 ? 'names' : 'name'} no element the file holds`;
     case 'cell-reshaped':
       return `what the source held on the ${detail.parameters.shape} cell of this id, which now draws ${kindNouns[detail.parameters.kind].article} ${kindNouns[detail.parameters.kind].noun}`;
     case 'size-raised':
@@ -212,8 +216,6 @@ export function divergenceDetailText(detail: DivergenceDetail): string {
       return `the category "${detail.parameters.category}", which no language of Threat Dragon's names`;
     case 'key-undeclared':
       return `the key ${detail.parameters.path}`;
-    case 'assumption-element-links-dropped':
-      return 'its element links, which an assumption does not hold';
     case 'otm-threat-split':
       return `Threat ${quoted(detail.parameters.id)} becomes separate records for its occurrences.`;
     case 'otm-threat-undecided':

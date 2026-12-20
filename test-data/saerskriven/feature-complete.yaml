@@ -25,6 +25,8 @@ assumptions:
     status: invalidated
     threats:
       - threat-cia-availability
+    elements:
+      - store-archive
     appliesToModel: false
   - id: assumption-model
     prose: The model is reviewed when the booking service changes.

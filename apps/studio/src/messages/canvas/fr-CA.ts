@@ -66,6 +66,11 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
     many: '{count} de menaces supprimées.',
     other: '{count} menaces supprimées.',
   },
+  'assumptions-removed': {
+    one: '{count} hypothèse supprimée.',
+    many: '{count} d’hypothèses supprimées.',
+    other: '{count} hypothèses supprimées.',
+  },
   'bend-added': 'Coude {number} ajouté sur {flow}.',
   'bend-moved': 'Coude {number} déplacé sur {flow}.',
   'bend-removed': 'Coude {number} retiré : {flow}.',

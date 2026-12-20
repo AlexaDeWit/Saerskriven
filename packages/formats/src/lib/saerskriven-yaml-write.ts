@@ -85,8 +85,9 @@ export function writeSaerskrivenYaml(
  * {@link writtenSaerskrivenYamlVersion} names, threats in number order and
  * every other list in the model's order. Records are mapped field by field,
  * mirroring `saerskriven-yaml-read.ts`. A threat's `appliesToModel` is stated
- * only where it is true and an accent only where one is held, so a model
- * that never used either writes the bytes it wrote before the key existed.
+ * only where it is true, an assumption's `elements` only where it links one,
+ * and an accent only where one is held, so a model that never used any of
+ * them writes the bytes it wrote before the key existed.
  * A version 2 document holds each element on the one diagram drawing it, so
  * only a model version 2 holds is written that way.
  */
@@ -341,6 +342,9 @@ function toWireAssumption(assumption: Assumption): SaerskrivenYamlV3Assumption {
     prose: assumption.prose,
     status: assumptionStatusesToWire[assumption.status],
     threats: assumption.threats,
+    ...(assumption.elements.length === 0
+      ? {}
+      : { elements: assumption.elements }),
     appliesToModel: assumption.appliesToModel,
   };
 }

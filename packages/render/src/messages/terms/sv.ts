@@ -54,6 +54,7 @@ export const termsSv = catalogue(termMessages)('sv')({
   mitigations: 'Åtgärder',
   assumptions: 'Antaganden',
   'model-assumptions': 'Antaganden som gäller modellen',
+  'model-and-element-assumptions': 'Antaganden som gäller modellen och objekt',
   'mark-undecided': '?',
   'mark-low': 'L',
   'mark-medium': 'M',

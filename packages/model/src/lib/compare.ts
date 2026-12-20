@@ -106,7 +106,7 @@ const comparedFields: Readonly<
     'elements',
   ],
   mitigation: ['title', 'prose', 'status', 'threats'],
-  assumption: ['prose', 'status', 'threats'],
+  assumption: ['prose', 'status', 'threats', 'elements'],
 };
 
 const idLists: Readonly<Partial<Record<ComparedField, 'element' | 'threat'>>> =
@@ -124,11 +124,11 @@ const idLists: Readonly<Partial<Record<ComparedField, 'element' | 'threat'>>> =
  * name, description, note text, security facts and relationship lists,
  * threats on their title, description, category, severity, status and
  * elements, mitigations on their title, prose, status and threats, and
- * assumptions on their prose, status and threats. Nothing else is compared:
- * not geometry or accents, which are each diagram's, not a threat's number,
- * which each model issues itself, not a flow's ends or direction, and not
- * scope or whether a record applies to the model, which each side decides
- * for itself. A list of ids is compared as a set and only on the ids both
+ * assumptions on their prose, status, threats and elements. Nothing else
+ * is compared: not geometry or accents, which are each diagram's, not a
+ * threat's number, which each model issues itself, not a flow's ends or
+ * direction, and not scope or whether a record applies to the model, which
+ * each side decides for itself. A list of ids is compared as a set and only on the ids both
  * models hold, since a record the other model does not hold is not a
  * disagreement about the record that names it, so a list left with no
  * shared id matches one that is not recorded. A record only one model holds

@@ -181,6 +181,14 @@ export type Action = Data.TaggedEnum<{
     readonly assumptionId: AssumptionId;
     readonly status: AssumptionStatus;
   };
+  LinkAssumptionToElement: {
+    readonly assumptionId: AssumptionId;
+    readonly elementId: ElementId;
+  };
+  UnlinkAssumptionFromElement: {
+    readonly assumptionId: AssumptionId;
+    readonly elementId: ElementId;
+  };
   LinkAssumptionToModel: { readonly assumptionId: AssumptionId };
   UnlinkAssumptionFromModel: { readonly assumptionId: AssumptionId };
   SetModelMetadata: { readonly change: ModelMetadataChange };

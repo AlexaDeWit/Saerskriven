@@ -56,6 +56,18 @@ export const panelSv = catalogue(panelMessages)('sv')({
     one: 'Även på {count} annat hot.',
     other: 'Även på {count} andra hot.',
   },
+  'also-on-other-elements': {
+    one: 'Även på {count} annat objekt.',
+    other: 'Även på {count} andra objekt.',
+  },
+  'detail-elements': {
+    one: '{count} objekt',
+    other: '{count} objekt',
+  },
+  'details-unconfirmed': {
+    one: 'Detaljer, {count} obekräftat antagande',
+    other: 'Detaljer, {count} obekräftade antaganden',
+  },
   'mitigation-added': 'Tillagd',
   'assumption-added': 'Tillagt',
   'more-threats': '{count} till',

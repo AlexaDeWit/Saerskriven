@@ -1,6 +1,11 @@
 import { quotedForTerminal, saerskrivenYamlCodec } from '@saerskriven/formats';
 import { placeElement, unplaceElement, type Model } from '@saerskriven/model';
-import { diagramId, elementId } from '@saerskriven/model/fixtures';
+import {
+  assumptionId,
+  committedText,
+  diagramId,
+  elementId,
+} from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { withinBudget } from './budget.js';
 import { getElement, renderElementRecord } from './get-element.js';
@@ -335,5 +340,57 @@ describe('a boundary and a shared name read with their neighbourhood', () => {
       'More than one element is named "Electron main".',
       'Name one by its id, which saer_search_elements gives.',
     ]);
+  });
+});
+
+describe('the assumptions linking an element', () => {
+  it('lists each with its status and prose, and says none where none links it', () => {
+    const workspace = treeHolding(
+      committedText('saerskriven/feature-complete.yaml'),
+    );
+    const archive = answerOf(
+      getElement(workspace, { element: 'store-archive' }),
+    );
+    expect(archive.assumptions).toEqual([
+      expect.objectContaining({
+        id: 'assumption-invalidated',
+        status: 'invalidated',
+        elements: ['store-archive'],
+      }),
+    ]);
+    expect(renderElementRecord(archive)).toContain(
+      '  "assumption-invalidated" (invalidated): Backups never leave the host.',
+    );
+    expect(
+      renderElementRecord(
+        answerOf(getElement(workspace, { element: 'actor-patient' })),
+      ),
+    ).toContain('assumptions: none');
+  });
+
+  it('stops within the read budget, saying where saer_search_records reads on', () => {
+    const model = ownModel();
+    const many: Model = {
+      ...model,
+      assumptions: Array.from({ length: 400 }, (_, index) => ({
+        id: assumptionId(`as-many-${String(index)}`),
+        prose: 'A fact read from the source and not yet checked. '.repeat(4),
+        status: 'unconfirmed' as const,
+        threats: [],
+        elements: [elementId('el-model-file')],
+        appliesToModel: false,
+      })),
+    };
+    const answer = answerOf(
+      getElement(treeHolding(saerskrivenYamlCodec.write(many).output), {
+        element: 'el-model-file',
+      }),
+    );
+    const lines = renderElementRecord(answer);
+    expect(withinBudget(lines)).toBe(true);
+    expect(answer.assumptionCounts.truncated).toBe(true);
+    expect(lines.join('\n')).toContain(
+      'Call saer_search_records with `element`',
+    );
   });
 });

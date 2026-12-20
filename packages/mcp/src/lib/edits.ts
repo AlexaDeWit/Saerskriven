@@ -6,6 +6,7 @@ import {
   addDiagram,
   addElement,
   addRelationship,
+  assumptionIdSchema,
   boundaryShapeSchema,
   diagramIdSchema,
   diagramsNamed,
@@ -309,6 +310,9 @@ export const mergeReportSchema = z.object({
   threats: z
     .array(threatIdSchema)
     .describe('The threats attached to `element`, which attach to `into`.'),
+  assumptions: z
+    .array(assumptionIdSchema)
+    .describe('The assumptions linking `element`, which link `into`.'),
   flows: z
     .array(elementIdSchema)
     .describe(
@@ -735,6 +739,7 @@ function mergeReport(
     movedOn: outcome.moved.map(({ id }) => id),
     droppedOn: outcome.dropped.map(({ id }) => id),
     threats: [...outcome.threats],
+    assumptions: [...outcome.assumptions],
     flows: [...outcome.flows],
   };
 }

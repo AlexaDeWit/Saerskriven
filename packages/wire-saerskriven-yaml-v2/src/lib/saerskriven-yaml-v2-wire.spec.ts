@@ -112,14 +112,22 @@ describe('the Saerskriven YAML version 2 wire schema', () => {
     expect(parsedOf(accented([note]))).toEqual(accented([note]));
   });
 
-  it('drops the threat mitigation text and the assumption element links', () => {
+  it('drops the threat mitigation text', () => {
     expect(
       parsedOf({
         ...document,
         threats: [{ ...document.threats[0], mitigation: 'Mutual TLS' }],
-        assumptions: [{ ...document.assumptions[0], elements: ['element-1'] }],
       }),
     ).toEqual(document);
+  });
+
+  it('reads the element links of an assumption, and leaves the key out where the file does', () => {
+    const linked = {
+      ...document,
+      assumptions: [{ ...document.assumptions[0], elements: ['element-1'] }],
+    };
+    expect(parsedOf(linked)).toEqual(linked);
+    expect(parsedOf(document)?.assumptions[0]).not.toHaveProperty('elements');
   });
 
   it.each<SaerskrivenYamlV2AssumptionStatus>([

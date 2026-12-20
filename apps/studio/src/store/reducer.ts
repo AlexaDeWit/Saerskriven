@@ -3,6 +3,7 @@ import {
   addDiagram,
   addMitigation,
   linkAssumption,
+  linkAssumptionToElement,
   linkAssumptionToModel,
   linkMitigation,
   linkThreatToModel,
@@ -12,6 +13,7 @@ import {
   setModelMetadata,
   setMitigationStatus,
   unlinkAssumption,
+  unlinkAssumptionFromElement,
   unlinkAssumptionFromModel,
   unlinkMitigation,
   unlinkThreatFromModel,
@@ -232,6 +234,16 @@ export function reduce(state: State, action: Action): State {
       edited(state, unlinkAssumption(state.present, assumptionId, threatId)),
     SetAssumptionStatus: ({ assumptionId, status }) =>
       edited(state, setAssumptionStatus(state.present, assumptionId, status)),
+    LinkAssumptionToElement: ({ assumptionId, elementId }) =>
+      edited(
+        state,
+        linkAssumptionToElement(state.present, assumptionId, elementId),
+      ),
+    UnlinkAssumptionFromElement: ({ assumptionId, elementId }) =>
+      edited(
+        state,
+        unlinkAssumptionFromElement(state.present, assumptionId, elementId),
+      ),
     LinkAssumptionToModel: ({ assumptionId }) =>
       edited(state, linkAssumptionToModel(state.present, assumptionId)),
     UnlinkAssumptionFromModel: ({ assumptionId }) =>

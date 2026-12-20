@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { quotedList } from './reading.js';
 import {
   appliesToModelQualifier,
-  renderAssumption,
+  renderAssumptionLines,
   renderMitigation,
   threatReadQualifiers,
 } from './record-rows.js';
@@ -165,9 +165,12 @@ function detailLines(row: ThreatDetail): readonly string[] {
       const [heading = '', ...prose] = renderMitigation(mitigation);
       return [`mitigation ${heading}`, ...prose];
     }),
-    ...(row.assumptions ?? []).map(
-      (assumption) =>
-        `assumption ${renderAssumption(assumption, threatReadQualifiers(assumption))}`,
-    ),
+    ...(row.assumptions ?? []).flatMap((assumption) => {
+      const [heading = '', ...elements] = renderAssumptionLines(
+        assumption,
+        threatReadQualifiers(assumption),
+      );
+      return [`assumption ${heading}`, ...elements];
+    }),
   ];
 }

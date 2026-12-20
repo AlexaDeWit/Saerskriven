@@ -31,7 +31,7 @@ Version 3 has all eight, and version 2 has every one but `elements`:
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `formatVersion`          | `2` or `3`, exactly                                                                                                                                    |
 | `metadata`               | Title, owner, description, contributors                                                                                                                |
-| `assumptions`            | What the analysis rests on, linked to threats by id, and `appliesToModel`                                                                              |
+| `assumptions`            | What the analysis rests on, linked to threats by id, optionally to elements by id, and `appliesToModel`                                                |
 | `diagrams`               | The diagrams: in version 2 each owns its elements and their geometry, and in version 3 each holds placements of the elements ([Version 3](#version-3)) |
 | `elements`               | Version 3 only: each element once, with its facts and relationships, wherever it is drawn                                                              |
 | `mitigations`            | Mitigating work, addressing threats by id                                                                                                              |
@@ -195,7 +195,7 @@ processes, stores and flows, and the relationship lists (`trustBoundaryIds`,
 emits, stated `bidirectional` on every flow, one-way ones included, so the
 rule above for a later key holds from version 2 on.
 
-Version 2 has grown by two keys. The first is a threat's `appliesToModel`. A
+Version 2 has grown by three keys. The first is a threat's `appliesToModel`. A
 threat applies to the model as a whole, to the elements it names, or to both,
 as an assumption applies to the model, to threats, or to both. An assumption's
 `appliesToModel` is required, because the first release of version 2 declared
@@ -210,6 +210,17 @@ the operations that link a [threat](mcp.md#threats) or an
 [assumption](mcp.md#mitigations-and-assumptions) to the model and unlink it.
 
 The second is an element's `accent`, which [Accents](#accents) describes.
+
+The third is an assumption's `elements`, the ids of the elements it links. An
+assumption applies to the model, to threats, to elements, or to any of these
+together, and an element link holds on every diagram that draws the element.
+An assumption that leaves the key out links no element, and a write states it
+only on an assumption that links one, under the rule above for a key added
+after a version's first release. Version 3 holds the same optional key. The
+studio links an assumption to an element on the element's
+[Details tab](studio.md#assumptions-on-an-element), and `saer_edit` through
+`link_assumption_to_element` and `unlink_assumption_from_element`
+([assumptions](mcp.md#mitigations-and-assumptions)).
 
 Everything else is breaking: a rename, a type change, a removal, or a new key
 whose absence means nothing. That takes a new `formatVersion`, and a new
@@ -252,9 +263,9 @@ does not declare in an enumerated vocabulary is a refusal, at the path of that
 value, as the additive rule above sets out.
 
 A record with no reference in the file, a mitigation that links no threat or an
-assumption that links no threat and does not apply to the model, is kept on
-read and not culled, and so is a threat the file attaches to no element and
-does not apply to the model. Culling is edit-triggered, as the
+assumption that links no threat and no element and does not apply to the
+model, is kept on read and not culled, and so is a threat the file attaches to
+no element and does not apply to the model. Culling is edit-triggered, as the
 [model package](../packages/model/README.md) sets out.
 
 A threat's model link is never inferred. A threat with an empty `elements`
@@ -264,10 +275,15 @@ and version 1 has no such key, so a version 1 threat never does.
 The first release of version 2 removed two keys and added one, and the v1 to
 v2 migration reads a version 1 file in three steps over its document:
 
-- An assumption links threats and nothing else, so its `elements` list has no
-  version 2 key. The migration drops every id in it and reports each
-  assumption whose list held any as a `narrowed` divergence naming that
-  assumption.
+- An assumption's `elements` list carries over as the optional version 2 key
+  of that name, stated where the list holds an id. The first release of
+  version 2 had no such key and dropped the links with a `narrowed`
+  divergence, so a version 1 file whose link names no element of the file
+  read then. A release that reads the key keeps every link naming an element
+  of the file and drops one that names none, reporting the assumption
+  `narrowed` with the code `assumption-element-links-unknown` and the ids it
+  dropped. A version 2 or 3 file whose link names no element is refused, as a
+  threat link naming no threat is in every version.
 - A mitigation is a record, so a threat's `mitigation` text has no version 2
   key. The migration makes one mitigation record of a non-empty text, linked
   to that threat alone, with an empty title, the text as its prose, and the
@@ -279,9 +295,10 @@ v2 migration reads a version 1 file in three steps over its document:
   nothing is lost.
 - An assumption may apply to the model as a whole as well as to threats, which
   version 2 states as `appliesToModel`. A version 1 assumption whose `threats`
-  list is empty applies to the model, and one that links threats keeps them
-  and does not. Nothing is reported, since nothing is lost. This is the only
-  place an empty threat list is read as a model link.
+  and `elements` lists are both empty, once the links naming no element are
+  dropped, applies to the model, and one that links threats or elements keeps
+  them and does not. Nothing more is reported, since nothing more is lost.
+  This is the only place empty link lists are read as a model link.
 
 Every status carries over as the file states it. A version 1 file then takes
 the v2 to v3 step a version 2 file takes.

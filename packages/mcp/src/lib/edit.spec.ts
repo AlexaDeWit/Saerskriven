@@ -323,7 +323,7 @@ describe('what an applied edit writes', () => {
     expect(textOf(applied).slice(1, 4)).toEqual([
       expect.stringMatching(/^format version: moved to Saerskriven YAML/u),
       'merged:',
-      'element "element-db-copy" into "element-db": placement moved on "diagram-empty", placement dropped on none, threats moved none, flows moved none',
+      'element "element-db-copy" into "element-db": placement moved on "diagram-empty", placement dropped on none, threats moved none, assumptions moved none, flows moved none',
     ]);
     expect(
       attempted
@@ -631,6 +631,96 @@ describe('what add_assumption writes', () => {
       threats: [],
       appliesToModel: true,
     });
+  });
+});
+
+const onDb = (applied: readonly EditInput[]) => {
+  const attempted = attempt();
+  const result = attempted.edit(
+    modelFile,
+    revisionIn(attempted, modelFile),
+    applied,
+  );
+  return { attempted, result };
+};
+
+describe('what an assumption linking elements writes', () => {
+  it('adds an assumption on an element alone, and states its element links in the file', () => {
+    const { attempted, result } = onDb([
+      {
+        op: 'add_assumption',
+        assumption: {
+          id: 'assumption-backups',
+          prose: 'Backups are encrypted with the same key policy.',
+          threats: [],
+          elements: ['element-db'],
+        },
+      },
+    ]);
+    expect(Result.isSuccess(result)).toBe(true);
+    expect(backupsIn(attempted)).toMatchObject({
+      threats: [],
+      elements: ['element-db'],
+      appliesToModel: false,
+    });
+    expect(attempted.bytes(modelFile).toString()).toContain(
+      '    elements:\n      - element-db\n',
+    );
+  });
+
+  it('refuses a link to an element the model does not hold once the batch ends, and writes nothing', () => {
+    const { attempted, result } = onDb([
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-absent',
+      },
+    ]);
+    expect(Result.isFailure(result)).toBe(true);
+    expect(heldModel(attempted)?.assumptions[0]?.elements).toEqual([]);
+  });
+
+  it('keeps the element links on a replace that leaves `elements` out', () => {
+    const { attempted } = onDb([
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-db',
+      },
+      {
+        op: 'replace_assumption',
+        assumption: {
+          id: 'assumption-managed-db',
+          prose: 'The order database encrypts its disks.',
+          status: 'invalidated',
+          threats: ['threat-tamper-order'],
+          appliesToModel: false,
+        },
+      },
+    ]);
+    expect(heldModel(attempted)?.assumptions[0]).toMatchObject({
+      status: 'invalidated',
+      elements: ['element-db'],
+    });
+  });
+
+  it('culls an assumption whose last reference was the element removed, and names it', () => {
+    const { result } = onDb([
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-db',
+      },
+      {
+        op: 'unlink_assumption',
+        assumption: 'assumption-managed-db',
+        threat: 'threat-tamper-order',
+      },
+      { op: 'remove_element', element: 'element-db' },
+    ]);
+    expect(Result.getOrUndefined(result)?.culled).toEqual([
+      { kind: 'assumption', id: 'assumption-managed-db' },
+    ]);
   });
 });
 

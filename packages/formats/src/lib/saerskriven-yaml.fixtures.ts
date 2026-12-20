@@ -857,6 +857,7 @@ export const featureCompleteYamlModel: DrawnModelInput = {
       prose: 'The phone on file belongs to the patient.',
       status: 'unconfirmed',
       threats: ['threat-spoofing'],
+      elements: [],
       appliesToModel: false,
     },
     {
@@ -864,6 +865,7 @@ export const featureCompleteYamlModel: DrawnModelInput = {
       prose: 'The clinic network is not reachable from the internet.',
       status: 'valid',
       threats: ['threat-die-confidentiality', 'threat-die-integrity'],
+      elements: [],
       appliesToModel: false,
     },
     {
@@ -871,6 +873,7 @@ export const featureCompleteYamlModel: DrawnModelInput = {
       prose: 'Backups never leave the host.',
       status: 'invalidated',
       threats: ['threat-cia-availability'],
+      elements: ['store-archive'],
       appliesToModel: false,
     },
     {
@@ -878,6 +881,7 @@ export const featureCompleteYamlModel: DrawnModelInput = {
       prose: 'The model is reviewed when the booking service changes.',
       status: 'valid',
       threats: [],
+      elements: [],
       appliesToModel: true,
     },
   ],

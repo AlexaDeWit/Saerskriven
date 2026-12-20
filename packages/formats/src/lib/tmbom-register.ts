@@ -175,6 +175,7 @@ function tmbomAssumptions(
       prose: context.text([assumption.description]),
       status: assumptionStatus[assumption.validity],
       threats: [],
+      elements: [],
       appliesToModel: true,
     };
   });

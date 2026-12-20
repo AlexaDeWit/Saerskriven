@@ -1,6 +1,7 @@
 import type { Assumption, Model } from '@saerskriven/model';
 import {
   assumptionOf,
+  elementId,
   mitigationOf,
   modelFrom,
   repositoryRoot,
@@ -372,6 +373,42 @@ describe('the assumptions that apply to the model', () => {
     expect(section.indexOf('#"alpha"')).toBeLessThan(unconfirmed);
     expect(unconfirmed).toBeLessThan(section.indexOf('#"beta"'));
     expect(section).not.toContain('threat only');
+  });
+
+  it('share their section with the assumptions on elements, grouped under each element by name', () => {
+    const model = recordsModel([], [{ ...modelScoped, prose: 'alpha' }]);
+    const named: Model = {
+      ...model,
+      elements: [
+        {
+          kind: 'store',
+          id: elementId('el-ledger'),
+          name: 'Ledger "main"',
+          description: '',
+          outOfScope: false,
+          reasonOutOfScope: '',
+        },
+      ],
+      assumptions: [
+        ...model.assumptions,
+        assumptionOf({
+          id: 'assumption-ledger',
+          threats: [],
+          elements: ['el-ledger'],
+          prose: 'gamma',
+        }),
+      ],
+    };
+    const section = modelSectionOf(sourceOf(named));
+    expect(section).toContain(
+      `#"${exportText('en-CA').t('terms.model-and-element-assumptions')}"`,
+    );
+    expect(section.indexOf('#"alpha"')).toBeLessThan(
+      section.indexOf('#"Ledger \\"main\\""'),
+    );
+    expect(section.indexOf('#"Ledger \\"main\\""')).toBeLessThan(
+      section.indexOf('#"gamma"'),
+    );
   });
 
   it('write no section where no assumption applies to the model', () => {

@@ -251,6 +251,7 @@ const assumptionSchema = z.object({
   prose: z.string(),
   status: assumptionStatusSchema,
   threats: z.array(idSchema),
+  elements: z.array(idSchema).optional(),
   appliesToModel: z.boolean(),
 });
 

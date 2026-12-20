@@ -688,21 +688,22 @@ Space applies the one focused.
 ## Copy, cut, paste and duplicate
 
 Copy takes the selected elements, the attached ends of selected flows, flows
-between copied elements, the threats attached to them, and the mitigations and
-assumptions those threats link. The copy goes to the system clipboard as
-Saerskriven YAML. Cut removes the selection once the copy is written, and
-removes nothing if the model or the selection changed meanwhile. A threat the
-cut leaves on no element goes with it, and a threat that applies to the whole
-model stays. The notice counts the threats copied and how many of them went.
+between copied elements, the threats attached to them, the mitigations and
+assumptions those threats link, and the assumptions on the copied elements. The
+copy goes to the system clipboard as Saerskriven YAML. Cut removes the selection
+once the copy is written, and removes nothing if the model or the selection
+changed meanwhile. A threat the cut leaves on no element goes with it, and a
+threat that applies to the whole model stays. The notice counts the threats
+copied and how many of them went.
 
-Paste adds the copy with new ids at the centre of the visible canvas.
-Duplicate adds the copy with new ids, offset by a grid interval. A pasted threat keeps its number when no threat in the model holds it,
-so pasting after a cut restores a removed threat under its own number.
-Otherwise it takes a new number, as a copy or a duplicate does while its
-original stays. A pasted mitigation or assumption identical to one the model
-already holds links the pasted threats to that record, and every other record
-is added as a new one. A pasted assumption does not apply to the model, and
-neither does a pasted threat.
+Paste adds the copy with new ids at the centre of the visible canvas. Duplicate
+adds the copy with new ids, offset by a grid interval. A pasted threat keeps its
+number when no threat in the model holds it, so pasting after a cut restores a
+removed threat under its own number. Otherwise it takes a new number, as a copy
+or a duplicate does while its original stays. A pasted mitigation or assumption
+identical to one the model already holds links the pasted threats and elements
+to that record, and every other record is added as a new one. A pasted
+assumption does not apply to the model, and neither does a pasted threat.
 
 A threat that applies to the whole model is not copied while the model still
 holds it as it was copied: under the same number, with the same title,
@@ -721,9 +722,10 @@ their own clipboard keys.
 
 Paste reads the clipboard within the same size, depth and alias bounds as a
 file, and anything that is not a Saerskriven selection makes no edit. A
-selection copied by a release whose assumptions still linked elements is
-refused. Fields of the source file that the model does not hold, such as a
-Threat Dragon file's extra keys, are not copied, and the status line says so.
+selection copied by a release whose assumptions linked elements in version 1
+pastes with those links. Fields of the source file that the model does not hold,
+such as a Threat Dragon file's extra keys, are not copied, and the status line
+says so.
 
 ## Deleting and undoing
 
@@ -735,10 +737,12 @@ Delete or Backspace removes the selection from anywhere in the studio outside a
 form field (a text box or a drop-down list). A flow attached to a removed
 element loses that end and keeps the other, and a threat loses the link. A
 threat the deletion leaves on no element goes with it, together with the
-mitigations and assumptions left on no threat, and a threat that applies to
-the whole model stays. The notice counts the flows detached, the links dropped
-from the threats that stay, and the threats removed, so a threat that goes is
-reported once. One Delete stays one undo step, whatever it took.
+mitigations left on no threat, and a threat that applies to the whole model
+stays. An assumption goes when the deletion leaves it with no threat, no
+element and no model link. The notice counts the flows detached, the links
+dropped from the threats that stay, the threats removed and the assumptions
+removed, so a threat that goes is reported once. One Delete stays one undo
+step, whatever it took.
 
 An element can be on several diagrams. Delete on such an element takes it off
 the diagram on screen only: it keeps its threats and its other diagrams, a
@@ -776,19 +780,21 @@ middle-button drag, Hand or held Space pans.
 
 ## The threat panel
 
-The panel shows the one selected element or flow, headed by its name and, for
-an element on more than one diagram, the
-[Also on line](#adding-an-existing-element), on two tabs: **Threats**, which carries the element's threat count, and **Details**,
-which holds its description, scope and security properties. Every selection
-opens on Threats, and the arrow keys move between the tabs. With several
-selected the panel says how many and offers no fields. Focus threats shows the
-Threats tab and moves focus to "Add a threat". Selecting alone never moves focus
-into the panel. On phones, selection leaves a collapsed drawer at the right
-edge, directly below the toolbar and any file notices. **Expand pane** opens
-it and **Collapse pane** returns it to the edge, preserving draft text.
-Focus threats also expands the drawer. On wider screens, **Widen pane** widens it and **Restore pane width** returns it
-to normal, for the rest of the session. The panel covers the diagram rather than
-shrinking it, so pan to reach what it covers.
+The panel shows the one selected element or flow, headed by its name and, for an
+element on more than one diagram, the [Also on
+line](#adding-an-existing-element), on two tabs: **Threats**, which carries the
+element's threat count, and **Details**, which holds its description, scope,
+assumptions and security properties, and carries the count of its assumptions
+still `unconfirmed` while there is one. Every selection opens on Threats, and
+the arrow keys move between the tabs. With several selected the panel says how
+many and offers no fields. Focus threats shows the Threats tab and moves focus
+to "Add a threat". Selecting alone never moves focus into the panel. On phones,
+selection leaves a collapsed drawer at the right edge, directly below the
+toolbar and any file notices. **Expand pane** opens it and **Collapse pane**
+returns it to the edge, preserving draft text. Focus threats also expands the
+drawer. On wider screens, **Widen pane** widens it and **Restore pane width**
+returns it to normal, for the rest of the session. The panel covers the diagram
+rather than shrinking it, so pan to reach what it covers.
 
 A heading shows up to three lines of a name. If the name overflows, Tab
 reaches the heading and the arrow keys scroll the rest into view.
@@ -941,6 +947,24 @@ while it is out of scope. Names and badges are drawn as they are in scope. An
 [accent](#accents) on an element or a flow out of scope draws the dots and the
 arrowhead in its own colour in place of the muted ink. The dots are a pattern,
 not a colour, so they survive forced colours.
+
+### Assumptions on an element
+
+Under Description and scope, the Details tab holds the element's
+**Assumptions**: facts about the element the analysis rests on, whether or not
+a threat rests on them yet. The group works as the model panel's does, bound
+to the element: Add creates an `unconfirmed` assumption on this element alone,
+Link existing lists the assumptions not yet on it, the status changes in
+place, and Unlink takes the assumption off this element, removing it only where
+it links no threat, no other element and not the model. An opened row names
+the threats it is also on, whether it applies to the model, and how many other
+elements hold it. Each change is one undo step. The link is to the element, so
+it holds on every diagram that draws it, and taking the element off one diagram
+changes nothing. Removing the element from the model removes its links, and an
+assumption left on nothing goes in the same step; merging moves them to the
+element kept. The Details tab counts the element's `unconfirmed` assumptions
+while there is one, as Threats counts its threats. An assumption on an element
+raises no flag and puts no mark on the canvas.
 
 ### Security properties
 

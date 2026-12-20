@@ -55,6 +55,18 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
     one: 'Also on {count} other threat.',
     other: 'Also on {count} other threats.',
   },
+  'also-on-other-elements': {
+    one: 'Also on {count} other element.',
+    other: 'Also on {count} other elements.',
+  },
+  'detail-elements': {
+    one: '{count} element',
+    other: '{count} elements',
+  },
+  'details-unconfirmed': {
+    one: 'Details, {count} unconfirmed assumption',
+    other: 'Details, {count} unconfirmed assumptions',
+  },
   'mitigation-added': 'Added',
   'assumption-added': 'Added',
   'more-threats': '{count} more',

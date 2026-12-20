@@ -603,6 +603,7 @@ describe(
         prose: 'The model is kept by hand.',
         status: 'unconfirmed',
         threats: [],
+        elements: [],
         appliesToModel: true,
       });
       expect(undoable()).toBe(1);

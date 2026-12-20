@@ -83,7 +83,8 @@ export type SaerskrivenYamlRead = ReadResult<
  * its own version holds it: a file below version 3 has its diagrams own their
  * elements, and keeps each relationship list inside its element's diagram
  * ({@link version2RelationshipScope}). A threat that leaves `appliesToModel`
- * out does not apply to the model. A placement whose `accent` is none of the
+ * out does not apply to the model, and an assumption that leaves `elements`
+ * out links no element. A placement whose `accent` is none of the
  * model's keys is read with no accent and reported as `narrowed`, once for
  * each element and key however many placements of the element hold it.
  */
@@ -324,6 +325,7 @@ function toAssumption(
     prose: assumption.prose,
     status: assumptionStatusesToModel[assumption.status],
     threats: assumption.threats,
+    elements: assumption.elements ?? [],
     appliesToModel: assumption.appliesToModel,
   };
 }

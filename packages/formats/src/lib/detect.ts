@@ -153,8 +153,7 @@ const narrowedKept = {
 /**
  * Whether `divergence` names what this version cannot read, which a later
  * release may have written: a key the wire schema does not declare, or an
- * accent value the model has no key for. A write back keeps neither, as it
- * keeps no value a version 1 read narrows, which this leaves out.
+ * accent value the model has no key for. A write back keeps neither.
  */
 export function unreadByThisVersion(divergence: Divergence): boolean {
   return (

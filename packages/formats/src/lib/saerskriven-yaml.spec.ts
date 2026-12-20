@@ -317,22 +317,18 @@ describe('the document shape v0.3.0 wrote', () => {
     );
   });
 
-  it('reports the element links it drops, once for each assumption that held any', () => {
+  it('keeps the element links of each assumption that held any, reporting nothing', () => {
     const linked = file.assumptions
       .filter(({ elements }) => elements.length > 0)
       .map(({ id }) => id);
     expect(linked).toEqual(['as-hostile-input', 'as-planned-surfaces']);
-    expect(
-      reading.divergences.map(({ subject, reason }) => ({ subject, reason })),
-    ).toEqual(
-      linked.map((id) => ({
-        subject: { kind: 'assumption', id },
-        reason: 'narrowed',
-      })),
+    expect(reading.divergences).toEqual([]);
+    expect(reading.model.assumptions.map(({ elements }) => elements)).toEqual(
+      file.assumptions.map(({ elements }) => elements),
     );
   });
 
-  it('applies to the model only the assumption that links no threat, keeping every status', () => {
+  it('applies to the model only the assumption that links neither a threat nor an element, keeping every status', () => {
     expect(
       reading.model.assumptions.map(
         ({ id, status, threats, appliesToModel }) => ({
@@ -411,7 +407,7 @@ describe(
       );
     });
 
-    it('writes version 2, with no threat text or assumption element links and a model link on every assumption', () => {
+    it('writes version 2, with no threat text and a model link on every assumption', () => {
       fc.assert(
         fc.property(modelInputArbitrary, (input) => {
           const output: unknown = parse(

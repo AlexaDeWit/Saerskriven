@@ -24,6 +24,7 @@ import {
   selectByKeyboard,
   selectNode,
   expandPane,
+  showDetails,
   storefront,
   threatPanel,
   threatSummary,
@@ -574,3 +575,32 @@ test('a record edit in one tab reaches another, which keeps its own selection', 
   ).toContainText(/verified/iu);
   await expect(nodeNamed(page, storefront.shopper)).toHaveClass(/selected/u);
 });
+
+test(
+  "an element's Details tab adds an assumption on the element, counts it while unconfirmed, and unlinking it from the element removes it",
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await selectNode(page, storefront.shopper);
+    await showDetails(page);
+    const details = threatPanel(page).getByRole('tab', {
+      name: /^Details/u,
+    });
+    await expect(details).toHaveText('Details');
+
+    await addRecord(page, 'assumption', 'The shopper signs in with a passkey.');
+
+    await expect(panelControl(page, 'Add assumption')).toBeFocused();
+    await expect(details).toHaveAccessibleName(
+      'Details, 1 unconfirmed assumption',
+    );
+    await chooseInPanel(page, 'Assumption 1 status', 'Valid');
+    await expect(details).toHaveText('Details');
+
+    await panelControl(page, 'Unlink assumption 1').click();
+    await expect(
+      panelField(page, 'combobox', 'Assumption 1 status'),
+    ).toHaveCount(0);
+    await expect(panelControl(page, 'Add assumption')).toBeFocused();
+  },
+);

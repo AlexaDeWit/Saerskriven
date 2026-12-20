@@ -120,7 +120,8 @@ type SectionContext = Wording & {
 
 /**
  * The register tree shared by Markdown and Typst. Threat anchors use stable
- * numbers. Records follow their threats, with model assumptions in one section.
+ * numbers. Records follow their threats, with the assumptions on the model and
+ * on elements in one section, those on elements grouped under each element.
  * Author prose keeps Markdown and raw HTML, with headings demoted below their
  * section. Prose beyond `deepestProse` becomes plain text. Locale controls
  * framing and stored-value labels, never author text or anchor identities.
@@ -220,18 +221,38 @@ function tableRow(cells: readonly (PhrasingContent | string)[]): TableRow {
 }
 
 function modelAssumptionSection(context: SectionContext): RootContent[] {
-  const assumptions = context.model.assumptions.filter(
+  const { model, messages } = context;
+  const assumptions = model.assumptions.filter(
     (assumption) => assumption.appliesToModel,
   );
-  return assumptions.length === 0
-    ? []
-    : [
-        heading(context.depth, context.messages.t('terms.model-assumptions')),
-        ...recordList(
-          assumptions.map((assumption) => assumptionItem(assumption, context)),
-          context,
-        ),
-      ];
+  const listed = (held: readonly Assumption[]) =>
+    recordList(
+      held.map((assumption) => assumptionItem(assumption, context)),
+      context,
+    );
+  const onElements = model.elements.flatMap((element) => {
+    const linking = model.assumptions.filter((assumption) =>
+      assumption.elements.includes(element.id),
+    );
+    return linking.length === 0
+      ? []
+      : labelled(elementName(element.id, context), listed(linking));
+  });
+  if (onElements.length === 0) {
+    return assumptions.length === 0
+      ? []
+      : [
+          heading(context.depth, messages.t('terms.model-assumptions')),
+          ...listed(assumptions),
+        ];
+  }
+  return [
+    heading(context.depth, messages.t('terms.model-and-element-assumptions')),
+    ...(assumptions.length === 0
+      ? []
+      : labelled(messages.t('register.whole-model'), listed(assumptions))),
+    ...onElements,
+  ];
 }
 
 function threatSection(threat: Threat, context: SectionContext): RootContent[] {

@@ -605,12 +605,25 @@ describe('reportSections', () => {
   });
 
   it.each([
-    ['threat-dragon', 'feature-complete.json'],
-    ['saerskriven', 'saerskriven-v0.3.0.yaml'],
-  ] as const)(
-    'leaves the report of %s/%s as it read under one heading',
-    (...path) => {
-      const report = reportOfFile(...path);
+    {
+      name: 'threat-dragon/feature-complete.json',
+      report: () => reportOfFile('threat-dragon', 'feature-complete.json'),
+    },
+    {
+      name: 'a Saerskriven YAML file with an accent no release knows',
+      report: () =>
+        reportOfText(
+          'feature-complete.yaml',
+          committedText('saerskriven', 'feature-complete.yaml').replace(
+            'accent: s1',
+            'accent: s9',
+          ),
+        ),
+    },
+  ])(
+    'leaves the report of $name as it read under one heading',
+    ({ report: read }) => {
+      const report = read();
 
       expect(report.losses.length > 0).toBe(true);
       expect(reportSections(t, report)).toEqual([

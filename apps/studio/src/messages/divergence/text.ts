@@ -89,6 +89,7 @@ const openPlacements = {
   'scope-marking-dropped': 'save-only',
   'accents-dropped': 'save-only',
   'accent-unknown': 'not-shown',
+  'assumption-element-links-unknown': 'not-shown',
   'size-raised': 'save-only',
   'threat-attachment-stray': 'save-only',
   'threat-unplaceable': 'save-only',
@@ -109,7 +110,6 @@ const openPlacements = {
   'threat-category-eop-suit': 'not-shown',
   'threat-category-unmapped': 'converted',
   'key-undeclared': 'not-shown',
-  'assumption-element-links-dropped': 'not-shown',
   'otm-threat-split': 'converted',
   'otm-threat-status-unmapped': 'converted',
   'otm-mitigation-split': 'converted',
@@ -419,6 +419,11 @@ function lossDetail(t: Speaker, detail: ReportedDetail, held: Held): string {
       return t('divergence.accents-dropped', detail.parameters);
     case 'accent-unknown':
       return t('divergence.accent-unknown', detail.parameters);
+    case 'assumption-element-links-unknown':
+      return t('divergence.assumption-element-links-unknown', {
+        count: detail.parameters.elements.length,
+        elements: detail.parameters.elements.join(', '),
+      });
     case 'size-raised':
       return t('divergence.size-raised', detail.parameters);
     case 'threat-attachment-stray':
@@ -470,8 +475,6 @@ function lossDetail(t: Speaker, detail: ReportedDetail, held: Held): string {
       return t('divergence.threat-category-unmapped', detail.parameters);
     case 'key-undeclared':
       return t('divergence.key-undeclared', detail.parameters);
-    case 'assumption-element-links-dropped':
-      return t('divergence.assumption-element-links-dropped');
     case 'otm-threat-split':
       return t('divergence.otm-threat-split');
     case 'otm-threat-status-unmapped':

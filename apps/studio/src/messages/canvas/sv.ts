@@ -58,6 +58,10 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
     one: '{count} hot togs bort.',
     other: '{count} hot togs bort.',
   },
+  'assumptions-removed': {
+    one: '{count} antagande togs bort.',
+    other: '{count} antaganden togs bort.',
+  },
   'bend-added': 'Lade till knäckpunkt {number} på {flow}.',
   'bend-moved': 'Flyttade knäckpunkt {number} på {flow}.',
   'bend-removed': 'Tog bort knäckpunkt {number} från {flow}.',

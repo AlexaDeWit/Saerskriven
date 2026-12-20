@@ -50,6 +50,11 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
     other: 'Accenterna på {count} objekt',
   },
   'accent-unknown': 'dess accent ”{accent}”',
+  'assumption-element-links-unknown': {
+    one: 'dess länk till {elements}, som inte pekar ut något element i filen',
+    other:
+      'dess länkar till {elements}, som inte pekar ut något element i filen',
+  },
   'size-raised':
     'dess storlek {width} × {height}, nu {writtenWidth} × {writtenHeight}',
   'threat-attachment-stray-text': 'dess koppling till texten',
@@ -75,7 +80,6 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   'threat-category-unmapped':
     'dess kategori ”{category}”, läst som en egen kategori',
   'key-undeclared': 'Nyckel {path}: inte läst',
-  'assumption-element-links-dropped': 'dess länkar till element',
   'otm-threat-split': 'kopierat för en annan förekomst',
   'otm-threat-status-unmapped':
     'dess status ”{status}”, läst som öppen och kvar i dess beskrivning',

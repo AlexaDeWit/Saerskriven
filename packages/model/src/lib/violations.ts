@@ -429,6 +429,13 @@ function referenceViolations(model: StructuralModel): ParseIssue[] {
       known: threatIds,
       idLists: model.assumptions.map((assumption) => assumption.threats),
     },
+    {
+      collection: 'assumptions',
+      field: 'elements',
+      code: 'unknown-element-reference',
+      known: elementIds,
+      idLists: model.assumptions.map((assumption) => assumption.elements),
+    },
   ] as const;
   return references.flatMap(({ collection, field, code, known, idLists }) =>
     idLists.flatMap((ids, recordIndex) =>
@@ -449,7 +456,7 @@ function referenceViolations(model: StructuralModel): ParseIssue[] {
 /**
  * The references `model` holds that name nothing of the kind they must name
  * in it: an id in a boundary's or a flow's relationship list, an element of
- * a threat, and a threat of a mitigation or an assumption. A caller that ran
+ * a threat or an assumption, and a threat of a mitigation or an assumption. A caller that ran
  * operations with references checked `'later'` checks the model it ends
  * with here. Each issue's path starts at the model.
  */

@@ -56,6 +56,7 @@ export const termMessages = {
   mitigations: text(),
   assumptions: text(),
   'model-assumptions': text(),
+  'model-and-element-assumptions': text(),
   'mark-undecided': text(),
   'mark-low': text(),
   'mark-medium': text(),

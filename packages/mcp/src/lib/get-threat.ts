@@ -27,7 +27,7 @@ import {
 } from './reading.js';
 import {
   appliesToModelQualifier,
-  renderAssumption,
+  renderAssumptionLines,
   renderMitigation,
   threatReadQualifiers,
 } from './record-rows.js';
@@ -105,9 +105,10 @@ export function renderThreatRecord(result: GetThreatResult): readonly string[] {
       renderMitigation(mitigation).map((line) => `  ${line}`),
     ),
     'assumptions:',
-    ...result.assumptions.map(
-      (assumption) =>
-        `  ${renderAssumption(assumption, threatReadQualifiers(assumption))}`,
+    ...result.assumptions.flatMap((assumption) =>
+      renderAssumptionLines(assumption, threatReadQualifiers(assumption)).map(
+        (line) => `  ${line}`,
+      ),
     ),
   ];
 }

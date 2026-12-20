@@ -157,7 +157,7 @@ export const modelInputArbitrary = fc
       ),
       assumptions: fc.tuple(
         ...countTo(plan.assumptionCount).map((index) =>
-          assumptionArbitrary(`assumption-${index}`, threatIds),
+          assumptionArbitrary(`assumption-${index}`, threatIds, allElementIds),
         ),
       ),
     });
@@ -318,12 +318,14 @@ function mitigationArbitrary(
 function assumptionArbitrary(
   id: string,
   threatIds: readonly string[],
+  elementIds: readonly string[],
 ): fc.Arbitrary<AssumptionInput> {
   return fc.record({
     id: fc.constant(id),
     prose: textArbitrary,
     status: fc.constantFrom(...assumptionStatusSchema.options),
     threats: fc.subarray([...threatIds]),
+    elements: fc.subarray([...elementIds]),
     appliesToModel: fc.boolean(),
   });
 }

@@ -120,7 +120,8 @@ trust boundary's shape, set an accent, set security properties), diagram
 edits (add, rename, remove), a metadata edit, fragment edits (copy, remap,
 insert), and register edits for threats (add, remove, replace, attach, detach,
 link to the model, unlink from it), mitigations and assumptions (add, replace,
-remove, link, unlink, set status). Coverage queries read a model without
+remove, link, unlink, set status, and for an assumption link to or unlink from
+an element or the model). Coverage queries read a model without
 changing it: elements no threat references, open threats by severity, and the
 threat count of every element. `autoPlacement` gives a position to a caller
 that has none to read, as the OTM and TM-BOM imports do.
@@ -238,8 +239,8 @@ it, wherever the copy is identical to a held record:
 - A mitigation or assumption is identical when the model holds one of the same
   kind, id and content: a mitigation's title, prose and status, or an
   assumption's prose and status. `appliesToModel` is not compared.
-  `insertFragment` adds the pasted threat links to the held record, which
-  keeps its own `appliesToModel`.
+  `insertFragment` adds the pasted threat links, and an assumption's pasted
+  element links, to the held record, which keeps its own `appliesToModel`.
 - A threat is identical when the model holds one under the same id that
   applies to the model and has the same number, title, category, description,
   severity and status. Its elements and its model link are not compared, since
@@ -259,20 +260,24 @@ threats it attaches to in place of copying.
 ## Records, culling and flags
 
 A mitigation has meaning on the threats it links, and one mitigation can link
-many threats. An assumption has meaning on the threats it links, on the model
-as a whole, or on both. The threat links live on the record, and a threat
-carries no link back and no mitigation text of its own. An assumption's model
-link is its stored `appliesToModel` flag, never inferred from an empty
-`threats` list. `addMitigation` refuses a mitigation linked to no threat, and
-`addAssumption` an assumption that links no threat and does not apply to the
-model. A link that is already there, an unlink of a link that is not, or the
-status a record already has return the model they were given. A replace is
-whole-record replacement, as editing a threat is.
+many threats. An assumption has meaning on the threats it links, on the elements
+it links, on the model as a whole, or on any of these together. The links live
+on the record, and a threat or an element carries no link back and a threat no
+mitigation text of its own. An assumption's model link is its stored
+`appliesToModel` flag, never inferred from empty `threats` and `elements` lists.
+An element link holds on every diagram that places the element. `addMitigation`
+refuses a mitigation linked to no threat, and `addAssumption` an assumption that
+links no threat and no element and does not apply to the model.
+`linkAssumptionToElement` and `unlinkAssumptionFromElement` add and take away
+one element link. A link that is already there, an unlink of a link that is not,
+or the status a record already has return the model they were given. A replace
+is whole-record replacement, as editing a threat is.
 
 Culling is edit-triggered. A mitigation's references are its threat links, and
-an assumption's are its threat links and its model link, which
-`mitigationHasReference` and `assumptionHasReference` read. `removeThreat`, an
-unlink, `unlinkAssumptionFromModel`, and a replace that take a record from one
+an assumption's are its threat links, its element links and its model link,
+which `mitigationHasReference` and `assumptionHasReference` read.
+`removeThreat`, `removeElement`, an unlink, `unlinkAssumptionFromModel`, and a
+replace that take a record from one
 or more references to none remove the record in the same operation, so one
 undo step restores both. A record that already had no reference, which a file
 can hold, stays through a replace or a status change, and `parseModel` keeps
@@ -300,13 +305,13 @@ reference. `droppedThreats` names the threats one model holds and another does
 not, the way `droppedRecords` does for records. No new threat takes a culled
 threat's number.
 
-`threatFlags` derives the flags a threat's records raise, as
-`threatFlagSchema` values: `mitigated-without-implemented-work` for a
-`mitigated` threat with no linked mitigation `implemented` or `verified`, and
+`threatFlags` derives the flags a threat's records raise, as `threatFlagSchema`
+values: `mitigated-without-implemented-work` for a `mitigated` threat with no
+linked mitigation `implemented` or `verified`, and
 `rests-on-invalidated-assumption` for a threat with a linked `invalidated`
 assumption. An assumption is `unconfirmed`, `valid` or `invalidated`, and only
-`invalidated` flags. A model link flags no threat. Flags are never stored and
-never change a threat's status.
+`invalidated` flags. A model link or an element link flags no threat. Flags are
+never stored and never change a threat's status.
 
 ## Tests
 

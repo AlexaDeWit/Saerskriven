@@ -98,7 +98,7 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   'op-assumption-without-threat':
     'The assumption {id} links no threat, and an assumption is added on a threat.',
   'op-assumption-without-reference':
-    'The assumption {id} links no threat and does not apply to the model.',
+    'The assumption {id} links no threat and no element, and does not apply to the model.',
   'op-reused-number': 'Threat number {number} was issued already.',
   'op-changed-number':
     'Threat {id} cannot take number {number}, a number being issued once.',

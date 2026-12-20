@@ -60,6 +60,21 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
     many: 'Aussi sur {count} d’autres menaces.',
     other: 'Aussi sur {count} autres menaces.',
   },
+  'also-on-other-elements': {
+    one: 'Aussi sur {count} autre élément.',
+    many: 'Aussi sur {count} d’autres éléments.',
+    other: 'Aussi sur {count} autres éléments.',
+  },
+  'detail-elements': {
+    one: '{count} élément',
+    many: '{count} d’éléments',
+    other: '{count} éléments',
+  },
+  'details-unconfirmed': {
+    one: 'Détails, {count} hypothèse non confirmée',
+    many: 'Détails, {count} d’hypothèses non confirmées',
+    other: 'Détails, {count} hypothèses non confirmées',
+  },
   'mitigation-added': 'Ajoutée',
   'assumption-added': 'Ajoutée',
   'more-threats': '{count} de plus',

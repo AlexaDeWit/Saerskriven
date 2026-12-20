@@ -1,5 +1,6 @@
 import { drawnAt } from '@saerskriven/model/fixtures';
 import { saerskrivenYamlWireSchema } from '@saerskriven/wire-saerskriven-yaml';
+import { saerskrivenYamlV2WireSchema } from '@saerskriven/wire-saerskriven-yaml-v2';
 import { Result } from 'effect';
 import { parse } from 'yaml';
 import { ReadFailure } from './codec.js';
@@ -176,6 +177,13 @@ function linksOf(text: string) {
   );
 }
 
+function parsedAssumption(text: string): object {
+  const [assumption] = saerskrivenYamlV2WireSchema.parse(
+    parse(text),
+  ).assumptions;
+  return assumption ?? {};
+}
+
 function issuePathsOf(text: string) {
   const failure = failureOf(text);
   return failure === undefined
@@ -322,34 +330,24 @@ describe('a version 3 file', () => {
 });
 
 describe('a version 1 assumption that links elements', () => {
-  it('reads with its threat links and without its element links', () => {
-    expect(
-      readingOf(elementLinkedAssumption(['element-1', 'element-2']))?.model
-        .assumptions,
-    ).toEqual([
+  it('reads with its threat links and its element links, reporting nothing', () => {
+    const reading = readingOf(
+      elementLinkedAssumption(['element-1', 'element-2']),
+    );
+    expect(reading?.model.assumptions).toEqual([
       {
         id: 'assumption-1',
         prose: 'The ledger is append only.',
         status: 'valid',
         threats: ['threat-1'],
+        elements: ['element-1', 'element-2'],
         appliesToModel: false,
       },
     ]);
+    expect(reading?.divergences).toEqual([]);
   });
 
-  it('is reported once as narrowed, naming the assumption', () => {
-    expect(
-      readingOf(elementLinkedAssumption(['element-1', 'element-2']))
-        ?.divergences,
-    ).toEqual([
-      expect.objectContaining({
-        subject: { kind: 'assumption', id: 'assumption-1' },
-        reason: 'narrowed',
-      }),
-    ]);
-  });
-
-  it('hands back a version 3 source document, which holds no element links', () => {
+  it('hands back a version 3 source document holding the element links', () => {
     const source = readingOf(
       elementLinkedAssumption(['element-1', 'element-2']),
     )?.source;
@@ -360,13 +358,125 @@ describe('a version 1 assumption that links elements', () => {
         prose: 'The ledger is append only.',
         status: 'valid',
         threats: ['threat-1'],
+        elements: ['element-1', 'element-2'],
         appliesToModel: false,
       },
     ]);
   });
 
-  it('reports nothing when its element list is empty', () => {
-    expect(readingOf(elementLinkedAssumption([]))?.divergences).toEqual([]);
+  it('does not apply to the model when it links elements and no threat', () => {
+    expect(
+      readingOf(
+        elementLinkedAssumption(['element-2']).replace(
+          '    threats:\n      - threat-1',
+          '    threats: []',
+        ),
+      )?.model.assumptions,
+    ).toEqual([
+      expect.objectContaining({
+        threats: [],
+        elements: ['element-2'],
+        appliesToModel: false,
+      }),
+    ]);
+  });
+
+  it('drops an element link naming no element, keeping the rest and reporting the assumption narrowed', () => {
+    const reading = readingOf(
+      elementLinkedAssumption(['element-9', 'element-1', 'element-8']),
+    );
+    expect(reading?.model.assumptions).toEqual([
+      expect.objectContaining({
+        threats: ['threat-1'],
+        elements: ['element-1'],
+        appliesToModel: false,
+      }),
+    ]);
+    expect(reading?.divergences).toEqual([
+      {
+        subject: { kind: 'assumption', id: 'assumption-1' },
+        detail: {
+          code: 'assumption-element-links-unknown',
+          parameters: { elements: ['element-9', 'element-8'] },
+        },
+        reason: 'narrowed',
+      },
+    ]);
+    expect(reading?.source.assumptions[0]?.elements).toEqual(['element-1']);
+  });
+
+  it('applies to the model when dropping its element links leaves it no threat and no element', () => {
+    const reading = readingOf(
+      elementLinkedAssumption(['element-9']).replace(
+        '    threats:\n      - threat-1',
+        '    threats: []',
+      ),
+    );
+    expect(reading?.model.assumptions).toEqual([
+      expect.objectContaining({
+        threats: [],
+        elements: [],
+        appliesToModel: true,
+      }),
+    ]);
+    expect(reading?.divergences).toEqual([
+      expect.objectContaining({
+        detail: {
+          code: 'assumption-element-links-unknown',
+          parameters: { elements: ['element-9'] },
+        },
+        reason: 'narrowed',
+      }),
+    ]);
+  });
+
+  it('is refused where a threat link names no threat, as every version refuses it', () => {
+    const failure = failureOf(
+      elementLinkedAssumption(['element-1']).replace(
+        '    threats:\n      - threat-1',
+        '    threats:\n      - threat-9',
+      ),
+    );
+    expect(failure?._tag).toBe('InvalidModel');
+  });
+});
+
+describe('an assumption that links elements in a later version', () => {
+  it('is refused where an element link names no element, as a threat link naming no threat is', () => {
+    const failure = failureOf(
+      elementLinkedAssumption(['element-1', 'element-9'])
+        .replace('formatVersion: 1', 'formatVersion: 2')
+        .replace('    mitigation: ""\n', '')
+        .replace(
+          '      - threat-1\n',
+          '      - threat-1\n    appliesToModel: false\n',
+        ),
+    );
+    expect(failure === undefined ? [] : readFailureIssues(failure)).toEqual([
+      expect.objectContaining({
+        detail: {
+          code: 'unknown-element-reference',
+          parameters: { id: 'element-9' },
+        },
+      }),
+    ]);
+  });
+
+  it('states the key only where the list holds an id, and reads it back', () => {
+    const reading = readingOf(
+      elementLinkedAssumption(['element-1', 'element-2']),
+    );
+    const written = reading && writeSaerskrivenYaml(reading.model);
+    expect(written?.output).toContain(
+      '    elements:\n      - element-1\n      - element-2\n',
+    );
+    expect(written?.divergences).toEqual([]);
+    expect(written && readingOf(written.output)?.model).toEqual(reading?.model);
+    const bare = readingOf(elementLinkedAssumption([]));
+    const writtenBare = bare && writeSaerskrivenYaml(bare.model);
+    expect(
+      writtenBare && Object.keys(parsedAssumption(writtenBare.output)),
+    ).toEqual(['id', 'prose', 'status', 'threats', 'appliesToModel']);
   });
 });
 
@@ -537,9 +647,9 @@ describe('a version 1 threat that carries mitigation text', () => {
 describe('a Saerskriven YAML document mapped without its text', () => {
   it.each([
     {
-      named: 'an assumption that links elements, dropping the links',
+      named: 'an assumption that links elements, keeping the links',
       text: elementLinkedAssumption(['element-1', 'element-2']),
-      readAs: elementLinkedAssumption([]),
+      readAs: elementLinkedAssumption(['element-1', 'element-2']),
     },
     {
       named: 'a threat whose text meets a record holding its id',

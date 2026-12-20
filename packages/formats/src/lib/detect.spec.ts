@@ -1,5 +1,4 @@
 import { Result } from 'effect';
-import { readFileSync } from 'node:fs';
 import { ReadFailure } from './codec.js';
 import { readFailureIssues } from './codec.fixtures.js';
 import { adversarialText, corpusTexts } from './corpus.fixtures.js';
@@ -19,7 +18,6 @@ import { isRecord } from './records.js';
 import {
   featureCompleteV3Yaml,
   featureCompleteYaml,
-  frozenV030Path,
   minimalYamlV1,
   nativeFixtures,
   oneThreatYamlV1,
@@ -441,8 +439,8 @@ describe('keptByWriteBack', () => {
       text: unmappedThreat,
     },
     {
-      name: 'version 1 Saerskriven YAML',
-      text: readFileSync(frozenV030Path, 'utf8'),
+      name: 'Saerskriven YAML with an accent no release knows',
+      text: featureCompleteYaml.replace('accent: s1', 'accent: s9'),
     },
   ])(
     'says of each value a $name read narrowed whether the file written back narrows it again',
@@ -498,13 +496,5 @@ describe('unreadByThisVersion', () => {
       },
     ];
     expect(named.map(unreadByThisVersion)).toEqual([true, true]);
-  });
-
-  it('leaves out every value a version 1 read narrows', () => {
-    const narrowed = opened(
-      readFileSync(frozenV030Path, 'utf8'),
-    ).divergences.filter(({ reason }) => reason === 'narrowed');
-    expect(narrowed.length).toBeGreaterThan(0);
-    expect(narrowed.some(unreadByThisVersion)).toBe(false);
   });
 });

@@ -101,7 +101,7 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   'op-assumption-without-threat':
     'Antagandet {id} är inte länkat till något hot, och ett antagande läggs till på ett hot.',
   'op-assumption-without-reference':
-    'Antagandet {id} är inte länkat till något hot och gäller inte modellen.',
+    'Antagandet {id} är inte länkat till något hot eller objekt och gäller inte modellen.',
   'op-reused-number': 'Hotnummer {number} har redan delats ut.',
   'op-changed-number':
     'Hot {id} kan inte få nummer {number}, eftersom ett nummer bara delas ut en gång.',

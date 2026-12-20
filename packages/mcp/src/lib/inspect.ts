@@ -33,7 +33,7 @@ import {
   reportedReading,
   type ModelReading,
 } from './reading.js';
-import { renderAssumption } from './record-rows.js';
+import { renderAssumptionLines } from './record-rows.js';
 import {
   budgetedPage,
   diagramsOf,
@@ -388,8 +388,8 @@ function renderModel(
       : [`description: ${escapedForTerminal(reading.metadata.description)}`]),
     `contributors: ${quotedList(reading.metadata.contributors)}`,
     'assumptions that apply to the model:',
-    ...reading.assumptions.map(
-      (assumption) => `  ${renderAssumption(assumption)}`,
+    ...reading.assumptions.flatMap((assumption) =>
+      renderAssumptionLines(assumption).map((line) => `  ${line}`),
     ),
     `totals: ${countList(reading.totals)}`,
     'diagrams:',

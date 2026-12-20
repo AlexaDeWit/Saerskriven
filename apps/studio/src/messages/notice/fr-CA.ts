@@ -109,7 +109,7 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
   'op-assumption-without-threat':
     'L’hypothèse {id} n’est liée à aucune menace, et une hypothèse s’ajoute sur une menace.',
   'op-assumption-without-reference':
-    'L’hypothèse {id} n’est liée à aucune menace et ne s’applique pas au modèle.',
+    'L’hypothèse {id} n’est liée à aucune menace ni à aucun élément, et ne s’applique pas au modèle.',
   'op-reused-number': 'Le numéro de menace {number} a déjà été attribué.',
   'op-changed-number':
     'La menace {id} ne peut pas prendre le numéro {number}, un numéro n’étant attribué qu’une fois.',
