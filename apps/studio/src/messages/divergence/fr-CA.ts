@@ -51,6 +51,11 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   },
   'note-name-dropped': 'son nom',
   'scope-marking-dropped': 'son marquage hors périmètre',
+  'links-dropped': {
+    one: 'son lien',
+    many: 'ses {count} de liens',
+    other: 'ses {count} liens',
+  },
   'accents-dropped': {
     one: 'L’accentuation de {count} élément',
     many: 'Les accentuations de {count} d’éléments',

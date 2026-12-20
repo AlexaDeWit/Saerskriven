@@ -7,6 +7,7 @@ import {
   type DrawnFlowEndpointInput,
 } from './drawn-elements.js';
 import { sides } from './geometry.js';
+import type { Link } from './links.js';
 import { mitigationStatusSchema, type MitigationInput } from './mitigations.js';
 import type { DrawnDiagramInput, ModelMetadataInput } from './model.js';
 import { accentSchema } from './placements.js';
@@ -54,6 +55,35 @@ const namedTextArbitrary = fc
     fc.constantFrom(...awkwardText.filter((text) => text.length > 0)),
   )
   .filter(acceptedByTheModel);
+
+const linkArbitrary: fc.Arbitrary<Link> = fc.record({
+  label: fc.constantFrom(
+    'Design page',
+    '[issue](#12) *starred*',
+    'key: value',
+    '"quoted" <tag>',
+    'Åtgärd',
+  ),
+  url: fc.constantFrom(
+    'https://example.com/',
+    'http://example.org/a/b?c=1&d=%20#e',
+    'https://example.com/path_(with)_parens',
+    'HTTPS://EXAMPLE.COM:8443/x',
+  ),
+});
+
+const linksArbitrary = fc.option(
+  fc.array(linkArbitrary, { minLength: 1, maxLength: 2 }),
+  { nil: undefined },
+);
+
+function withLinksOf<Held extends object>(
+  arbitrary: fc.Arbitrary<Held>,
+): fc.Arbitrary<Held & { readonly links?: Link[] }> {
+  return fc
+    .tuple(arbitrary, linksArbitrary)
+    .map(([held, links]) => (links === undefined ? held : { ...held, links }));
+}
 
 const coordinateArbitrary = fc
   .double({ min: -1000, max: 1000, noNaN: true, noDefaultInfinity: true })
@@ -228,6 +258,10 @@ function elementArbitrary(
 }
 
 function commonArbitrary(id: string) {
+  return withLinksOf(commonFieldsArbitrary(id));
+}
+
+function commonFieldsArbitrary(id: string) {
   return fc.record(
     {
       id: fc.constant(id),
@@ -289,30 +323,34 @@ function threatArbitrary(
   number: number,
   elementIds: readonly string[],
 ): fc.Arbitrary<ThreatInput> {
-  return fc.record({
-    id: fc.constant(id),
-    number: fc.constant(number),
-    title: textArbitrary,
-    category: categoryArbitrary,
-    severity: fc.constantFrom(...severitySchema.options),
-    status: fc.constantFrom(...threatStatusSchema.options),
-    description: textArbitrary,
-    elements: fc.subarray([...elementIds]),
-    appliesToModel: fc.boolean(),
-  });
+  return withLinksOf(
+    fc.record({
+      id: fc.constant(id),
+      number: fc.constant(number),
+      title: textArbitrary,
+      category: categoryArbitrary,
+      severity: fc.constantFrom(...severitySchema.options),
+      status: fc.constantFrom(...threatStatusSchema.options),
+      description: textArbitrary,
+      elements: fc.subarray([...elementIds]),
+      appliesToModel: fc.boolean(),
+    }),
+  );
 }
 
 function mitigationArbitrary(
   id: string,
   threatIds: readonly string[],
 ): fc.Arbitrary<MitigationInput> {
-  return fc.record({
-    id: fc.constant(id),
-    title: textArbitrary,
-    prose: textArbitrary,
-    status: fc.constantFrom(...mitigationStatusSchema.options),
-    threats: fc.subarray([...threatIds]),
-  });
+  return withLinksOf(
+    fc.record({
+      id: fc.constant(id),
+      title: textArbitrary,
+      prose: textArbitrary,
+      status: fc.constantFrom(...mitigationStatusSchema.options),
+      threats: fc.subarray([...threatIds]),
+    }),
+  );
 }
 
 function assumptionArbitrary(
@@ -320,14 +358,16 @@ function assumptionArbitrary(
   threatIds: readonly string[],
   elementIds: readonly string[],
 ): fc.Arbitrary<AssumptionInput> {
-  return fc.record({
-    id: fc.constant(id),
-    prose: textArbitrary,
-    status: fc.constantFrom(...assumptionStatusSchema.options),
-    threats: fc.subarray([...threatIds]),
-    elements: fc.subarray([...elementIds]),
-    appliesToModel: fc.boolean(),
-  });
+  return withLinksOf(
+    fc.record({
+      id: fc.constant(id),
+      prose: textArbitrary,
+      status: fc.constantFrom(...assumptionStatusSchema.options),
+      threats: fc.subarray([...threatIds]),
+      elements: fc.subarray([...elementIds]),
+      appliesToModel: fc.boolean(),
+    }),
+  );
 }
 
 function countTo(total: number): number[] {

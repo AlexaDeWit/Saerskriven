@@ -40,6 +40,7 @@ export const comparedFieldNames = [
   'crossingFlows',
   'elements',
   'threats',
+  'links',
 ] as const;
 
 /** One of {@link comparedFieldNames}. */
@@ -96,6 +97,7 @@ const comparedFields: Readonly<
     'trustBoundaryIds',
     'containedElements',
     'crossingFlows',
+    'links',
   ],
   threat: [
     'title',
@@ -104,9 +106,10 @@ const comparedFields: Readonly<
     'severity',
     'status',
     'elements',
+    'links',
   ],
-  mitigation: ['title', 'prose', 'status', 'threats'],
-  assumption: ['prose', 'status', 'threats', 'elements'],
+  mitigation: ['title', 'prose', 'status', 'threats', 'links'],
+  assumption: ['prose', 'status', 'threats', 'elements', 'links'],
 };
 
 const idLists: Readonly<Partial<Record<ComparedField, 'element' | 'threat'>>> =
@@ -121,10 +124,11 @@ const idLists: Readonly<Partial<Record<ComparedField, 'element' | 'threat'>>> =
 /**
  * The records two models hold under the same id in the same register, and
  * the fields on which they disagree. Elements are compared on their kind,
- * name, description, note text, security facts and relationship lists,
- * threats on their title, description, category, severity, status and
- * elements, mitigations on their title, prose, status and threats, and
- * assumptions on their prose, status, threats and elements. Nothing else
+ * name, description, note text, security facts, relationship lists and
+ * links, threats on their title, description, category, severity, status,
+ * elements and links, mitigations on their title, prose, status, threats
+ * and links, and assumptions on their prose, status, threats, elements and
+ * links, a record holding no links matching one holding an empty list. Nothing else
  * is compared: not geometry or accents, which are each diagram's, not a
  * threat's number, which each model issues itself, not a flow's ends or
  * direction, and not scope or whether a record applies to the model, which
@@ -194,13 +198,21 @@ function differingFields(
   const right = new Map<string, unknown>(Object.entries(second));
   return comparedFields[register].flatMap((field) => {
     const held = idLists[field];
-    const firstValue = comparable(left.get(field), held, shared);
-    const secondValue = comparable(right.get(field), held, shared);
+    const firstValue = comparable(heldValue(left, field), held, shared);
+    const secondValue = comparable(heldValue(right, field), held, shared);
     const agree =
       canonical(firstValue) === canonical(secondValue) ||
       (held !== undefined && noIds(firstValue) && noIds(secondValue));
     return agree ? [] : [{ field, first: firstValue, second: secondValue }];
   });
+}
+
+function heldValue(
+  fields: ReadonlyMap<string, unknown>,
+  field: ComparedField,
+): unknown {
+  const value = fields.get(field);
+  return field === 'links' && value === undefined ? [] : value;
 }
 
 function comparable(

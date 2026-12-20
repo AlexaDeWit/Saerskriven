@@ -53,6 +53,7 @@ export const divergenceDetailSchema = z.discriminatedUnion('code', [
   carrying('note-name-dropped', { name: z.string() }),
   coded('scope-marking-dropped'),
   carrying('accents-dropped', { count: z.number() }),
+  carrying('links-dropped', { count: z.number() }),
   carrying('accent-unknown', { accent: z.string() }),
   carrying('assumption-element-links-unknown', {
     elements: z.array(z.string()),
@@ -166,6 +167,8 @@ export function divergenceDetailText(detail: DivergenceDetail): string {
       return 'the out-of-scope marking, which the format records on the elements a threat attaches to alone';
     case 'accents-dropped':
       return `${detail.parameters.count === 1 ? 'the accent on 1 element' : `the accents on ${detail.parameters.count} elements`}, which the format has no key for`;
+    case 'links-dropped':
+      return `${detail.parameters.count === 1 ? 'the link' : `the ${detail.parameters.count} links`} the record holds, which the format has no key for`;
     case 'accent-unknown':
       return `the accent "${detail.parameters.accent}", which the model has no key for`;
     case 'assumption-element-links-unknown':

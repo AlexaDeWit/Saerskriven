@@ -47,15 +47,19 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { linksField, keptLinksField } from './element-edits.js';
 import { unappliedEdit } from './operation-failure.js';
 
 const threatEditSchema = z.object({
   threat: threatIdSchema.describe('The id of the threat to edit.'),
 });
 
-const replacedThreatSchema = threatSchema.omit({ number: true });
+const replacedThreatSchema = threatSchema
+  .omit({ number: true })
+  .extend({ links: keptLinksField });
 
 const addedThreatSchema = replacedThreatSchema.extend({
+  links: linksField,
   appliesToModel: z
     .boolean()
     .default(false)
@@ -84,7 +88,14 @@ const linkedElementSchema = z.object({
   ),
 });
 
+const addedMitigationSchema = mitigationSchema.extend({ links: linksField });
+
+const replacedMitigationSchema = mitigationSchema.extend({
+  links: keptLinksField,
+});
+
 const replacedAssumptionSchema = assumptionSchema.extend({
+  links: keptLinksField,
   elements: z
     .array(elementIdSchema)
     .optional()
@@ -94,6 +105,7 @@ const replacedAssumptionSchema = assumptionSchema.extend({
 });
 
 const addedAssumptionSchema = assumptionSchema.extend({
+  links: linksField,
   status: assumptionStatusSchema
     .default('unconfirmed')
     .describe('Left out, the assumption starts `unconfirmed`.'),
@@ -154,10 +166,13 @@ export const registerEditSchemas = [
   threatEditSchema
     .extend(threatDetailsSchema.shape)
     .extend({ op: z.literal('set_threat_details') }),
-  z.object({ op: z.literal('add_mitigation'), mitigation: mitigationSchema }),
+  z.object({
+    op: z.literal('add_mitigation'),
+    mitigation: addedMitigationSchema,
+  }),
   z.object({
     op: z.literal('replace_mitigation'),
-    mitigation: mitigationSchema,
+    mitigation: replacedMitigationSchema,
   }),
   z.object({
     op: z.literal('remove_mitigation'),
@@ -233,7 +248,8 @@ const later: ReferenceCheck = 'later';
  * Applies one threat, mitigation or assumption edit. An edit that patches a
  * held record hands the patched record to that record's replace operation.
  * A threat edit carries no number: an added threat takes the next one, and a
- * replaced one keeps the number it holds.
+ * replaced one keeps the number it holds. A replace that leaves `links` out
+ * keeps the links the record holds.
  */
 export function applyRegisterEdit(
   model: Model,
@@ -253,6 +269,7 @@ export function applyRegisterEdit(
       return withThreat(model, edit.threat.id, (held) => ({
         ...edit.threat,
         number: held.number,
+        links: edit.threat.links ?? held.links,
       }));
     case 'remove_threat':
       return removeThreat(model, edit.threat);
@@ -288,7 +305,17 @@ export function applyRegisterEdit(
     case 'add_mitigation':
       return addMitigation(model, edit.mitigation, later);
     case 'replace_mitigation':
-      return replaceMitigation(model, edit.mitigation, later);
+      return replaceMitigation(
+        model,
+        {
+          ...edit.mitigation,
+          links:
+            edit.mitigation.links ??
+            model.mitigations.find(({ id }) => id === edit.mitigation.id)
+              ?.links,
+        },
+        later,
+      );
     case 'remove_mitigation':
       return removeMitigation(model, edit.mitigation);
     case 'link_mitigation':
@@ -315,6 +342,10 @@ export function applyRegisterEdit(
             model.assumptions.find(({ id }) => id === edit.assumption.id)
               ?.elements ??
             [],
+          links:
+            edit.assumption.links ??
+            model.assumptions.find(({ id }) => id === edit.assumption.id)
+              ?.links,
         },
         later,
       );

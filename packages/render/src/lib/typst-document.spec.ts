@@ -544,3 +544,44 @@ describe.each(translatedLocales)('the Typst document in %s', (locale) => {
     }
   });
 });
+
+describe('the links of a record', () => {
+  const tricky = {
+    label: '"quoted" #set [x] \\ $math$',
+    url: 'https://example.com/a"b?c=1#d',
+  };
+  const linked: Model = (() => {
+    const model = recordsModel([{ prose: 'mitigated' }], [{ prose: 'held' }]);
+    return {
+      ...model,
+      threats: model.threats.map((threat) => ({ ...threat, links: [tricky] })),
+      mitigations: model.mitigations.map((mitigation) => ({
+        ...mitigation,
+        links: [{ label: 'Runbook', url: 'http://wiki.test:8080/run' }],
+      })),
+      assumptions: model.assumptions.map((assumption) => ({
+        ...assumption,
+        links: [{ label: 'Audit', url: 'https://audit.test/2026' }],
+      })),
+    };
+  })();
+  const source = sourceOf(linked);
+
+  it('link each label to its address as a literal, with the host beside it', () => {
+    expect(source).toContain(
+      '#link("https://example.com/a\\"b?c=1#d")[#"\\"quoted\\" #set [x] \\\\ $math$"]#" (example.com)"',
+    );
+    expect(source).toContain(
+      '#link("http://wiki.test:8080/run")[#"Runbook"]#" (wiki.test:8080)"',
+    );
+    expect(source).toContain(
+      '#link("https://audit.test/2026")[#"Audit"]#" (audit.test)"',
+    );
+  });
+
+  it('write no line of links where a record holds none', () => {
+    expect(sourceOf(recordsModel([{ prose: 'mitigated' }]))).not.toContain(
+      '#link(',
+    );
+  });
+});

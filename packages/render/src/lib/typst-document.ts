@@ -120,6 +120,9 @@ function typstOf(node: RootContent, theme: RenderTheme): string {
     case 'inlineCode':
       return `#raw(${literal(node.value)})`;
     case 'link':
+      if (node.data?.recordLink === true) {
+        return `#link(${literal(node.url)})[${inlineOf(node.children, theme)}]`;
+      }
       return node.data?.registerTarget === true
         ? inlineOf(node.children, theme)
         : addressed(

@@ -100,7 +100,7 @@ export const searchRecordsDescription = [
   'Order: mitigations, then assumptions, each in register order. An assumption linked to the model is not unlinked. Removing the last link through an edit deletes the record.',
   'Use record ids for edits, saer_get_threat for one threat and its records, or saer_inspect for model-wide assumptions.',
   'Filters combine: `kind`, `id`, `status`, `threat`, `element` and `unlinked`. `query` searches record titles and prose.',
-  '`concise` omits mitigation prose. `detailed` adds it. Assumption rows are identical in both formats. Read-only.',
+  '`concise` omits mitigation prose and counts links in `linkCount`. `detailed` adds the prose and the links. Read-only.',
 ].join(' ');
 
 /** Apply all filters together, including unlinked records. */

@@ -98,7 +98,7 @@ export const searchThreatsDescription = [
   flagsDescription,
   'Use saer_get_threat for a complete threat with linked records, or saer_coverage for analysis gaps.',
   'Filters combine: `status`, `severity`, `category`, `diagram`, `element`, `elements` and `within`, a trust boundary whose held elements the threats reference. `query` searches threat title and description plus linked mitigation titles and prose, as a substring.',
-  '`concise` omits record prose. `detailed` adds threat descriptions and linked mitigations and assumptions. Filter before requesting details.',
+  '`concise` omits record prose and counts links in `linkCount`. `detailed` adds threat descriptions, links and linked mitigations and assumptions. Filter before requesting details.',
   'Read-only. Threat numbers remain unique and stable while their threats exist.',
 ].join(' ');
 

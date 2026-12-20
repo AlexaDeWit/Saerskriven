@@ -44,6 +44,7 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   },
   'note-name-dropped': 'its name',
   'scope-marking-dropped': 'its out-of-scope marking',
+  'links-dropped': { one: 'its link', other: 'its {count} links' },
   'accents-dropped': {
     one: 'The accent on {count} element',
     other: 'The accents on {count} elements',

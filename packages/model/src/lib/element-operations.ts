@@ -34,6 +34,7 @@ import {
 } from './elements.js';
 import type { Point, Size } from './geometry.js';
 import type { DiagramId, ElementId } from './ids.js';
+import { linksOf, sameLinks, withLinks } from './links.js';
 import { sameItems } from './lists.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
@@ -333,8 +334,9 @@ export function editNote(
 }
 
 /**
- * Replaces the description and scope fields `change` names on any element
- * kind and keeps the others, returning the same model where nothing differs.
+ * Replaces the description, scope and link fields `change` names on any
+ * element kind and keeps the others, returning the same model where nothing
+ * differs.
  * The scope flag and its reason are independent, so clearing the flag keeps
  * the reason. Where both texts carry a refused character, the failure
  * points into the description.
@@ -354,16 +356,20 @@ export function setElementDetails(
         return Result.fail(refusal);
       }
       const held = located.element;
-      const next = {
-        ...held,
-        description: change.description ?? held.description,
-        outOfScope: change.outOfScope ?? held.outOfScope,
-        reasonOutOfScope: change.reasonOutOfScope ?? held.reasonOutOfScope,
-      };
+      const next = withLinks(
+        {
+          ...held,
+          description: change.description ?? held.description,
+          outOfScope: change.outOfScope ?? held.outOfScope,
+          reasonOutOfScope: change.reasonOutOfScope ?? held.reasonOutOfScope,
+        },
+        change.links ?? linksOf(held),
+      );
       return Result.succeed(
         next.description === held.description &&
           next.outOfScope === held.outOfScope &&
-          next.reasonOutOfScope === held.reasonOutOfScope
+          next.reasonOutOfScope === held.reasonOutOfScope &&
+          sameLinks(linksOf(next), linksOf(held))
           ? model
           : withElement(model, next),
       );

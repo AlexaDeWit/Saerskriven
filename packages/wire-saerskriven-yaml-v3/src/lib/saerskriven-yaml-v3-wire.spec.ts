@@ -118,4 +118,27 @@ describe('the Saerskriven YAML version 3 wire schema', () => {
       }),
     ).toEqual(document);
   });
+  it('reads links on an element and a threat as text, which the codec checks', () => {
+    const [process, flow] = document.elements;
+    const linked = {
+      ...document,
+      elements: [
+        { ...process, links: [{ label: 'Source', url: 'ftp://later.test' }] },
+        flow,
+      ],
+      threats: [
+        {
+          ...document.threats[0],
+          links: [{ label: 'Ticket', url: 'https://tracker.test/1' }],
+        },
+      ],
+    };
+    expect(parsedOf(linked)).toEqual(linked);
+    expect(
+      issuePathsOf({
+        ...document,
+        threats: [{ ...document.threats[0], links: [{ label: 'No address' }] }],
+      }),
+    ).toEqual([['threats', 0, 'links', 0, 'url']]);
+  });
 });

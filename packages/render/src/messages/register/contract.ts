@@ -8,7 +8,8 @@ import { text } from '@saerskriven/i18n';
  * and `free-point` is an end attached to nothing. `whole-model` stands among
  * a threat's elements where the threat applies to the model, and
  * `element-on-diagrams` follows an element placed on more than one diagram
- * with the titles of those diagrams.
+ * with the titles of those diagrams. `links` names a record's links, each
+ * written as its label and the host its address names.
  */
 export const registerMessages = {
   untitled: text(),
@@ -23,6 +24,7 @@ export const registerMessages = {
   severity: text(),
   status: text(),
   flags: text(),
+  links: text(),
   description: text(),
   field: text({ label: 'node', value: 'node' }),
   none: text(),

@@ -538,7 +538,8 @@
   white-space: nowrap;
 }
 
-.recordAction[aria-disabled='true'] {
+.recordAction[aria-disabled='true'],
+.recordAction:disabled {
   border-style: dashed;
   color: var(--saer-colour-text-muted);
   cursor: not-allowed;

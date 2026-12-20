@@ -257,6 +257,8 @@ and unconfirmed.
 | authentication  | authentification         | autentisering           |                   | [Lund terminology][lund]                                          |
 | protocol        | protocole                | protokoll               |                   | ordinary usage                                                    |
 | accent          | accentuation (f.)        | accent (common)         |                   | unconfirmed, see the note                                         |
+| link            | lien (m.)                | länk (common)           |                   | ordinary usage                                                    |
+| web address     | adresse Web (f.)         | webbadress (common)     |                   | unconfirmed, see the note                                         |
 
 - **accent:** the studio's word for the visual mark it puts on an element,
   not a security term. French takes the noun of the interface term
@@ -264,6 +266,10 @@ and unconfirmed.
   Swedish the first part of `accentfärg`. Neither was checked against the GDT
   or a Swedish term bank, so both are unconfirmed. A strong one is `forte` and
   `stark`, a light one `légère` and `lätt`.
+- **link:** a record's link to a page outside the model, such as a source
+  file, a ticket or a design page. Its address is fr `adresse Web` and sv
+  `webbadress`, the ordinary words for a URL in running text. Neither was
+  checked against the GDT or a Swedish term bank.
 - **credentials:** in the GDT's usage an `identifiant` is the user name alone,
   one part of a credential. The Canadian Centre for Cyber Security writes
   `justificatifs d'identité`.

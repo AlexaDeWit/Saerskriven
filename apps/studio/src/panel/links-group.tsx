@@ -1,0 +1,356 @@
+import { PlusIcon } from '@radix-ui/react-icons';
+import {
+  firstRefusedCharacter,
+  isWebAddress,
+  linkHost,
+  linkLimits,
+  linkRefusal,
+  type Link,
+  type LinkRefusal,
+} from '@saerskriven/model';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { announce } from '../canvas/announcements.js';
+import { useTranslator } from '../messages/locale.js';
+import type { Speaker } from '../messages/said.js';
+import styles from './links-group.module.css';
+import recordStyles from './threat-panel.module.css';
+
+type Editing = number | 'new';
+
+type Draft = { readonly label: string; readonly url: string };
+
+type Focus =
+  | { readonly kind: 'add' }
+  | { readonly kind: 'edit'; readonly index: number }
+  | { readonly kind: 'field'; readonly field: 'label' | 'url' };
+
+/**
+ * The links an element or a record holds to pages outside the model, under
+ * its description: each its label and the host its address goes to, opening
+ * in a new tab, with Edit and Remove beside it, and Add link after them. A
+ * link is edited in place, in a label field and an address field, and Save
+ * commits the whole list once, so each add, edit and removal is one undo
+ * step. A link the model refuses stays in its fields with the reason under
+ * them. A `waiting` group, in a new record row, holds its place with Add
+ * link disabled until the record is kept, so keeping it moves nothing under
+ * the pointer. Nothing here fetches a link.
+ */
+export function LinksGroup({
+  links,
+  waiting = false,
+  onCommit,
+}: {
+  readonly links: readonly Link[];
+  readonly waiting?: boolean;
+  readonly onCommit: (links: readonly Link[]) => void;
+}) {
+  const { t } = useTranslator();
+  const group = useRef<HTMLFieldSetElement>(null);
+  const focus = useRef<Focus | undefined>(undefined);
+  const [editing, setEditing] = useState<Editing | undefined>(undefined);
+
+  useEffect(() => {
+    const request = focus.current;
+    focus.current = undefined;
+    if (request !== undefined) {
+      focusIn(group.current, request)?.focus();
+    }
+  });
+
+  const close = (next: Focus): void => {
+    focus.current = next;
+    setEditing(undefined);
+  };
+  const back = (at: Editing): Focus =>
+    at === 'new' ? { kind: 'add' } : { kind: 'edit', index: at };
+  const save = (at: Editing, link: Link): void => {
+    const held = at === 'new' ? undefined : links[at];
+    if (held?.label !== link.label || held.url !== link.url) {
+      onCommit(
+        at === 'new'
+          ? [...links, link]
+          : links.map((kept, index) => (index === at ? link : kept)),
+      );
+    }
+    close(at === 'new' ? { kind: 'add' } : { kind: 'edit', index: at });
+  };
+  const remove = (index: number, link: Link): void => {
+    onCommit(links.filter((_, kept) => kept !== index));
+    announce((speak) => speak('panel.link-removed', { label: link.label }));
+    close({ kind: 'add' });
+  };
+
+  return (
+    <fieldset className={recordStyles.records} data-links-group="" ref={group}>
+      <legend>
+        {t('panel.links')}{' '}
+        {links.length > 0 && (
+          <span className={recordStyles.count}>{links.length}</span>
+        )}
+      </legend>
+      {links.length > 0 && (
+        <ul className={styles.list}>
+          {links.map((link, index) =>
+            editing === index ? (
+              <li key={`${String(index)}-editing`}>
+                <LinkForm
+                  held={link}
+                  onCancel={() => {
+                    close(back(index));
+                  }}
+                  onSave={(saved) => {
+                    save(index, saved);
+                  }}
+                />
+              </li>
+            ) : (
+              <li
+                className={styles.row}
+                data-link-row={index}
+                key={`${String(index)}-${link.url}`}
+              >
+                <LinkAnchor link={link} />
+                <span className={styles.actions}>
+                  <button
+                    aria-label={t('panel.edit-link', { label: link.label })}
+                    className={recordStyles.unlink}
+                    data-edit-link=""
+                    onClick={() => {
+                      focus.current = { kind: 'field', field: 'label' };
+                      setEditing(index);
+                    }}
+                    type="button"
+                  >
+                    {t('panel.edit')}
+                  </button>
+                  <button
+                    aria-label={t('panel.remove-link', { label: link.label })}
+                    className={recordStyles.unlink}
+                    data-remove-link=""
+                    onClick={() => {
+                      remove(index, link);
+                    }}
+                    type="button"
+                  >
+                    {t('panel.remove')}
+                  </button>
+                </span>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+      {editing === 'new' ? (
+        <LinkForm
+          held={undefined}
+          onCancel={() => {
+            close({ kind: 'add' });
+          }}
+          onSave={(saved) => {
+            save('new', saved);
+          }}
+        />
+      ) : (
+        <div className={recordStyles.addLink}>
+          <button
+            className={recordStyles.recordAction}
+            data-add-link=""
+            disabled={waiting}
+            onClick={() => {
+              focus.current = { kind: 'field', field: 'label' };
+              setEditing('new');
+            }}
+            type="button"
+          >
+            <PlusIcon aria-hidden="true" />
+            {t('panel.add-link')}
+          </button>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+function LinkAnchor({ link }: { readonly link: Link }) {
+  const { t } = useTranslator();
+  const host = linkHost(link.url);
+  if (!isWebAddress(link.url)) {
+    return <span className={styles.label}>{link.label}</span>;
+  }
+  return (
+    <a
+      aria-label={t('panel.open-link', { label: link.label, host })}
+      className={styles.anchor}
+      data-link-anchor=""
+      href={link.url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      <span className={styles.label}>{link.label}</span>
+      <span className={styles.host}>{host}</span>
+    </a>
+  );
+}
+
+function LinkForm({
+  held,
+  onSave,
+  onCancel,
+}: {
+  readonly held: Link | undefined;
+  readonly onSave: (link: Link) => void;
+  readonly onCancel: () => void;
+}) {
+  const { t } = useTranslator();
+  const labelId = useId();
+  const urlId = useId();
+  const refusalId = useId();
+  const form = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState<Draft>({
+    label: held?.label ?? '',
+    url: held?.url ?? '',
+  });
+  const [refusal, setRefusal] = useState<LinkRefusal | undefined>(undefined);
+  const refusedIn = refusal === undefined ? undefined : fieldOf(refusal, draft);
+
+  const submit = (): void => {
+    const link = { label: draft.label.trim(), url: draft.url.trim() };
+    const refused = linkRefusal(link);
+    setRefusal(refused);
+    if (refused === undefined) {
+      onSave(link);
+      return;
+    }
+    announce((speak) => refusalText(speak, refused));
+    form.current
+      ?.querySelector<HTMLInputElement>(
+        `[data-link-field="${fieldOf(refused, link)}"]`,
+      )
+      ?.focus();
+  };
+  const keyed = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submit();
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+    }
+  };
+  const fieldProps = (field: 'label' | 'url') => ({
+    'aria-describedby': refusedIn === field ? refusalId : undefined,
+    'aria-invalid': refusedIn === field,
+    className: styles.input,
+    'data-link-field': field,
+    onKeyDown: keyed,
+  });
+
+  return (
+    <div className={styles.form} data-link-form="" ref={form}>
+      <label className={styles.field} htmlFor={labelId}>
+        <span className={styles.fieldName}>{t('panel.link-label')}</span>
+        <input
+          {...fieldProps('label')}
+          id={labelId}
+          onChange={(event) => {
+            setDraft({ ...draft, label: event.target.value });
+          }}
+          type="text"
+          value={draft.label}
+        />
+      </label>
+      <label className={styles.field} htmlFor={urlId}>
+        <span className={styles.fieldName}>{t('panel.link-address')}</span>
+        <input
+          {...fieldProps('url')}
+          autoCapitalize="off"
+          autoComplete="off"
+          id={urlId}
+          inputMode="url"
+          onChange={(event) => {
+            setDraft({ ...draft, url: event.target.value });
+          }}
+          spellCheck={false}
+          type="text"
+          value={draft.url}
+        />
+      </label>
+      {refusal !== undefined && (
+        <p className={styles.refusal} id={refusalId}>
+          {refusalText(t, refusal)}
+        </p>
+      )}
+      <div className={styles.formActions}>
+        <button
+          className={recordStyles.recordAction}
+          data-save-link=""
+          onClick={submit}
+          type="button"
+        >
+          {t('panel.save-link')}
+        </button>
+        <button
+          className={recordStyles.unlink}
+          data-cancel-link=""
+          onClick={onCancel}
+          type="button"
+        >
+          {t('panel.cancel-link')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function fieldOf(refusal: LinkRefusal, link: Draft): 'label' | 'url' {
+  if (refusal === 'character-refused') {
+    return firstRefusedCharacter(link.label) === undefined ? 'url' : 'label';
+  }
+  return refusal.startsWith('label') ? 'label' : 'url';
+}
+
+function refusalText(t: Speaker, refusal: LinkRefusal): string {
+  switch (refusal) {
+    case 'label-empty':
+      return t('panel.link-label-empty');
+    case 'label-lines':
+      return t('panel.link-label-lines');
+    case 'label-long':
+      return t('panel.link-label-long', { count: linkLimits.labelLength });
+    case 'url-not-web':
+      return t('panel.link-url-not-web');
+    case 'url-credentials':
+      return t('panel.link-url-credentials');
+    case 'url-long':
+      return t('panel.link-url-long', { count: linkLimits.urlLength });
+    case 'character-refused':
+      return t('panel.link-character-refused');
+    default:
+      return unworded(refusal);
+  }
+}
+
+function unworded(_refusal: never): string {
+  return '';
+}
+
+function focusIn(
+  group: HTMLElement | null,
+  request: Focus,
+): HTMLElement | null | undefined {
+  if (request.kind === 'add') {
+    return group?.querySelector<HTMLElement>('[data-add-link]');
+  }
+  if (request.kind === 'field') {
+    return group?.querySelector<HTMLElement>(
+      `[data-link-field="${request.field}"]`,
+    );
+  }
+  return (
+    group?.querySelector<HTMLElement>(
+      `[data-link-row="${String(request.index)}"] [data-edit-link]`,
+    ) ?? group?.querySelector<HTMLElement>('[data-add-link]')
+  );
+}

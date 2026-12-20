@@ -321,10 +321,10 @@ sides and share the ids of the records both hold on purpose, such as a device
 and the service it reports to. For each element, threat, mitigation and
 assumption both files hold under one id, it prints the fields that differ and
 the value in each file, and exits 3 where any record differs. Elements are
-compared on kind, name, description, note text, security facts and relationship
-lists, threats on title, description, category, severity, status and elements,
-mitigations on title, prose, status and threats, and assumptions on prose,
-status, threats and elements. Lists of ids are compared as sets, on the ids both
+compared on kind, name, description, note text, security facts, relationship
+lists and links, threats on title, description, category, severity, status,
+elements and links, mitigations on title, prose, status, threats and links, and
+assumptions on prose, status, threats, elements and links. Lists of ids are compared as sets, on the ids both
 files hold. Geometry, accents, threat numbers, a flow's ends and direction,
 scope, whether a record applies to the model, and records only one file holds
 are left out. Two unrelated models can both hold a hand-written id such as

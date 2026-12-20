@@ -45,6 +45,10 @@ export function parseIssueDetail(t: Speaker, detail: ParseIssueDetail): string {
       return t('issues.operation-unknown');
     case 'text-character-refused':
       return t('issues.text-character-refused');
+    case 'link-label-refused':
+      return t('issues.link-label-refused');
+    case 'link-url-refused':
+      return t('issues.link-url-refused');
     case 'element-kind-changed':
       return t('issues.element-kind-changed');
     case 'duplicate-element-id':

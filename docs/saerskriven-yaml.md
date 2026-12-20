@@ -31,11 +31,11 @@ Version 3 has all eight, and version 2 has every one but `elements`:
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `formatVersion`          | `2` or `3`, exactly                                                                                                                                    |
 | `metadata`               | Title, owner, description, contributors                                                                                                                |
-| `assumptions`            | What the analysis rests on, linked to threats by id, optionally to elements by id, and `appliesToModel`                                                |
+| `assumptions`            | What the analysis rests on, linked to threats by id, optionally to elements by id, and `appliesToModel`, with optional `links`                         |
 | `diagrams`               | The diagrams: in version 2 each owns its elements and their geometry, and in version 3 each holds placements of the elements ([Version 3](#version-3)) |
 | `elements`               | Version 3 only: each element once, with its facts and relationships, wherever it is drawn                                                              |
-| `mitigations`            | Mitigating work, addressing threats by id                                                                                                              |
-| `threats`                | The threats, each attached to elements by id, and optionally `appliesToModel`                                                                          |
+| `mitigations`            | Mitigating work, addressing threats by id, with optional `links`                                                                                       |
+| `threats`                | The threats, each attached to elements by id, and optionally `appliesToModel` and `links`                                                              |
 | `lastIssuedThreatNumber` | The highest threat number ever issued or kept by a paste, counting removed ones                                                                        |
 
 Every key is required unless the schema marks it optional, and every list may
@@ -195,7 +195,7 @@ processes, stores and flows, and the relationship lists (`trustBoundaryIds`,
 emits, stated `bidirectional` on every flow, one-way ones included, so the
 rule above for a later key holds from version 2 on.
 
-Version 2 has grown by three keys. The first is a threat's `appliesToModel`. A
+Version 2 has grown by four keys. The first is a threat's `appliesToModel`. A
 threat applies to the model as a whole, to the elements it names, or to both,
 as an assumption applies to the model, to threats, or to both. An assumption's
 `appliesToModel` is required, because the first release of version 2 declared
@@ -221,6 +221,22 @@ studio links an assumption to an element on the element's
 [Details tab](studio.md#assumptions-on-an-element), and `saer_edit` through
 `link_assumption_to_element` and `unlink_assumption_from_element`
 ([assumptions](mcp.md#mitigations-and-assumptions)).
+
+The fourth is `links`, on an element of every kind, a threat, a mitigation and
+an assumption: a list of pages outside the model, each a `label` and a `url`.
+It follows `description` on an element and a threat and `prose` on a
+mitigation and an assumption. A record that leaves the key out holds no links,
+and a write states it only on a record holding one, under the rule above, so
+`links: []` written by hand is removed by the next save. Version 3 holds the
+same optional key, on the element at the root. A label is one line with text
+in it, of at most 200 characters, and an address is an absolute `http` or
+`https` address of at most 2,048 characters with no user name or password; a
+read refuses any other at the path of the link, as it refuses any value the
+model refuses. Nothing in Saerskriven fetches a link. A Threat Dragon save
+holds none and reports each element, threat and mitigation whose links it
+dropped. The studio edits links in a [Links group](studio.md#links), and
+`saer_edit` through the add and replace operations and `set_element_details`
+([links](mcp.md#links)).
 
 Everything else is breaking: a rename, a type change, a removal, or a new key
 whose absence means nothing. That takes a new `formatVersion`, and a new

@@ -83,4 +83,25 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
   'no-element': 'No element',
   'whole-model': 'The whole model',
   'untitled-threat': 'Threat {number}',
+  links: 'Links',
+  'add-link': 'Add link',
+  'link-label': 'Label',
+  'link-address': 'Web address',
+  'save-link': 'Save link',
+  'cancel-link': 'Cancel',
+  edit: 'Edit',
+  'edit-link': 'Edit link {label}',
+  'remove-link': 'Remove link {label}',
+  'open-link': '{label}, {host}, opens in a new tab',
+  'link-removed': 'Link {label} removed.',
+  'link-label-empty': 'Give the link a label.',
+  'link-label-lines': 'Keep the label to one line.',
+  'link-label-long': 'Keep the label to {count} characters or fewer.',
+  'link-url-not-web':
+    'Use an address that starts with http:// or https://, with no spaces.',
+  'link-url-credentials':
+    'Leave the user name and password out of the address.',
+  'link-url-long': 'Keep the address to {count} characters or fewer.',
+  'link-character-refused':
+    'The label or the address holds a character the model does not accept.',
 });

@@ -162,6 +162,13 @@ export const featureCompleteYamlModel: DrawnModelInput = {
           id: 'process-booking',
           name: 'Booking service',
           description: 'Takes bookings and payment.',
+          links: [
+            {
+              label: 'Booking service source',
+              url: 'https://git.clinic.example/booking/blob/main/src/server.ts#L12',
+            },
+            { label: 'Ticket #42', url: 'http://tracker.clinic.example/42' },
+          ],
           outOfScope: false,
           reasonOutOfScope: '',
           accent: 's1',
@@ -401,6 +408,12 @@ export const featureCompleteYamlModel: DrawnModelInput = {
       severity: 'high',
       status: 'open',
       description: 'A booking asks for a name and a birth date alone.',
+      links: [
+        {
+          label: 'Identity check design',
+          url: 'https://wiki.clinic.example/design/identity',
+        },
+      ],
       elements: ['actor-patient'],
       appliesToModel: false,
     },
@@ -832,6 +845,7 @@ export const featureCompleteYamlModel: DrawnModelInput = {
       id: 'mitigation-one-time-code',
       title: 'One-time code',
       prose: 'Send a one-time code to the phone on file.',
+      links: [{ label: 'SMS provider docs', url: 'https://sms.example/docs' }],
       status: 'proposed',
       threats: ['threat-spoofing'],
     },
@@ -855,6 +869,12 @@ export const featureCompleteYamlModel: DrawnModelInput = {
     {
       id: 'assumption-unconfirmed',
       prose: 'The phone on file belongs to the patient.',
+      links: [
+        {
+          label: 'Patient phone policy',
+          url: 'https://wiki.clinic.example/policies/phone',
+        },
+      ],
       status: 'unconfirmed',
       threats: ['threat-spoofing'],
       elements: [],

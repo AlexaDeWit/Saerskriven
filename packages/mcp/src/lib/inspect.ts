@@ -7,7 +7,6 @@ import {
 } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
-  assumptionSchema,
   diagramIdSchema,
   elementIdSchema,
   elementsById,
@@ -33,7 +32,11 @@ import {
   reportedReading,
   type ModelReading,
 } from './reading.js';
-import { renderAssumptionLines } from './record-rows.js';
+import {
+  conciseAssumption,
+  conciseAssumptionSchema,
+  renderAssumptionLines,
+} from './record-rows.js';
 import {
   budgetedPage,
   diagramsOf,
@@ -135,8 +138,10 @@ const inspectedSchema = z
   .extend({
     metadata: modelMetadataSchema,
     assumptions: z
-      .array(assumptionSchema)
-      .describe('The assumptions that apply to the model, in model order.'),
+      .array(conciseAssumptionSchema)
+      .describe(
+        'The assumptions that apply to the model, in model order, each counting its links in `linkCount`. saer_search_records with `response_format` `detailed` lists them.',
+      ),
     diagram: z
       .string()
       .optional()
@@ -247,9 +252,9 @@ function inspectionOf(
       kind: 'inspected',
       ...reportedReading(reading),
       metadata: model.metadata,
-      assumptions: model.assumptions.filter(
-        ({ appliesToModel }) => appliesToModel,
-      ),
+      assumptions: model.assumptions
+        .filter(({ appliesToModel }) => appliesToModel)
+        .map(conciseAssumption),
       ...(args.diagram === undefined ? {} : { diagram: args.diagram }),
       diagrams: outline.diagrams.map((diagram) =>
         summaryOf(diagram, model, drawnOn, byId),

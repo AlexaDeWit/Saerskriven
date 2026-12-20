@@ -1,4 +1,4 @@
-import type { ElementId, Threat } from '@saerskriven/model';
+import { linksOf, type ElementId, type Threat } from '@saerskriven/model';
 import { Accordion } from 'radix-ui';
 import { useEffect, useId, useRef, type RefObject } from 'react';
 import { useTranslator } from '../messages/locale.js';
@@ -9,6 +9,7 @@ import { ProseField, TextField } from '../ui/text-field.js';
 import styles from './threat-panel.module.css';
 import { assumptionKind, mitigationKind, threatTarget } from './records.js';
 import { draftIn, useRefusals, type RefusedField } from './refusals.js';
+import { LinksGroup } from './links-group.js';
 import { AttachmentGroup } from './threat-attachments.js';
 import { FlagMarks } from './threat-marks.js';
 import { RecordGroup } from './threat-records.js';
@@ -128,6 +129,12 @@ function ThreatFields({
         }}
         onRefused={refused('Description')}
         value={threat.description}
+      />
+      <LinksGroup
+        links={linksOf(threat)}
+        onCommit={(links) => {
+          onCommit({ links: links.length === 0 ? undefined : [...links] });
+        }}
       />
       <RecordGroup
         held={held}

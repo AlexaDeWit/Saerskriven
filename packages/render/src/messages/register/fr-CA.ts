@@ -14,6 +14,7 @@ export const registerFrCA = catalogue(registerMessages)('fr-CA')({
   severity: 'Gravité',
   status: 'État',
   flags: 'Signalements',
+  links: 'Liens',
   description: 'Description',
   field: '{label} : {value}',
   none: 'Aucun',

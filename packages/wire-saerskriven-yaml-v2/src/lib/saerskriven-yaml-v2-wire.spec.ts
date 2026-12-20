@@ -141,4 +141,17 @@ describe('the Saerskriven YAML version 2 wire schema', () => {
       assumptions,
     });
   });
+  it('reads links on an element, a threat and an assumption as text, which the codec checks', () => {
+    const [process] = document.diagrams[0].elements;
+    const link = { label: 'Source', url: 'ftp://later.test' };
+    const linked = {
+      ...document,
+      diagrams: [
+        { ...document.diagrams[0], elements: [{ ...process, links: [link] }] },
+      ],
+      threats: [{ ...document.threats[0], links: [link] }],
+      assumptions: [{ ...document.assumptions[0], links: [link] }],
+    };
+    expect(parsedOf(linked)).toEqual(linked);
+  });
 });

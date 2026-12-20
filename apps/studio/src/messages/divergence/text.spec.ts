@@ -110,6 +110,7 @@ const reported: readonly DivergenceDetail[] = [
   { code: 'assumption-unrecorded' },
   { code: 'note-name-dropped', parameters: { name: 'dropped-note-name' } },
   { code: 'scope-marking-dropped' },
+  { code: 'links-dropped', parameters: { count: 2 } },
   { code: 'accents-dropped', parameters: { count: 24 } },
   { code: 'accent-unknown', parameters: { accent: 'unknown-accent' } },
   {

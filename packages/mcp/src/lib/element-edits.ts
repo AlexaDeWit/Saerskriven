@@ -1,6 +1,7 @@
 import {
   acceptedTextSchema,
   accentField,
+  linksSchema,
   accentSchema,
   autoExtent,
   autoPlacement,
@@ -23,12 +24,23 @@ import {
 } from '@saerskriven/model';
 import { z } from 'zod';
 
+/** The `links` an added element, threat, mitigation or assumption takes. */
+export const linksField = linksSchema.describe(
+  'Links to pages outside the model, such as a source file or a ticket: each a one-line `label` and an absolute http or https `url` with no user name or password. Nothing fetches them.',
+);
+
+/** The `links` a replace or a details edit takes, keeping the held ones where it is left out. */
+export const keptLinksField = linksSchema.describe(
+  'As on the add. Left out, the links held are kept; `[]` takes them off.',
+);
+
 const creationDefaults = z.object({
   id: elementIdSchema,
   name: acceptedTextSchema,
   description: acceptedTextSchema.default(''),
   outOfScope: z.boolean().default(false),
   reasonOutOfScope: acceptedTextSchema.default(''),
+  links: linksField,
 });
 
 const nodeGeometrySchema = z.union([

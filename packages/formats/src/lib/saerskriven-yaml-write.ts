@@ -2,6 +2,7 @@ import {
   accentField,
   drawnElements,
   inNumberOrder,
+  linksOf,
   type Assumption,
   type BoundaryShape,
   type Diagram,
@@ -14,6 +15,7 @@ import {
   type ModelMetadata,
   type PlacedFlowEnd,
   type Placement,
+  type Link,
   type Threat,
 } from '@saerskriven/model';
 import {
@@ -31,6 +33,7 @@ import {
   type SaerskrivenYamlV3Document,
   type SaerskrivenYamlV3Element,
   type SaerskrivenYamlV3Endpoint,
+  type SaerskrivenYamlV3Link,
   type SaerskrivenYamlV3Metadata,
   type SaerskrivenYamlV3Mitigation,
   type SaerskrivenYamlV3PlacedEnd,
@@ -86,7 +89,8 @@ export function writeSaerskrivenYaml(
  * every other list in the model's order. Records are mapped field by field,
  * mirroring `saerskriven-yaml-read.ts`. A threat's `appliesToModel` is stated
  * only where it is true, an assumption's `elements` only where it links one,
- * and an accent only where one is held, so a model that never used any of
+ * a record's `links` only where it holds one, and an accent only where one
+ * is held, so a model that never used any of
  * them writes the bytes it wrote before the key existed.
  * A version 2 document holds each element on the one diagram drawing it, so
  * only a model version 2 holds is written that way.
@@ -283,16 +287,28 @@ function toWireEndpoint(endpoint: FlowEndpoint): SaerskrivenYamlV3Endpoint {
 function toWireCommon(
   element: Pick<
     Element,
-    'id' | 'name' | 'description' | 'outOfScope' | 'reasonOutOfScope'
+    'id' | 'name' | 'description' | 'links' | 'outOfScope' | 'reasonOutOfScope'
   >,
 ) {
   return {
     id: element.id,
     name: element.name,
     description: element.description,
+    ...toWireLinks(element),
     outOfScope: element.outOfScope,
     reasonOutOfScope: element.reasonOutOfScope,
   };
+}
+
+function toWireLinks(record: {
+  readonly links?: readonly Link[] | undefined;
+}): {
+  readonly links?: SaerskrivenYamlV3Link[];
+} {
+  const links = linksOf(record);
+  return links.length === 0
+    ? {}
+    : { links: links.map(({ label, url }) => ({ label, url })) };
 }
 
 function toWireBoundaryShape(
@@ -321,6 +337,7 @@ function toWireThreat(threat: Threat): SaerskrivenYamlV3Threat {
     severity: severitiesToWire[threat.severity],
     status: threatStatusesToWire[threat.status],
     description: threat.description,
+    ...toWireLinks(threat),
     elements: threat.elements,
     ...(threat.appliesToModel ? { appliesToModel: true } : {}),
   };
@@ -331,6 +348,7 @@ function toWireMitigation(mitigation: Mitigation): SaerskrivenYamlV3Mitigation {
     id: mitigation.id,
     title: mitigation.title,
     prose: mitigation.prose,
+    ...toWireLinks(mitigation),
     status: mitigationStatusesToWire[mitigation.status],
     threats: mitigation.threats,
   };
@@ -340,6 +358,7 @@ function toWireAssumption(assumption: Assumption): SaerskrivenYamlV3Assumption {
   return {
     id: assumption.id,
     prose: assumption.prose,
+    ...toWireLinks(assumption),
     status: assumptionStatusesToWire[assumption.status],
     threats: assumption.threats,
     ...(assumption.elements.length === 0

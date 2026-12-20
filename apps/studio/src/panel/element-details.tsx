@@ -1,5 +1,6 @@
 import {
   isEmptyName,
+  linksOf,
   type Element,
   type ElementDetailsChange,
 } from '@saerskriven/model';
@@ -8,6 +9,7 @@ import { useTranslator } from '../messages/locale.js';
 import type { Said } from '../messages/said.js';
 import { ProseField, type RefusedDraft } from '../ui/text-field.js';
 import { RequiredBooleanProperty } from './element-property-fields.js';
+import { LinksGroup } from './links-group.js';
 
 /** The element details that can hold a refused draft. */
 export type DetailField = 'description' | 'reasonOutOfScope';
@@ -32,9 +34,9 @@ export function descriptionLabel(
 }
 
 /**
- * An element's description, out-of-scope flag and reason, for every kind. Each
- * field commits a change naming it alone, and text the element already holds
- * commits nothing.
+ * An element's description, its links, its out-of-scope flag and reason, for
+ * every kind. Each field commits a change naming it alone, and text the
+ * element already holds commits nothing.
  */
 export function ElementDetails({
   element,
@@ -74,6 +76,12 @@ export function ElementDetails({
         onRefused={onRefused('description')}
         shownLabel={t('fields.description')}
         value={element.description}
+      />
+      <LinksGroup
+        links={linksOf(element)}
+        onCommit={(links) => {
+          onCommit({ links: [...links] });
+        }}
       />
       <RequiredBooleanProperty
         label={t('fields.out-of-scope')}

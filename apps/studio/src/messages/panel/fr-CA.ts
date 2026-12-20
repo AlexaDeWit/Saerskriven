@@ -92,4 +92,25 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
   'no-element': 'Aucun élément',
   'whole-model': 'Le modèle entier',
   'untitled-threat': 'Menace {number}',
+  links: 'Liens',
+  'add-link': 'Ajouter un lien',
+  'link-label': 'Libellé',
+  'link-address': 'Adresse Web',
+  'save-link': 'Enregistrer le lien',
+  'cancel-link': 'Annuler',
+  edit: 'Modifier',
+  'edit-link': 'Modifier le lien {label}',
+  'remove-link': 'Retirer le lien {label}',
+  'open-link': '{label}, {host}, s’ouvre dans un nouvel onglet',
+  'link-removed': 'Lien {label} retiré.',
+  'link-label-empty': 'Donnez un libellé au lien.',
+  'link-label-lines': 'Le libellé doit tenir sur une seule ligne.',
+  'link-label-long': 'Le libellé compte au plus {count} caractères.',
+  'link-url-not-web':
+    'Inscrivez une adresse qui commence par http:// ou https://, sans espace.',
+  'link-url-credentials':
+    'Retirez le nom d’utilisateur et le mot de passe de l’adresse.',
+  'link-url-long': 'L’adresse compte au plus {count} caractères.',
+  'link-character-refused':
+    'Le libellé ou l’adresse contient un caractère que le modèle n’accepte pas.',
 });

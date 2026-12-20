@@ -44,6 +44,8 @@ export const issueMessages = {
   'value-refused': text(),
   'operation-unknown': text(),
   'text-character-refused': text(),
+  'link-label-refused': text(),
+  'link-url-refused': text(),
   'element-kind-changed': text(),
   'duplicate-element-id': text(identified),
   'duplicate-diagram-id': text(identified),

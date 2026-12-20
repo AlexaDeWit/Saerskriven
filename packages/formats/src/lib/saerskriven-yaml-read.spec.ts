@@ -720,3 +720,85 @@ describe('a key the wire schema does not declare', () => {
     ]);
   });
 });
+
+const oneThreatInVersion2 = oneThreatYamlV1
+  .replace('formatVersion: 1', 'formatVersion: 2')
+  .replace('    mitigation: ""\n', '');
+
+const linkedThreat = (links: readonly string[]) =>
+  oneThreatInVersion2.replace(
+    '    description: ""\n    elements:',
+    ['    description: ""', ...links, '    elements:'].join('\n'),
+  );
+
+describe('the links of a record', () => {
+  it('read on an element and a threat of a version 2 file, and write back only where a record holds one', () => {
+    const text = linkedThreat([
+      '    links:',
+      '      - label: "[Ticket](javascript:x) #1"',
+      '        url: https://tracker.test/1?a=b#c',
+    ]).replace(
+      '        description: ""\n        outOfScope',
+      [
+        '        description: ""',
+        '        links:',
+        '          - label: Source',
+        '            url: http://git.test/gateway.ts',
+        '        outOfScope',
+      ].join('\n'),
+    );
+    const reading = readingOf(text);
+    expect(reading?.divergences).toEqual([]);
+    expect(reading?.model.threats[0]?.links).toEqual([
+      {
+        label: '[Ticket](javascript:x) #1',
+        url: 'https://tracker.test/1?a=b#c',
+      },
+    ]);
+    expect(reading?.model.elements[0]?.links).toEqual([
+      { label: 'Source', url: 'http://git.test/gateway.ts' },
+    ]);
+    const written = reading && writeSaerskrivenYaml(reading.model);
+    expect(written?.output).toContain(
+      '    description: ""\n    links:\n      - label: "[Ticket](javascript:x) #1"\n        url: https://tracker.test/1?a=b#c\n    elements:',
+    );
+    expect(written && readingOf(written.output)?.model).toEqual(reading?.model);
+    const bare = readingOf(linkedThreat(['    links: []']));
+    const plain = readingOf(oneThreatInVersion2);
+    expect(bare?.model.threats[0]).not.toHaveProperty('links');
+    expect(bare && writeSaerskrivenYaml(bare.model).output).toBe(
+      plain && writeSaerskrivenYaml(plain.model).output,
+    );
+  });
+
+  it('refuse a file at the link the model refuses', () => {
+    const refused = linkedThreat([
+      '    links:',
+      '      - label: Fine',
+      '        url: https://tracker.test/1',
+      '      - label: Credentials',
+      '        url: https://user:secret@tracker.test/2',
+    ]);
+    expect(failureOf(refused)?._tag).toBe('InvalidModel');
+    expect(issuePathsOf(refused)).toEqual([['threats', 0, 'links', 1, 'url']]);
+  });
+
+  it('are dropped as undeclared in a version 1 file, which does not declare the key', () => {
+    const reading = readingOf(
+      oneThreatYamlV1.replace(
+        '    description: ""\n    mitigation',
+        '    description: ""\n    links: []\n    mitigation',
+      ),
+    );
+    expect(reading?.divergences).toEqual([
+      {
+        subject: { kind: 'model' },
+        detail: {
+          code: 'key-undeclared',
+          parameters: { path: 'threats.0.links' },
+        },
+        reason: 'undeclared',
+      },
+    ]);
+  });
+});

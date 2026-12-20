@@ -25,6 +25,7 @@ import { withId } from './records.js';
 import { elementsById } from './references.js';
 import { restrictRelationships } from './relationships.js';
 import type { Threat } from './threats.js';
+import { linksOf, sameLinks } from './links.js';
 
 /** The failures {@link selectionFragment} can produce. */
 export type SelectionFragmentFailure = Extract<
@@ -593,12 +594,17 @@ function sameMitigation(held: Mitigation, copy: Mitigation): boolean {
   return (
     held.title === copy.title &&
     held.prose === copy.prose &&
-    held.status === copy.status
+    held.status === copy.status &&
+    sameLinks(linksOf(held), linksOf(copy))
   );
 }
 
 function sameAssumption(held: Assumption, copy: Assumption): boolean {
-  return held.prose === copy.prose && held.status === copy.status;
+  return (
+    held.prose === copy.prose &&
+    held.status === copy.status &&
+    sameLinks(linksOf(held), linksOf(copy))
+  );
 }
 
 function sameModelThreat(held: Threat, copy: Threat): boolean {
@@ -609,6 +615,7 @@ function sameModelThreat(held: Threat, copy: Threat): boolean {
     held.description === copy.description &&
     held.severity === copy.severity &&
     held.status === copy.status &&
+    sameLinks(linksOf(held), linksOf(copy)) &&
     sameCategory(held.category, copy.category)
   );
 }

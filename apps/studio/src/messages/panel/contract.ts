@@ -1,6 +1,10 @@
 import { plural, text } from '@saerskriven/i18n';
 
-/** The threat panel, the model panel, the record groups, and the threat register. */
+/**
+ * The threat panel, the model panel, the record groups, the Links group and
+ * the threat register. `open-link` names a link by its label and the host its
+ * address goes to, and the `link-` refusals say why a link was not saved.
+ */
 export const panelMessages = {
   threats: text(),
   'unlabelled-flow-phrase': text({ ends: 'text' }),
@@ -57,4 +61,22 @@ export const panelMessages = {
   'no-element': text(),
   'whole-model': text(),
   'untitled-threat': text({ number: 'number' }),
+  links: text(),
+  'add-link': text(),
+  'link-label': text(),
+  'link-address': text(),
+  'save-link': text(),
+  'cancel-link': text(),
+  edit: text(),
+  'edit-link': text({ label: 'text' }),
+  'remove-link': text({ label: 'text' }),
+  'open-link': text({ label: 'text', host: 'text' }),
+  'link-removed': text({ label: 'text' }),
+  'link-label-empty': text(),
+  'link-label-lines': text(),
+  'link-label-long': text({ count: 'number' }),
+  'link-url-not-web': text(),
+  'link-url-credentials': text(),
+  'link-url-long': text({ count: 'number' }),
+  'link-character-refused': text(),
 } as const;

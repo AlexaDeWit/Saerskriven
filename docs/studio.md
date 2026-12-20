@@ -824,8 +824,8 @@ statuses in the same order.
 Expand one threat at a time to edit it. Opening a threat scrolls it to the top
 of the panel, and its summary stays pinned there while any of the threat is in
 view. Tab keeps the field it reaches below the summary, with the next field in
-view under it. The fields run Title, Category, Description, the mitigations and
-assumptions, then Severity and Status side by side with any raised flag beside
+view under it. The fields run Title, Category, Description, the
+[Links](#links), the mitigations and assumptions, then Severity and Status side by side with any raised flag beside
 Status, then the attached elements and Delete. A field commits when you leave
 it, and the title also on Enter. A description starts at two lines and grows
 with its text, so the panel is the one thing that scrolls. Text the model
@@ -868,7 +868,8 @@ threat's status.
   an assumption that applies to the model says so.
 - Activating the row opens the record in place: its status and Unlink in its
   name row, the threats it is also on by number ("Also on threats 4 and 25"),
-  then its title and text, which show no label of their own. The same control
+  then its title and text, which show no label of their own, and its
+  [Links](#links). The same control
   folds it again. An opened record stays open until its threat closes, and a
   field holding refused text keeps it open.
 - **Add** opens an empty row with focus in its first field. The record is
@@ -927,8 +928,8 @@ links no threat.
 
 ### Description and scope
 
-The **Details** tab holds the selected element's **Description**, **Out of
-scope** and **Reason out of scope**, above its security properties, for every
+The **Details** tab holds the selected element's **Description**, its
+[**Links**](#links), **Out of scope** and **Reason out of scope**, above its security properties, for every
 element and flow, a Note included. Each field commits when you leave it, as one
 undo step. Out of scope offers Yes and No. The reason shows while Out of scope
 is Yes or while the element holds a reason, and the two are independent:
@@ -947,6 +948,26 @@ while it is out of scope. Names and badges are drawn as they are in scope. An
 [accent](#accents) on an element or a flow out of scope draws the dots and the
 arrowhead in its own colour in place of the muted ink. The dots are a pattern,
 not a colour, so they survive forced colours.
+
+### Links
+
+A **Links** group sits under Description: on an element's Details tab, in an
+expanded threat, and in an opened mitigation or assumption. In a new record's
+row it holds its place with Add link dimmed until the record is kept, so
+keeping the record moves nothing under the pointer. It
+lists the pages a record rests on outside the model, such as a source file, a
+ticket or a design page, each by its label with the host its address goes to
+beside it, so a label cannot hide where a link leads. A link opens in a new
+tab, and the studio never fetches one. **Add link** opens a Label field and a
+Web address field. **Save link**, or Enter in either field, adds the link as one
+undo step, and **Cancel** or Escape leaves the list as it was. **Edit** opens the
+link's fields in its place and **Remove** takes it off, each one undo step. A
+label is one line of text, at most 200 characters, and an address starts with
+`http://` or `https://`, holds no spaces, no user name and no password, and is
+at most 2,048 characters. The studio trims the spaces around both, and refuses
+any other with the reason under the fields, keeping what was typed. Taking
+every link off a record changes nothing else on it. A Threat Dragon save keeps
+no links and says so.
 
 ### Assumptions on an element
 
@@ -1182,7 +1203,10 @@ navigation keys do not.
 - A custom methodology cannot be created in the studio. A threat that arrived
   with one shows it and can be moved to a listed category.
 - The model's owner and contributors are not edited in the studio.
-- Markdown in a description is edited as source, with no preview.
+- Markdown in a description is edited as source, with no preview. A source
+  a record rests on can be a [link](#links), which opens.
+- A refused link draft is kept while its fields are open, and goes when the
+  panel closes or another element is selected.
 - An element under the panel cannot be clicked. The keyboard still reaches it.
 - On a touch screen, a double tap on an element the panel opens over can land
   in the panel, since two taps rarely fall as close together as two clicks.

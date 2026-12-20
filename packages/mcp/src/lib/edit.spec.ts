@@ -1430,3 +1430,171 @@ describe('what an edit does with what this version cannot read', () => {
     ).toEqual([]);
   });
 });
+
+describe('what links write', () => {
+  const source = { label: 'Order API source', url: 'https://git.test/api.ts' };
+  const ticket = { label: 'Ticket 12', url: 'http://tracker.test/12' };
+
+  it('sets an element links with set_element_details, states them in the file, and empties them with []', () => {
+    const attempted = attempt();
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      { op: 'set_element_details', element: 'element-db', links: [source] },
+    ]);
+    expect(
+      elementsIn(attempted, modelFile).find(({ id }) => id === 'element-db')
+        ?.links,
+    ).toEqual([source]);
+    expect(attempted.bytes(modelFile).toString()).toContain(
+      '        links:\n          - label: Order API source\n            url: https://git.test/api.ts\n',
+    );
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      { op: 'set_element_details', element: 'element-db', links: [] },
+    ]);
+    expect(attempted.bytes(modelFile).toString()).not.toContain('links:');
+  });
+
+  it('adds a mitigation with links, keeps them on a replace that leaves them out, and takes them off with []', () => {
+    const attempted = attempt();
+    const replaced = (links?: readonly (typeof source)[]): EditInput => ({
+      op: 'replace_mitigation',
+      mitigation: {
+        id: 'mitigation-audit-log',
+        title: 'Audit log, reviewed',
+        prose: '',
+        status: 'implemented',
+        threats: ['threat-tamper-order'],
+        ...(links === undefined ? {} : { links: [...links] }),
+      },
+    });
+    const added = addedMitigation('threat-tamper-order');
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      added.op === 'add_mitigation'
+        ? { ...added, mitigation: { ...added.mitigation, links: [source] } }
+        : added,
+      replaced(),
+    ]);
+    const audit = () =>
+      heldModel(attempted)?.mitigations.find(
+        ({ id }) => id === 'mitigation-audit-log',
+      );
+    expect(audit()).toMatchObject({
+      title: 'Audit log, reviewed',
+      links: [source],
+    });
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [replaced([])]);
+    expect(audit()?.links).toBeUndefined();
+  });
+
+  it('keeps a threat and an assumption links on a replace that leaves them out', () => {
+    const attempted = attempt();
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      secondThreatWith([ticket]),
+      {
+        op: 'replace_threat',
+        threat: {
+          id: 'threat-replayed-order',
+          title: 'Replayed order, reworded',
+          category: { methodology: 'STRIDE', category: 'spoofing' },
+          severity: 'high',
+          status: 'open',
+          description: '',
+          elements: ['element-api'],
+          appliesToModel: false,
+        },
+      },
+      {
+        op: 'replace_assumption',
+        assumption: {
+          id: 'assumption-managed-db',
+          prose: 'The order database encrypts its disks.',
+          status: 'valid',
+          threats: ['threat-tamper-order'],
+          links: [source],
+          appliesToModel: false,
+        },
+      },
+      {
+        op: 'replace_assumption',
+        assumption: {
+          id: 'assumption-managed-db',
+          prose: 'Reworded.',
+          status: 'valid',
+          threats: ['threat-tamper-order'],
+          appliesToModel: false,
+        },
+      },
+    ]);
+    const model = heldModel(attempted);
+    expect(
+      model?.threats.find(({ id }) => id === 'threat-replayed-order'),
+    ).toMatchObject({ title: 'Replayed order, reworded', links: [ticket] });
+    expect(model?.assumptions[0]).toMatchObject({
+      prose: 'Reworded.',
+      links: [source],
+    });
+  });
+
+  it.each([
+    ['an address that is not web', 'ftp://files.test/a'],
+    ['a user name and password', 'https://me:secret@git.test/a'],
+    ['white space', 'https://git.test/a b'],
+  ])('refuses a link holding %s before anything runs', (_, url) => {
+    expect(
+      editArgumentsSchema.safeParse({
+        file: modelFile,
+        revision: staleRevision,
+        edits: [
+          {
+            op: 'set_element_details',
+            element: 'element-db',
+            links: [{ label: 'Source', url }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('reports the links a Threat Dragon file cannot hold, once for the element', () => {
+    const attempted = attempt();
+    const result = attempted.edit(
+      dragonFile,
+      revisionIn(attempted, dragonFile),
+      [
+        {
+          op: 'set_element_details',
+          element: 'store-archive',
+          links: [source, ticket],
+        },
+      ],
+    );
+    expect(
+      Result.getOrUndefined(result)?.divergences.filter(
+        ({ detail }) => detail.code === 'links-dropped',
+      ),
+    ).toEqual([
+      {
+        subject: { kind: 'element', id: 'store-archive' },
+        detail: { code: 'links-dropped', parameters: { count: 2 } },
+        reason: 'unrepresentable',
+      },
+    ]);
+  });
+});
+
+function secondThreatWith(
+  links: readonly { readonly label: string; readonly url: string }[],
+): EditInput {
+  return {
+    op: 'add_threat',
+    threat: {
+      id: 'threat-replayed-order',
+      title: 'Replayed order',
+      category: { methodology: 'STRIDE', category: 'spoofing' },
+      severity: 'medium',
+      status: 'open',
+      description: 'A captured order is submitted a second time.',
+      elements: ['element-api'],
+      links: [...links],
+    },
+  };
+}

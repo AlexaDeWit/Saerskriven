@@ -45,6 +45,9 @@ export const issuesSv = catalogue(issueMessages)('sv')({
   'value-refused': 'värdet tas inte emot här',
   'operation-unknown': 'ingen operation i den här servern utför den',
   'text-character-refused': 'texten bär ett tecken som modellen avvisar',
+  'link-label-refused': 'en länks etikett måste vara en rad med text',
+  'link-url-refused':
+    'en länks adress måste vara en http- eller https-adress utan användarnamn och lösenord',
   'element-kind-changed': 'egenskaperna måste stämma med elementets slag',
   'duplicate-element-id':
     'element-id:t ”{id}” är redan taget, och element-id är unika i hela modellen',

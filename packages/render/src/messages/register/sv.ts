@@ -14,6 +14,7 @@ export const registerSv = catalogue(registerMessages)('sv')({
   severity: 'Allvarlighetsgrad',
   status: 'Status',
   flags: 'Flaggor',
+  links: 'Länkar',
   description: 'Beskrivning',
   field: '{label}: {value}',
   none: 'Inga',

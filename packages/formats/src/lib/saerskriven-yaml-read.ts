@@ -25,6 +25,7 @@ import type {
   SaerskrivenYamlV3Document,
   SaerskrivenYamlV3Element,
   SaerskrivenYamlV3Endpoint,
+  SaerskrivenYamlV3Link,
   SaerskrivenYamlV3Metadata,
   SaerskrivenYamlV3Mitigation,
   SaerskrivenYamlV3Placement,
@@ -241,9 +242,18 @@ function toCommon(element: SaerskrivenYamlV3Element) {
     id: element.id,
     name: element.name,
     description: element.description,
+    ...linksField(element),
     outOfScope: element.outOfScope,
     reasonOutOfScope: element.reasonOutOfScope,
   };
+}
+
+function linksField(record: {
+  readonly links?: readonly SaerskrivenYamlV3Link[] | undefined;
+}): { readonly links?: SaerskrivenYamlV3Link[] } {
+  return record.links === undefined || record.links.length === 0
+    ? {}
+    : { links: record.links.map(({ label, url }) => ({ label, url })) };
 }
 
 function toAccent(placement: SaerskrivenYamlV3Placement): {
@@ -300,6 +310,7 @@ function toThreat(threat: SaerskrivenYamlV3Threat): ThreatInput {
     severity: severitiesToModel[threat.severity],
     status: threatStatusesToModel[threat.status],
     description: threat.description,
+    ...linksField(threat),
     elements: threat.elements,
     appliesToModel: threat.appliesToModel ?? false,
   };
@@ -312,6 +323,7 @@ function toMitigation(
     id: mitigation.id,
     title: mitigation.title,
     prose: mitigation.prose,
+    ...linksField(mitigation),
     status: mitigationStatusesToModel[mitigation.status],
     threats: mitigation.threats,
   };
@@ -323,6 +335,7 @@ function toAssumption(
   return {
     id: assumption.id,
     prose: assumption.prose,
+    ...linksField(assumption),
     status: assumptionStatusesToModel[assumption.status],
     threats: assumption.threats,
     elements: assumption.elements ?? [],

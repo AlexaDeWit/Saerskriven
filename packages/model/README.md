@@ -216,10 +216,10 @@ relationships, with the absence semantics of
 values, keys set to `undefined` clear them, and a patch that changes nothing
 returns the same model. Geometry edits do not change these facts.
 
-`setElementDetails` changes the `description`, `outOfScope` and
+`setElementDetails` changes the `description`, `links`, `outOfScope` and
 `reasonOutOfScope` of an element of any kind, a Note included, and the name
 stays with `renameElement`, which refuses an empty one on every kind but a
-flow.
+flow. An empty `links` takes every link off.
 
 A placement of any kind, a Note's included, may hold an `accent`, one of the
 eight keys of `accentSchema`, which
@@ -237,13 +237,13 @@ paste then links to what the target model already holds in place of copying
 it, wherever the copy is identical to a held record:
 
 - A mitigation or assumption is identical when the model holds one of the same
-  kind, id and content: a mitigation's title, prose and status, or an
-  assumption's prose and status. `appliesToModel` is not compared.
+  kind, id and content: a mitigation's title, prose, status and links, or an
+  assumption's prose, status and links. `appliesToModel` is not compared.
   `insertFragment` adds the pasted threat links, and an assumption's pasted
   element links, to the held record, which keeps its own `appliesToModel`.
 - A threat is identical when the model holds one under the same id that
   applies to the model and has the same number, title, category, description,
-  severity and status. Its elements and its model link are not compared, since
+  links, severity and status. Its elements and its model link are not compared, since
   the copy carries its own element list and no link. `insertFragment` attaches
   the pasted elements to the held threat and changes nothing else on it, so
   the links a copied record holds to it are not pasted.
@@ -256,6 +256,22 @@ under its number, and copying one of its elements attaches the copy to the
 same threat. `fragmentRecordCounts` says how many of a fragment's records an
 insert links and how many it copies, and `fragmentHeldThreats` names the
 threats it attaches to in place of copying.
+
+## Links
+
+An element of any kind, a threat, a mitigation and an assumption may hold
+`links`: each a one-line `label` of at most 200 characters and a `url` of at
+most 2,048 that is an absolute `http` or `https` address with no user name or
+password. `linkSchema` refuses the rest with the parse issues
+`link-label-refused` and `link-url-refused`, and `linkRefusal` names the reason
+as a closed code for an editor to word. Nothing fetches a link, and
+`linkHost` gives the host a reader shows beside the label, so a label cannot
+hide where the link goes. An absent list and an empty one both mean none:
+`linksOf` reads either as empty and `withLinks` sets a record's list. A link is
+not a reference, so taking every link off culls nothing. A merge gives the
+element kept the merged element's links after its own, once each, a paste
+counts a record's links when it asks whether the copy is identical to a held
+one, and `compareModels` compares links on every register.
 
 ## Records, culling and flags
 

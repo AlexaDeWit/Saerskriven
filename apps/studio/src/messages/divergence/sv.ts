@@ -45,6 +45,7 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   },
   'note-name-dropped': 'dess namn',
   'scope-marking-dropped': 'dess markering utanför omfattningen',
+  'links-dropped': { one: 'dess länk', other: 'dess {count} länkar' },
   'accents-dropped': {
     one: 'Accenten på {count} objekt',
     other: 'Accenterna på {count} objekt',

@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const idSchema = z.string().min(1);
 
+const linkSchema = z.object({ label: z.string(), url: z.string() });
+
+const linksSchema = z.array(linkSchema).optional();
+
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 
 const sizeSchema = z.object({
@@ -15,6 +19,7 @@ const elementBaseSchema = z.object({
   id: idSchema,
   name: z.string(),
   description: z.string(),
+  links: linksSchema,
   outOfScope: z.boolean(),
   reasonOutOfScope: z.string(),
   accent: z.string().optional(),
@@ -215,6 +220,7 @@ const threatSchema = z.object({
   severity: severitySchema,
   status: threatStatusSchema,
   description: z.string(),
+  links: linksSchema,
   elements: z.array(idSchema),
   appliesToModel: z.boolean().optional(),
 });
@@ -223,6 +229,7 @@ const mitigationSchema = z.object({
   id: idSchema,
   title: z.string(),
   prose: z.string(),
+  links: linksSchema,
   status: mitigationStatusSchema,
   threats: z.array(idSchema),
 });
@@ -230,6 +237,7 @@ const mitigationSchema = z.object({
 const assumptionSchema = z.object({
   id: idSchema,
   prose: z.string(),
+  links: linksSchema,
   status: assumptionStatusSchema,
   threats: z.array(idSchema),
   elements: z.array(idSchema).optional(),
@@ -292,6 +300,9 @@ export type SaerskrivenYamlV2Threat = z.infer<typeof threatSchema>;
 
 /** One mitigation of a Saerskriven YAML version 2 document. */
 export type SaerskrivenYamlV2Mitigation = z.infer<typeof mitigationSchema>;
+
+/** One link a Saerskriven YAML version 2 element, threat, mitigation or assumption holds. */
+export type SaerskrivenYamlV2Link = z.infer<typeof linkSchema>;
 
 /** One assumption of a Saerskriven YAML version 2 document. */
 export type SaerskrivenYamlV2Assumption = z.infer<typeof assumptionSchema>;

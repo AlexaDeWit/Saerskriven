@@ -1206,3 +1206,42 @@ describe('the assumptions on elements', () => {
     ).toBe(t('terms.model-assumptions'));
   });
 });
+
+describe('the links of a record', () => {
+  const plain = modelWith({
+    elements: [boxAt('el-a', 0, 0, 'process', undefined, 'Gateway')],
+    threats: [threatOf({ number: 1, elements: ['el-a'] })],
+    mitigations: [mitigationOf({ id: 'mitigation-1', threats: ['threat-1'] })],
+  });
+  const linked: Model = {
+    ...plain,
+    threats: plain.threats.map((threat) => ({
+      ...threat,
+      links: [
+        {
+          label: '[click](javascript:alert(1)) *now* <b>',
+          url: 'https://example.com/path_(1)?q=a&b=c',
+        },
+        { label: 'Ticket', url: 'http://tracker.test:8080/12' },
+      ],
+    })),
+    mitigations: plain.mitigations.map((mitigation) => ({
+      ...mitigation,
+      links: [{ label: 'Runbook', url: 'https://wiki.test/run' }],
+    })),
+  };
+  const written = renderRegister(linked, 'en-CA');
+
+  it('write one line of them under the record, each label escaped and linked, with its host', () => {
+    expect(written).toContain(
+      '- **Links**: [\\[click\\](javascript:alert(1)) \\*now\\* \\<b>](https://example.com/path_\\(1\\)?q=a\\&b=c) (example.com), [Ticket](http://tracker.test:8080/12) (tracker.test:8080)',
+    );
+    expect(written).toContain(
+      '**Links**: [Runbook](https://wiki.test/run) (wiki.test)',
+    );
+  });
+
+  it('write no line of links where no record holds one', () => {
+    expect(renderRegister(plain, 'en-CA')).not.toContain('**Links**');
+  });
+});

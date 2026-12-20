@@ -600,6 +600,12 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   });
   await page.keyboard.press('Tab');
   await expect(
+    threatPanel(page)
+      .getByRole('group', { name: 'Links' })
+      .getByRole('button', { name: 'Add link', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
     mitigations.getByRole('button', { name: 'Add mitigation', exact: true }),
   ).toBeFocused();
   await page.keyboard.press('Enter');
@@ -621,6 +627,7 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   );
 
   for (const [group, role, control] of [
+    ['Mitigations', 'button', 'Add link'],
     ['Mitigations', 'button', 'Add mitigation'],
     ['Mitigations', 'combobox', 'Existing mitigation'],
     ['Mitigations', 'button', 'Link existing mitigation'],

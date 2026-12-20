@@ -6,12 +6,15 @@ import {
   flowEnds,
   inNumberOrder,
   isEmptyName,
+  linkHost,
+  linksOf,
   recordsLinkedTo,
   threatFlags,
   unlabelledFlow,
   type Assumption,
   type Element,
   type ElementId,
+  type Link as RecordLink,
   type Mitigation,
   type Model,
   type Threat,
@@ -67,6 +70,7 @@ declare module 'mdast' {
 
   interface LinkData {
     readonly registerTarget?: true;
+    readonly recordLink?: true;
   }
 }
 
@@ -120,7 +124,8 @@ type SectionContext = Wording & {
 
 /**
  * The register tree shared by Markdown and Typst. Threat anchors use stable
- * numbers. Records follow their threats, with the assumptions on the model and
+ * numbers. A threat, mitigation or assumption holding links ends with one line
+ * of them, each its label linked to its address and the host after it. Records follow their threats, with the assumptions on the model and
  * on elements in one section, those on elements grouped under each element.
  * Author prose keeps Markdown and raw HTML, with headings demoted below their
  * section. Prose beyond `deepestProse` becomes plain text. Locale controls
@@ -343,6 +348,9 @@ function fieldList(threat: Threat, context: SectionContext): List {
             index === 0 ? [flag] : [text(', '), flag],
           ),
     ],
+    ...(linksOf(threat).length === 0
+      ? []
+      : [[t('register.links'), linkLine(linksOf(threat))] as const]),
   ];
   return {
     type: 'list',
@@ -378,6 +386,29 @@ function field(
   };
 }
 
+function linkLine(links: readonly RecordLink[]): PhrasingContent[] {
+  return links.flatMap((link, index): PhrasingContent[] => [
+    ...(index === 0 ? [] : [text(', ')]),
+    {
+      type: 'link',
+      url: link.url,
+      children: [text(headingText(link.label))],
+      data: { recordLink: true },
+    },
+    text(` (${linkHost(link.url)})`),
+  ]);
+}
+
+function recordLinks(
+  record: { readonly links?: readonly RecordLink[] | undefined },
+  context: SectionContext,
+): Paragraph[] {
+  const links = linksOf(record);
+  return links.length === 0
+    ? []
+    : [field(context.messages.t('register.links'), linkLine(links), context)];
+}
+
 function labelled(label: string, content: RootContent[]): RootContent[] {
   return [
     {
@@ -409,7 +440,10 @@ function mitigationItem(
         ? []
         : [text(' '), { type: 'strong' as const, children: [text(title)] }]),
     ],
-    proseContent(mitigation.prose, context, recordNesting),
+    [
+      ...proseContent(mitigation.prose, context, recordNesting),
+      ...recordLinks(mitigation, context),
+    ],
   );
 }
 
@@ -419,7 +453,10 @@ function assumptionItem(
 ): ListItem {
   return recordItem(
     [badgeText({ kind: 'assumption', value: assumption.status }, context)],
-    proseContent(assumption.prose, context, recordNesting),
+    [
+      ...proseContent(assumption.prose, context, recordNesting),
+      ...recordLinks(assumption, context),
+    ],
   );
 }
 

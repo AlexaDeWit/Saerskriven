@@ -22,6 +22,8 @@ export const parseIssueSamples: readonly ParseIssueDetail[] = [
   { code: 'format-mismatch', parameters: { format: 'url' } },
   { code: 'value-refused', parameters: { kind: 'unrecognized-keys' } },
   { code: 'text-character-refused' },
+  { code: 'link-label-refused' },
+  { code: 'link-url-refused' },
   { code: 'element-kind-changed' },
   { code: 'operation-unknown' },
   { code: 'duplicate-element-id', parameters: { id: 'element-twice' } },

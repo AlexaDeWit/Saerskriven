@@ -1,4 +1,5 @@
 import { PlusIcon } from '@radix-ui/react-icons';
+import { withLinks } from '@saerskriven/model';
 import {
   useEffect,
   useLayoutEffect,
@@ -296,6 +297,9 @@ export function RecordGroup<Held extends ThreatRecord>({
               } else {
                 dispatch(kind.setStatus(record, status));
               }
+            }}
+            onLinks={(links) => {
+              dispatch(kind.replace(withLinks(record, links)));
             }}
             onRemove={() => {
               if (isDraft(record)) {

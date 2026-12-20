@@ -128,13 +128,18 @@ export const elementKindSchema = z.enum([
 export type ElementKind = z.infer<typeof elementKindSchema>;
 
 /**
- * A change to an element's description and scope: the fields it names
- * replace the held ones. The name has its own operation, which refuses an
- * empty one.
+ * A change to an element's description, scope and links: the fields it
+ * names replace the held ones, and an empty `links` list takes every link
+ * off. The name has its own operation, which refuses an empty one.
  */
 export const elementDetailsChangeSchema = elementBaseSchema
-  .pick({ description: true, outOfScope: true, reasonOutOfScope: true })
+  .pick({
+    description: true,
+    links: true,
+    outOfScope: true,
+    reasonOutOfScope: true,
+  })
   .partial();
 
-/** A change to an element's description and scope. */
+/** A change to an element's description, scope and links. */
 export type ElementDetailsChange = z.infer<typeof elementDetailsChangeSchema>;

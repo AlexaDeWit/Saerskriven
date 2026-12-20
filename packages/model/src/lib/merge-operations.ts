@@ -6,6 +6,7 @@ import type { AssumptionId, ElementId, ThreatId } from './ids.js';
 import type { Diagram } from './model.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
+import { linksOf, withLinks } from './links.js';
 import { withPlacedEnds } from './placed-ends.js';
 import { relationshipList, relistedRelationships } from './relationships.js';
 
@@ -43,7 +44,8 @@ export type MergeOutcome = {
  * keeps its id, name, details and security facts, and drops the merged
  * element's own. Each relationship list of the kept element becomes its own
  * ids followed by the merged element's, once each and never its own id, and
- * stays absent where both are. Every other reference to the merged element
+ * stays absent where both are, and its links become its own followed by
+ * the merged element's it does not hold. Every other reference to the merged element
  * names the kept one instead, once each: threat attachments, assumption
  * links, flow ends and the relationship lists of other elements. Each placement of the merged
  * element becomes the kept element's, with its geometry and accent, except on
@@ -142,7 +144,11 @@ function merged(model: Model, element: Element, intoId: ElementId): Model {
       ? []
       : [
           withMergedEnds(
-            withMergedLists(held, element, intoId),
+            withMergedLinks(
+              withMergedLists(held, element, intoId),
+              element,
+              intoId,
+            ),
             elementId,
             intoId,
           ),
@@ -171,6 +177,22 @@ function merged(model: Model, element: Element, intoId: ElementId): Model {
         : assumption,
     ),
   });
+}
+
+function withMergedLinks(
+  held: Element,
+  element: Element,
+  intoId: ElementId,
+): Element {
+  const absorbed = linksOf(element).filter(
+    (link) =>
+      !linksOf(held).some(
+        (kept) => kept.label === link.label && kept.url === link.url,
+      ),
+  );
+  return held.id !== intoId || absorbed.length === 0
+    ? held
+    : withLinks(held, [...linksOf(held), ...absorbed]);
 }
 
 function withMergedLists(

@@ -22,6 +22,12 @@ boundary's or a flow's relationship lists name elements anywhere in the
 model, and a read of a file whose diagrams own their elements keeps them
 inside the diagram drawing the element that holds them.
 
+A `links` entry on an element, a threat, a mitigation or an assumption
+holds a `label` of one line with text in it and a `url` that is an
+absolute `http` or `https` address with no user name or password.
+Nothing in Saerskriven fetches it. An absent `links` and an empty one
+both mean the record holds none.
+
 A field of type `text` accepts every letter, mark, number, punctuation,
 symbol and space separator Unicode defines, plus tab, line feed and
 carriage return, plus the format characters a script owns: every one
@@ -57,6 +63,9 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `id`: ElementId (text, at least 2 characters)
     - `name`: text
     - `description`: text
+    - `links`: optional, list of object
+      - `label`: text, at most 200 characters
+      - `url`: text, at most 2048 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `providesAuthentication`: optional, boolean
@@ -64,6 +73,9 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `id`: ElementId (text, at least 2 characters)
     - `name`: text
     - `description`: text
+    - `links`: optional, list of object
+      - `label`: text, at most 200 characters
+      - `url`: text, at most 2048 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `handlesCardPayment`: optional, boolean
@@ -74,6 +86,9 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `id`: ElementId (text, at least 2 characters)
     - `name`: text
     - `description`: text
+    - `links`: optional, list of object
+      - `label`: text, at most 200 characters
+      - `url`: text, at most 2048 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `isALog`: optional, boolean
@@ -85,6 +100,9 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `id`: ElementId (text, at least 2 characters)
     - `name`: text
     - `description`: text
+    - `links`: optional, list of object
+      - `label`: text, at most 200 characters
+      - `url`: text, at most 2048 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `protocol`: optional, text
@@ -104,6 +122,9 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `id`: ElementId (text, at least 2 characters)
     - `name`: text
     - `description`: text
+    - `links`: optional, list of object
+      - `label`: text, at most 200 characters
+      - `url`: text, at most 2048 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `containedElements`: optional, list of ElementId (text, at least 2 characters)
@@ -112,6 +133,9 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `id`: ElementId (text, at least 2 characters)
     - `name`: text
     - `description`: text
+    - `links`: optional, list of object
+      - `label`: text, at most 200 characters
+      - `url`: text, at most 2048 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `text`: text
@@ -180,6 +204,9 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
   - `severity`: one of `low`, `medium`, `high`, `critical`, `undecided`
   - `status`: one of `open`, `mitigated`, `transferred`, `avoided`, `accepted-risk`, `eliminated`, `not-applicable`
   - `description`: text
+  - `links`: optional, list of object
+    - `label`: text, at most 200 characters
+    - `url`: text, at most 2048 characters
   - `elements`: list of ElementId (text, at least 2 characters)
   - `appliesToModel`: boolean
 - `lastIssuedThreatNumber`: integer, 0 or more
@@ -187,11 +214,17 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
   - `id`: MitigationId (text, at least 2 characters)
   - `title`: text
   - `prose`: text
+  - `links`: optional, list of object
+    - `label`: text, at most 200 characters
+    - `url`: text, at most 2048 characters
   - `status`: one of `proposed`, `implemented`, `verified`
   - `threats`: list of ThreatId (text, at least 2 characters)
 - `assumptions`: list of object
   - `id`: AssumptionId (text, at least 2 characters)
   - `prose`: text
+  - `links`: optional, list of object
+    - `label`: text, at most 200 characters
+    - `url`: text, at most 2048 characters
   - `status`: one of `unconfirmed`, `valid`, `invalidated`
   - `threats`: list of ThreatId (text, at least 2 characters)
   - `elements`: list of ElementId (text, at least 2 characters)

@@ -112,6 +112,9 @@ const isRaisedSize = ({ detail }: Divergence): boolean =>
 const isDroppedAccents = ({ detail }: Divergence): boolean =>
   detail.code === 'accents-dropped';
 
+const isDroppedLinks = ({ detail }: Divergence): boolean =>
+  detail.code === 'links-dropped';
+
 const raisedLine = (
   id: string,
   held: string,
@@ -364,6 +367,44 @@ describe('writing a model that holds accents', () => {
 
   it('reports nothing about accents for a model that holds none', () => {
     expect(projected.divergences.filter(isDroppedAccents)).toEqual([]);
+  });
+});
+
+describe('writing a model whose records hold links', () => {
+  const link = { label: 'Source', url: 'https://git.test/ledger.ts' };
+  const linked: Model = {
+    ...richer,
+    elements: richer.elements.map((element) =>
+      element.id === 'element-clerk'
+        ? { ...element, links: [link, { ...link, label: 'Runbook' }] }
+        : element,
+    ),
+    threats: richer.threats.map((threat) =>
+      threat.id === 'threat-zone' ? { ...threat, links: [link] } : threat,
+    ),
+    mitigations: richer.mitigations.map((mitigation) => ({
+      ...mitigation,
+      links: mitigation.id === 'mitigation-sign-entries' ? [link] : [],
+    })),
+    assumptions: richer.assumptions.map((assumption) => ({
+      ...assumption,
+      links: [link],
+    })),
+  };
+
+  it('writes what it writes without them, and reports each record holding any once, an assumption by its own report', () => {
+    const written = threatDragonCodec.write(linked);
+    expect(written.output).toBe(projected.output);
+    expect(renderDivergences(written.divergences.filter(isDroppedLinks))).toBe(
+      [
+        'element "element-clerk": the 2 links the record holds, which the format has no key for (no place in the format)',
+        'threat "threat-zone": the link the record holds, which the format has no key for (no place in the format)',
+        'mitigation "mitigation-sign-entries": the link the record holds, which the format has no key for (no place in the format)',
+      ].join('\n'),
+    );
+    expect(
+      written.divergences.filter((divergence) => !isDroppedLinks(divergence)),
+    ).toEqual(projected.divergences);
   });
 });
 
