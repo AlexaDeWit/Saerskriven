@@ -585,3 +585,23 @@ describe('the links of a record', () => {
     );
   });
 });
+
+describe('the tags of a threat', () => {
+  const tagged: Model = (() => {
+    const model = recordsModel([{ prose: 'mitigated' }]);
+    return {
+      ...model,
+      threats: model.threats.map((threat) => ({
+        ...threat,
+        tags: ['"quoted" #set [x] \\ $math$'],
+      })),
+    };
+  })();
+
+  it('print as a literal on their own line, and keep the threats a tag filter keeps', () => {
+    expect(sourceOf(tagged)).toContain('#"\\"quoted\\" #set [x] \\\\ $math$"');
+    expect(
+      renderTypst(tagged, 'en-CA', undefined, { tag: 'other' }).typst,
+    ).toContain('This model records no threats.');
+  });
+});

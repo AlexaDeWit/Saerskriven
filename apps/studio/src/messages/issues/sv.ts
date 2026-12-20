@@ -48,6 +48,9 @@ export const issuesSv = catalogue(issueMessages)('sv')({
   'link-label-refused': 'en länks etikett måste vara en rad med text',
   'link-url-refused':
     'en länks adress måste vara en http- eller https-adress utan användarnamn och lösenord',
+  'tag-refused':
+    'en tagg måste vara en rad på högst 64 tecken med text, utan mellanslag först eller sist',
+  'tag-repeated': 'ett element eller ett hot bär varje tagg en gång',
   'element-kind-changed': 'egenskaperna måste stämma med elementets slag',
   'duplicate-element-id':
     'element-id:t ”{id}” är redan taget, och element-id är unika i hela modellen',

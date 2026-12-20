@@ -104,4 +104,25 @@ export const panelSv = catalogue(panelMessages)('sv')({
   'link-url-long': 'Adressen får vara högst {count} tecken.',
   'link-character-refused':
     'Etiketten eller adressen innehåller ett tecken som modellen inte godtar.',
+  tags: 'Taggar',
+  'new-tag': 'Ny tagg',
+  'add-tag': 'Lägg till tagg',
+  'remove-tag': 'Ta bort taggen {tag}',
+  'tag-added': 'Taggen {tag} lades till.',
+  'tag-removed': 'Taggen {tag} togs bort.',
+  'tag-held': 'Taggen {tag} finns redan här.',
+  'tag-empty': 'Skriv taggen innan du lägger till den.',
+  'tag-lines': 'Taggen får bara vara en rad.',
+  'tag-long': 'Taggen får vara högst {count} tecken.',
+  'tag-character-refused':
+    'Taggen innehåller ett tecken som modellen inte godtar.',
+  'register-tag-filter': 'Tagg',
+  'register-all-tags': 'Alla hot',
+  'register-count-filtered': '{shown} av {total}',
+  'register-no-tagged':
+    'Inget hot bär den här taggen eller hör till ett objekt som bär den.',
+  'register-filter-shown': {
+    one: '{count} hot visas.',
+    other: '{count} hot visas.',
+  },
 });

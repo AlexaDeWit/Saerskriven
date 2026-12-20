@@ -3,6 +3,7 @@ import {
   drawnElements,
   inNumberOrder,
   linksOf,
+  tagsOf,
   type Assumption,
   type BoundaryShape,
   type Diagram,
@@ -89,8 +90,8 @@ export function writeSaerskrivenYaml(
  * every other list in the model's order. Records are mapped field by field,
  * mirroring `saerskriven-yaml-read.ts`. A threat's `appliesToModel` is stated
  * only where it is true, an assumption's `elements` only where it links one,
- * a record's `links` only where it holds one, and an accent only where one
- * is held, so a model that never used any of
+ * a record's `links` and `tags` only where it holds one, and an accent only
+ * where one is held, so a model that never used any of
  * them writes the bytes it wrote before the key existed.
  * A version 2 document holds each element on the one diagram drawing it, so
  * only a model version 2 holds is written that way.
@@ -287,7 +288,13 @@ function toWireEndpoint(endpoint: FlowEndpoint): SaerskrivenYamlV3Endpoint {
 function toWireCommon(
   element: Pick<
     Element,
-    'id' | 'name' | 'description' | 'links' | 'outOfScope' | 'reasonOutOfScope'
+    | 'id'
+    | 'name'
+    | 'description'
+    | 'links'
+    | 'tags'
+    | 'outOfScope'
+    | 'reasonOutOfScope'
   >,
 ) {
   return {
@@ -295,6 +302,7 @@ function toWireCommon(
     name: element.name,
     description: element.description,
     ...toWireLinks(element),
+    ...toWireTags(element),
     outOfScope: element.outOfScope,
     reasonOutOfScope: element.reasonOutOfScope,
   };
@@ -309,6 +317,15 @@ function toWireLinks(record: {
   return links.length === 0
     ? {}
     : { links: links.map(({ label, url }) => ({ label, url })) };
+}
+
+function toWireTags(record: {
+  readonly tags?: readonly string[] | undefined;
+}): {
+  readonly tags?: string[];
+} {
+  const tags = tagsOf(record);
+  return tags.length === 0 ? {} : { tags: [...tags] };
 }
 
 function toWireBoundaryShape(
@@ -338,6 +355,7 @@ function toWireThreat(threat: Threat): SaerskrivenYamlV3Threat {
     status: threatStatusesToWire[threat.status],
     description: threat.description,
     ...toWireLinks(threat),
+    ...toWireTags(threat),
     elements: threat.elements,
     ...(threat.appliesToModel ? { appliesToModel: true } : {}),
   };

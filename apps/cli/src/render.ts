@@ -205,6 +205,7 @@ function document(
         written(
           options.out,
           renderRegister(model, locale, {
+            tag: options.tag,
             title: options.title,
             headingLevel: options.headingLevel,
             styled: options.styled,
@@ -215,18 +216,21 @@ function document(
           '',
         ),
       )
-    : compiled(model, options.out, assets, theme, locale, options.threatLabels);
+    : compiled(model, options, assets, theme, locale);
 }
 
 async function compiled(
   model: Model,
-  out: string,
+  options: RenderOptions,
   assets: string,
   theme: RenderTheme,
   locale: Locale,
-  showThreatLabels?: boolean,
 ): Promise<CommandOutcome> {
-  const source = renderTypst(model, locale, theme, { showThreatLabels });
+  const { out } = options;
+  const source = renderTypst(model, locale, theme, {
+    showThreatLabels: options.threatLabels,
+    tag: options.tag,
+  });
   return Result.match(await compilePdf(source.typst, assets), {
     onFailure: (reason) => usageError(lines(`error: ${reason}`)),
     onSuccess: (pdf) => written(out, pdf, unplacedWarning(source.unplaced)),
@@ -241,6 +245,15 @@ function drawing(
   theme: RenderTheme,
   locale: Locale,
 ): Promise<CommandOutcome> {
+  if (options.tag !== undefined) {
+    return Promise.resolve(
+      usageError(
+        lines(
+          `error: --tag narrows the register, and --format ${format} draws one diagram.`,
+        ),
+      ),
+    );
+  }
   return Result.match(chosenDiagram(model.diagrams, options.diagram), {
     onFailure: (failure) => Promise.resolve(usageError(refusedChoice(failure))),
     onSuccess: (diagram) =>

@@ -166,6 +166,9 @@ elements:
         url: https://git.clinic.example/booking/blob/main/src/server.ts#L12
       - label: "Ticket #42"
         url: http://tracker.clinic.example/42
+    tags:
+      - release-2
+      - "Team: booking"
     outOfScope: false
     reasonOutOfScope: ""
     handlesCardPayment: true
@@ -309,6 +312,8 @@ threats:
     links:
       - label: Identity check design
         url: https://wiki.clinic.example/design/identity
+    tags:
+      - release-2
     elements:
       - actor-patient
   - id: threat-repudiation

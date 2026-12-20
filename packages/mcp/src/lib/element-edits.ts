@@ -2,6 +2,8 @@ import {
   acceptedTextSchema,
   accentField,
   linksSchema,
+  givenTagsSchema,
+  normalizedTags,
   accentSchema,
   autoExtent,
   autoPlacement,
@@ -34,6 +36,20 @@ export const keptLinksField = linksSchema.describe(
   'As on the add. Left out, the links held are kept; `[]` takes them off.',
 );
 
+/** The `tags` an added element or threat takes. */
+export const tagsField = givenTagsSchema
+  .optional()
+  .describe(
+    'Tags marking the sets the record belongs to, such as a release, a team or a part of the system: free text, each one line of at most 64 characters, trimmed, matched exactly with case, and kept once where given twice. A tag never changes a status, a severity, a flag or coverage.',
+  );
+
+/** The `tags` a replace or a details edit takes, keeping the held ones where it is left out. */
+export const keptTagsField = givenTagsSchema
+  .optional()
+  .describe(
+    'As on the add. Left out, the tags held are kept; `[]` takes them off.',
+  );
+
 const creationDefaults = z.object({
   id: elementIdSchema,
   name: acceptedTextSchema,
@@ -41,6 +57,7 @@ const creationDefaults = z.object({
   outOfScope: z.boolean().default(false),
   reasonOutOfScope: acceptedTextSchema.default(''),
   links: linksField,
+  tags: tagsField,
 });
 
 const nodeGeometrySchema = z.union([
@@ -152,8 +169,12 @@ export function addedElement(
   input: z.infer<typeof addedElementSchema>,
   index: number,
 ): DrawnElement {
-  if (!('placement' in input)) return input;
-  const { placement, ...element } = input;
+  const tagged =
+    input.tags === undefined
+      ? input
+      : { ...input, tags: normalizedTags(input.tags) };
+  if (!('placement' in tagged)) return tagged;
+  const { placement, ...element } = tagged;
   return { ...element, ...nodeGeometry(placement, index) };
 }
 

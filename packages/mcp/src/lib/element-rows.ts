@@ -25,7 +25,14 @@ import {
   type Size,
 } from '@saerskriven/model';
 import { z } from 'zod';
-import { linkCount, linkCountSchema, renderLinks } from './record-rows.js';
+import {
+  linkCount,
+  linkCountSchema,
+  renderLinks,
+  renderTags,
+  tagsField,
+  tagsRowSchema,
+} from './record-rows.js';
 
 const elementContextSchema = z.object({
   diagram: diagramIdSchema.describe(
@@ -43,7 +50,7 @@ const elementContextSchema = z.object({
     ),
 });
 
-/** A concise identity, scope, accent, threat count and link count for an element. */
+/** A concise identity, scope, accent, tags, threat count and link count for an element. */
 export const elementRowSchema = elementContextSchema.extend({
   id: elementIdSchema,
   kind: elementKindSchema,
@@ -55,6 +62,7 @@ export const elementRowSchema = elementContextSchema.extend({
       'The accent key the element is drawn with on `diagram`, where it holds one there.',
     ),
   linkCount: linkCountSchema,
+  tags: tagsRowSchema,
 });
 
 const [firstElementSchema, ...otherElementSchemas] = drawnElementSchema.options;
@@ -126,6 +134,7 @@ export function elementRow(
     threats: threatsOn(element, counts),
     ...namedFromEnds(element, elements),
     ...linkCount(element),
+    ...tagsField(element),
   };
 }
 
@@ -151,6 +160,7 @@ export function renderElement(
     escapedForTerminal(
       `  ${row.id} (${headingFacts(row).join(', ')}): ${row.namedFromEnds ?? row.name}`,
     ),
+    ...renderTags(row).map((line) => `    ${line}`),
     ...('description' in row
       ? [
           ...detailLines(row).map((line) => `    ${escapedForTerminal(line)}`),
@@ -172,6 +182,7 @@ const formattedFields = new Set<string>([
   'shape',
   'text',
   'links',
+  'tags',
 ]);
 
 function headingFacts(row: ElementDetail | ElementRow): readonly string[] {

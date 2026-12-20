@@ -1,9 +1,13 @@
 import { plural, text } from '@saerskriven/i18n';
 
 /**
- * The threat panel, the model panel, the record groups, the Links group and
- * the threat register. `open-link` names a link by its label and the host its
- * address goes to, and the `link-` refusals say why a link was not saved.
+ * The threat panel, the model panel, the record groups, the Links group, the
+ * Tags field and the threat register. `open-link` names a link by its label
+ * and the host its address goes to, and the `link-` refusals say why a link
+ * was not saved, as the `tag-` ones say why a tag was not added.
+ * `register-count-filtered` stands for the register's count while its Tag
+ * filter keeps some threats, and `register-filter-shown` is read out when the
+ * filter changes.
  */
 export const panelMessages = {
   threats: text(),
@@ -79,4 +83,20 @@ export const panelMessages = {
   'link-url-credentials': text(),
   'link-url-long': text({ count: 'number' }),
   'link-character-refused': text(),
+  tags: text(),
+  'new-tag': text(),
+  'add-tag': text(),
+  'remove-tag': text({ tag: 'text' }),
+  'tag-added': text({ tag: 'text' }),
+  'tag-removed': text({ tag: 'text' }),
+  'tag-held': text({ tag: 'text' }),
+  'tag-empty': text(),
+  'tag-lines': text(),
+  'tag-long': text({ count: 'number' }),
+  'tag-character-refused': text(),
+  'register-tag-filter': text(),
+  'register-all-tags': text(),
+  'register-count-filtered': text({ shown: 'number', total: 'number' }),
+  'register-no-tagged': text(),
+  'register-filter-shown': plural('count'),
 } as const;

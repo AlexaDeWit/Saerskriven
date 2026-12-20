@@ -147,7 +147,7 @@ export const otmFeatureComplete: OtmDocument = {
         { threat: 'threat-spoofing', state: 'exposed' },
         { threat: 'threat-spoofing', state: 'under-review' },
       ],
-      tags: ['external', null],
+      tags: [' external ', null, 'external', ' '],
       attributes: null,
     },
     {

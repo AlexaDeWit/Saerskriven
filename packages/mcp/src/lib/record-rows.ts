@@ -3,6 +3,7 @@ import {
   assumptionHasReference,
   assumptionSchema,
   linksOf,
+  tagsOf,
   mitigationHasReference,
   mitigationSchema,
   type Assumption,
@@ -48,6 +49,36 @@ export function renderLinks(record: {
     : [
         `links: ${links.map(({ label, url }) => `${quotedForTerminal(label)} ${escapedForTerminal(url)}`).join(', ')}`,
       ];
+}
+
+/**
+ * The tags an element or a threat carries, which every read lists, and only
+ * where it carries any.
+ */
+export const tagsRowSchema = z
+  .array(z.string())
+  .optional()
+  .describe(
+    'The tags the record carries, where it carries any: free text, matched exactly, case included.',
+  );
+
+/** {@link tagsRowSchema} as a field to spread into a row. */
+export function tagsField(record: {
+  readonly tags?: readonly string[] | undefined;
+}): { readonly tags?: string[] } {
+  const tags = tagsOf(record);
+  return tags.length === 0 ? {} : { tags: [...tags] };
+}
+
+/**
+ * An element's or a threat's tags as the one line a text result carries,
+ * each quoted, or nothing where it carries none.
+ */
+export function renderTags(record: {
+  readonly tags?: readonly string[] | undefined;
+}): readonly string[] {
+  const tags = tagsOf(record);
+  return tags.length === 0 ? [] : [`tags: ${quotedList(tags)}`];
 }
 
 const mitigationRowSchema = mitigationSchema

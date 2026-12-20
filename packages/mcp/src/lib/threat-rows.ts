@@ -28,6 +28,9 @@ import {
   renderAssumptionLines,
   renderLinks,
   renderMitigation,
+  renderTags,
+  tagsField,
+  tagsRowSchema,
   threatReadQualifiers,
 } from './record-rows.js';
 
@@ -44,6 +47,7 @@ const threatRowSchema = z.object({
     .describe('Whether the threat applies to the model as a whole.'),
   flags: z.array(threatFlagSchema),
   linkCount: linkCountSchema,
+  tags: tagsRowSchema,
 });
 
 /**
@@ -74,6 +78,7 @@ export function threatRow(threat: Threat, model: Model): ThreatDetail {
     appliesToModel: threat.appliesToModel,
     flags: threatFlags(model, threat),
     ...linkCount(threat),
+    ...tagsField(threat),
   };
 }
 
@@ -171,6 +176,7 @@ function detailLines(row: ThreatDetail): readonly string[] {
         : [`links ${String(row.linkCount)}`]),
     ].join(', '),
     `elements: ${quotedList(row.elements)}`,
+    ...renderTags(row),
     renderFlags(row.flags),
     ...(row.description === undefined || row.description.length === 0
       ? []

@@ -54,6 +54,7 @@ export const divergenceDetailSchema = z.discriminatedUnion('code', [
   coded('scope-marking-dropped'),
   carrying('accents-dropped', { count: z.number() }),
   carrying('links-dropped', { count: z.number() }),
+  carrying('tags-dropped', { count: z.number() }),
   carrying('accent-unknown', { accent: z.string() }),
   carrying('assumption-element-links-unknown', {
     elements: z.array(z.string()),
@@ -169,6 +170,8 @@ export function divergenceDetailText(detail: DivergenceDetail): string {
       return `${detail.parameters.count === 1 ? 'the accent on 1 element' : `the accents on ${detail.parameters.count} elements`}, which the format has no key for`;
     case 'links-dropped':
       return `${detail.parameters.count === 1 ? 'the link' : `the ${detail.parameters.count} links`} the record holds, which the format has no key for`;
+    case 'tags-dropped':
+      return `${detail.parameters.count === 1 ? 'the tag' : `the ${detail.parameters.count} tags`} the record carries, which the format has no key for`;
     case 'accent-unknown':
       return `the accent "${detail.parameters.accent}", which the model has no key for`;
     case 'assumption-element-links-unknown':

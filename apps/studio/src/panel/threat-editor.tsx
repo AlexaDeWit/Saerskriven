@@ -1,4 +1,9 @@
-import { linksOf, type ElementId, type Threat } from '@saerskriven/model';
+import {
+  linksOf,
+  tagsOf,
+  type ElementId,
+  type Threat,
+} from '@saerskriven/model';
 import { Accordion } from 'radix-ui';
 import { useEffect, useId, useRef, type RefObject } from 'react';
 import { useTranslator } from '../messages/locale.js';
@@ -10,6 +15,7 @@ import styles from './threat-panel.module.css';
 import { assumptionKind, mitigationKind, threatTarget } from './records.js';
 import { draftIn, useRefusals, type RefusedField } from './refusals.js';
 import { LinksGroup } from './links-group.js';
+import { TagsField } from './tags-field.js';
 import { AttachmentGroup } from './threat-attachments.js';
 import { FlagMarks } from './threat-marks.js';
 import { RecordGroup } from './threat-records.js';
@@ -135,6 +141,12 @@ function ThreatFields({
         onCommit={(links) => {
           onCommit({ links: links.length === 0 ? undefined : [...links] });
         }}
+      />
+      <TagsField
+        onCommit={(tags) => {
+          onCommit({ tags: tags.length === 0 ? undefined : [...tags] });
+        }}
+        tags={tagsOf(threat)}
       />
       <RecordGroup
         held={held}

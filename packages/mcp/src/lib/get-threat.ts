@@ -30,6 +30,7 @@ import {
   renderAssumptionLines,
   renderLinks,
   renderMitigation,
+  renderTags,
   threatReadQualifiers,
 } from './record-rows.js';
 import {
@@ -62,7 +63,7 @@ export const getThreatResultSchema = readingSchema.extend({
 export type GetThreatResult = z.infer<typeof getThreatResultSchema>;
 
 export const getThreatDescription = [
-  'Read one threat of a Saerskriven threat model in full: the whole record, its links included, which says whether the threat applies to the model as a whole (`appliesToModel`), the flags its records raise, the elements it attaches to, the mitigation records addressing it, and the assumption records its analysis rests on, each assumption saying whether it also applies to the model.',
+  'Read one threat of a Saerskriven threat model in full: the whole record, its links and tags included, which says whether the threat applies to the model as a whole (`appliesToModel`), the flags its records raise, the elements it attaches to, the mitigation records addressing it, and the assumption records its analysis rests on, each assumption saying whether it also applies to the model.',
   flagsDescription,
   'Use this once you know which threat you mean. Find that threat with saer_search_threats, which takes the filters and carries the numbers, and use saer_register where you want the register, which comes whole or, on a large model, as its overview, paged.',
   'Pass `ref` as the threat number or the threat id.',
@@ -99,6 +100,7 @@ export function renderThreatRecord(result: GetThreatResult): readonly string[] {
     renderFlags(result.flags),
     `description: ${escapedForTerminal(threat.description)}`,
     ...renderLinks(threat),
+    ...renderTags(threat),
     `${appliesToModelQualifier}: ${threat.appliesToModel ? 'yes' : 'no'}`,
     'elements:',
     ...result.elements.flatMap(renderElement),

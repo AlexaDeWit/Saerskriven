@@ -113,4 +113,26 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
   'link-url-long': 'L’adresse compte au plus {count} caractères.',
   'link-character-refused':
     'Le libellé ou l’adresse contient un caractère que le modèle n’accepte pas.',
+  tags: 'Étiquettes',
+  'new-tag': 'Nouvelle étiquette',
+  'add-tag': 'Ajouter l’étiquette',
+  'remove-tag': 'Retirer l’étiquette {tag}',
+  'tag-added': 'Étiquette {tag} ajoutée.',
+  'tag-removed': 'Étiquette {tag} retirée.',
+  'tag-held': 'L’étiquette {tag} est déjà là.',
+  'tag-empty': 'Écrivez l’étiquette avant de l’ajouter.',
+  'tag-lines': 'L’étiquette doit tenir sur une seule ligne.',
+  'tag-long': 'L’étiquette compte au plus {count} caractères.',
+  'tag-character-refused':
+    'L’étiquette contient un caractère que le modèle n’accepte pas.',
+  'register-tag-filter': 'Étiquette',
+  'register-all-tags': 'Toutes les menaces',
+  'register-count-filtered': '{shown} sur {total}',
+  'register-no-tagged':
+    'Aucune menace ne porte cette étiquette ni n’est rattachée à un élément qui la porte.',
+  'register-filter-shown': {
+    one: '{count} menace affichée.',
+    many: '{count} de menaces affichées.',
+    other: '{count} menaces affichées.',
+  },
 });

@@ -113,6 +113,14 @@ const samples: readonly (readonly [DivergenceDetail, string])[] = [
     'the 3 links the record holds, which the format has no key for',
   ],
   [
+    { code: 'tags-dropped', parameters: { count: 1 } },
+    'the tag the record carries, which the format has no key for',
+  ],
+  [
+    { code: 'tags-dropped', parameters: { count: 2 } },
+    'the 2 tags the record carries, which the format has no key for',
+  ],
+  [
     { code: 'accent-unknown', parameters: { accent: 's5' } },
     'the accent "s5", which the model has no key for',
   ],

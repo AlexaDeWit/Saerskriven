@@ -56,6 +56,7 @@ export const divergenceMessages = {
   'note-name-dropped': text(),
   'scope-marking-dropped': text(),
   'links-dropped': plural('count'),
+  'tags-dropped': plural('count'),
   'accents-dropped': plural('count'),
   'accent-unknown': text({ accent: 'text' }),
   'assumption-element-links-unknown': plural('count', { elements: 'text' }),

@@ -109,7 +109,7 @@ const version1 = version1Document({
 const migrated = currentSaerskrivenYaml(version1);
 
 describe('the version 2 wire schema', () => {
-  it('declares the keys of version 1, less the threat text, with the model link of an assumption and, optionally, its element links, the model link of a threat, the accent of an element and the links of every record', () => {
+  it('declares the keys of version 1, less the threat text, with the model link of an assumption and, optionally, its element links, the model link of a threat, the accent of an element, the links of every record and the tags of an element and a threat', () => {
     const version1Keys = declaredKeys(saerskrivenYamlWireSchema).filter(
       (key) => key !== 'threats.mitigation' && key !== 'assumptions.elements',
     );
@@ -124,6 +124,8 @@ describe('the version 2 wire schema', () => {
         'threats.links?',
         'mitigations.links?',
         'assumptions.links?',
+        'diagrams.elements.tags?',
+        'threats.tags?',
       ]),
     );
   });

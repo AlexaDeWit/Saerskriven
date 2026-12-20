@@ -25,7 +25,7 @@ export const reviewModelArgumentsSchema = fileArgumentSchema
 export type ReviewModelArguments = z.infer<typeof reviewModelArgumentsSchema>;
 
 export const reviewModelDescription =
-  'Review a Saerskriven threat model: its coverage summary and its register, with a brief asking for gaps, open threats and records that do not hold together. `diagram`, `element`, `status` and `severity` narrow it as saer_register does, and a register too long to send whole comes as its overview, which the brief says how to read on from.';
+  'Review a Saerskriven threat model: its coverage summary and its register, with a brief asking for gaps, open threats and records that do not hold together. `diagram`, `element`, `status`, `severity` and `tag` narrow it as saer_register does, and a register too long to send whole comes as its overview, which the brief says how to read on from.';
 
 /**
  * The brief of a model review. It is fixed text, so no text out of a model

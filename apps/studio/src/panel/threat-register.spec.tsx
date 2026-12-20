@@ -1026,6 +1026,55 @@ describe(
         }),
       );
     });
+
+    it('keeps the threats a chosen tag names, by their own tags or an element carrying it, and says how many', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState({
+          ...registerModel,
+          elements: registerModel.elements.map((element) =>
+            element.id === storeElement
+              ? { ...element, tags: ['release-2'] }
+              : element,
+          ),
+          threats: registerModel.threats.map((threat) =>
+            threat.id === looseThreat
+              ? { ...threat, tags: ['release-2', 'Team A'] }
+              : threat,
+          ),
+        }),
+        true,
+      );
+      showStudio();
+      openRegister();
+      const filter = within(register()).getByRole('combobox', { name: 'Tag' });
+      expect(
+        within(filter)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(['All threats', 'Team A', 'release-2']);
+
+      await user.selectOptions(filter, 'release-2');
+      expect(listedRows()).toEqual([looseThreat, mitigatedThreat]);
+      expect(within(register()).getByRole('heading').textContent).toContain(
+        '2 of 3',
+      );
+      expect(currentAnnouncement()?.message).toBe('2 threats shown.');
+
+      await user.selectOptions(filter, 'Team A');
+      expect(listedRows()).toEqual([looseThreat]);
+
+      await user.selectOptions(filter, 'All threats');
+      expect(listedRows()).toEqual(reviewed);
+    });
+
+    it('offers no tag filter where the model uses no tag', () => {
+      showStudio();
+      openRegister();
+      expect(
+        within(register()).queryByRole('combobox', { name: 'Tag' }),
+      ).toBeNull();
+    });
   },
   editorTimeout,
 );

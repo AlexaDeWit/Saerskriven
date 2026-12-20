@@ -259,6 +259,7 @@ and unconfirmed.
 | accent          | accentuation (f.)        | accent (common)         |                   | unconfirmed, see the note                                         |
 | link            | lien (m.)                | länk (common)           |                   | ordinary usage                                                    |
 | web address     | adresse Web (f.)         | webbadress (common)     |                   | unconfirmed, see the note                                         |
+| tag             | étiquette (f.)           | tagg (common)           |                   | unconfirmed, see the note                                         |
 
 - **accent:** the studio's word for the visual mark it puts on an element,
   not a security term. French takes the noun of the interface term
@@ -270,6 +271,12 @@ and unconfirmed.
   file, a ticket or a design page. Its address is fr `adresse Web` and sv
   `webbadress`, the ordinary words for a URL in running text. Neither was
   checked against the GDT or a Swedish term bank.
+- **tag:** a short text an element or a threat carries to mark a set it
+  belongs to, such as a release or a team. French takes `étiquette`, the
+  ordinary interface word for such a marker, since `balise` reads as markup and
+  the studio's `libellé` is a link's label. Swedish takes `tagg`, the word in
+  circulation for it, since `etikett` is a link's label in the studio. Neither
+  was checked against the GDT or a Swedish term bank.
 - **credentials:** in the GDT's usage an `identifiant` is the user name alone,
   one part of a credential. The Canadian Centre for Cyber Security writes
   `justificatifs d'identité`.

@@ -168,7 +168,7 @@ export const getElementResultSchema = readingSchema.extend({
 export type GetElementResult = z.infer<typeof getElementResultSchema>;
 
 export const getElementDescription = [
-  'Read one element of a Saerskriven threat model with its neighbourhood: its whole record with any links to pages outside the model, the trust boundaries that hold it, what touches it, the threats on it and the assumptions linking it.',
+  'Read one element of a Saerskriven threat model with its neighbourhood: its whole record with any links to pages outside the model and its tags, the trust boundaries that hold it, what touches it, the threats on it and the assumptions linking it.',
   "For an actor, process, store or note, each flow in or out with its direction, the other end's id, name and kind, its protocol and encryption and the boundaries it crosses. For a flow, its two ends and the boundaries it crosses. For a trust boundary, what it holds and the flows that cross it.",
   '`depth` 2 adds the ids and names of the neighbours of its neighbours, at most 50. `diagram` keeps the neighbourhood to one diagram. Links are paged with `offset`.',
   'Use this once you know which element you mean, after saer_inspect or saer_search_elements. It answers in one call what paging detailed searches answers in many.',

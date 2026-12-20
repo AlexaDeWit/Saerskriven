@@ -53,6 +53,10 @@ export const issuesFrCA = catalogue(issueMessages)('fr-CA')({
     'le libellé d’un lien doit tenir sur une ligne et contenir du texte',
   'link-url-refused':
     'l’adresse d’un lien doit être une adresse http ou https sans nom d’utilisateur ni mot de passe',
+  'tag-refused':
+    'une étiquette doit tenir sur une ligne d’au plus 64 caractères, contenir du texte et ne commencer ni finir par une espace',
+  'tag-repeated':
+    'un élément ou une menace porte chaque étiquette une seule fois',
   'element-kind-changed':
     'les propriétés doivent correspondre au genre de l’élément',
   'duplicate-element-id':

@@ -77,6 +77,8 @@ export const parseIssueDetailSchema = z.discriminatedUnion('code', [
   coded('text-character-refused'),
   coded('link-label-refused'),
   coded('link-url-refused'),
+  coded('tag-refused'),
+  coded('tag-repeated'),
   coded('element-kind-changed'),
   coded('operation-unknown'),
   carrying('duplicate-element-id', identified),
@@ -147,6 +149,15 @@ export const linkLabelRefusedDetail: ParseIssueDetail = {
 export const linkUrlRefusedDetail: ParseIssueDetail = {
   code: 'link-url-refused',
 };
+
+/**
+ * The detail a tag names for itself when it is not one line of at most 64
+ * characters holding text, with no space at either end.
+ */
+export const tagRefusedDetail: ParseIssueDetail = { code: 'tag-refused' };
+
+/** The detail a record's tags name for themselves when one is held twice. */
+export const tagRepeatedDetail: ParseIssueDetail = { code: 'tag-repeated' };
 
 /**
  * One issue as a schema reports it. Declared structurally rather than as a
@@ -246,6 +257,10 @@ export function parseIssueText(detail: ParseIssueDetail): string {
       return "a link's label must be one line holding text";
     case 'link-url-refused':
       return "a link's address must be an absolute http or https address with no user name or password";
+    case 'tag-refused':
+      return 'a tag must be one line of at most 64 characters holding text, with no space at either end';
+    case 'tag-repeated':
+      return 'a record holds each tag once';
     case 'element-kind-changed':
       return 'properties must match the existing element kind';
     case 'duplicate-element-id':

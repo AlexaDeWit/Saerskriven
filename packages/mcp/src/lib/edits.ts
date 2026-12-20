@@ -61,6 +61,7 @@ import {
   addedElementSchema,
   consistentPropertyEdit,
   keptLinksField,
+  keptTagsField,
   diagramNaming,
   editedProperties,
   placementEditSchema,
@@ -174,9 +175,11 @@ export const modelEditSchema = z.discriminatedUnion('op', [
     op: z.literal('edit_note'),
     text: acceptedTextSchema,
   }),
-  elementEditSchema
-    .extend(elementDetailsChangeSchema.shape)
-    .extend({ op: z.literal('set_element_details'), links: keptLinksField }),
+  elementEditSchema.extend(elementDetailsChangeSchema.shape).extend({
+    op: z.literal('set_element_details'),
+    links: keptLinksField,
+    tags: keptTagsField,
+  }),
   onDiagramSchema.extend({
     op: z.literal('set_accent'),
     elements: z

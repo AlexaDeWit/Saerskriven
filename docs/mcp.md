@@ -198,10 +198,11 @@ threat, mitigation and assumption both files hold under one id, it lists the
 fields that differ with the value in each file (`inFile` and `inOther`, absent
 where that file does not record the field), and `differ` says whether any record
 does. Elements are compared on kind, name, description, note text, security
-facts, relationship lists and links, threats on title, description, category,
-severity, status, elements and links, mitigations on title, prose, status,
-threats and links, and assumptions on prose, status, threats, elements and
-links, a record holding no links matching one holding an empty list. A list of ids is compared as
+facts, relationship lists, links and tags, threats on title, description,
+category, severity, status, elements, links and tags, mitigations on title,
+prose, status, threats and links, and assumptions on prose, status, threats,
+elements and links, a record holding no links or tags matching one holding an
+empty list, and tags compared as a set. A list of ids is compared as
 a set, on the ids both files hold, so a list holding no shared id matches one
 that is not recorded. Geometry, accents, threat numbers, a flow's ends and
 direction, scope, whether a record applies to the model, and records only one
@@ -214,10 +215,11 @@ exits 3 where a record differs.
 
 `saer_search_elements` and `saer_search_threats` find the elements and the
 threats of a model. The first takes `element`, `elements`, `diagram`, `kind`,
-`touches`, `within`, `crosses` and `query` and carries the element id, the
+`tag`, `touches`, `within`, `crosses` and `query` and carries the element id, the
 diagram the row draws it from (`diagram`), every diagram it is on (`diagrams`),
 its kind, its name, whether it is out of scope (`outOfScope`), its `accent`
-where it holds one, and how many threats reference it. An element on more than
+where it holds one, its `tags` where it carries any, and how many threats
+reference it. An element on more than
 one diagram is one match, drawn as the first diagram the search covers draws it,
 and its text line names the others, as in `diagram overview, also on payments`.
 Pass `diagram` for its accent and geometry on another. A flow left unlabelled
@@ -230,9 +232,11 @@ shows that name. Every element row carries it the same way: the rows of
 `stride_pass` prompt lays out. Each of those rows names an element once and
 carries `diagrams` and the `accent` too, and its text line names them. The
 second takes `status`, `severity`, `category`, `diagram`, `element`, `elements`,
-`within` and `query` and carries the threat number and id, its title, status,
-severity, category, attached elements, whether it applies to the model as a
-whole (`appliesToModel`), and its flags. Its text says "applies to the model" on
+`tag`, `within` and `query` and carries the threat number and id, its title,
+status, severity, category, attached elements, whether it applies to the model
+as a whole (`appliesToModel`), its `tags` where it carries any, and its flags.
+A `tag` keeps the elements carrying it, and the threats carrying it or
+referencing an element that carries it ([tags](#tags)). Its text says "applies to the model" on
 the row of a threat that does. Its `category` is the pair a result names, such
 as `STRIDE/tampering`, compared without case, and its `diagram` keeps the
 threats that reference an element drawn on that diagram, so a threat that
@@ -286,7 +290,7 @@ between pages, so compare the `revision` of each: a changed revision means the
 file changed between the calls, and the pages can skip or repeat a match.
 
 `saer_get_threat` reads one threat by number or id: the whole record, its links
-included, which says
+and tags included, which says
 whether the threat applies to the model as a whole (`appliesToModel`), with its
 flags, the elements it attaches to, the mitigation records addressing it and the
 assumption records its analysis rests on, each assumption saying whether it also
@@ -341,9 +345,12 @@ drawing problem leaves the file valid, so `saer validate` and `saer_validate` do
 not report them, and the studio, which shows the drawing itself, does not
 either.
 `saer_register` carries the Markdown register, which with no filter is the
-document `saer render --format md` writes. `diagram`, `element`, `status` and
-`severity` keep only the threats they match, as in `saer_search_threats`, and
-the register is then written of those threats alone. Where the register of the
+document `saer render --format md` writes. `diagram`, `element`, `status`,
+`severity` and `tag` keep only the threats they match, as in
+`saer_search_threats`, and the register is then written of those threats alone.
+A `tag` narrows it as `saer render --tag` does: a line under the title names
+the tag, and the section of assumptions keeps those on the model and, of those
+on elements, the ones under an element carrying the tag. Where the register of the
 threats kept would pass the read budget, the result is its overview table
 alone, one row per threat in number order, paged with `offset` (`form`
 `overview` rather than `whole`), and its text says which filters narrow it.
@@ -601,10 +608,12 @@ refused.
 }
 ```
 
-`set_element_details` changes any of `description`, `links`, `outOfScope` and
-`reasonOutOfScope` on an element of any kind, a text note included, and a
-field left out keeps its value. `links` replaces the element's links whole,
-and `[]` takes every one off. The scope flag and its reason are
+`set_element_details` changes any of `description`, `links`, `tags`,
+`outOfScope` and `reasonOutOfScope` on an element of any kind, a text note
+included, and a field left out keeps its value. `links` and `tags` each
+replace the element's list whole, and `[]` takes every one off. Tags have no
+operation of their own: they are a detail of the element like its links, so
+the one edit that sets the others sets them. The scope flag and its reason are
 independent: setting `outOfScope` to false keeps the reason.
 
 ```json
@@ -706,8 +715,8 @@ diagram, place it there too, and take it off the first with `unplace_element`.
 `merge_elements` merges `element` into `into`: two elements of one kind that
 stand for the same thing, such as the copies a model made of an element for
 each diagram before one element could be on several. `into` keeps its id,
-name, details and security facts and takes the links of `element` after its
-own, once each; the model no longer holds `element`, whose other details are
+name, details and security facts and takes the links and tags of `element`
+after its own, once each; the model no longer holds `element`, whose other details are
 dropped. Each boundary relationship list of `into` (a flow's
 `trustBoundaryIds`, a boundary's `containedElements` and `crossingFlows`)
 takes the ids of the same list of `element` after its own, once each and never
@@ -924,7 +933,8 @@ renumbers a threat, and no two threats hold one number. `add_threat` takes the
 rest of the threat, and every element it attaches to has to be one the model
 holds. It starts a threat not applying to the model where `appliesToModel` is
 left out. `replace_threat` takes the whole threat, `appliesToModel` included,
-and replaces every field of the one with its id but the number.
+and replaces every field of the one with its id but the number, keeping its
+`links` and `tags` where those are left out ([tags](#tags)).
 `link_threat_to_model` and `unlink_threat_from_model` take a threat id and set
 and clear the model link alone, and a link that is already there, or an unlink
 of one that is not, changes nothing. `set_threat_status`,
@@ -1017,6 +1027,31 @@ element, threat and mitigation whose links it dropped.
 }
 ```
 
+#### Tags
+
+An element of any kind and a threat may carry `tags`, short texts marking the
+sets it belongs to, such as a release, a team or a part of the system. Each is
+one line of at most 64 characters with text in it, matched exactly, case
+included. An edit trims the spaces around each tag and keeps a tag given twice
+once, and refuses one of spaces alone, over more than one line or past 64
+characters before it runs. `add_element` takes them, `set_element_details`
+replaces an element's, and `add_threat` and `replace_threat` take a threat's,
+a replace that leaves `tags` out keeping the ones held. A tag means nothing to
+the model: it changes no status, severity, flag or coverage, and it is not a
+reference, so emptying the list culls nothing. Every read of an element or a
+threat lists its tags, concise rows included, since a tag is the key a filter
+takes. `saer_search_elements`, `saer_search_threats`, `saer_register` and the
+`review_model` prompt take a `tag` filter. A Threat Dragon file holds none, and
+a write reports each element and threat whose tags it dropped.
+
+```json
+{
+  "op": "set_element_details",
+  "element": "process-id",
+  "tags": ["release-2", "payments team"]
+}
+```
+
 #### Model metadata
 
 `set_model_metadata` sets any of the model's `title`, `owner`, `description`
@@ -1077,7 +1112,7 @@ Whether Claude Code sends a prompt again with its list is not established.
   A trust boundary and a canvas note do not.
 - `review_model` lays out the coverage summary and the register, then asks
   for a review of the gaps, the open threats and the records that do not hold
-  together. It takes `diagram`, `element`, `status` and `severity` as
+  together. It takes `diagram`, `element`, `status`, `severity` and `tag` as
   `saer_register` does. Its coverage summary lists diagrams up to half the
   read budget, and where the register would pass the budget with the coverage
   beside it, the prompt carries its overview, and the brief says how to read

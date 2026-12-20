@@ -1,0 +1,161 @@
+import { Cross2Icon, PlusIcon } from '@radix-ui/react-icons';
+import { tagLimits, tagRefusal, type TagRefusal } from '@saerskriven/model';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { announce } from '../canvas/announcements.js';
+import { useTranslator } from '../messages/locale.js';
+import type { Speaker } from '../messages/said.js';
+import { useModelStore } from '../store/store.js';
+import styles from './tags-field.module.css';
+import recordStyles from './threat-panel.module.css';
+import { usedTags } from './threats.js';
+
+/**
+ * The tags an element or a threat carries, under its links: each tag with a
+ * Remove button beside it, then a field that adds one, suggesting the tags
+ * the model already uses that the record does not carry. A tag is trimmed
+ * as it is added, one the record carries already is not added twice, and one
+ * the model refuses stays in the field with the reason under it. Each add
+ * and removal commits the whole list once, so each is one undo step.
+ */
+export function TagsField({
+  tags,
+  onCommit,
+}: {
+  readonly tags: readonly string[];
+  readonly onCommit: (tags: readonly string[]) => void;
+}) {
+  const { t } = useTranslator();
+  const inputId = useId();
+  const listId = useId();
+  const refusalId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState('');
+  const [refusal, setRefusal] = useState<TagRefusal | undefined>(undefined);
+  const used = useModelStore(useShallow(usedTags));
+  const offered = used.filter((tag) => !tags.includes(tag));
+
+  const add = (): void => {
+    const tag = draft.trim();
+    const refused = tagRefusal(tag);
+    setRefusal(refused);
+    if (refused !== undefined) {
+      announce((speak) => refusalText(speak, refused));
+      input.current?.focus();
+      return;
+    }
+    setDraft('');
+    if (tags.includes(tag)) {
+      announce((speak) => speak('panel.tag-held', { tag }));
+      return;
+    }
+    onCommit([...tags, tag]);
+    announce((speak) => speak('panel.tag-added', { tag }));
+  };
+  const remove = (tag: string): void => {
+    onCommit(tags.filter((held) => held !== tag));
+    announce((speak) => speak('panel.tag-removed', { tag }));
+    input.current?.focus();
+  };
+  const keyed = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      add();
+    }
+  };
+
+  return (
+    <fieldset className={recordStyles.records} data-tags-group="">
+      <legend>
+        {t('panel.tags')}{' '}
+        {tags.length > 0 && (
+          <span className={recordStyles.count}>{tags.length}</span>
+        )}
+      </legend>
+      {tags.length > 0 && (
+        <ul className={styles.list}>
+          {tags.map((tag) => (
+            <li className={styles.tag} data-tag={tag} key={tag}>
+              <span className={styles.text}>{tag}</span>
+              <button
+                aria-label={t('panel.remove-tag', { tag })}
+                className={styles.remove}
+                data-remove-tag=""
+                onClick={() => {
+                  remove(tag);
+                }}
+                type="button"
+              >
+                <Cross2Icon aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={styles.add}>
+        <label className={styles.field} htmlFor={inputId}>
+          <span className={styles.fieldName}>{t('panel.new-tag')}</span>
+          <input
+            aria-describedby={refusal === undefined ? undefined : refusalId}
+            aria-invalid={refusal !== undefined}
+            autoComplete="off"
+            className={styles.input}
+            data-tag-input=""
+            id={inputId}
+            list={offered.length === 0 ? undefined : listId}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setRefusal(undefined);
+            }}
+            onKeyDown={keyed}
+            ref={input}
+            type="text"
+            value={draft}
+          />
+        </label>
+        {offered.length > 0 && (
+          <datalist id={listId}>
+            {offered.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </datalist>
+        )}
+        <button
+          className={recordStyles.recordAction}
+          data-add-tag=""
+          onClick={add}
+          type="button"
+        >
+          <PlusIcon aria-hidden="true" />
+          {t('panel.add-tag')}
+        </button>
+      </div>
+      {refusal !== undefined && (
+        <p className={styles.refusal} id={refusalId}>
+          {refusalText(t, refusal)}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function refusalText(t: Speaker, refusal: TagRefusal): string {
+  switch (refusal) {
+    case 'empty':
+      return t('panel.tag-empty');
+    case 'lines':
+      return t('panel.tag-lines');
+    case 'long':
+      return t('panel.tag-long', { count: tagLimits.length });
+    case 'character-refused':
+      return t('panel.tag-character-refused');
+    default:
+      return unworded(refusal);
+  }
+}
+
+function unworded(_refusal: never): string {
+  return '';
+}

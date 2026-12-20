@@ -154,4 +154,18 @@ describe('the Saerskriven YAML version 2 wire schema', () => {
     };
     expect(parsedOf(linked)).toEqual(linked);
   });
+  it('reads tags on an element and a threat as text, which the codec checks', () => {
+    const [process] = document.diagrams[0].elements;
+    const tagged = {
+      ...document,
+      diagrams: [
+        {
+          ...document.diagrams[0],
+          elements: [{ ...process, tags: [' v2 ', 'v2'] }],
+        },
+      ],
+      threats: [{ ...document.threats[0], tags: ['team'] }],
+    };
+    expect(parsedOf(tagged)).toEqual(tagged);
+  });
 });

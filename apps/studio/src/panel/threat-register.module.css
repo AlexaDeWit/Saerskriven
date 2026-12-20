@@ -35,6 +35,7 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--saer-space-2);
   padding: var(--saer-space-3);
@@ -70,6 +71,37 @@
 
 .close {
   inline-size: 2rem;
+}
+
+.filter {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--saer-space-1) var(--saer-space-2);
+  min-inline-size: 0;
+}
+
+.filterName {
+  color: var(--saer-colour-text-muted);
+  font-weight: 600;
+}
+
+.select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: 2rem;
+  padding-inline: var(--saer-space-2);
+  border: 1px solid var(--saer-colour-border);
+  border-radius: var(--saer-radius);
+  background: var(--saer-colour-surface);
+  color: var(--saer-colour-text);
+  font: inherit;
+}
+
+.select:focus-visible {
+  outline: var(--saer-focus-ring);
+  outline-offset: var(--saer-focus-ring-offset);
 }
 
 .details {

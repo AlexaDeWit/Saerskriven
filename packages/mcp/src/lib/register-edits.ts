@@ -18,6 +18,7 @@ import {
   mitigationSchema,
   mitigationStatusSchema,
   nextThreatNumber,
+  normalizedTags,
   removeAssumption,
   removeMitigation,
   removeThreat,
@@ -47,7 +48,12 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { linksField, keptLinksField } from './element-edits.js';
+import {
+  keptLinksField,
+  keptTagsField,
+  linksField,
+  tagsField,
+} from './element-edits.js';
 import { unappliedEdit } from './operation-failure.js';
 
 const threatEditSchema = z.object({
@@ -56,10 +62,11 @@ const threatEditSchema = z.object({
 
 const replacedThreatSchema = threatSchema
   .omit({ number: true })
-  .extend({ links: keptLinksField });
+  .extend({ links: keptLinksField, tags: keptTagsField });
 
 const addedThreatSchema = replacedThreatSchema.extend({
   links: linksField,
+  tags: tagsField,
   appliesToModel: z
     .boolean()
     .default(false)
@@ -248,8 +255,9 @@ const later: ReferenceCheck = 'later';
  * Applies one threat, mitigation or assumption edit. An edit that patches a
  * held record hands the patched record to that record's replace operation.
  * A threat edit carries no number: an added threat takes the next one, and a
- * replaced one keeps the number it holds. A replace that leaves `links` out
- * keeps the links the record holds.
+ * replaced one keeps the number it holds. A replace that leaves `links` or
+ * `tags` out keeps the ones the record holds, and given tags are trimmed and
+ * kept once each.
  */
 export function applyRegisterEdit(
   model: Model,
@@ -261,6 +269,7 @@ export function applyRegisterEdit(
         model,
         {
           ...edit.threat,
+          tags: givenTags(edit.threat.tags, undefined),
           number: nextThreatNumber(model),
         },
         later,
@@ -270,6 +279,7 @@ export function applyRegisterEdit(
         ...edit.threat,
         number: held.number,
         links: edit.threat.links ?? held.links,
+        tags: givenTags(edit.threat.tags, held.tags),
       }));
     case 'remove_threat':
       return removeThreat(model, edit.threat);
@@ -417,4 +427,12 @@ function patching<Held extends { readonly id: string }>(
       ),
       (held) => replace(model, change(held)),
     );
+}
+
+function givenTags(
+  given: readonly string[] | undefined,
+  held: readonly string[] | undefined,
+): string[] | undefined {
+  const tags = given === undefined ? held : normalizedTags(given);
+  return tags === undefined || tags.length === 0 ? undefined : [...tags];
 }

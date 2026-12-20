@@ -28,6 +28,12 @@ absolute `http` or `https` address with no user name or password.
 Nothing in Saerskriven fetches it. An absent `links` and an empty one
 both mean the record holds none.
 
+A `tags` entry on an element or a threat is one line of at most 64
+characters holding text, with no space at either end, and a record holds
+each tag once. Tags are free text, matched exactly, case included, and
+mean nothing to the model. An absent `tags` and an empty one both mean the
+record carries none.
+
 A field of type `text` accepts every letter, mark, number, punctuation,
 symbol and space separator Unicode defines, plus tab, line feed and
 carriage return, plus the format characters a script owns: every one
@@ -66,6 +72,7 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `links`: optional, list of object
       - `label`: text, at most 200 characters
       - `url`: text, at most 2048 characters
+    - `tags`: optional, list of text, at most 64 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `providesAuthentication`: optional, boolean
@@ -76,6 +83,7 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `links`: optional, list of object
       - `label`: text, at most 200 characters
       - `url`: text, at most 2048 characters
+    - `tags`: optional, list of text, at most 64 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `handlesCardPayment`: optional, boolean
@@ -89,6 +97,7 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `links`: optional, list of object
       - `label`: text, at most 200 characters
       - `url`: text, at most 2048 characters
+    - `tags`: optional, list of text, at most 64 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `isALog`: optional, boolean
@@ -103,6 +112,7 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `links`: optional, list of object
       - `label`: text, at most 200 characters
       - `url`: text, at most 2048 characters
+    - `tags`: optional, list of text, at most 64 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `protocol`: optional, text
@@ -125,6 +135,7 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `links`: optional, list of object
       - `label`: text, at most 200 characters
       - `url`: text, at most 2048 characters
+    - `tags`: optional, list of text, at most 64 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `containedElements`: optional, list of ElementId (text, at least 2 characters)
@@ -136,6 +147,7 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
     - `links`: optional, list of object
       - `label`: text, at most 200 characters
       - `url`: text, at most 2048 characters
+    - `tags`: optional, list of text, at most 64 characters
     - `outOfScope`: boolean
     - `reasonOutOfScope`: text
     - `text`: text
@@ -207,6 +219,7 @@ every test run. Regenerate it with `pnpm snapshots:update @saerskriven/model`.
   - `links`: optional, list of object
     - `label`: text, at most 200 characters
     - `url`: text, at most 2048 characters
+  - `tags`: optional, list of text, at most 64 characters
   - `elements`: list of ElementId (text, at least 2 characters)
   - `appliesToModel`: boolean
 - `lastIssuedThreatNumber`: integer, 0 or more

@@ -1245,3 +1245,80 @@ describe('the links of a record', () => {
     expect(renderRegister(plain, 'en-CA')).not.toContain('**Links**');
   });
 });
+
+describe('the register filtered by a tag', () => {
+  const plain = modelWith({
+    elements: [
+      boxAt('el-a', 0, 0, 'process', undefined, 'Gateway'),
+      boxAt('el-b', 300, 0, 'store', undefined, 'Ledger'),
+    ],
+    threats: [
+      threatOf({ number: 1, elements: ['el-a'], title: 'On the gateway' }),
+      threatOf({ number: 2, elements: ['el-b'], title: 'On the ledger' }),
+      threatOf({ number: 3, elements: ['el-b'], title: 'Tagged itself' }),
+    ],
+    assumptions: [
+      assumptionOf({
+        id: 'assumption-model',
+        threats: [],
+        appliesToModel: true,
+        prose: 'model wide',
+      }),
+      assumptionOf({
+        id: 'assumption-gateway',
+        threats: [],
+        elements: ['el-a'],
+        prose: 'gateway behind a proxy',
+      }),
+      assumptionOf({
+        id: 'assumption-ledger',
+        threats: [],
+        elements: ['el-b'],
+        prose: 'ledger append only',
+      }),
+    ],
+  });
+  const tagged: Model = {
+    ...plain,
+    elements: plain.elements.map((element) =>
+      element.id === 'el-a' ? { ...element, tags: ['v2'] } : element,
+    ),
+    threats: plain.threats.map((threat) =>
+      threat.number === 3
+        ? { ...threat, tags: ['*v2* [x](#y)', 'v2'] }
+        : threat,
+    ),
+  };
+  const { t } = exportText('en-CA');
+
+  it("print a threat's tags on a line of its own, escaped", () => {
+    expect(renderRegister(tagged, 'en-CA')).toContain(
+      '- **Tags**: \\*v2\\* \\[x]\\(#y), v2',
+    );
+    expect(renderRegister(plain, 'en-CA')).not.toContain('**Tags**');
+  });
+
+  it('keep the threats carrying it or attached to an element carrying it, and say so under the title', () => {
+    const written = renderRegister(tagged, 'en-CA', { tag: 'v2' });
+    expect(written).toContain(t('register.tag-filter', { tag: 'v2' }));
+    expect(written).toContain('On the gateway');
+    expect(written).toContain('Tagged itself');
+    expect(written).not.toContain('On the ledger');
+    expect(renderRegister(tagged, 'en-CA', { tag: 'V2' })).toContain(
+      t('register.no-threats'),
+    );
+  });
+
+  it('keep the assumptions on the model, and those on elements only under an element carrying it', () => {
+    const written = renderRegister(tagged, 'en-CA', { tag: 'v2' });
+    expect(written).toContain('model wide');
+    expect(written).toContain('gateway behind a proxy');
+    expect(written).not.toContain('ledger append only');
+  });
+
+  it('narrow the overview alone the same way', () => {
+    const overview = renderRegisterOverview(tagged, 'en-CA', { tag: 'v2' });
+    expect(overview).toContain(t('register.tag-filter', { tag: 'v2' }));
+    expect(overview).not.toContain('On the ledger');
+  });
+});

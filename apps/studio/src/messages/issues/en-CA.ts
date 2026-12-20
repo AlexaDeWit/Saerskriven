@@ -48,6 +48,9 @@ export const issuesEnCA = catalogue(issueMessages)('en-CA')({
   'link-label-refused': 'a link’s label must be one line holding text',
   'link-url-refused':
     'a link’s address must be an http or https address with no user name or password',
+  'tag-refused':
+    'a tag must be one line of at most 64 characters holding text, with no space at either end',
+  'tag-repeated': 'an element or a threat carries each tag once',
   'element-kind-changed': 'the properties must match the element kind',
   'duplicate-element-id':
     'the element id "{id}" is already used, and element ids are unique across the model',

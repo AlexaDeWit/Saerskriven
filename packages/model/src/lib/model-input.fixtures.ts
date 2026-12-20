@@ -85,6 +85,29 @@ function withLinksOf<Held extends object>(
     .map(([held, links]) => (links === undefined ? held : { ...held, links }));
 }
 
+const tagsArbitrary = fc.option(
+  fc.uniqueArray(
+    fc.constantFrom(
+      'release-2',
+      'Team A',
+      '*starred* [x](#y)',
+      'key: value',
+      'Åtgärd',
+      '#hash <b>',
+    ),
+    { minLength: 1, maxLength: 3 },
+  ),
+  { nil: undefined },
+);
+
+function withTagsOf<Held extends object>(
+  arbitrary: fc.Arbitrary<Held>,
+): fc.Arbitrary<Held & { readonly tags?: string[] }> {
+  return fc
+    .tuple(arbitrary, tagsArbitrary)
+    .map(([held, tags]) => (tags === undefined ? held : { ...held, tags }));
+}
+
 const coordinateArbitrary = fc
   .double({ min: -1000, max: 1000, noNaN: true, noDefaultInfinity: true })
   .filter((value) => !Object.is(value, -0));
@@ -258,7 +281,7 @@ function elementArbitrary(
 }
 
 function commonArbitrary(id: string) {
-  return withLinksOf(commonFieldsArbitrary(id));
+  return withTagsOf(withLinksOf(commonFieldsArbitrary(id)));
 }
 
 function commonFieldsArbitrary(id: string) {
@@ -323,18 +346,20 @@ function threatArbitrary(
   number: number,
   elementIds: readonly string[],
 ): fc.Arbitrary<ThreatInput> {
-  return withLinksOf(
-    fc.record({
-      id: fc.constant(id),
-      number: fc.constant(number),
-      title: textArbitrary,
-      category: categoryArbitrary,
-      severity: fc.constantFrom(...severitySchema.options),
-      status: fc.constantFrom(...threatStatusSchema.options),
-      description: textArbitrary,
-      elements: fc.subarray([...elementIds]),
-      appliesToModel: fc.boolean(),
-    }),
+  return withTagsOf(
+    withLinksOf(
+      fc.record({
+        id: fc.constant(id),
+        number: fc.constant(number),
+        title: textArbitrary,
+        category: categoryArbitrary,
+        severity: fc.constantFrom(...severitySchema.options),
+        status: fc.constantFrom(...threatStatusSchema.options),
+        description: textArbitrary,
+        elements: fc.subarray([...elementIds]),
+        appliesToModel: fc.boolean(),
+      }),
+    ),
   );
 }
 

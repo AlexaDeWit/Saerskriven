@@ -9,6 +9,8 @@ import {
   linkHost,
   linksOf,
   recordsLinkedTo,
+  taggedThreats,
+  tagsOf,
   threatFlags,
   unlabelledFlow,
   type Assumption,
@@ -118,6 +120,7 @@ type Wording = {
 
 type SectionContext = Wording & {
   readonly model: Model;
+  readonly tag: string | undefined;
   readonly elements: ReadonlyMap<ElementId, Element>;
   readonly depth: Heading['depth'];
 };
@@ -125,8 +128,12 @@ type SectionContext = Wording & {
 /**
  * The register tree shared by Markdown and Typst. Threat anchors use stable
  * numbers. A threat, mitigation or assumption holding links ends with one line
- * of them, each its label linked to its address and the host after it. Records follow their threats, with the assumptions on the model and
+ * of them, each its label linked to its address and the host after it, and a
+ * threat's tags are a field of its own. Records follow their threats, with the assumptions on the model and
  * on elements in one section, those on elements grouped under each element.
+ * A `tag` keeps the threats carrying it or naming an element that carries
+ * it, says so under the title, and keeps the assumptions on the model and,
+ * of those on elements, the ones under an element carrying it.
  * Author prose keeps Markdown and raw HTML, with headings demoted below their
  * section. Prose beyond `deepestProse` becomes plain text. Locale controls
  * framing and stored-value labels, never author text or anchor identities.
@@ -137,11 +144,12 @@ export function registerDocument(
   options: RegisterOptions = {},
 ): Root {
   const first = options.headingLevel ?? 1;
-  const threats = inNumberOrder(model.threats);
+  const threats = inNumberOrder(keptThreats(model, options.tag));
   const context: SectionContext = {
     messages: exportText(locale),
     terms: renderTerms(locale),
     model,
+    tag: options.tag,
     elements: elementsById(model.elements),
     depth: boundedDepth(first + (options.title === false ? 0 : 1)),
   };
@@ -151,6 +159,7 @@ export function registerDocument(
       ...(options.title === false
         ? []
         : [heading(first, registerTitle(model, context))]),
+      ...tagNote(context),
       threats.length === 0
         ? paragraph(context.messages.t('register.no-threats'))
         : overviewTable(threats, context),
@@ -162,15 +171,21 @@ export function registerDocument(
 
 /**
  * The register's title heading and its overview table alone, one row per
- * threat in number order. With no threat sections to link to, a row's number
+ * threat in number order, a `tag` narrowing it as it narrows
+ * {@link registerDocument}. With no threat sections to link to, a row's number
  * is plain text rather than a link.
  */
-export function registerOverviewDocument(model: Model, locale: Locale): Root {
-  const threats = inNumberOrder(model.threats);
+export function registerOverviewDocument(
+  model: Model,
+  locale: Locale,
+  options: Pick<RegisterOptions, 'tag'> = {},
+): Root {
+  const threats = inNumberOrder(keptThreats(model, options.tag));
   const context: SectionContext = {
     messages: exportText(locale),
     terms: renderTerms(locale),
     model,
+    tag: options.tag,
     elements: elementsById(model.elements),
     depth: 2,
   };
@@ -178,11 +193,24 @@ export function registerOverviewDocument(model: Model, locale: Locale): Root {
     type: 'root',
     children: [
       heading(1, registerTitle(model, context)),
+      ...tagNote(context),
       threats.length === 0
         ? paragraph(context.messages.t('register.no-threats'))
         : overviewTable(threats, context, (number) => text(String(number))),
     ],
   };
+}
+
+function keptThreats(model: Model, tag: string | undefined): Threat[] {
+  return tag === undefined
+    ? [...model.threats]
+    : taggedThreats(model.threats, model.elements, tag);
+}
+
+function tagNote({ messages, tag }: SectionContext): Paragraph[] {
+  return tag === undefined
+    ? []
+    : [paragraph(messages.t('register.tag-filter', { tag }))];
 }
 
 function registerTitle(model: Model, { messages }: Wording): string {
@@ -236,6 +264,9 @@ function modelAssumptionSection(context: SectionContext): RootContent[] {
       context,
     );
   const onElements = model.elements.flatMap((element) => {
+    if (context.tag !== undefined && !tagsOf(element).includes(context.tag)) {
+      return [];
+    }
     const linking = model.assumptions.filter((assumption) =>
       assumption.elements.includes(element.id),
     );
@@ -348,6 +379,9 @@ function fieldList(threat: Threat, context: SectionContext): List {
             index === 0 ? [flag] : [text(', '), flag],
           ),
     ],
+    ...(tagsOf(threat).length === 0
+      ? []
+      : [[t('register.tags'), [text(tagsOf(threat).join(', '))]] as const]),
     ...(linksOf(threat).length === 0
       ? []
       : [[t('register.links'), linkLine(linksOf(threat))] as const]),

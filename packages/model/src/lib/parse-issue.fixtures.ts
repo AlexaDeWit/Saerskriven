@@ -24,6 +24,8 @@ export const parseIssueSamples: readonly ParseIssueDetail[] = [
   { code: 'text-character-refused' },
   { code: 'link-label-refused' },
   { code: 'link-url-refused' },
+  { code: 'tag-refused' },
+  { code: 'tag-repeated' },
   { code: 'element-kind-changed' },
   { code: 'operation-unknown' },
   { code: 'duplicate-element-id', parameters: { id: 'element-twice' } },

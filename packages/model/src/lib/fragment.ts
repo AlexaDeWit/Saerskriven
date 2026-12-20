@@ -26,6 +26,7 @@ import { elementsById } from './references.js';
 import { restrictRelationships } from './relationships.js';
 import type { Threat } from './threats.js';
 import { linksOf, sameLinks } from './links.js';
+import { sameTags, tagsOf } from './tags.js';
 
 /** The failures {@link selectionFragment} can produce. */
 export type SelectionFragmentFailure = Extract<
@@ -616,6 +617,7 @@ function sameModelThreat(held: Threat, copy: Threat): boolean {
     held.severity === copy.severity &&
     held.status === copy.status &&
     sameLinks(linksOf(held), linksOf(copy)) &&
+    sameTags(tagsOf(held), tagsOf(copy)) &&
     sameCategory(held.category, copy.category)
   );
 }

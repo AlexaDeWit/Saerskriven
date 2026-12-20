@@ -802,3 +802,66 @@ describe('the links of a record', () => {
     ]);
   });
 });
+
+const tagged = (tags: readonly string[]) =>
+  linkedThreat(tags).replace(
+    '        description: ""\n        outOfScope',
+    [
+      '        description: ""',
+      '        tags:',
+      '          - "  release-2 "',
+      '          - "*v2* [x](#y)"',
+      '          - release-2',
+      '        outOfScope',
+    ].join('\n'),
+  );
+
+describe('the tags of an element and a threat', () => {
+  it('read trimmed and once each from a version 2 file, and write back only where a record carries one', () => {
+    const reading = readingOf(
+      tagged(['    tags:', '      - Team', '      - team']),
+    );
+    expect(reading?.divergences).toEqual([]);
+    expect(reading?.model.elements[0]?.tags).toEqual([
+      'release-2',
+      '*v2* [x](#y)',
+    ]);
+    expect(reading?.model.threats[0]?.tags).toEqual(['Team', 'team']);
+    const written = reading && writeSaerskrivenYaml(reading.model);
+    expect(written?.output).toContain(
+      '    description: ""\n    tags:\n      - Team\n      - team\n    elements:',
+    );
+    expect(written && readingOf(written.output)?.model).toEqual(reading?.model);
+    const bare = readingOf(linkedThreat(['    tags: []']));
+    const plain = readingOf(oneThreatInVersion2);
+    expect(bare?.model.threats[0]).not.toHaveProperty('tags');
+    expect(bare && writeSaerskrivenYaml(bare.model).output).toBe(
+      plain && writeSaerskrivenYaml(plain.model).output,
+    );
+  });
+
+  it('refuse a file at the tag the model refuses', () => {
+    const refused = linkedThreat(['    tags:', '      - fine', '      - "  "']);
+    expect(failureOf(refused)?._tag).toBe('InvalidModel');
+    expect(issuePathsOf(refused)).toEqual([['threats', 0, 'tags', 1]]);
+  });
+
+  it('refuse a file at the place in the file of the tag the model refuses, a tag held twice before it counted twice', () => {
+    const refused = linkedThreat([
+      '    tags:',
+      '      - fine',
+      '      - " fine"',
+      '      - "  "',
+    ]);
+    expect(failureOf(refused)?._tag).toBe('InvalidModel');
+    expect(issuePathsOf(refused)).toEqual([['threats', 0, 'tags', 2]]);
+    const element = tagged(['    tags:', '      - fine']).replace(
+      '          - release-2\n',
+      '          - release-2\n          - "x\\ny"\n',
+    );
+    expect(failureOf(element)?._tag).toBe('InvalidModel');
+    expect(issuePathsOf(element)).toEqual([
+      ['diagrams', 0, 'elements', 0, 'tags', 3],
+    ]);
+  });
+});

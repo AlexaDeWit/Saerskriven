@@ -1598,3 +1598,95 @@ function secondThreatWith(
     },
   };
 }
+
+describe('what tags write', () => {
+  it('sets an element tags with set_element_details, trimmed and once each, keeps them where left out, and empties them with []', () => {
+    const attempted = attempt();
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      {
+        op: 'set_element_details',
+        element: 'element-db',
+        tags: [' v2 ', 'v2', 'V2'],
+      },
+      { op: 'set_element_details', element: 'element-db', description: 'DB' },
+    ]);
+    expect(
+      elementsIn(attempted, modelFile).find(({ id }) => id === 'element-db')
+        ?.tags,
+    ).toEqual(['v2', 'V2']);
+    expect(attempted.bytes(modelFile).toString()).toContain(
+      '        tags:\n          - v2\n          - V2\n',
+    );
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      { op: 'set_element_details', element: 'element-db', tags: [] },
+    ]);
+    expect(attempted.bytes(modelFile).toString()).not.toContain('tags:');
+  });
+
+  it('adds a threat with tags and keeps them on a replace that leaves them out', () => {
+    const attempted = attempt();
+    const added = secondThreatWith([]);
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      added.op === 'add_threat'
+        ? { ...added, threat: { ...added.threat, tags: ['team', ' team'] } }
+        : added,
+      {
+        op: 'replace_threat',
+        threat: {
+          id: 'threat-replayed-order',
+          title: 'Replayed order, reworded',
+          category: { methodology: 'STRIDE', category: 'spoofing' },
+          severity: 'high',
+          status: 'open',
+          description: '',
+          elements: ['element-api'],
+          appliesToModel: false,
+        },
+      },
+    ]);
+    const replayed = () =>
+      heldModel(attempted)?.threats.find(
+        ({ id }) => id === 'threat-replayed-order',
+      );
+    expect(replayed()).toMatchObject({
+      title: 'Replayed order, reworded',
+      tags: ['team'],
+    });
+  });
+
+  it.each([
+    ['white space alone', '  '],
+    ['two lines', 'one\ntwo'],
+    ['more than 64 characters', 'a'.repeat(65)],
+  ])('refuses a tag of %s before anything runs', (_, tag) => {
+    expect(
+      editArgumentsSchema.safeParse({
+        file: modelFile,
+        revision: staleRevision,
+        edits: [
+          { op: 'set_element_details', element: 'element-db', tags: [tag] },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('reports the tags a Threat Dragon file cannot hold, once for the element', () => {
+    const attempted = attempt();
+    const result = attempted.edit(
+      dragonFile,
+      revisionIn(attempted, dragonFile),
+      [{ op: 'set_element_details', element: 'store-archive', tags: ['v2'] }],
+    );
+    expect(
+      Result.getOrUndefined(result)?.divergences.filter(
+        ({ detail }) => detail.code === 'tags-dropped',
+      ),
+    ).toEqual([
+      {
+        subject: { kind: 'element', id: 'store-archive' },
+        detail: { code: 'tags-dropped', parameters: { count: 1 } },
+        reason: 'unrepresentable',
+      },
+    ]);
+  });
+});

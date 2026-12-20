@@ -36,6 +36,7 @@ import type { Point, Size } from './geometry.js';
 import type { DiagramId, ElementId } from './ids.js';
 import { linksOf, sameLinks, withLinks } from './links.js';
 import { sameItems } from './lists.js';
+import { normalizedTags, sameTags, tagsOf, withTags } from './tags.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
 import { toParseIssues } from './parse-issue.js';
@@ -334,9 +335,9 @@ export function editNote(
 }
 
 /**
- * Replaces the description, scope and link fields `change` names on any
+ * Replaces the description, scope, link and tag fields `change` names on any
  * element kind and keeps the others, returning the same model where nothing
- * differs.
+ * differs. Tags are trimmed, and one given twice is kept once.
  * The scope flag and its reason are independent, so clearing the flag keeps
  * the reason. Where both texts carry a refused character, the failure
  * points into the description.
@@ -356,20 +357,24 @@ export function setElementDetails(
         return Result.fail(refusal);
       }
       const held = located.element;
-      const next = withLinks(
-        {
-          ...held,
-          description: change.description ?? held.description,
-          outOfScope: change.outOfScope ?? held.outOfScope,
-          reasonOutOfScope: change.reasonOutOfScope ?? held.reasonOutOfScope,
-        },
-        change.links ?? linksOf(held),
+      const next = withTags(
+        withLinks(
+          {
+            ...held,
+            description: change.description ?? held.description,
+            outOfScope: change.outOfScope ?? held.outOfScope,
+            reasonOutOfScope: change.reasonOutOfScope ?? held.reasonOutOfScope,
+          },
+          change.links ?? linksOf(held),
+        ),
+        change.tags === undefined ? tagsOf(held) : normalizedTags(change.tags),
       );
       return Result.succeed(
         next.description === held.description &&
           next.outOfScope === held.outOfScope &&
           next.reasonOutOfScope === held.reasonOutOfScope &&
-          sameLinks(linksOf(next), linksOf(held))
+          sameLinks(linksOf(next), linksOf(held)) &&
+          sameTags(tagsOf(next), tagsOf(held))
           ? model
           : withElement(model, next),
       );

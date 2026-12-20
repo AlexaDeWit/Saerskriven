@@ -25,8 +25,9 @@ own fields. What a person can do with it is in
 | `model-panel.tsx`                                                  | Model-scoped threats or a focused Register choice, and the model's title, description and assumptions on Details                                       |
 | `threat-register.tsx`, `threat-register-state.ts`                  | The threat register over the canvas, and whether it is open, the R command that opens it, a choice that closes it, and where focus goes as it closes   |
 | `element-properties.tsx`, `element-property-fields.tsx`            | The element's own fields on Details: its details, then its security properties, and their field kinds                                                  |
-| `element-details.tsx`                                              | An element's description, links, out-of-scope flag and reason, for every kind, a note included                                                         |
+| `element-details.tsx`                                              | An element's description, links, tags, out-of-scope flag and reason, for every kind, a note included                                                   |
 | `links-group.tsx`                                                  | The Links group an element, a threat and a kept record show under their description: each link, and adding, editing and removing one                   |
+| `tags-field.tsx`                                                   | The Tags field an element and a threat show under their links: each tag with Remove, and a field suggesting the model's other tags                     |
 | `threats.ts`                                                       | `panelSubject`, `attachedThreats`, `modelThreats` and `registeredThreats`, the selectors the panel binds to, and what each picker offers               |
 | `refusals.ts`, `distinct-labels.ts`, `panel-focus.ts`, `marked.ts` | Refused drafts, option labels a person can tell apart, the focus channel, and finding a record row, threat item or register row by its id              |
 

@@ -89,6 +89,7 @@ const openPlacements = {
   'scope-marking-dropped': 'save-only',
   'accents-dropped': 'save-only',
   'links-dropped': 'save-only',
+  'tags-dropped': 'save-only',
   'accent-unknown': 'not-shown',
   'assumption-element-links-unknown': 'not-shown',
   'size-raised': 'save-only',
@@ -418,6 +419,8 @@ function lossDetail(t: Speaker, detail: ReportedDetail, held: Held): string {
       return t('divergence.scope-marking-dropped');
     case 'links-dropped':
       return t('divergence.links-dropped', detail.parameters);
+    case 'tags-dropped':
+      return t('divergence.tags-dropped', detail.parameters);
     case 'accents-dropped':
       return t('divergence.accents-dropped', detail.parameters);
     case 'accent-unknown':

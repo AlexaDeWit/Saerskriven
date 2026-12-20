@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { threatCategorySchema } from './categories.js';
 import { elementIdSchema, threatIdSchema } from './ids.js';
 import { linksSchema } from './links.js';
+import { tagsSchema } from './tags.js';
 import { acceptedTextSchema } from './text.js';
 
 /**
@@ -46,7 +47,7 @@ export type Severity = z.infer<typeof severitySchema>;
  * One threat. It applies to the model, to the elements it names by id, or to
  * both. `appliesToModel` is a stored reference, never inferred from an empty
  * `elements` list. `description` is markdown prose, `links` point outside
- * the model, and a threat's mitigations are records that link it. Threat numbers must be unique across
+ * the model, `tags` mark the sets it belongs to, and a threat's mitigations are records that link it. Threat numbers must be unique across
  * the model and element ids must resolve. parseModel enforces both, so this
  * schema alone accepts duplicates and dangling ids.
  */
@@ -59,6 +60,7 @@ export const threatSchema = z.object({
   status: threatStatusSchema,
   description: acceptedTextSchema,
   links: linksSchema,
+  tags: tagsSchema,
   elements: z.array(elementIdSchema),
   appliesToModel: z.boolean(),
 });

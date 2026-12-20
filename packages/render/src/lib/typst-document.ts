@@ -8,6 +8,7 @@ import type { Locale } from '@saerskriven/i18n';
 import type { Model } from '@saerskriven/model';
 import type { RootContent } from 'mdast';
 import type { DiagramOptions } from './diagram-options.js';
+import type { RegisterOptions } from './register-options.js';
 import { badgeColour } from './register-badges.js';
 import { registerDocument } from './register-tree.js';
 import { renderSvg } from './svg-document.js';
@@ -31,16 +32,20 @@ export type TypstDocument = {
 /**
  * Every diagram and the full register as self-contained Typst source.
  * Model text stays in string literals, never executable markup.
- * The compiler supplies the fonts named by the theme.
+ * The compiler supplies the fonts named by the theme. A `tag` narrows the
+ * register as `registerDocument` narrows it, and every diagram is drawn
+ * whole.
  */
 export function renderTypst(
   model: Model,
   locale: Locale,
   theme: RenderTheme = defaultRenderTheme,
-  options: DiagramOptions = {},
+  options: DiagramOptions & Pick<RegisterOptions, 'tag'> = {},
 ): TypstDocument {
   const drawings = model.diagrams.map((diagram) =>
-    renderSvg(diagram, model, locale, theme, options),
+    renderSvg(diagram, model, locale, theme, {
+      showThreatLabels: options.showThreatLabels,
+    }),
   );
   return {
     typst: [
@@ -48,7 +53,10 @@ export function renderTypst(
       ...model.diagrams.map((diagram, index) =>
         diagramPage(diagram.title, drawings[index].svg),
       ),
-      blocksOf(registerDocument(model, locale).children, theme),
+      blocksOf(
+        registerDocument(model, locale, { tag: options.tag }).children,
+        theme,
+      ),
     ].join('\n\n'),
     unplaced: drawings.flatMap((drawing) => drawing.unplaced),
   };

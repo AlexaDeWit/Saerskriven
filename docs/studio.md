@@ -825,7 +825,7 @@ Expand one threat at a time to edit it. Opening a threat scrolls it to the top
 of the panel, and its summary stays pinned there while any of the threat is in
 view. Tab keeps the field it reaches below the summary, with the next field in
 view under it. The fields run Title, Category, Description, the
-[Links](#links), the mitigations and assumptions, then Severity and Status side by side with any raised flag beside
+[Links](#links), the [Tags](#tags), the mitigations and assumptions, then Severity and Status side by side with any raised flag beside
 Status, then the attached elements and Delete. A field commits when you leave
 it, and the title also on Enter. A description starts at two lines and grows
 with its text, so the panel is the one thing that scrolls. Text the model
@@ -929,7 +929,7 @@ links no threat.
 ### Description and scope
 
 The **Details** tab holds the selected element's **Description**, its
-[**Links**](#links), **Out of scope** and **Reason out of scope**, above its security properties, for every
+[**Links**](#links), its [**Tags**](#tags), **Out of scope** and **Reason out of scope**, above its security properties, for every
 element and flow, a Note included. Each field commits when you leave it, as one
 undo step. Out of scope offers Yes and No. The reason shows while Out of scope
 is Yes or while the element holds a reason, and the two are independent:
@@ -968,6 +968,23 @@ at most 2,048 characters. The studio trims the spaces around both, and refuses
 any other with the reason under the fields, keeping what was typed. Taking
 every link off a record changes nothing else on it. A Threat Dragon save keeps
 no links and says so.
+
+### Tags
+
+A **Tags** field sits under the Links: on an element's Details tab and in an
+expanded threat. A tag marks a set the element or threat belongs to, such as
+a release, a team or a part of the system, and means nothing to the model: it
+changes no status, severity, flag or coverage, and the canvas draws nothing
+for it. Each tag shows with a Remove button beside it, named for the tag.
+**New tag** suggests the tags the model's elements and threats already carry
+that this one does not, and **Add tag**, or Enter in the field, adds what it
+holds as one undo step, its spaces trimmed. A tag is one line of at most 64
+characters, matched exactly, case included, so `v2` and `V2` are two tags. A
+tag the record carries already is not added twice, and one of spaces alone or
+past 64 characters is refused with the reason under the field. Remove takes
+a tag off as one undo step and hands focus back to New tag. The
+[threat register](#the-threat-register) filters by tag. A Threat Dragon save
+keeps no tags and says so.
 
 ### Assumptions on an element
 
@@ -1017,7 +1034,14 @@ that order while the register stays open: an edit updates its row in place
 and a new threat joins the end. A threat that applies to the whole model
 leads its elements with "The whole model", and a threat on neither reads "No
 element".
-There is no filter or search.
+
+Where the model's elements or threats carry a [tag](#tags), a **Tag** filter
+sits in the register's header, offering every tag the model uses and All
+threats. A tag chosen keeps the rows of the threats that carry it and of those
+attached to an element that carries it, in the same order, the count beside
+the heading reads how many of all it keeps ("2 of 11"), and the status line
+says how many are shown. The filter is the register's alone: it dims nothing
+on the canvas, and it goes when the register closes. There is no search.
 
 The Register is the global threat index. Choosing a row by its title opens
 that threat alone on the panel's Threats tab, landed at the top, and shows
@@ -1195,8 +1219,9 @@ navigation keys do not.
   The model's explicit record removal has no control.
 - In Safari, record rows in view move when another tab adds a record above them.
 - Link existing, Attach existing, Add existing element and Merge an element
-  into this one have no search or filter, and neither the threat list nor the
-  threat register has a filter, a search, or an order but the one above.
+  into this one have no search or filter. The threat list has no filter, and
+  neither it nor the threat register has a search or an order but the one
+  above. The register's one filter is by [tag](#tags).
 - A flow cannot be added to another diagram in the studio. The MCP server's
   `place_element` places one ([shared elements](mcp.md#shared-elements)).
 - A threat's id and number cannot be edited.

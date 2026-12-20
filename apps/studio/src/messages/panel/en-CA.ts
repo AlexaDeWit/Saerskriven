@@ -104,4 +104,25 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
   'link-url-long': 'Keep the address to {count} characters or fewer.',
   'link-character-refused':
     'The label or the address holds a character the model does not accept.',
+  tags: 'Tags',
+  'new-tag': 'New tag',
+  'add-tag': 'Add tag',
+  'remove-tag': 'Remove tag {tag}',
+  'tag-added': 'Tag {tag} added.',
+  'tag-removed': 'Tag {tag} removed.',
+  'tag-held': 'The tag {tag} is already here.',
+  'tag-empty': 'Write the tag before adding it.',
+  'tag-lines': 'Keep the tag to one line.',
+  'tag-long': 'Keep the tag to {count} characters or fewer.',
+  'tag-character-refused':
+    'The tag holds a character the model does not accept.',
+  'register-tag-filter': 'Tag',
+  'register-all-tags': 'All threats',
+  'register-count-filtered': '{shown} of {total}',
+  'register-no-tagged':
+    'No threat carries this tag or is attached to an element that carries it.',
+  'register-filter-shown': {
+    one: '{count} threat shown.',
+    other: '{count} threats shown.',
+  },
 });

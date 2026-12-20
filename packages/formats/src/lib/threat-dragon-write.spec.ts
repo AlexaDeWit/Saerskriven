@@ -115,6 +115,9 @@ const isDroppedAccents = ({ detail }: Divergence): boolean =>
 const isDroppedLinks = ({ detail }: Divergence): boolean =>
   detail.code === 'links-dropped';
 
+const isDroppedTags = ({ detail }: Divergence): boolean =>
+  detail.code === 'tags-dropped';
+
 const raisedLine = (
   id: string,
   held: string,
@@ -404,6 +407,34 @@ describe('writing a model whose records hold links', () => {
     );
     expect(
       written.divergences.filter((divergence) => !isDroppedLinks(divergence)),
+    ).toEqual(projected.divergences);
+  });
+});
+
+describe('writing a model whose elements and threats carry tags', () => {
+  const tagged: Model = {
+    ...richer,
+    elements: richer.elements.map((element) =>
+      element.id === 'element-clerk'
+        ? { ...element, tags: ['ledger', 'v2'] }
+        : element,
+    ),
+    threats: richer.threats.map((threat) =>
+      threat.id === 'threat-zone' ? { ...threat, tags: ['v2'] } : threat,
+    ),
+  };
+
+  it('writes what it writes without them, and reports each record carrying any once', () => {
+    const written = threatDragonCodec.write(tagged);
+    expect(written.output).toBe(projected.output);
+    expect(renderDivergences(written.divergences.filter(isDroppedTags))).toBe(
+      [
+        'element "element-clerk": the 2 tags the record carries, which the format has no key for (no place in the format)',
+        'threat "threat-zone": the tag the record carries, which the format has no key for (no place in the format)',
+      ].join('\n'),
+    );
+    expect(
+      written.divergences.filter((divergence) => !isDroppedTags(divergence)),
     ).toEqual(projected.divergences);
   });
 });

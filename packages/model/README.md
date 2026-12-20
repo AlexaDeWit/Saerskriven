@@ -216,10 +216,10 @@ relationships, with the absence semantics of
 values, keys set to `undefined` clear them, and a patch that changes nothing
 returns the same model. Geometry edits do not change these facts.
 
-`setElementDetails` changes the `description`, `links`, `outOfScope` and
-`reasonOutOfScope` of an element of any kind, a Note included, and the name
+`setElementDetails` changes the `description`, `links`, `tags`, `outOfScope`
+and `reasonOutOfScope` of an element of any kind, a Note included, and the name
 stays with `renameElement`, which refuses an empty one on every kind but a
-flow. An empty `links` takes every link off.
+flow. An empty `links` or `tags` takes every link or tag off.
 
 A placement of any kind, a Note's included, may hold an `accent`, one of the
 eight keys of `accentSchema`, which
@@ -243,7 +243,7 @@ it, wherever the copy is identical to a held record:
   element links, to the held record, which keeps its own `appliesToModel`.
 - A threat is identical when the model holds one under the same id that
   applies to the model and has the same number, title, category, description,
-  links, severity and status. Its elements and its model link are not compared, since
+  links, tags, severity and status. Its elements and its model link are not compared, since
   the copy carries its own element list and no link. `insertFragment` attaches
   the pasted elements to the held threat and changes nothing else on it, so
   the links a copied record holds to it are not pasted.
@@ -272,6 +272,27 @@ not a reference, so taking every link off culls nothing. A merge gives the
 element kept the merged element's links after its own, once each, a paste
 counts a record's links when it asks whether the copy is identical to a held
 one, and `compareModels` compares links on every register.
+
+## Tags
+
+An element of any kind and a threat may carry `tags`, short texts marking the
+sets it belongs to, such as a release or a team. Each is one line of at most 64
+characters with text in it and no space at either end, and a record carries
+each once: `tagSchema` and `tagsSchema` refuse the rest with the parse issues
+`tag-refused` and `tag-repeated`, and `tagRefusal` names the reason as a closed
+code for an editor to word. Tags are free text with no list in the model,
+matched exactly, case included. `normalizedTags` trims what an editor or a
+reader is given and keeps a tag given twice once, and `givenTagsSchema` takes
+tags before that, refusing only what trimming does not mend. An absent list
+and an empty one both mean none: `tagsOf` reads either as empty and `withTags`
+sets a record's list. A tag means nothing to the model, so it changes no
+status, severity, flag or coverage, and it is not a reference, so taking every
+tag off culls nothing. `setElementDetails` trims and collapses the tags it is
+given, a merge gives the element kept the merged element's tags after its own,
+a paste counts a threat's tags when it asks whether the copy is identical to a
+held one, and `compareModels` compares tags as a set. `modelTags` lists every
+tag the model uses, and `taggedThreats` keeps the threats that carry a tag or
+name an element that carries it, the set a filter by tag keeps.
 
 ## Records, culling and flags
 

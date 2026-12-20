@@ -2,6 +2,7 @@ import {
   accentSchema,
   atDrawnPaths,
   elementIdSchema,
+  normalizedTags,
   parseModel,
   type Accent,
   type AssumptionInput,
@@ -13,6 +14,7 @@ import {
   type Model,
   type ModelInput,
   type ModelMetadataInput,
+  type ParseIssue,
   type PlacementInput,
   type RelationshipScope,
   type ThreatInput,
@@ -85,7 +87,9 @@ export type SaerskrivenYamlRead = ReadResult<
  * elements, and keeps each relationship list inside its element's diagram
  * ({@link version2RelationshipScope}). A threat that leaves `appliesToModel`
  * out does not apply to the model, and an assumption that leaves `elements`
- * out links no element. A placement whose `accent` is none of the
+ * out links no element. An element's or a threat's `tags` are read trimmed,
+ * a tag held twice kept once, and a refused tag is pathed at its place in
+ * the file. A placement whose `accent` is none of the
  * model's keys is read with no accent and reported as `narrowed`, once for
  * each element and key however many placements of the element hold it.
  */
@@ -148,13 +152,15 @@ function modelOf(
       toModelInput(current),
       stated.formatVersion === 3 ? 'model' : version2RelationshipScope,
     ),
-    ({ issues }) =>
-      ReadFailure.InvalidModel({
+    ({ issues }) => {
+      const atFile = atFileTagPaths(issues, current);
+      return ReadFailure.InvalidModel({
         issues:
           stated.formatVersion === 3
-            ? issues
-            : atDrawnPaths(issues, stated.diagrams),
-      }),
+            ? atFile
+            : atDrawnPaths(atFile, stated.diagrams),
+      });
+    },
   );
 }
 
@@ -243,6 +249,7 @@ function toCommon(element: SaerskrivenYamlV3Element) {
     name: element.name,
     description: element.description,
     ...linksField(element),
+    ...tagsField(element),
     outOfScope: element.outOfScope,
     reasonOutOfScope: element.reasonOutOfScope,
   };
@@ -254,6 +261,60 @@ function linksField(record: {
   return record.links === undefined || record.links.length === 0
     ? {}
     : { links: record.links.map(({ label, url }) => ({ label, url })) };
+}
+
+function tagsField(record: { readonly tags?: readonly string[] | undefined }): {
+  readonly tags?: string[];
+} {
+  const tags = normalizedTags(record.tags ?? []);
+  return tags.length === 0 ? {} : { tags };
+}
+
+function atFileTagPaths(
+  issues: readonly ParseIssue[],
+  document: SaerskrivenYamlV3Document,
+): ParseIssue[] {
+  return issues.map((issue) => {
+    const [collection, index, field, tagIndex, ...within] = issue.path;
+    const records =
+      collection === 'elements'
+        ? document.elements
+        : collection === 'threats'
+          ? document.threats
+          : [];
+    const given =
+      typeof index === 'number' ? records.at(index)?.tags : undefined;
+    if (
+      field !== 'tags' ||
+      typeof tagIndex !== 'number' ||
+      given === undefined
+    ) {
+      return issue;
+    }
+    return {
+      ...issue,
+      path: [
+        collection,
+        index,
+        field,
+        fileTagIndex(given, tagIndex),
+        ...within,
+      ],
+    };
+  });
+}
+
+function fileTagIndex(given: readonly string[], kept: number): number {
+  const seen = new Set<string>();
+  const at = given.findIndex((tag) => {
+    const trimmed = tag.trim();
+    if (seen.has(trimmed)) {
+      return false;
+    }
+    seen.add(trimmed);
+    return seen.size === kept + 1;
+  });
+  return at === -1 ? kept : at;
 }
 
 function toAccent(placement: SaerskrivenYamlV3Placement): {
@@ -311,6 +372,7 @@ function toThreat(threat: SaerskrivenYamlV3Threat): ThreatInput {
     status: threatStatusesToModel[threat.status],
     description: threat.description,
     ...linksField(threat),
+    ...tagsField(threat),
     elements: threat.elements,
     appliesToModel: threat.appliesToModel ?? false,
   };

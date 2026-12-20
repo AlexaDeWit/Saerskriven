@@ -604,6 +604,15 @@ test('every field of a threat is reachable and editable from the keyboard, add a
       .getByRole('group', { name: 'Links' })
       .getByRole('button', { name: 'Add link', exact: true }),
   ).toBeFocused();
+  const tags = threatPanel(page).getByRole('group', { name: 'Tags' });
+  await page.keyboard.press('Tab');
+  await expect(
+    tags.getByRole('textbox', { name: 'New tag', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    tags.getByRole('button', { name: 'Add tag', exact: true }),
+  ).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     mitigations.getByRole('button', { name: 'Add mitigation', exact: true }),

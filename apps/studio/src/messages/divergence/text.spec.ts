@@ -111,6 +111,7 @@ const reported: readonly DivergenceDetail[] = [
   { code: 'note-name-dropped', parameters: { name: 'dropped-note-name' } },
   { code: 'scope-marking-dropped' },
   { code: 'links-dropped', parameters: { count: 2 } },
+  { code: 'tags-dropped', parameters: { count: 1 } },
   { code: 'accents-dropped', parameters: { count: 24 } },
   { code: 'accent-unknown', parameters: { accent: 'unknown-accent' } },
   {

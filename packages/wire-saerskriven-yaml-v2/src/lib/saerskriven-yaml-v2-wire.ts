@@ -6,6 +6,8 @@ const linkSchema = z.object({ label: z.string(), url: z.string() });
 
 const linksSchema = z.array(linkSchema).optional();
 
+const tagsSchema = z.array(z.string()).optional();
+
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 
 const sizeSchema = z.object({
@@ -20,6 +22,7 @@ const elementBaseSchema = z.object({
   name: z.string(),
   description: z.string(),
   links: linksSchema,
+  tags: tagsSchema,
   outOfScope: z.boolean(),
   reasonOutOfScope: z.string(),
   accent: z.string().optional(),
@@ -221,6 +224,7 @@ const threatSchema = z.object({
   status: threatStatusSchema,
   description: z.string(),
   links: linksSchema,
+  tags: tagsSchema,
   elements: z.array(idSchema),
   appliesToModel: z.boolean().optional(),
 });

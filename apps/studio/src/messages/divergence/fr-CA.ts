@@ -56,6 +56,11 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
     many: 'ses {count} de liens',
     other: 'ses {count} liens',
   },
+  'tags-dropped': {
+    one: 'son étiquette',
+    many: 'ses {count} d’étiquettes',
+    other: 'ses {count} étiquettes',
+  },
   'accents-dropped': {
     one: 'L’accentuation de {count} élément',
     many: 'Les accentuations de {count} d’éléments',

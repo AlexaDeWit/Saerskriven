@@ -35,7 +35,7 @@ Version 3 has all eight, and version 2 has every one but `elements`:
 | `diagrams`               | The diagrams: in version 2 each owns its elements and their geometry, and in version 3 each holds placements of the elements ([Version 3](#version-3)) |
 | `elements`               | Version 3 only: each element once, with its facts and relationships, wherever it is drawn                                                              |
 | `mitigations`            | Mitigating work, addressing threats by id, with optional `links`                                                                                       |
-| `threats`                | The threats, each attached to elements by id, and optionally `appliesToModel` and `links`                                                              |
+| `threats`                | The threats, each attached to elements by id, and optionally `appliesToModel`, `links` and `tags`                                                      |
 | `lastIssuedThreatNumber` | The highest threat number ever issued or kept by a paste, counting removed ones                                                                        |
 
 Every key is required unless the schema marks it optional, and every list may
@@ -195,7 +195,7 @@ processes, stores and flows, and the relationship lists (`trustBoundaryIds`,
 emits, stated `bidirectional` on every flow, one-way ones included, so the
 rule above for a later key holds from version 2 on.
 
-Version 2 has grown by four keys. The first is a threat's `appliesToModel`. A
+Version 2 has grown by five keys. The first is a threat's `appliesToModel`. A
 threat applies to the model as a whole, to the elements it names, or to both,
 as an assumption applies to the model, to threats, or to both. An assumption's
 `appliesToModel` is required, because the first release of version 2 declared
@@ -237,6 +237,24 @@ holds none and reports each element, threat and mitigation whose links it
 dropped. The studio edits links in a [Links group](studio.md#links), and
 `saer_edit` through the add and replace operations and `set_element_details`
 ([links](mcp.md#links)).
+
+The fifth is `tags`, on an element of every kind and a threat: a list of short
+texts marking the sets the record belongs to, such as a release or a team. It
+follows `links` where a record holds both, and `description` otherwise. A
+record that leaves the key out carries no tags, and a write states it only on
+a record carrying one, so `tags: []` written by hand is removed by the next
+save. Version 3 holds the same optional key, on the element at the root. A tag
+is one line of at most 64 characters with text in it, matched exactly, case
+included. A read trims the spaces around each tag and keeps a tag listed twice
+once, and refuses one of spaces alone, over more than one line or past 64
+characters at its path. A tag means nothing to the model and changes no
+status, flag or coverage. A Threat Dragon save holds none and reports each
+element and threat whose tags it dropped, and an OTM import keeps the tags of
+its components, dataflows and threats, but not the project's. The studio edits
+tags in a [Tags field](studio.md#tags) and filters the threat register by one,
+`saer render --tag` keeps the register's threats that carry one, and
+`saer_edit` takes them on the element operations, `add_threat` and
+`replace_threat` ([tags](mcp.md#tags)).
 
 Everything else is breaking: a rename, a type change, a removal, or a new key
 whose absence means nothing. That takes a new `formatVersion`, and a new

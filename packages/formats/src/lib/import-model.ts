@@ -1,4 +1,4 @@
-import type { ParseIssue } from '@saerskriven/model';
+import { tagRefusal, type ParseIssue } from '@saerskriven/model';
 import type { DivergenceDetail } from './divergence-detail.js';
 import type { Divergence } from './divergence.js';
 import { importBudget } from './import-budget.js';
@@ -81,6 +81,39 @@ export function importElement(
     outOfScope: false,
     reasonOutOfScope: '',
   };
+}
+
+/**
+ * The tags a source record carries, at `path` in the source, as a record
+ * holds them: trimmed, each once, in the source's order. A null entry carries
+ * nothing and goes unreported. A tag the model refuses, one of white space
+ * alone, over more than one line or past its length, is reported as a field
+ * not retained, by its own path.
+ */
+export function importedTags(
+  context: ImportContext,
+  given: readonly (string | null)[] | null | undefined,
+  path: readonly string[],
+): { readonly tags?: string[] } {
+  const tags = new Set<string>();
+  for (const [index, tag] of (given ?? []).entries()) {
+    if (tag === null) {
+      continue;
+    }
+    const trimmed = context.text([tag]).trim();
+    if (tagRefusal(trimmed) === undefined) {
+      tags.add(trimmed);
+    } else {
+      context.report(
+        {
+          code: 'field-not-retained',
+          parameters: { path: [...path, String(index)] },
+        },
+        'unrepresentable',
+      );
+    }
+  }
+  return tags.size === 0 ? {} : { tags: [...tags] };
 }
 
 /**
