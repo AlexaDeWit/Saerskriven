@@ -1,5 +1,13 @@
 import { layoutDiagram } from '@saerskriven/canvas';
-import { drawnElements, type Model } from '@saerskriven/model';
+import { saerskrivenYamlCodec } from '@saerskriven/formats';
+import { drawnElements, geometryLimits, type Model } from '@saerskriven/model';
+import {
+  attached,
+  boxAt,
+  flowBetween,
+  flowFrom,
+  modelWith,
+} from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { drawingChecks } from './drawing-checks.js';
 import { editableModel } from './edit.fixtures.js';
@@ -190,5 +198,40 @@ describe('the flows route_flows routes', () => {
         }).success,
       ).toBe(false);
     }
+  });
+});
+
+describe('routes beside the limits of the drawing the file can hold', () => {
+  const { bound } = geometryLimits;
+  const model = modelWith({
+    elements: [
+      boxAt('el-a', bound - 2000, 0, 'process', { width: 1990, height: 100 }),
+      boxAt('el-c', bound - 2000, 400, 'store', { width: 1990, height: 100 }),
+      boxAt('el-wall', bound - 3000, 150, 'actor', {
+        width: 2990,
+        height: 200,
+      }),
+      boxAt('el-b', -bound, -bound, 'process', { width: 1990, height: 1990 }),
+      flowFrom('el-f1', 'el-a', 'el-c'),
+      {
+        ...flowBetween(
+          { kind: 'free', position: { x: -bound + 500, y: -bound + 2500 } },
+          attached('el-b'),
+          [],
+        ),
+        id: 'el-f2',
+        name: 'Loose',
+      },
+    ],
+  });
+
+  it('keeps every bend within them, so the file it writes reads back', () => {
+    const after = edited(model, everyDiagram(model));
+    const read = saerskrivenYamlCodec.read(
+      saerskrivenYamlCodec.write(after).output,
+    );
+    expect(Result.isSuccess(read)).toBe(true);
+    expect(slantedSegments(after)).toEqual([]);
+    expect(drawingChecks(after).crossed).toEqual([]);
   });
 });

@@ -96,6 +96,10 @@ export type OperationFailure = Data.TaggedEnum<{
   NotTextElement: { readonly elementId: ElementId };
   NotFlowElement: { readonly elementId: ElementId };
   NotFlowAnchor: { readonly elementId: ElementId };
+  NotBoxElement: {
+    readonly elementId: ElementId;
+    readonly diagramId: DiagramId;
+  };
   NotTrustBoundaryElement: { readonly elementId: ElementId };
   EmptyName: { readonly elementId: ElementId };
   RefusedCharacter: {

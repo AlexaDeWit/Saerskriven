@@ -201,6 +201,10 @@ const operationFailures: ByTag<OperationFailure> = {
   NotFlowAnchor: OperationFailure.NotFlowAnchor({
     elementId: elementId('element-flow'),
   }),
+  NotBoxElement: OperationFailure.NotBoxElement({
+    elementId: elementId('element-flow'),
+    diagramId: diagramId('diagram-main'),
+  }),
   NotTrustBoundaryElement: OperationFailure.NotTrustBoundaryElement({
     elementId: elementId('element-process'),
   }),

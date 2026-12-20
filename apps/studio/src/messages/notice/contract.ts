@@ -95,6 +95,7 @@ export const noticeMessages = {
   'op-not-note': text(id),
   'op-not-flow': text(id),
   'op-not-flow-anchor': text(id),
+  'op-not-box-element': text({ id: 'text', diagram: 'text' }),
   'op-not-trust-boundary': text(id),
   'op-empty-name': text(id),
   'op-element-character': text(id),

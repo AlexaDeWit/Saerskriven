@@ -1,4 +1,5 @@
 import {
+  geometryLimits,
   setFlowRoutes,
   type ElementId,
   type FlowRoute,
@@ -868,5 +869,51 @@ describe('a bound on the work', () => {
       expect(points).toBeLessThanOrEqual(gridPoints);
     },
     largeRoutingTimeout,
+  );
+});
+
+const pastLimit = (side: 'right' | 'left' | 'bottom' | 'top'): Model => {
+  const { bound } = geometryLimits;
+  const sideways = side === 'right' || side === 'left';
+  const high = side === 'right' || side === 'bottom';
+  const placed = (
+    id: string,
+    kind: 'process' | 'store' | 'actor',
+    along: number,
+    length: number,
+    reach: number,
+  ) => {
+    const across = high ? bound - 10 - reach : -bound;
+    return sideways
+      ? boxAt(id, across, along, kind, { width: reach, height: length })
+      : boxAt(id, along, across, kind, { width: length, height: reach });
+  };
+  return modelWith({
+    elements: [
+      placed('el-a', 'process', 0, 100, 1990),
+      placed('el-c', 'store', 400, 100, 1990),
+      placed('el-wall', 'actor', 150, 200, 2990),
+      flowFrom('el-f', 'el-a', 'el-c'),
+    ],
+  });
+};
+
+describe('routing beside the edge of the drawing the file can hold', () => {
+  it.each(['right', 'left', 'bottom', 'top'] as const)(
+    'keeps every bend within the geometry limits where boxes reach the %s limit',
+    (side) => {
+      const model = pastLimit(side);
+      const route = routesOf(model).get(elementId('el-f'));
+      const layout = laid(routed(model));
+      const { bound } = geometryLimits;
+      expect(route).toBeDefined();
+      expect(
+        route?.waypoints.every(
+          ({ x, y }) => Math.abs(x) <= bound && Math.abs(y) <= bound,
+        ),
+      ).toBe(true);
+      expect(segmentsOf(edgeOf(layout, 'el-f')).every(axisAligned)).toBe(true);
+      expect(throughOthers(layout)).toEqual([]);
+    },
   );
 });

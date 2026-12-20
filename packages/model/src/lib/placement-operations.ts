@@ -1,6 +1,7 @@
 import { Result } from 'effect';
 import {
   diagramIndexOf,
+  locatedDiagram,
   locatedDrawn,
   locatedElement,
   withDiagram,
@@ -8,10 +9,11 @@ import {
   type UnknownDiagramFailure,
   type UnknownElementFailure,
 } from './diagram-edits.js';
-import type { Decimals } from './decimals.js';
+import { storedPoint, storedSize, type Decimals } from './decimals.js';
 import { diagramsOf, drawnElement, placementOf } from './drawing.js';
 import type { DrawnElement } from './drawn-elements.js';
-import { storedElement } from './element-geometry.js';
+import { samePoint, storedElement } from './element-geometry.js';
+import type { Point, Size } from './geometry.js';
 import type { DiagramId, ElementId } from './ids.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
@@ -27,6 +29,20 @@ export type PlaceElementFailure =
       OperationFailure,
       { _tag: 'ElementAlreadyOnDiagram' | 'InvalidPlacement' }
     >;
+
+/** The failures {@link setElementBoxes} and {@link elementsToPlace} can produce. */
+export type ElementBoxFailure =
+  | UndrawnElementFailure
+  | Extract<OperationFailure, { _tag: 'NotBoxElement' }>;
+
+/**
+ * Where an element drawn as a box sits on one diagram, and how large it is
+ * drawn there: an actor, process, store or note, or a box boundary.
+ */
+export type ElementBox = {
+  readonly position: Point;
+  readonly size: Size;
+};
 
 /** The failures {@link unplaceElement} can produce. */
 export type UnplaceElementFailure =
@@ -127,4 +143,135 @@ function drawableEnds(
         : placed.has(end.element) === (end.kind === 'attached'),
     )
   );
+}
+
+/**
+ * Gives each element `boxes` names the position and size it names on the
+ * diagram `diagramId` names, each stored at `decimals`: an actor, process,
+ * store or note, or a box boundary's shape. Every flow end attached to a moved
+ * element follows it, and everything else, the bends of every flow, the ends
+ * drawn at a position, and every element `boxes` leaves out, keeps what it
+ * has. Preserves the model where every element already has its box. Refuses
+ * an element that diagram does not draw, and a flow or a boundary drawn as a
+ * curve, which have no box.
+ */
+export function setElementBoxes(
+  model: Model,
+  diagramId: DiagramId,
+  boxes: ReadonlyMap<ElementId, ElementBox>,
+  decimals?: Decimals,
+): Result.Result<Model, ElementBoxFailure> {
+  return [...boxes].reduce<Result.Result<Model, ElementBoxFailure>>(
+    (outcome, [elementId, box]) =>
+      Result.flatMap(outcome, (current) =>
+        Result.flatMap(
+          locatedDrawn(current, diagramId, elementId),
+          ({
+            diagramIndex,
+            drawn,
+          }): Result.Result<Model, ElementBoxFailure> => {
+            const next = boxed(drawn, {
+              position: storedPoint(box.position, decimals),
+              size: storedSize(box.size, decimals),
+            });
+            if (next === undefined) {
+              return Result.fail(
+                OperationFailure.NotBoxElement({ elementId, diagramId }),
+              );
+            }
+            return Result.succeed(
+              next === drawn
+                ? current
+                : withDiagram(current, diagramIndex, (diagram) => ({
+                    ...diagram,
+                    placements: diagram.placements.map((placement) =>
+                      placement.element === elementId
+                        ? placementOf(next)
+                        : placement,
+                    ),
+                  })),
+            );
+          },
+        ),
+      ),
+    Result.succeed(model),
+  );
+}
+
+/**
+ * The elements a layout of the diagram `diagramId` names may move and those
+ * it keeps where they are, as `elements` and `pinned` name them: `elements`
+ * undefined where it is not given. Refuses an unknown diagram, an id that
+ * diagram does not draw, and an element it does not draw as a box, a flow or
+ * a boundary drawn as a curve.
+ */
+export function elementsToPlace(
+  model: Model,
+  diagramId: DiagramId,
+  named: {
+    readonly elements?: readonly ElementId[] | undefined;
+    readonly pinned?: readonly ElementId[] | undefined;
+  },
+): Result.Result<
+  {
+    readonly elements: ReadonlySet<ElementId> | undefined;
+    readonly pinned: ReadonlySet<ElementId>;
+  },
+  ElementBoxFailure
+> {
+  return Result.flatMap(locatedDiagram(model, diagramId), () => {
+    const refused = [...(named.elements ?? []), ...(named.pinned ?? [])]
+      .map((elementId) =>
+        Result.flatMap(
+          locatedDrawn(model, diagramId, elementId),
+          ({ drawn }): Result.Result<ElementId, ElementBoxFailure> =>
+            boxOf(drawn) === undefined
+              ? Result.fail(
+                  OperationFailure.NotBoxElement({ elementId, diagramId }),
+                )
+              : Result.succeed(elementId),
+        ),
+      )
+      .find(Result.isFailure);
+    return refused === undefined
+      ? Result.succeed({
+          elements:
+            named.elements === undefined ? undefined : new Set(named.elements),
+          pinned: new Set(named.pinned ?? []),
+        })
+      : Result.fail(refused.failure);
+  });
+}
+
+function boxOf(drawn: DrawnElement): ElementBox | undefined {
+  if (drawn.kind === 'flow') {
+    return undefined;
+  }
+  if (drawn.kind === 'trust-boundary') {
+    return drawn.shape.kind === 'box' ? drawn.shape : undefined;
+  }
+  return drawn;
+}
+
+function boxed(drawn: DrawnElement, box: ElementBox): DrawnElement | undefined {
+  const held = boxOf(drawn);
+  if (held === undefined) {
+    return undefined;
+  }
+  if (
+    samePoint(held.position, box.position) &&
+    held.size.width === box.size.width &&
+    held.size.height === box.size.height
+  ) {
+    return drawn;
+  }
+  if (drawn.kind === 'trust-boundary') {
+    return {
+      ...drawn,
+      shape: { kind: 'box', position: box.position, size: box.size },
+    };
+  }
+  return drawn.kind === 'flow'
+    ? undefined
+    : { ...drawn, position: box.position, size: box.size };
 }
