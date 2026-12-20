@@ -19,6 +19,7 @@ import { sameSelection } from '../store/selection.js';
 import { selectedElements } from '../store/selectors.js';
 import { modelStore } from '../store/store.js';
 import { positionChanges, unmoved } from './changes.js';
+import { prefersCoarsePointer } from './coarse-pointer.js';
 import { currentConnecting } from './connecting.js';
 import { drawnElement } from './edits.js';
 import { placementClickDistance, pointerDistance } from './elements.js';
@@ -187,7 +188,10 @@ export function useGroupDrag(
       if (
         !insideBounds(
           from,
-          selectionBounds(layout, selection),
+          selectionBounds(layout, selection, {
+            zoom: instance.getZoom(),
+            coarse: prefersCoarsePointer(),
+          }),
           selectionBoundsPadding / instance.getZoom(),
         )
       ) {

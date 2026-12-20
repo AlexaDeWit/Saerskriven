@@ -2,6 +2,7 @@ import {
   NodeResizeControl,
   ResizeControlVariant,
   useInternalNode,
+  useStore,
   type OnResize,
   type OnResizeEnd,
   type OnResizeStart,
@@ -22,9 +23,10 @@ import {
   type ReactElement,
   type TouchEvent,
 } from 'react';
-import { handleSides, type NodeBox } from './handles.js';
+import { handleSides, type HandleSide, type NodeBox } from './handles.js';
 import type { CanvasNode } from './layout.js';
 import { svgNumber } from './numbers.js';
+import { CoarsePointer, frameReachAt, viewportScale } from './resize-frame.js';
 import {
   isResizeKey,
   keyboardResizeStep,
@@ -37,7 +39,8 @@ import {
   type GestureInput,
   type ResizeControlPosition,
 } from './resizing.js';
-import { resizeHandle } from './tokens.js';
+import { nodeTextPlacement, textPlacementCorners } from './text-placement.js';
+import { resizeFrame, resizeHandle } from './tokens.js';
 
 /** The accessible name of each resize control, which the mounting canvas words. */
 export type ResizeLabels = Readonly<Record<ResizeControlPosition, string>>;
@@ -129,8 +132,13 @@ type NodePress = {
  * A lost release without blur leaves the press held. Its only pointer pressing
  * again restores the box and starts anew, from the extent still on screen.
  *
- * A boundary curve's corner handles sit `resizeHandle.curveGap` outside its
- * corners, clear of a handle on a point there.
+ * Every control lies outside the element, on a frame around it: corner
+ * handles outside their corners and side targets in strips along the sides,
+ * so no two controls' targets share a point, and none covers a connection
+ * handle, at any size or zoom. A boundary curve's frame sits
+ * `resizeHandle.curveGap` outside its points, clear of a handle on a point
+ * there, and its strips stop short of its name where {@link sideStripEnds}
+ * finds room.
  */
 export function ResizeControls({
   labels,
@@ -145,6 +153,9 @@ export function ResizeControls({
   readonly visible: boolean;
 }): ReactElement {
   const { press, generation } = useNodePress({ node, onResize, onResizeEnd });
+  const scale = useStore(viewportScale);
+  const coarse = useContext(CoarsePointer);
+  const frameReach = frameReachAt(scale, coarse);
   return (
     <>
       {resizeControlsOf(node).map((position) => (
@@ -157,6 +168,8 @@ export function ResizeControls({
           onResizeRefused={onResizeRefused}
           position={position}
           press={press}
+          scale={scale}
+          frameReach={frameReach}
           visible={visible}
         />
       ))}
@@ -280,8 +293,12 @@ function ResizeControl({
   onResizeRefused,
   position,
   press,
+  scale,
+  frameReach,
   visible,
 }: Pick<ResizeSubject, 'node' | 'onResizeEnd'> & {
+  readonly scale: number;
+  readonly frameReach: number;
   readonly generation: number;
   readonly label: string;
   readonly onResizeRefused: (() => void) | undefined;
@@ -391,7 +408,7 @@ function ResizeControl({
               : undefined
         }
         shouldResize={holds}
-        style={controlStyle(node, position, visible)}
+        style={controlStyle(node, position, visible, scale, frameReach)}
         variant={
           sideControls.has(position)
             ? ResizeControlVariant.Line
@@ -456,21 +473,99 @@ const resizeControlKeys = {
 
 const sideControls = new Set<ResizeControlPosition>(handleSides);
 
+type FrameStyle = CSSProperties & Record<`--saer-resize-${string}`, string>;
+
+/**
+ * How far a side's strip stops short of each end of the frame's side, in the
+ * node's units along the strip from its top or left end. A left or right
+ * strip stops `resizeFrame.overLine` short of both ends, where the top and
+ * bottom strips cross the drawn line, so no two strips share a point. On a
+ * boundary curve whose name's box lies across a strip, the strip keeps the
+ * longer run beside the name, from its corner to two units short of the
+ * name's edge, which leaves room for the browser's own measure of the text.
+ * A run shorter than the frame's thickness grows to that length, over the
+ * name's edge, so the side still takes a press at its centre however wide
+ * the name. `scale` and `frameReach` are the frame's zoomed-out scale and its
+ * thickness in the node's units, as the controls draw them.
+ */
+export function sideStripEnds(
+  node: CanvasNode,
+  side: HandleSide,
+  scale: number,
+  frameReach: number,
+): { readonly start: number; readonly end: number } {
+  const corner = side === 'left' || side === 'right' ? resizeFrame.overLine : 0;
+  const whole = { start: corner, end: corner };
+  if (node.kind !== 'boundary-curve') {
+    return whole;
+  }
+  const [from, to] = textPlacementCorners(nodeTextPlacement(node));
+  if (from === undefined || to === undefined) {
+    return whole;
+  }
+  const out = resizeHandle.curveGap * scale;
+  const across = side === 'top' || side === 'bottom' ? 'y' : 'x';
+  const along = across === 'y' ? 'x' : 'y';
+  const extent = across === 'y' ? node.size.height : node.size.width;
+  const length =
+    (across === 'y' ? node.size.width : node.size.height) + out * 2;
+  const [stripFrom, stripTo] =
+    side === 'top' || side === 'left'
+      ? [-out - frameReach, -out + resizeFrame.overLine]
+      : [extent + out - resizeFrame.overLine, extent + out + frameReach];
+  const nameFrom = from[along] + out - nameClearance;
+  const nameTo = to[along] + out + nameClearance;
+  if (
+    to[across] + nameClearance <= stripFrom ||
+    from[across] - nameClearance >= stripTo ||
+    nameTo <= corner ||
+    nameFrom >= length - corner
+  ) {
+    return whole;
+  }
+  const before = Math.max(nameFrom, corner);
+  const after = Math.max(length - nameTo, corner);
+  const kept = Math.max(before, after, frameReach + corner);
+  return before >= after
+    ? { start: corner, end: length - kept }
+    : { start: length - kept, end: corner };
+}
+
+const nameClearance = 2;
+
 function controlStyle(
   node: CanvasNode,
   position: ResizeControlPosition,
   visible: boolean,
-): CSSProperties | undefined {
-  const hidden: CSSProperties | undefined = visible
-    ? undefined
-    : { visibility: 'hidden' };
-  return node.kind === 'boundary-curve' && !sideControls.has(position)
-    ? { ...hidden, ...outsideCorner(position) }
-    : hidden;
+  scale: number,
+  frameReach: number,
+): FrameStyle {
+  const gap = node.kind === 'boundary-curve' ? resizeHandle.curveGap : 0;
+  const frame: FrameStyle = {
+    '--saer-resize-scale': String(scale),
+    '--saer-resize-out': `${svgNumber(gap * scale)}px`,
+    ...(visible ? {} : { visibility: 'hidden' }),
+  };
+  if (!isSide(position)) {
+    return { ...frame, ...outsideCorner(position, gap) };
+  }
+  const short = sideStripEnds(node, position, scale, frameReach);
+  return {
+    ...frame,
+    '--saer-resize-start': `${svgNumber(short.start)}px`,
+    '--saer-resize-end': `${svgNumber(short.end)}px`,
+  };
 }
 
-function outsideCorner(position: ResizeControlPosition): CSSProperties {
-  const gap = `${svgNumber(resizeHandle.curveGap)}px`;
+function isSide(position: ResizeControlPosition): position is HandleSide {
+  return sideControls.has(position);
+}
+
+function outsideCorner(
+  position: ResizeControlPosition,
+  gapSize: number,
+): CSSProperties {
+  const gap = `${svgNumber(gapSize)}px`;
   const before = {
     shift: `calc(-100% - ${gap})`,
     about: `calc(100% + ${gap})`,

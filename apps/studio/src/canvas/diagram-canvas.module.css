@@ -146,6 +146,14 @@
   pointer-events: all;
 }
 
+/* A curve's name lies outside its node's box, beside the resize frame. A rule
+   under :hover, which changes nothing drawn, marks the name as something a
+   press reaches, so Chromium aims a touch on it at the name rather than at a
+   resize control near it or the canvas behind it. */
+.canvas :global(.react-flow__node-boundary-curve .saer-diagram-label:hover) {
+  cursor: default;
+}
+
 /* Keep selected nodes clickable. Group dragging starts on a selected node. */
 .canvas :global(.react-flow__nodesselection-rect) {
   pointer-events: none;
@@ -230,40 +238,41 @@
   height: 9px;
 }
 
-/* Offsets avoid a stacking context that traps a side button below its badge. */
+/* Offsets avoid a stacking context that traps a side button below its badge.
+   Side lines sit on the element's sides, or a curve's gap outside its points,
+   which the controls set as --saer-resize-out, kept on screen when zoomed out. */
 .canvas :global(.react-flow__resize-control.line) {
   transform: none;
 }
 
+.canvas :global(.react-flow__resize-control.line.top),
+.canvas :global(.react-flow__resize-control.line.bottom) {
+  left: calc(-1 * var(--saer-resize-out));
+  width: calc(100% + 2 * var(--saer-resize-out));
+}
+
+.canvas :global(.react-flow__resize-control.line.left),
+.canvas :global(.react-flow__resize-control.line.right) {
+  top: calc(-1 * var(--saer-resize-out));
+  height: calc(100% + 2 * var(--saer-resize-out));
+}
+
+.canvas :global(.react-flow__resize-control.line.top) {
+  top: calc(-1 * var(--saer-resize-out));
+}
+
+.canvas :global(.react-flow__resize-control.line.left) {
+  left: calc(-1 * var(--saer-resize-out));
+}
+
 .canvas :global(.react-flow__resize-control.line.right) {
   left: auto;
-  right: 0;
+  right: calc(-1 * var(--saer-resize-out));
 }
 
 .canvas :global(.react-flow__resize-control.line.bottom) {
   top: auto;
-  bottom: 0;
-}
-
-/* Grow low-zoom corner handles inward: the right-hand ones leave the badge
-   clear, and the top left one keeps its left edge on the element's. */
-.canvas :global(.react-flow__resize-control.handle.top.left) {
-  translate: 0 0;
-  transform-origin: 0 50%;
-}
-
-.canvas :global(.react-flow__resize-control.handle.top.right) {
-  translate: -100% 0;
-  transform-origin: 100% 50%;
-}
-
-.canvas :global(.react-flow__resize-control.handle.bottom.right) {
-  translate: -100% -100%;
-  transform-origin: 100% 50%;
-}
-
-.canvas :global(.react-flow__resize-control.handle.bottom.left) {
-  translate: 0 -100%;
+  bottom: calc(-1 * var(--saer-resize-out));
 }
 
 .canvas :global(.react-flow__resize-control > button) {
@@ -277,25 +286,84 @@
   cursor: inherit;
 }
 
+/* Corner handles sit outside their corners and scale about them, so nothing
+   inside the element lies under one at any size or zoom. A corner's target is
+   a frame-sized square in the corner of the frame. */
+.canvas :global(.react-flow__resize-control.handle > button) {
+  inset: auto;
+  width: max(100%, var(--saer-resize-frame));
+  height: max(100%, var(--saer-resize-frame));
+}
+
+.canvas :global(.react-flow__resize-control.handle.top.left > button) {
+  right: -1px;
+  bottom: -1px;
+}
+
+.canvas :global(.react-flow__resize-control.handle.top.right > button) {
+  left: -1px;
+  bottom: -1px;
+}
+
+.canvas :global(.react-flow__resize-control.handle.bottom.right > button) {
+  left: -1px;
+  top: -1px;
+}
+
+.canvas :global(.react-flow__resize-control.handle.bottom.left > button) {
+  right: -1px;
+  top: -1px;
+}
+
+/* A side's target is a strip along the side, outside it, from one corner's
+   target to the other's, reaching --saer-resize-over-line past the drawn
+   line's outer edge. The controls stop it short of each end by
+   --saer-resize-start and --saer-resize-end: a left or right strip by that
+   reach, where the top and bottom strips cross the line, so no two strips
+   share a point, and a curve's strip short of its name. The -1px offsets are
+   the line's own 1px border, inside which the strip is placed. */
 .canvas :global(.react-flow__resize-control.line > button) {
   z-index: 2;
   inset: auto;
-  width: 16px;
-  height: 16px;
   pointer-events: auto;
-  transform: translate(-50%, -50%);
 }
 
 .canvas :global(.react-flow__resize-control.line.top > button),
 .canvas :global(.react-flow__resize-control.line.bottom > button) {
-  top: 50%;
-  left: 25%;
+  left: var(--saer-resize-start);
+  right: var(--saer-resize-end);
+  width: auto;
+  height: calc(
+    var(--saer-resize-frame) * var(--saer-resize-scale) +
+      var(--saer-resize-over-line)
+  );
 }
 
 .canvas :global(.react-flow__resize-control.line.left > button),
 .canvas :global(.react-flow__resize-control.line.right > button) {
-  top: 25%;
-  left: 50%;
+  top: var(--saer-resize-start);
+  bottom: var(--saer-resize-end);
+  height: auto;
+  width: calc(
+    var(--saer-resize-frame) * var(--saer-resize-scale) +
+      var(--saer-resize-over-line)
+  );
+}
+
+.canvas :global(.react-flow__resize-control.line.top > button) {
+  top: calc(-1px - var(--saer-resize-frame) * var(--saer-resize-scale));
+}
+
+.canvas :global(.react-flow__resize-control.line.bottom > button) {
+  bottom: calc(-1px - var(--saer-resize-frame) * var(--saer-resize-scale));
+}
+
+.canvas :global(.react-flow__resize-control.line.left > button) {
+  left: calc(-1px - var(--saer-resize-frame) * var(--saer-resize-scale));
+}
+
+.canvas :global(.react-flow__resize-control.line.right > button) {
+  right: calc(-1px - var(--saer-resize-frame) * var(--saer-resize-scale));
 }
 
 .canvas :global(.react-flow__resize-control:hover) {

@@ -13,6 +13,7 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import {
+  useContext,
   useId,
   useState,
   type FocusEventHandler,
@@ -22,9 +23,10 @@ import {
 import {
   badgeAnchor,
   badgeStepsOut,
-  selectedBadgeAnchor,
+  selectedBadgeAnchorAt,
   ThreatBadgeGlyph,
   type BadgeMarks,
+  type ThreatBadge,
 } from './badges.js';
 import { drawnBounds } from './bounds.js';
 import { edgePoints } from './flow-anchors.js';
@@ -53,6 +55,7 @@ import {
 import { svgNumber } from './numbers.js';
 import { polylinePath, smoothPath } from './paths.js';
 import { ResizeControls, type ResizeLabels } from './resize-controls.js';
+import { CoarsePointer, viewportScale } from './resize-frame.js';
 import { nodeAtSize, pointerDecimals, type GestureInput } from './resizing.js';
 import { canvasClassNames, canvasInteractionClassNames } from './stylesheet.js';
 import { focusRing, interactionWidths } from './tokens.js';
@@ -583,13 +586,37 @@ function BadgeLayer({
         className={node.outOfScope ? canvasClassNames.outOfScope : undefined}
         pointerEvents={isBoundary(node) ? undefined : 'visiblePainted'}
       >
-        <ThreatBadgeGlyph
-          badge={node.badge}
-          at={selected ? selectedBadgeAnchor(node) : badgeAnchor(node.size)}
-          marks={marks}
-        />
+        {selected && badgeStepsOut(node) ? (
+          <SteppedOutBadge badge={node.badge} marks={marks} node={node} />
+        ) : (
+          <ThreatBadgeGlyph
+            badge={node.badge}
+            at={badgeAnchor(node.size)}
+            marks={marks}
+          />
+        )}
       </g>
     </svg>
+  );
+}
+
+function SteppedOutBadge({
+  badge,
+  marks,
+  node,
+}: {
+  readonly badge: ThreatBadge;
+  readonly marks: BadgeMarks;
+  readonly node: CanvasNode;
+}): ReactElement {
+  const scale = useStore(viewportScale);
+  const coarse = useContext(CoarsePointer);
+  return (
+    <ThreatBadgeGlyph
+      badge={badge}
+      at={selectedBadgeAnchorAt(node, scale, coarse)}
+      marks={marks}
+    />
   );
 }
 

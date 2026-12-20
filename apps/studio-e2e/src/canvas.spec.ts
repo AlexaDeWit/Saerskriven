@@ -13,6 +13,7 @@ import {
   halfwayAlong,
   lineOf,
   placeOf,
+  reachesAt,
 } from './canvas.fixtures.js';
 import {
   beforeCanvas,
@@ -28,6 +29,8 @@ import {
   storefront,
   toolButton,
 } from './studio.fixtures.js';
+
+const insideTheFrame = 6;
 
 const boundaryHandlePoint = async (
   boundary: Locator,
@@ -51,9 +54,14 @@ const dragFromBoundaryHandle = async (
   page: Page,
   boundary: Locator,
   side: 'top' | 'bottom',
+  inward = 0,
 ): Promise<void> => {
   await canvasSettled(page);
-  const from = await boundaryHandlePoint(boundary, side);
+  const onOutline = await boundaryHandlePoint(boundary, side);
+  const from = {
+    x: onOutline.x,
+    y: onOutline.y + (side === 'top' ? inward : -inward),
+  };
   await expectBoundaryHitTarget(page, from);
   const before = await placeOf(boundary);
 
@@ -125,7 +133,7 @@ test('a trust boundary selects from its drawn name', async ({ page }) => {
   await expect(boundary).toHaveClass(/selected/u);
 });
 
-test('a trust boundary selects and drags from its outline', async ({
+test('a trust boundary selects from its outline, and once selected resizes from that outline and drags from just inside it', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
@@ -135,7 +143,16 @@ test('a trust boundary selects and drags from its outline', async ({
   await expectBoundaryHitTarget(page, onOutline);
   await page.mouse.click(onOutline.x, onOutline.y);
   await expect(boundary).toHaveClass(/selected/u);
-  await dragFromBoundaryHandle(page, boundary, 'bottom');
+  await canvasSettled(page);
+  expect(
+    await reachesAt(
+      boundary.getByRole('button', {
+        name: /^Resize .* from bottom$/u,
+      }),
+      onOutline,
+    ),
+  ).toBe(true);
+  await dragFromBoundaryHandle(page, boundary, 'bottom', insideTheFrame);
 });
 
 test('a curve boundary drags where its outline crosses a disabled handle', async ({

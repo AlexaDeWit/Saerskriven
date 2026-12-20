@@ -16,6 +16,10 @@ export const initialPageStylesheet = `${tokenStylesheet}
   --saer-node-x: 0px;
   --saer-node-y: 0px;
   --saer-node-z: 0;
+  --saer-resize-scale: 1;
+  --saer-resize-out: 0px;
+  --saer-resize-start: 0px;
+  --saer-resize-end: 0px;
 }
 
 .initial-page,

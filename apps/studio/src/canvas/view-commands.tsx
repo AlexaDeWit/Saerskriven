@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { ViewCommands } from '../commands/surface.js';
 import { activeDiagramId, modelAsOpened } from '../store/selectors.js';
 import { modelStore, useModelStore } from '../store/store.js';
-import { currentLayout, selectionBounds } from './layout.js';
+import { prefersCoarsePointer } from './coarse-pointer.js';
+import { currentLayout, fitSelectionViewport } from './layout.js';
 import { fitArea, fitViewport } from './viewport.js';
 
 /**
@@ -32,9 +33,11 @@ export function useViewCommands(panelCover = 0, cardBottom = 0): ViewCommands {
       },
       fitSelection: () => {
         const state = modelStore.getState();
-        const viewport = fitViewport(
-          selectionBounds(currentLayout(state), state.selection),
+        const viewport = fitSelectionViewport(
+          currentLayout(state),
+          state.selection,
           fitArea({ width, height }, panelCover, cardBottom),
+          prefersCoarsePointer(),
         );
         if (viewport !== undefined) {
           void flow.setViewport(viewport);

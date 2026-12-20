@@ -106,6 +106,10 @@ beforeEach(() => {
   openCanvas(group);
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('passesToSelection', () => {
   it('passes empty canvas and an element the selection leaves out', () => {
     const elements = elementIds(currentLayout(modelStore.getState()));
@@ -179,7 +183,11 @@ describe('useGroupDrag', () => {
   });
 
   it('counts the padding around the bounds in screen pixels', () => {
-    const bounds = selectionBounds(currentLayout(modelStore.getState()), group);
+    const bounds = selectionBounds(
+      currentLayout(modelStore.getState()),
+      group,
+      { zoom: 1, coarse: false },
+    );
     const nearby = {
       x: bounds.x - selectionBoundsPadding * 0.75,
       y: bounds.y + bounds.height / 2,
@@ -209,6 +217,40 @@ describe('useGroupDrag', () => {
       true,
     );
   });
+
+  it.each([
+    ['a fine pointer zoomed out', false, 0.5],
+    ['a coarse pointer', true, 1],
+  ])(
+    "drags the selection from beside a selected element's badge stepped out past the resize frame, for %s",
+    (_, coarse, zoom) => {
+      vi.stubGlobal('matchMedia', (media: string) => ({
+        matches: coarse && media === '(pointer: coarse)',
+      }));
+      openCanvas([actorElement]);
+      const reader = laidOutNode(actorElement);
+      const at = selectedBadgeAnchor(reader, { zoom, coarse });
+      const besideBadge = {
+        x: reader.position.x + at.x + badgeRadius.primary,
+        y: reader.position.y + at.y - badgeRadius.primary,
+      };
+
+      expect(
+        insideBounds(
+          besideBadge,
+          selectionBounds(
+            currentLayout(modelStore.getState()),
+            [actorElement],
+            { zoom: 1, coarse: false },
+          ),
+          selectionBoundsPadding / zoom,
+        ),
+      ).toBe(false);
+      expect(
+        renderGroupDrag(zoom).drag.current.down(pressAt(besideBadge)),
+      ).toBe(true);
+    },
+  );
 
   it('leaves a press outside the bounds, on a selected element, with Shift, by touch or in another tool to the canvas', () => {
     const { drag } = renderGroupDrag();
