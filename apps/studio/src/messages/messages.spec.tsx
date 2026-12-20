@@ -160,11 +160,22 @@ describe.each(locales)('the %s vertical slice', (locale) => {
       describeRemoval(
         t,
         { count },
-        { flows: count, threatLinks: count, threats: count },
+        {
+          flows: count,
+          threatLinks: count,
+          threats: count,
+          assumptions: count,
+        },
       );
 
     for (const count of [0, 1, 5]) {
-      expect(numbersIn(removal(count))).toEqual([count, count, count, count]);
+      expect(numbersIn(removal(count))).toEqual([
+        count,
+        count,
+        count,
+        count,
+        count,
+      ]);
     }
     expect(removal(1)).not.toBe(removal(2).replaceAll('2', '1'));
   });

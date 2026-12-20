@@ -1,6 +1,7 @@
 import {
   elementIdSchema,
   elementKindSchema,
+  tagsOf,
   threatCountByElement,
   type ElementId,
   type Model,
@@ -58,6 +59,12 @@ export const searchElementsArgumentsSchema = searchArgumentsSchema.extend({
     .array(elementIdSchema)
     .optional()
     .describe('Keep only these exact element ids, in one call.'),
+  tag: z
+    .string()
+    .optional()
+    .describe(
+      'Keep only elements that carry this tag, matched exactly, case included. A tag no element carries matches nothing.',
+    ),
   touches: elementIdSchema
     .optional()
     .describe(
@@ -88,12 +95,12 @@ export const searchElementsResultSchema = readingSchema.extend({
 export type SearchElementsResult = z.infer<typeof searchElementsResultSchema>;
 
 export const searchElementsDescription = [
-  'Find actors, processes, stores, flows, trust boundaries and canvas notes. Returns ids, diagram membership, kind, name, scope, optional accent and recorded threat counts.',
+  'Find actors, processes, stores, flows, trust boundaries and canvas notes. Returns ids, diagram membership, kind, name, scope, optional accent, tags and recorded threat counts.',
   defaultedFileSentence,
   'Use element ids to search threats or attach new threats, and saer_get_element to read one with what touches it. Use saer_coverage for analysis gaps.',
   'An element shared by diagrams appears once, using the first searched diagram. Select `diagram` by id or exact title for its geometry and accent.',
-  '`query` searches ids, names, descriptions, note text, protocol, privilege level and declared relationship ids, as a substring. For structure, use the exact filters: `elements` for several ids, `touches` for the flows into and out of an element, `within` for what a trust boundary holds and `crosses` for the flows crossing it.',
-  '`concise` returns identifying fields. `detailed` adds the complete element, geometry, flow direction, scope reason, security facts and boundary relationships. Absent optional fields mean unrecorded, distinct from false, empty text and empty lists. Use `element` for an exact id.',
+  '`query` searches ids, names, descriptions, note text, protocol, privilege level and declared relationship ids, as a substring. For structure, use the exact filters: `elements` for several ids, `tag` for the elements carrying a tag, `touches` for the flows into and out of an element, `within` for what a trust boundary holds and `crosses` for the flows crossing it.',
+  '`concise` returns identifying fields and counts links in `linkCount`. `detailed` adds the complete element, geometry, links, flow direction, scope reason, security facts and boundary relationships. Absent optional fields mean unrecorded, distinct from false, empty text and empty lists. Use `element` for an exact id.',
   'Read-only. Threat counts include all recorded threats, regardless of status.',
 ].join(' ');
 
@@ -124,6 +131,7 @@ const narrowing = [
   '`elements`',
   '`diagram`',
   '`kind`',
+  '`tag`',
   '`touches`',
   '`within`',
   '`crosses`',
@@ -207,6 +215,7 @@ function keeps(
     (args.elements === undefined ||
       args.elements.some((id) => id === element.id)) &&
     (args.kind === undefined || element.kind === args.kind) &&
+    (args.tag === undefined || tagsOf(element).includes(args.tag)) &&
     (args.touches === undefined ||
       (element.kind === 'flow' &&
         [element.source, element.target].some(

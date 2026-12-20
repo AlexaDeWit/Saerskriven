@@ -55,6 +55,8 @@ export const termsEnCA = catalogue(termMessages)('en-CA')({
   mitigations: 'Mitigations',
   assumptions: 'Assumptions',
   'model-assumptions': 'Assumptions that apply to the model',
+  'model-and-element-assumptions':
+    'Assumptions that apply to the model and to elements',
   'mark-undecided': '?',
   'mark-low': 'L',
   'mark-medium': 'M',

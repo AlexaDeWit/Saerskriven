@@ -223,6 +223,10 @@ function renderCommand(program: Command, state: ParseState): void {
       '--diagram <id or title>',
       'the diagram to draw, for --format svg or png',
     )
+    .option(
+      '--tag <tag>',
+      'for --format md or pdf, keep only the threats carrying the tag or attached to an element carrying it',
+    )
     .action((file: string, options: unknown) => {
       const parsed = renderOptionsSchema.safeParse(options);
       state.request = parsed.success

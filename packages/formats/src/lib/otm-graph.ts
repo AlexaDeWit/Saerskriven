@@ -11,6 +11,7 @@ import {
 import type { OtmDocument } from '@saerskriven/wire-otm';
 import {
   importElement,
+  importedTags,
   labeledClause,
   type ImportContext,
 } from './import-model.js';
@@ -28,7 +29,8 @@ import {
  * a neighbour's edge: left for a source, right for a target, held within the
  * geometry bound. It reports `otm-assets-as-descriptions` once, and only
  * where an asset a component or a dataflow references put text in that
- * element's description.
+ * element's description. A component's and a dataflow's tags become the
+ * element's.
  */
 export function otmGraph(document: OtmDocument, context: ImportContext) {
   const components = document.components ?? [];
@@ -141,7 +143,7 @@ function otmComponents(
 ) {
   const placed: Placed[] = [];
   const geometries = new Map<string, ReadonlyMap<number, Geometry>>();
-  for (const component of components) {
+  for (const [index, component] of components.entries()) {
     context.fields(component, [
       'id',
       'name',
@@ -150,6 +152,7 @@ function otmComponents(
       'representations',
       'assets',
       'threats',
+      'tags',
     ]);
     const id = context.id('otm-component', component.id);
     const data = component.assets;
@@ -167,6 +170,11 @@ function otmComponents(
     placed.push({
       element: {
         ...importElement(context, id, component.name, description),
+        ...importedTags(context, component.tags, [
+          'components',
+          String(index),
+          'tags',
+        ]),
         kind: 'process',
       },
       placements: placedBy(geometry, (at) => ({ element: id, ...at })),
@@ -262,7 +270,7 @@ function otmFlows(
   assets: AssetDescriptions,
   context: ImportContext,
 ): Placed[] {
-  return flows.map((flow): Placed => {
+  return flows.map((flow, index): Placed => {
     context.fields(flow, [
       'id',
       'name',
@@ -272,6 +280,7 @@ function otmFlows(
       'bidirectional',
       'assets',
       'threats',
+      'tags',
     ]);
     for (const endpoint of [flow.source, flow.destination]) {
       if (!componentIds.has(endpoint)) {
@@ -304,6 +313,11 @@ function otmFlows(
             assets.prose(flow.assets ?? [], 'dataflows.assets'),
           ]),
         ),
+        ...importedTags(context, flow.tags, [
+          'dataflows',
+          String(index),
+          'tags',
+        ]),
         kind: 'flow',
         source: {
           kind: 'attached',

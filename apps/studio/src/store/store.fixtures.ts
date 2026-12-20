@@ -221,6 +221,7 @@ export const recordedModel: Model = drawnFixture({
       prose: 'Every editor is signed in.',
       status: 'unconfirmed',
       threats: [firstThreat],
+      elements: [],
       appliesToModel: false,
     },
   ],

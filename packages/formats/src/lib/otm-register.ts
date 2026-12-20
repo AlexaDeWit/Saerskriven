@@ -6,6 +6,7 @@ import type {
 } from '@saerskriven/model';
 import type { OtmDocument } from '@saerskriven/wire-otm';
 import {
+  importedTags,
   labeledClause,
   unlinkedMitigationLine,
   type ImportContext,
@@ -17,7 +18,7 @@ import {
  * occurrence names becomes a threat on no element that does not apply to the
  * model: the file attached it to nothing, which says nothing of the whole
  * model. A mitigation definition no occurrence names becomes a line of the
- * model description.
+ * model description. A threat definition's tags become each of its records'.
  */
 export function otmRegister(document: OtmDocument, context: ImportContext) {
   const definitions = context.index(
@@ -27,6 +28,16 @@ export function otmRegister(document: OtmDocument, context: ImportContext) {
   );
   const register: Register = {
     context,
+    definitionTags: new Map(
+      (document.threats ?? []).map((definition, index) => [
+        definition,
+        importedTags(context, definition.tags, [
+          'threats',
+          String(index),
+          'tags',
+        ]),
+      ]),
+    ),
     mitigationDefinitions: context.index(
       document.mitigations ?? [],
       (item) => item.id,
@@ -75,6 +86,10 @@ type MitigationDefinition = NonNullable<OtmDocument['mitigations']>[number];
 
 type Register = {
   readonly context: ImportContext;
+  readonly definitionTags: ReadonlyMap<
+    Definition,
+    { readonly tags?: string[] }
+  >;
   readonly mitigationDefinitions: ReadonlyMap<string, MitigationDefinition>;
   readonly threats: ThreatInput[];
   readonly mitigations: MitigationInput[];
@@ -112,7 +127,7 @@ function addThreat(
   if (context.failure !== undefined) {
     return;
   }
-  context.fields(definition, ['id', 'name', 'description']);
+  context.fields(definition, ['id', 'name', 'description', 'tags']);
   if (referencedThreats.has(definition.id)) {
     context.report(
       { code: 'otm-threat-split', parameters: { id: definition.id } },
@@ -146,6 +161,7 @@ function addThreat(
     },
     severity: 'undecided',
     status,
+    ...register.definitionTags.get(definition),
     elements: [...attached],
     appliesToModel: false,
   });

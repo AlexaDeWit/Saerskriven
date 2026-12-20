@@ -168,6 +168,7 @@ export function PanelFrame({
         <PanelTabList
           threatCount={tabs.threatCount}
           threatsTab={tabs.threatsTab}
+          unconfirmedCount={tabs.unconfirmedCount}
         />
       )}
       <div className={styles.body} id={bodyId}>

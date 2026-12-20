@@ -57,6 +57,8 @@ export const termsFrCA = catalogue(termMessages)('fr-CA')({
   mitigations: 'Mesures',
   assumptions: 'Hypothèses',
   'model-assumptions': 'Hypothèses qui s’appliquent au modèle',
+  'model-and-element-assumptions':
+    'Hypothèses qui s’appliquent au modèle et aux éléments',
   'mark-undecided': '?',
   'mark-low': 'F',
   'mark-medium': 'M',

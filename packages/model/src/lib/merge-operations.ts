@@ -2,10 +2,12 @@ import { Result } from 'effect';
 import { locatedElement, type UnknownElementFailure } from './diagram-edits.js';
 import { diagramsOf, placementOn } from './drawing.js';
 import type { Element, Flow, FlowEndpoint } from './elements.js';
-import type { ElementId, ThreatId } from './ids.js';
+import type { AssumptionId, ElementId, ThreatId } from './ids.js';
 import type { Diagram } from './model.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
+import { linksOf, withLinks } from './links.js';
+import { tagsOf, withTags } from './tags.js';
 import { withPlacedEnds } from './placed-ends.js';
 import { relationshipList, relistedRelationships } from './relationships.js';
 
@@ -27,12 +29,14 @@ export type MergeElementsFailure =
  * What {@link mergeElements} takes from the merged element onto the kept one:
  * the diagrams whose placement of it becomes the kept element's, the diagrams
  * that already place the kept element, where its placement is dropped, the
- * threats attached to it, and the flows with an end attached to it.
+ * threats attached to it, the assumptions linking it, and the flows with an
+ * end attached to it.
  */
 export type MergeOutcome = {
   readonly moved: readonly Diagram[];
   readonly dropped: readonly Diagram[];
   readonly threats: readonly ThreatId[];
+  readonly assumptions: readonly AssumptionId[];
   readonly flows: readonly ElementId[];
 };
 
@@ -41,9 +45,10 @@ export type MergeOutcome = {
  * keeps its id, name, details and security facts, and drops the merged
  * element's own. Each relationship list of the kept element becomes its own
  * ids followed by the merged element's, once each and never its own id, and
- * stays absent where both are. Every other reference to the merged element
- * names the kept one instead, once each: threat attachments, flow ends and
- * the relationship lists of other elements. Each placement of the merged
+ * stays absent where both are, and its links and its tags become its own
+ * followed by the merged element's it does not hold. Every other reference to the merged element
+ * names the kept one instead, once each: threat attachments, assumption
+ * links, flow ends and the relationship lists of other elements. Each placement of the merged
  * element becomes the kept element's, with its geometry and accent, except on
  * a diagram already placing the kept element, where it is dropped and the
  * flow ends there attached to it attach to the kept one. A flow end keeps its
@@ -89,6 +94,9 @@ export function mergeOutcome(
     dropped,
     threats: model.threats
       .filter((threat) => threat.elements.includes(elementId))
+      .map(({ id }) => id),
+    assumptions: model.assumptions
+      .filter((assumption) => assumption.elements.includes(elementId))
       .map(({ id }) => id),
     flows: model.elements
       .filter(
@@ -137,7 +145,11 @@ function merged(model: Model, element: Element, intoId: ElementId): Model {
       ? []
       : [
           withMergedEnds(
-            withMergedLists(held, element, intoId),
+            withMergedLinks(
+              withMergedLists(held, element, intoId),
+              element,
+              intoId,
+            ),
             elementId,
             intoId,
           ),
@@ -157,7 +169,46 @@ function merged(model: Model, element: Element, intoId: ElementId): Model {
           }
         : threat,
     ),
+    assumptions: model.assumptions.map((assumption) =>
+      assumption.elements.includes(elementId)
+        ? {
+            ...assumption,
+            elements: distinctMerged(assumption.elements, elementId, intoId),
+          }
+        : assumption,
+    ),
   });
+}
+
+function withMergedLinks(
+  held: Element,
+  element: Element,
+  intoId: ElementId,
+): Element {
+  const absorbed = linksOf(element).filter(
+    (link) =>
+      !linksOf(held).some(
+        (kept) => kept.label === link.label && kept.url === link.url,
+      ),
+  );
+  return held.id !== intoId || absorbed.length === 0
+    ? withMergedTags(held, element, intoId)
+    : withMergedTags(
+        withLinks(held, [...linksOf(held), ...absorbed]),
+        element,
+        intoId,
+      );
+}
+
+function withMergedTags(
+  held: Element,
+  element: Element,
+  intoId: ElementId,
+): Element {
+  const absorbed = tagsOf(element).filter((tag) => !tagsOf(held).includes(tag));
+  return held.id !== intoId || absorbed.length === 0
+    ? held
+    : withTags(held, [...tagsOf(held), ...absorbed]);
 }
 
 function withMergedLists(

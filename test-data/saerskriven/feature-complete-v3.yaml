@@ -9,6 +9,9 @@ metadata:
 assumptions:
   - id: assumption-unconfirmed
     prose: The phone on file belongs to the patient.
+    links:
+      - label: Patient phone policy
+        url: https://wiki.clinic.example/policies/phone
     status: unconfirmed
     threats:
       - threat-spoofing
@@ -25,6 +28,8 @@ assumptions:
     status: invalidated
     threats:
       - threat-cia-availability
+    elements:
+      - store-archive
     appliesToModel: false
   - id: assumption-model
     prose: The model is reviewed when the booking service changes.
@@ -156,6 +161,14 @@ elements:
     id: process-booking
     name: Booking service
     description: Takes bookings and payment.
+    links:
+      - label: Booking service source
+        url: https://git.clinic.example/booking/blob/main/src/server.ts#L12
+      - label: "Ticket #42"
+        url: http://tracker.clinic.example/42
+    tags:
+      - release-2
+      - "Team: booking"
     outOfScope: false
     reasonOutOfScope: ""
     handlesCardPayment: true
@@ -263,6 +276,9 @@ mitigations:
   - id: mitigation-one-time-code
     title: One-time code
     prose: Send a one-time code to the phone on file.
+    links:
+      - label: SMS provider docs
+        url: https://sms.example/docs
     status: proposed
     threats:
       - threat-spoofing
@@ -293,6 +309,11 @@ threats:
     severity: high
     status: open
     description: A booking asks for a name and a birth date alone.
+    links:
+      - label: Identity check design
+        url: https://wiki.clinic.example/design/identity
+    tags:
+      - release-2
     elements:
       - actor-patient
   - id: threat-repudiation

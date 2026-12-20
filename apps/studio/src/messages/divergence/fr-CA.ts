@@ -51,12 +51,28 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   },
   'note-name-dropped': 'son nom',
   'scope-marking-dropped': 'son marquage hors périmètre',
+  'links-dropped': {
+    one: 'son lien',
+    many: 'ses {count} de liens',
+    other: 'ses {count} liens',
+  },
+  'tags-dropped': {
+    one: 'son étiquette',
+    many: 'ses {count} d’étiquettes',
+    other: 'ses {count} étiquettes',
+  },
   'accents-dropped': {
     one: 'L’accentuation de {count} élément',
     many: 'Les accentuations de {count} d’éléments',
     other: 'Les accentuations de {count} éléments',
   },
   'accent-unknown': 'son accentuation « {accent} »',
+  'assumption-element-links-unknown': {
+    one: 'son lien vers {elements}, qui ne désigne aucun élément du fichier',
+    many: 'ses liens vers {elements}, qui ne désignent aucun élément du fichier',
+    other:
+      'ses liens vers {elements}, qui ne désignent aucun élément du fichier',
+  },
   'size-raised':
     'sa taille de {width} × {height}, désormais {writtenWidth} × {writtenHeight}',
   'threat-attachment-stray-text': 'son rattachement au texte',
@@ -81,7 +97,6 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   'threat-category-unmapped':
     'sa catégorie « {category} », lue comme une catégorie personnalisée',
   'key-undeclared': 'Clé {path} : non lue',
-  'assumption-element-links-dropped': 'ses liens vers des éléments',
   'otm-threat-split': 'copiée pour une autre occurrence',
   'otm-threat-status-unmapped':
     'son état « {status} », lu comme ouvert et gardé dans sa description',

@@ -36,6 +36,7 @@ const unlinkedFromFile = drawnFixture({
       prose: 'The card vault is audited under PCI DSS every year.',
       status: 'valid',
       threats: [],
+      elements: [],
       appliesToModel: false,
     },
   ],
@@ -49,6 +50,7 @@ const tlsInput = {
   prose: 'Every hop between the shopper and checkout runs over TLS.',
   status: 'valid',
   threats: ['threat-tamper-payment'],
+  elements: [],
   appliesToModel: false,
 };
 
@@ -61,6 +63,7 @@ const invalidatedScope: Assumption = assumptionSchema.parse({
   prose: 'The card vault is audited under PCI DSS every year.',
   status: 'invalidated',
   threats: ['threat-spoof-shopper'],
+  elements: [],
   appliesToModel: false,
 });
 

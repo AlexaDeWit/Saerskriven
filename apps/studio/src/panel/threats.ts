@@ -4,6 +4,7 @@ import {
   flowEnds,
   generateThreatId,
   isEmptyName,
+  modelTags,
   nextThreatNumber,
   threatSchema,
   unlabelledFlow,
@@ -76,6 +77,15 @@ export function attachedThreats(state: State): readonly Threat[] {
 /** Every threat, including those outside the current context. */
 export function registeredThreats(state: State): readonly Threat[] {
   return state.present.threats;
+}
+
+/**
+ * Every tag the model's elements and threats carry, once each, which a tag
+ * field suggests and the register's filter offers. The array is rebuilt on
+ * every call, so read it through `useShallow`.
+ */
+export function usedTags(state: State): readonly string[] {
+  return modelTags(state.present);
 }
 
 /** Threats explicitly linked to the model, including those also naming elements. */

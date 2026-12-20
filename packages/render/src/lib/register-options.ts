@@ -2,10 +2,12 @@ import { renderThemeSchema } from '@saerskriven/canvas';
 import { z } from 'zod';
 
 /**
- * Heading controls shared by every register writer: whether the title heading
- * is written, and the level of the first heading that is.
+ * Controls shared by every register writer: whether the title heading is
+ * written, the level of the first heading that is, and the tag that keeps
+ * only the threats carrying it or naming an element that carries it.
  */
 export const registerOptionsSchema = z.object({
+  tag: z.string().optional(),
   title: z.boolean().optional(),
   headingLevel: z
     .union([
@@ -27,7 +29,7 @@ export const markdownOptionsSchema = registerOptionsSchema.extend({
   stylesheet: z.boolean().optional(),
 });
 
-/** Heading controls shared by portable and styled registers. */
+/** Heading and tag controls shared by portable and styled registers. */
 export type RegisterOptions = z.infer<typeof registerOptionsSchema>;
 
 /**

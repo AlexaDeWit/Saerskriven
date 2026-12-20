@@ -1,3 +1,4 @@
+import { committedText } from '@saerskriven/model/fixtures';
 import {
   elementsWithoutThreats,
   openThreatsBySeverity,
@@ -14,6 +15,7 @@ import {
   featureCompleteWorkspace,
   refusalOf,
   sharedTree,
+  treeHolding,
 } from './read-tools.fixtures.js';
 import { readNamed } from './reading.js';
 
@@ -167,5 +169,17 @@ describe('saer_coverage of a model of many systems', () => {
     expect(renderCoverage(all).at(-1)).toBe(
       `rows: ${String(all.counts.returned)} of ${String(all.counts.matched)}, from offset 0. Call saer_coverage with \`offset\` ${String(all.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
     );
+  });
+});
+
+describe('an element only an assumption links', () => {
+  it('is still unanalyzed, since no threat references it', () => {
+    const native = treeHolding(
+      committedText('saerskriven/feature-complete.yaml'),
+    );
+    const listed = answerOf(
+      coverage(native, { section: 'unanalyzed' }),
+    ).unanalyzed.map(({ id }) => id);
+    expect(listed).toContain('store-archive');
   });
 });

@@ -13,7 +13,7 @@ import {
   type SaerskrivenYamlV3Document,
 } from '@saerskriven/wire-saerskriven-yaml-v3';
 import { z } from 'zod';
-import { droppedAssumptionElementLinks } from './saerskriven-yaml-migration-assumption-element-links.js';
+import { unknownAssumptionElementLinks } from './saerskriven-yaml-migration-assumption-element-links.js';
 import { assumptionsWithModelLinks } from './saerskriven-yaml-migration-assumption-model-links.js';
 import type { Divergence } from './divergence.js';
 import { withMitigationTextAsRecords } from './saerskriven-yaml-migration-mitigation-text.js';
@@ -62,10 +62,11 @@ export type CurrentSaerskrivenYaml = {
  * ({@link withElementsPlaced}) and reports nothing. The step from version 1
  * makes each threat's mitigation text a record under the one-to-one status
  * rule and gives each assumption the model link
- * {@link assumptionsWithModelLinks} reads. The version 1 `elements` list of
- * an assumption has no later key, so {@link droppedAssumptionElementLinks}
- * reports each assumption that held one, read from the original document.
- * Statuses carry over one to one.
+ * {@link assumptionsWithModelLinks} reads, keeping its element links. An
+ * element link naming no element of the document is dropped, and
+ * {@link unknownAssumptionElementLinks} reports each assumption that held
+ * one, read from the original document. Statuses carry over one to one, and
+ * nothing else is reported.
  */
 export function currentSaerskrivenYaml(
   document: SaerskrivenYamlVersionedDocument,
@@ -78,7 +79,7 @@ export function currentSaerskrivenYaml(
   }
   return {
     document: withElementsPlaced(version2From(document)),
-    divergences: droppedAssumptionElementLinks(document),
+    divergences: unknownAssumptionElementLinks(document),
   };
 }
 

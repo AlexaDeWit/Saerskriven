@@ -1,0 +1,228 @@
+import { elementOf, type ElementId, type Threat } from '@saerskriven/model';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  currentAnnouncement,
+  resetAnnouncements,
+} from '../canvas/announcements.js';
+import { Action } from '../store/actions.js';
+import { initialState } from '../store/state.js';
+import {
+  firstMitigation,
+  firstThreat,
+  present,
+  processElement,
+  recordedModel,
+  sampleElement,
+  undoable,
+} from '../store/store.fixtures.js';
+import { dispatch, modelStore } from '../store/store.js';
+import { button, noop, textbox } from '../ui/ui.fixtures.js';
+import {
+  editorTimeout,
+  recordedThreat,
+  showThreatEditor,
+} from './panel.fixtures.js';
+import { ThreatPanel } from './threat-panel.js';
+import { threatCommitter } from './threats.js';
+
+const design = {
+  label: 'Design page',
+  url: 'https://wiki.example.com/design#flows',
+};
+
+const showDetails = async (selection: ElementId): Promise<void> => {
+  dispatch(Action.Select({ elementIds: [selection] }));
+  render(
+    <ThreatPanel
+      drafts={new Map()}
+      focusing={false}
+      onClose={noop}
+      onFocused={noop}
+      onToggleWidth={noop}
+      subject={{
+        kind: 'element',
+        element: elementOf(sampleElement(selection)),
+      }}
+      wide={false}
+    />,
+  );
+  await userEvent.setup().click(screen.getByRole('tab', { name: /^Details/u }));
+};
+
+const linksGroup = (): HTMLElement => {
+  const groups = screen.getAllByRole('group', { name: /^Links/u });
+  return groups[groups.length - 1];
+};
+
+const typeLink = async (label: string, url: string): Promise<void> => {
+  const user = userEvent.setup();
+  await user.click(
+    within(linksGroup()).getByRole('button', { name: 'Add link' }),
+  );
+  await user.type(textbox('Label'), label);
+  await user.type(textbox('Web address'), url);
+  await user.click(button('Save link'));
+};
+
+const elementLinks = () =>
+  present().elements.find(({ id }) => id === processElement)?.links;
+
+const undo = (): void => {
+  act(() => {
+    dispatch(Action.Undo());
+  });
+};
+
+describe(
+  'the links of an element and a record',
+  () => {
+    beforeEach(() => {
+      modelStore.setState(initialState(recordedModel), true);
+      resetAnnouncements();
+    });
+
+    afterEach(() => {
+      cleanup();
+    });
+
+    it('adds a link on the Details tab as one undo step, opening in a new tab under its label and host', async () => {
+      await showDetails(processElement);
+      await typeLink('Design page', design.url);
+
+      expect(elementLinks()).toEqual([design]);
+      expect(undoable()).toBe(1);
+      const anchor = screen.getByRole('link', {
+        name: 'Design page, wiki.example.com, opens in a new tab',
+      });
+      expect(anchor.getAttribute('href')).toBe(design.url);
+      expect(anchor.getAttribute('target')).toBe('_blank');
+      expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(document.activeElement).toBe(button('Add link'));
+      undo();
+      expect(present()).toBe(recordedModel);
+    });
+
+    it.each([
+      [
+        'ftp://files.example.com/a',
+        'Use an address that starts with http:// or https://, with no spaces.',
+      ],
+      [
+        'javascript:alert(1)',
+        'Use an address that starts with http:// or https://, with no spaces.',
+      ],
+      [
+        'https://me:secret@example.com/',
+        'Leave the user name and password out of the address.',
+      ],
+    ])(
+      'refuses the address %s with the reason under it, and keeps the draft',
+      async (url, reason) => {
+        await showDetails(processElement);
+        await typeLink('Source', url);
+
+        expect(elementLinks()).toBeUndefined();
+        expect(undoable()).toBe(0);
+        const address = textbox('Web address');
+        expect(address.getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(address);
+        expect(address instanceof HTMLInputElement ? address.value : '').toBe(
+          url,
+        );
+        expect(screen.getByText(reason)).toBeDefined();
+        expect(currentAnnouncement()?.message).toBe(reason);
+      },
+    );
+
+    it('refuses an empty label at the label field', async () => {
+      await showDetails(processElement);
+      await typeLink('   ', design.url);
+
+      expect(elementLinks()).toBeUndefined();
+      expect(textbox('Label').getAttribute('aria-invalid')).toBe('true');
+      expect(screen.getByText('Give the link a label.')).toBeDefined();
+    });
+
+    it('edits a link in place and removes it, each one undo step, and Escape leaves the list alone', async () => {
+      const user = userEvent.setup();
+      await showDetails(processElement);
+      await typeLink('Design page', design.url);
+
+      await user.click(button('Edit link Design page'));
+      expect(document.activeElement).toBe(textbox('Label'));
+      await user.clear(textbox('Label'));
+      await user.type(textbox('Label'), 'Flows{Enter}');
+      expect(elementLinks()).toEqual([{ ...design, label: 'Flows' }]);
+      expect(undoable()).toBe(2);
+      expect(document.activeElement).toBe(button('Edit link Flows'));
+
+      await user.click(button('Edit link Flows'));
+      await user.type(textbox('Label'), ' changed{Escape}');
+      expect(elementLinks()).toEqual([{ ...design, label: 'Flows' }]);
+      expect(undoable()).toBe(2);
+
+      await user.click(button('Remove link Flows'));
+      expect(elementLinks()).toBeUndefined();
+      expect(undoable()).toBe(3);
+      expect(currentAnnouncement()?.message).toBe('Link Flows removed.');
+      expect(document.activeElement).toBe(button('Add link'));
+      undo();
+      expect(elementLinks()).toEqual([{ ...design, label: 'Flows' }]);
+    });
+
+    it('shows a label written to look like markup as text', async () => {
+      await showDetails(processElement);
+      await typeLink('<img src=x onerror=alert(1)>', design.url);
+
+      expect(
+        screen.getByRole('link', {
+          name: '<img src=x onerror=alert(1)>, wiki.example.com, opens in a new tab',
+        }),
+      ).toBeDefined();
+      expect(linksGroup().querySelector('img')).toBeNull();
+    });
+
+    it('adds a link to a threat through the threat editor', async () => {
+      const commit = threatCommitter(dispatch, recordedThreat(firstThreat));
+      showThreatEditor({
+        threat: recordedThreat(firstThreat),
+        onCommit: commit,
+      });
+      await typeLink('Ticket', 'http://tracker.example.com/12');
+
+      expect(
+        present().threats.find(({ id }) => id === firstThreat)?.links,
+      ).toEqual([{ label: 'Ticket', url: 'http://tracker.example.com/12' }]);
+      expect(undoable()).toBe(1);
+    });
+
+    it('holds the place of the group in a new record row with Add link disabled', async () => {
+      const user = userEvent.setup();
+      showThreatEditor({ threat: recordedThreat(firstThreat) });
+      await user.click(button('Add mitigation'));
+
+      expect(
+        within(linksGroup())
+          .getByRole('button', { name: 'Add link' })
+          .hasAttribute('disabled'),
+      ).toBe(true);
+    });
+
+    it('adds a link to a mitigation from its opened row', async () => {
+      const user = userEvent.setup();
+      const threat: Threat = recordedThreat(firstThreat);
+      showThreatEditor({ threat });
+      await user.click(
+        screen.getByRole('button', { name: /^Mitigation 1/u, expanded: false }),
+      );
+      await typeLink('Runbook', 'https://wiki.example.com/run');
+
+      expect(
+        present().mitigations.find(({ id }) => id === firstMitigation)?.links,
+      ).toEqual([{ label: 'Runbook', url: 'https://wiki.example.com/run' }]);
+      expect(undoable()).toBe(1);
+    });
+  },
+  editorTimeout,
+);

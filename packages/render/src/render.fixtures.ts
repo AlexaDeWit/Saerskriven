@@ -78,6 +78,7 @@ export const badgedModel: Model = {
       prose: '',
       status: 'invalidated',
       threats: ['accepted-example'],
+      elements: [],
       appliesToModel: false,
     }),
   ],

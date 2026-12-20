@@ -1,5 +1,8 @@
 import { Result } from 'effect';
-import { linkAssumption } from './assumption-operations.js';
+import {
+  linkAssumption,
+  linkAssumptionToElement,
+} from './assumption-operations.js';
 import type { Assumption } from './assumptions.js';
 import {
   diagramIndexOf,
@@ -22,6 +25,8 @@ import { withId } from './records.js';
 import { elementsById } from './references.js';
 import { restrictRelationships } from './relationships.js';
 import type { Threat } from './threats.js';
+import { linksOf, sameLinks } from './links.js';
+import { sameTags, tagsOf } from './tags.js';
 
 /** The failures {@link selectionFragment} can produce. */
 export type SelectionFragmentFailure = Extract<
@@ -44,16 +49,18 @@ export type InsertFragmentFailure = Extract<
       | 'InvalidFragment'
       | 'UnknownMitigation'
       | 'UnknownAssumption'
-      | 'UnknownThreat';
+      | 'UnknownThreat'
+      | 'UnknownElement';
   }
 >;
 
 /**
  * Copies a selection and its flow endpoints, with related records restricted
- * to the copied graph. A copied flow end drawn away from an element the
- * diagram does not place is copied free, where it was drawn. A copied threat
- * or assumption leaves its model link behind, since that link belongs to the
- * source model.
+ * to the copied graph: a threat naming a copied element, a mitigation linking
+ * a copied threat, and an assumption linking a copied threat or a copied
+ * element. A copied flow end drawn away from an element the diagram does not
+ * place is copied free, where it was drawn. A copied threat or assumption
+ * leaves its model link behind, since that link belongs to the source model.
  */
 export function selectionFragment(
   model: Model,
@@ -85,9 +92,11 @@ export function selectionFragment(
         diagrams: [{ ...diagram, placements: copied.map(placementOf) }],
         threats,
         mitigations: restrictedLinks(model.mitigations, threatIds),
-        assumptions: restrictedLinks(model.assumptions, threatIds).map(
-          (item) => ({ ...item, appliesToModel: false }),
-        ),
+        assumptions: restrictedAssumptions(
+          model.assumptions,
+          threatIds,
+          included,
+        ).map((item) => ({ ...item, appliesToModel: false })),
       });
     });
   });
@@ -127,10 +136,11 @@ export type DiagramShare = {
  * away from an element on another diagram held free where it was drawn. A
  * threat travels when it names an element the diagram places, naming only
  * those, or when it applies to the model. A mitigation travels when it links
- * a threat that travels, and an assumption when it does or applies to the
- * model, each linking only threats that travel. The metadata and the last
- * issued threat number travel as they are, and so does every threat number,
- * so a shared threat keeps the number its readers know it by.
+ * a threat that travels, and an assumption when it does, links an element the
+ * diagram places, or applies to the model, each linking only the threats and
+ * elements that travel. The metadata and the last issued threat number travel
+ * as they are, and so does every threat number, so a shared threat keeps the
+ * number its readers know it by.
  */
 export function diagramShare(
   model: Model,
@@ -162,11 +172,14 @@ export function diagramShare(
     const assumptions = model.assumptions
       .filter(
         (item) =>
-          item.appliesToModel || item.threats.some((id) => threatIds.has(id)),
+          item.appliesToModel ||
+          item.threats.some((id) => threatIds.has(id)) ||
+          item.elements.some((id) => kept.has(id)),
       )
       .map((item) => ({
         ...item,
         threats: item.threats.filter((id) => threatIds.has(id)),
+        elements: item.elements.filter((id) => kept.has(id)),
       }));
     const checked = checkedFragment({
       ...model,
@@ -246,6 +259,7 @@ export function remapFragment(
       ...item,
       id: heldAssumption(item) ? item.id : renamed(item.id),
       threats: item.threats.map(renamedThreat),
+      elements: item.elements.map(renamed),
     })),
   });
 }
@@ -259,11 +273,12 @@ export function remapFragment(
  * cut then paste restores a threat's number, and otherwise takes a new number
  * above the last issued and every kept one, so the last issued number never
  * ends below a pasted number. A copied record identical to one the model
- * holds adds its pasted threat links to that record, which keeps its own
- * `appliesToModel`. Every other copied record linked to a pasted threat is
- * added as a clone, an assumption with no model link. An element, threat or
- * record ID the model holds, other than an identical one's, refuses the
- * insertion.
+ * holds adds its pasted threat links, and an assumption its pasted element
+ * links, to that record, which keeps its own `appliesToModel`. Every other
+ * copied record linked to a pasted threat, or an assumption linked to a
+ * pasted element, is added as a clone, an assumption with no model link. An
+ * element, threat or record ID the model holds, other than an identical
+ * one's, refuses the insertion.
  */
 export function insertFragment(
   model: Model,
@@ -388,11 +403,15 @@ function linkedRecords(
         (threatId) => (current: Model) => linkMitigation(current, id, threatId),
       ),
     ),
-    ...assumptions.flatMap(({ id, threats }) =>
-      threats.map(
+    ...assumptions.flatMap(({ id, threats, elements }) => [
+      ...threats.map(
         (threatId) => (current: Model) => linkAssumption(current, id, threatId),
       ),
-    ),
+      ...elements.map(
+        (elementId) => (current: Model) =>
+          linkAssumptionToElement(current, id, elementId),
+      ),
+    ]),
   ];
   return links.reduce<Result.Result<Model, InsertFragmentFailure>>(
     (result, link) => Result.flatMap(result, link),
@@ -467,6 +486,24 @@ function restrictedLinks<Linked extends { readonly threats: ThreatId[] }>(
     }));
 }
 
+function restrictedAssumptions(
+  assumptions: readonly Assumption[],
+  threatIds: ReadonlySet<string>,
+  elementIds: ReadonlySet<string>,
+): Assumption[] {
+  return assumptions
+    .filter(
+      (item) =>
+        item.threats.some((id) => threatIds.has(id)) ||
+        item.elements.some((id) => elementIds.has(id)),
+    )
+    .map((item) => ({
+      ...item,
+      threats: item.threats.filter((id) => threatIds.has(id)),
+      elements: item.elements.filter((id) => elementIds.has(id)),
+    }));
+}
+
 function renamedElement(element: Element, renamed: (id: string) => string) {
   if (element.kind === 'flow') {
     return {
@@ -519,7 +556,11 @@ function pastedRegister(
       identicalIn(model.mitigations, sameMitigation),
     ),
     assumptions: split(
-      restrictedLinks(fragment.assumptions, pasted),
+      restrictedAssumptions(
+        fragment.assumptions,
+        pasted,
+        new Set(fragment.elements.map(({ id }) => id)),
+      ),
       identicalIn(model.assumptions, sameAssumption),
     ),
   };
@@ -554,12 +595,17 @@ function sameMitigation(held: Mitigation, copy: Mitigation): boolean {
   return (
     held.title === copy.title &&
     held.prose === copy.prose &&
-    held.status === copy.status
+    held.status === copy.status &&
+    sameLinks(linksOf(held), linksOf(copy))
   );
 }
 
 function sameAssumption(held: Assumption, copy: Assumption): boolean {
-  return held.prose === copy.prose && held.status === copy.status;
+  return (
+    held.prose === copy.prose &&
+    held.status === copy.status &&
+    sameLinks(linksOf(held), linksOf(copy))
+  );
 }
 
 function sameModelThreat(held: Threat, copy: Threat): boolean {
@@ -570,6 +616,8 @@ function sameModelThreat(held: Threat, copy: Threat): boolean {
     held.description === copy.description &&
     held.severity === copy.severity &&
     held.status === copy.status &&
+    sameLinks(linksOf(held), linksOf(copy)) &&
+    sameTags(tagsOf(held), tagsOf(copy)) &&
     sameCategory(held.category, copy.category)
   );
 }

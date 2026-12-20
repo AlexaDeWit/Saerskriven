@@ -205,6 +205,7 @@ export const flaggedCanvasModel = (
         prose: '',
         status: 'invalidated' as const,
         threats: [threat.id],
+        elements: [],
         appliesToModel: false,
       })),
   };

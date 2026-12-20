@@ -800,6 +800,7 @@
       "threats": [
         "th-card-data"
       ],
+      "elements": [],
       "appliesToModel": true
     },
     {
@@ -809,6 +810,7 @@
       "threats": [
         "th-forged-callback"
       ],
+      "elements": [],
       "appliesToModel": false
     },
     {
@@ -818,6 +820,7 @@
       "threats": [
         "th-address-exposure"
       ],
+      "elements": [],
       "appliesToModel": true
     }
   ]

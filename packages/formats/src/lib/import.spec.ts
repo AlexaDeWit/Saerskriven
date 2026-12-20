@@ -635,6 +635,19 @@ const unretainedFieldsOf = (divergences: readonly Divergence[]) =>
     ),
   );
 
+const tagsOfNamed = (
+  records: readonly {
+    readonly name?: string;
+    readonly title?: string;
+    readonly tags?: readonly string[];
+  }[],
+) =>
+  records.flatMap((record) =>
+    record.tags === undefined
+      ? []
+      : [[record.name ?? record.title, record.tags]],
+  );
+
 describe('the feature-complete OTM document', () => {
   const read = imported(otmFeatureComplete);
 
@@ -695,6 +708,17 @@ describe('the feature-complete OTM document', () => {
     );
   });
 
+  it("keeps the tags of components, dataflows and threats, trimmed and once each, and not the project's", () => {
+    expect(tagsOfNamed(read.model.elements)).toEqual([
+      ['Patient app', ['external']],
+      ['Book appointment', ['https']],
+    ]);
+    expect(tagsOfNamed(read.model.threats)).toEqual([
+      ['Spoofed patient', ['identity']],
+      ['Spoofed patient', ['identity']],
+    ]);
+  });
+
   it('reports what it narrowed, and names every source field it keeps nowhere', () => {
     expect(reportsOf(read.divergences)).toEqual([
       'Element "appointments" receives generated geometry where the source has none.',
@@ -731,10 +755,9 @@ describe('the feature-complete OTM document', () => {
         'components.0.representations.1.id',
         'components.0.representations.1.line',
         'components.0.representations.1.representation',
-        'components.0.tags',
+        'components.0.tags.3',
         'components.1.parent',
         'components.2.parent',
-        'dataflows.0.tags',
         'mitigations.0.riskReduction',
         'mitigations.1.riskReduction',
         'mitigations.2.riskReduction',
@@ -751,7 +774,6 @@ describe('the feature-complete OTM document', () => {
         'threats.0.categories',
         'threats.0.cwes',
         'threats.0.risk',
-        'threats.0.tags',
         'threats.1.risk',
         'threats.2.risk',
         'threats.3.risk',

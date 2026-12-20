@@ -1,9 +1,15 @@
-import { emptyModel, type DrawnFlow } from '@saerskriven/model';
 import {
+  emptyModel,
+  type Assumption,
+  type DrawnFlow,
+} from '@saerskriven/model';
+import {
+  assumptionId,
   drawnAt,
   drawnOnto,
   elementId,
   elementIn,
+  threatId,
 } from '@saerskriven/model/fixtures';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
@@ -160,12 +166,29 @@ describe('focusSelectedOrCanvas', () => {
   });
 });
 
+const linkedAssumption = (
+  id: string,
+  links: {
+    readonly threats?: readonly string[];
+    readonly elements?: readonly string[];
+    readonly model?: boolean;
+  },
+): Assumption => ({
+  id: assumptionId(id),
+  prose: '',
+  status: 'unconfirmed',
+  threats: (links.threats ?? []).map(threatId),
+  elements: (links.elements ?? []).map(elementId),
+  appliesToModel: links.model ?? false,
+});
+
 describe('removalCascade', () => {
   it('counts the flows an element holds and the threats that name it', () => {
     expect(removalCascade(canvasModel, actorElement)).toEqual({
       flows: 1,
       threatLinks: 0,
       threats: 1,
+      assumptions: 0,
     });
   });
 
@@ -174,6 +197,7 @@ describe('removalCascade', () => {
       flows: 0,
       threatLinks: 0,
       threats: 0,
+      assumptions: 0,
     });
   });
 
@@ -182,6 +206,7 @@ describe('removalCascade', () => {
       flows: 0,
       threatLinks: 0,
       threats: 2,
+      assumptions: 0,
     });
   });
 
@@ -190,6 +215,7 @@ describe('removalCascade', () => {
       flows: 0,
       threatLinks: 0,
       threats: 3,
+      assumptions: 0,
     });
   });
 
@@ -201,6 +227,7 @@ describe('removalCascade', () => {
       flows: 0,
       threatLinks: 1,
       threats: 1,
+      assumptions: 0,
     });
   });
 
@@ -217,6 +244,41 @@ describe('removalCascade', () => {
       flows: 0,
       threatLinks: 1,
       threats: 1,
+      assumptions: 0,
+    });
+  });
+
+  it('counts an assumption the removal takes the last reference of, an element link or a threat that goes', () => {
+    const assumed = {
+      ...canvasModel,
+      assumptions: [
+        linkedAssumption('assumption-on-flow', { elements: [requestFlow] }),
+        linkedAssumption('assumption-on-flow-and-model', {
+          elements: [requestFlow],
+          model: true,
+        }),
+        linkedAssumption('assumption-on-culled-threat', {
+          threats: ['threat-path-disclosure'],
+        }),
+        linkedAssumption('assumption-on-culled-threat-and-actor', {
+          threats: ['threat-path-disclosure'],
+          elements: [actorElement],
+        }),
+        linkedAssumption('assumption-on-actor', { elements: [actorElement] }),
+        linkedAssumption('assumption-on-nothing', {}),
+      ],
+    };
+    expect(removalCascade(assumed, requestFlow)).toEqual({
+      flows: 0,
+      threatLinks: 0,
+      threats: 2,
+      assumptions: 2,
+    });
+    expect(removalCascade(assumed, [actorElement, requestFlow])).toEqual({
+      flows: 0,
+      threatLinks: 0,
+      threats: 3,
+      assumptions: 4,
     });
   });
 });
@@ -226,21 +288,21 @@ describe('describeRemoval', () => {
     const description = describeRemoval(
       activeTranslator().t,
       { name: 'Reader', kind: 'actor' },
-      { flows: 2, threatLinks: 1, threats: 1 },
+      { flows: 2, threatLinks: 1, threats: 1, assumptions: 3 },
     );
 
     expect(description).toContain('Reader');
-    expect(numbersIn(description)).toEqual([2, 1, 1]);
+    expect(numbersIn(description)).toEqual([2, 1, 1, 3]);
   });
 
   it('says a count of none rather than leaving it out', () => {
     const description = describeRemoval(
       activeTranslator().t,
       { count: 2 },
-      { flows: 0, threatLinks: 0, threats: 0 },
+      { flows: 0, threatLinks: 0, threats: 0, assumptions: 0 },
     );
 
-    expect(numbersIn(description)).toEqual([2, 0, 0, 0]);
+    expect(numbersIn(description)).toEqual([2, 0, 0, 0, 0]);
   });
 });
 
@@ -546,7 +608,26 @@ describe('removeSelected', () => {
 
     expect(removeSelected()).toBe(true);
     expect(currentAnnouncement().message).toContain('Reader');
-    expect(numbersIn(currentAnnouncement().message)).toEqual([1, 0, 1]);
+    expect(numbersIn(currentAnnouncement().message)).toEqual([1, 0, 1, 0]);
+  });
+
+  it('removes an assumption the selection was the last reference of and counts it', () => {
+    openCanvas([actorElement], {
+      ...canvasModel,
+      assumptions: [
+        linkedAssumption('assumption-on-actor', { elements: [actorElement] }),
+        linkedAssumption('assumption-on-actor-and-flow', {
+          elements: [actorElement, requestFlow],
+        }),
+      ],
+    });
+
+    expect(removeSelected()).toBe(true);
+
+    expect(
+      modelStore.getState().present.assumptions.map(({ id }) => id),
+    ).toEqual(['assumption-on-actor-and-flow']);
+    expect(numbersIn(currentAnnouncement().message)).toEqual([1, 0, 1, 1]);
   });
 
   it('removes a threat the selection was the last attachment of, one undo bringing it back', () => {
@@ -596,7 +677,7 @@ describe('removeSelected', () => {
 
     expect(modelStore.getState().past).toHaveLength(1);
     expect(modelStore.getState().selection).toEqual([]);
-    expect(numbersIn(currentAnnouncement().message)).toEqual([2, 2, 0, 1]);
+    expect(numbersIn(currentAnnouncement().message)).toEqual([2, 2, 0, 1, 0]);
   });
 });
 

@@ -44,11 +44,17 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   },
   'note-name-dropped': 'its name',
   'scope-marking-dropped': 'its out-of-scope marking',
+  'links-dropped': { one: 'its link', other: 'its {count} links' },
+  'tags-dropped': { one: 'its tag', other: 'its {count} tags' },
   'accents-dropped': {
     one: 'The accent on {count} element',
     other: 'The accents on {count} elements',
   },
   'accent-unknown': 'its accent "{accent}"',
+  'assumption-element-links-unknown': {
+    one: 'its link to {elements}, which names no element in the file',
+    other: 'its links to {elements}, which name no element in the file',
+  },
   'size-raised':
     'its size {width} × {height}, now {writtenWidth} × {writtenHeight}',
   'threat-attachment-stray-text': 'its attachment to the text',
@@ -72,7 +78,6 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   'threat-category-unmapped':
     'its category "{category}", read as a custom category',
   'key-undeclared': 'Key {path}: not read',
-  'assumption-element-links-dropped': 'its links to elements',
   'otm-threat-split': 'copied for another occurrence',
   'otm-threat-status-unmapped':
     'its status "{status}", read as open and kept in its description',

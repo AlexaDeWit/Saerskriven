@@ -7,6 +7,7 @@ import {
   mitigationIdSchema,
   mitigationStatusSchema,
   type Assumption,
+  type ElementId,
   type Mitigation,
   type Model,
   type Threat,
@@ -219,6 +220,52 @@ export const modelTarget: RecordTarget<Assumption> = {
   elsewhereCounted: onThreats,
 };
 
+/**
+ * The assumptions on one element, which hold on every diagram placing it.
+ * An open row names the threats that also hold the assumption, whether it
+ * also applies to the model and how many other elements it is on.
+ */
+export function elementTarget(elementId: ElementId): RecordTarget<Assumption> {
+  const elsewhere: RecordTarget<Assumption>['elsewhere'] = (
+    assumption,
+    threats,
+    translator,
+  ) =>
+    joined([
+      alsoOn(assumption, threats, translator),
+      appliesToModel(assumption, translator),
+      alsoOnElements(assumption, translator, elementId),
+    ]);
+  return {
+    heading: 'terms.assumptions',
+    holds: (assumption) => assumption.elements.includes(elementId),
+    attach: (assumption) => ({ ...assumption, elements: [elementId] }),
+    link: ({ id }) =>
+      Action.LinkAssumptionToElement({ assumptionId: id, elementId }),
+    unlink: ({ id }) =>
+      Action.UnlinkAssumptionFromElement({ assumptionId: id, elementId }),
+    elsewhere,
+    elsewhereCounted: (assumption, threats, translator) =>
+      joined([
+        alsoOnCount(assumption, threats, translator),
+        appliesToModel(assumption, translator),
+        alsoOnElements(assumption, translator, elementId),
+      ]),
+  };
+}
+
+/**
+ * How many of an element's assumptions are still `unconfirmed`, which its
+ * Details tab counts.
+ */
+export function unconfirmedOn(model: Model, elementId: ElementId): number {
+  return model.assumptions.filter(
+    (assumption) =>
+      assumption.status === 'unconfirmed' &&
+      assumption.elements.includes(elementId),
+  ).length;
+}
+
 /** The text of one part of a record. */
 export function textOf(record: ThreatRecord, part: RecordPart): string {
   return part === 'title'
@@ -303,6 +350,9 @@ function recordDetail<Held extends ThreatRecord>(
     'appliesToModel' in record &&
       record.appliesToModel &&
       t('panel.detail-applies-to-model'),
+    'elements' in record &&
+      record.elements.length > 0 &&
+      t('panel.detail-elements', { count: record.elements.length }),
   ]
     .filter((part) => part !== false)
     .join(', ');
@@ -417,6 +467,15 @@ function appliesToModel(
   );
 }
 
+function alsoOnElements(
+  assumption: Assumption,
+  { t }: StudioTranslator,
+  except: ElementId,
+): string | false {
+  const count = assumption.elements.filter((id) => id !== except).length;
+  return count > 0 && t('panel.also-on-other-elements', { count });
+}
+
 function threatNumbers(
   record: ThreatRecord,
   threats: readonly NumberedThreat[],
@@ -448,6 +507,7 @@ function freshAssumption(): Assumption {
     prose: '',
     status: 'unconfirmed',
     threats: [],
+    elements: [],
     appliesToModel: false,
   };
 }

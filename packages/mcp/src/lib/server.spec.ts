@@ -363,6 +363,7 @@ for (const era of eras) {
               ['element', false],
               ['status', false],
               ['severity', false],
+              ['tag', false],
             ],
           ],
         ]);

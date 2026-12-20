@@ -34,13 +34,15 @@ import {
 } from './elements.js';
 import type { Point, Size } from './geometry.js';
 import type { DiagramId, ElementId } from './ids.js';
+import { linksOf, sameLinks, withLinks } from './links.js';
 import { sameItems } from './lists.js';
+import { normalizedTags, sameTags, tagsOf, withTags } from './tags.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
 import { toParseIssues } from './parse-issue.js';
 import type { Accent, Placement } from './placements.js';
 import { withPlacedEnds } from './placed-ends.js';
-import { withoutId } from './records.js';
+import { assumptionHasReference, culledAfter, withoutId } from './records.js';
 import { elementsById, type ReferenceCheck } from './references.js';
 import {
   relationshipList,
@@ -156,12 +158,13 @@ export function addElement(
 }
 
 /**
- * Removes an element from the model and from every diagram, and its threat
- * and boundary references. A threat the element was the last reference of
- * goes with it, carrying the cascade {@link removeThreat} does, and one that
- * applies to the model stays. Attached flows keep their identity and acquire
- * free endpoints, on each diagram at the removed element's anchor there,
- * stored at `decimals`.
+ * Removes an element from the model and from every diagram, and its threat,
+ * assumption and boundary references. A threat the element was the last
+ * reference of goes with it, carrying the cascade {@link removeThreat} does,
+ * and one that applies to the model stays. So does an assumption whose last
+ * reference was the element, or a threat that went with it. Attached flows
+ * keep their identity and acquire free endpoints, on each diagram at the
+ * removed element's anchor there, stored at `decimals`.
  */
 export function removeElement(
   model: Model,
@@ -198,10 +201,26 @@ export function removeElement(
       },
       decimals,
     );
-    return withCulledThreats(trimmed, (threat) => ({
-      ...threat,
-      elements: withoutId(threat.elements, elementId),
-    }));
+    return withCulledThreats(
+      {
+        ...trimmed,
+        assumptions: culledAfter(
+          trimmed.assumptions,
+          assumptionHasReference,
+          (assumption) =>
+            assumption.elements.includes(elementId)
+              ? {
+                  ...assumption,
+                  elements: withoutId(assumption.elements, elementId),
+                }
+              : assumption,
+        ),
+      },
+      (threat) => ({
+        ...threat,
+        elements: withoutId(threat.elements, elementId),
+      }),
+    );
   });
 }
 
@@ -316,8 +335,9 @@ export function editNote(
 }
 
 /**
- * Replaces the description and scope fields `change` names on any element
- * kind and keeps the others, returning the same model where nothing differs.
+ * Replaces the description, scope, link and tag fields `change` names on any
+ * element kind and keeps the others, returning the same model where nothing
+ * differs. Tags are trimmed, and one given twice is kept once.
  * The scope flag and its reason are independent, so clearing the flag keeps
  * the reason. Where both texts carry a refused character, the failure
  * points into the description.
@@ -337,16 +357,24 @@ export function setElementDetails(
         return Result.fail(refusal);
       }
       const held = located.element;
-      const next = {
-        ...held,
-        description: change.description ?? held.description,
-        outOfScope: change.outOfScope ?? held.outOfScope,
-        reasonOutOfScope: change.reasonOutOfScope ?? held.reasonOutOfScope,
-      };
+      const next = withTags(
+        withLinks(
+          {
+            ...held,
+            description: change.description ?? held.description,
+            outOfScope: change.outOfScope ?? held.outOfScope,
+            reasonOutOfScope: change.reasonOutOfScope ?? held.reasonOutOfScope,
+          },
+          change.links ?? linksOf(held),
+        ),
+        change.tags === undefined ? tagsOf(held) : normalizedTags(change.tags),
+      );
       return Result.succeed(
         next.description === held.description &&
           next.outOfScope === held.outOfScope &&
-          next.reasonOutOfScope === held.reasonOutOfScope
+          next.reasonOutOfScope === held.reasonOutOfScope &&
+          sameLinks(linksOf(next), linksOf(held)) &&
+          sameTags(tagsOf(next), tagsOf(held))
           ? model
           : withElement(model, next),
       );

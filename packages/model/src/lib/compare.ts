@@ -40,6 +40,8 @@ export const comparedFieldNames = [
   'crossingFlows',
   'elements',
   'threats',
+  'links',
+  'tags',
 ] as const;
 
 /** One of {@link comparedFieldNames}. */
@@ -96,6 +98,8 @@ const comparedFields: Readonly<
     'trustBoundaryIds',
     'containedElements',
     'crossingFlows',
+    'links',
+    'tags',
   ],
   threat: [
     'title',
@@ -104,9 +108,11 @@ const comparedFields: Readonly<
     'severity',
     'status',
     'elements',
+    'links',
+    'tags',
   ],
-  mitigation: ['title', 'prose', 'status', 'threats'],
-  assumption: ['prose', 'status', 'threats'],
+  mitigation: ['title', 'prose', 'status', 'threats', 'links'],
+  assumption: ['prose', 'status', 'threats', 'elements', 'links'],
 };
 
 const idLists: Readonly<Partial<Record<ComparedField, 'element' | 'threat'>>> =
@@ -121,14 +127,16 @@ const idLists: Readonly<Partial<Record<ComparedField, 'element' | 'threat'>>> =
 /**
  * The records two models hold under the same id in the same register, and
  * the fields on which they disagree. Elements are compared on their kind,
- * name, description, note text, security facts and relationship lists,
- * threats on their title, description, category, severity, status and
- * elements, mitigations on their title, prose, status and threats, and
- * assumptions on their prose, status and threats. Nothing else is compared:
- * not geometry or accents, which are each diagram's, not a threat's number,
- * which each model issues itself, not a flow's ends or direction, and not
- * scope or whether a record applies to the model, which each side decides
- * for itself. A list of ids is compared as a set and only on the ids both
+ * name, description, note text, security facts, relationship lists, links
+ * and tags, threats on their title, description, category, severity, status,
+ * elements, links and tags, mitigations on their title, prose, status, threats
+ * and links, and assumptions on their prose, status, threats, elements and
+ * links, a record holding no links or tags matching one holding an empty
+ * list, and tags compared as a set. Nothing else
+ * is compared: not geometry or accents, which are each diagram's, not a
+ * threat's number, which each model issues itself, not a flow's ends or
+ * direction, and not scope or whether a record applies to the model, which
+ * each side decides for itself. A list of ids is compared as a set and only on the ids both
  * models hold, since a record the other model does not hold is not a
  * disagreement about the record that names it, so a list left with no
  * shared id matches one that is not recorded. A record only one model holds
@@ -194,13 +202,26 @@ function differingFields(
   const right = new Map<string, unknown>(Object.entries(second));
   return comparedFields[register].flatMap((field) => {
     const held = idLists[field];
-    const firstValue = comparable(left.get(field), held, shared);
-    const secondValue = comparable(right.get(field), held, shared);
+    const firstValue = comparable(heldValue(left, field), held, shared);
+    const secondValue = comparable(heldValue(right, field), held, shared);
     const agree =
       canonical(firstValue) === canonical(secondValue) ||
       (held !== undefined && noIds(firstValue) && noIds(secondValue));
     return agree ? [] : [{ field, first: firstValue, second: secondValue }];
   });
+}
+
+function heldValue(
+  fields: ReadonlyMap<string, unknown>,
+  field: ComparedField,
+): unknown {
+  const value = fields.get(field);
+  if (field === 'tags') {
+    const tags = Array.isArray(value) ? [...new Set(value.map(String))] : [];
+    tags.sort();
+    return tags;
+  }
+  return field === 'links' && value === undefined ? [] : value;
 }
 
 function comparable(

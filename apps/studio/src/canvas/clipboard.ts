@@ -286,16 +286,22 @@ function externalLinkCount(
     records: readonly {
       readonly id: string;
       readonly threats: readonly string[];
+      readonly elements?: readonly string[];
       readonly appliesToModel?: boolean;
     }[],
     copies: readonly {
       readonly id: string;
       readonly threats: readonly string[];
+      readonly elements?: readonly string[];
     }[],
   ): number => {
     const copied = new Set(
       copies
-        .filter((copy) => copy.threats.some((id) => copiedThreats.has(id)))
+        .filter(
+          (copy) =>
+            copy.threats.some((id) => copiedThreats.has(id)) ||
+            (copy.elements ?? []).length > 0,
+        )
         .map((copy) => copy.id),
     );
     return records
@@ -305,6 +311,7 @@ function externalLinkCount(
           count +
           record.threats.filter((id) => !copiedThreats.has(id) && !held.has(id))
             .length +
+          (record.elements ?? []).filter((id) => !copiedIds.has(id)).length +
           (record.appliesToModel === true ? 1 : 0),
         0,
       );

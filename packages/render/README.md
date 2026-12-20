@@ -33,8 +33,9 @@ only notice of it, and `renderUnplacedWarning(unplaced, locale)`
 
 [`register-tree.ts`](src/lib/register-tree.ts) builds the register as one
 mdast tree, and states what the register promises: stable threat anchors,
-records on their threats, the model's assumptions in one section, prose kept
-as Markdown under `deepestProse`, and no label left blank. An element placed
+records on their threats, the assumptions on the model and on elements in one
+section, those on elements grouped under each element by name, prose kept as
+Markdown under `deepestProse`, and no label left blank. An element placed
 on more than one diagram is followed by those diagrams' titles in a threat's
 Elements field, and a model with no shared element writes the register it
 always did.
@@ -102,7 +103,21 @@ A French or Swedish Typst source sets its text language (`lang: "fr"` with
 `region: "CA"`, or `lang: "sv"`), which Typst hyphenates by and writes into
 the PDF. An en-CA source leaves Typst's English default and sets nothing.
 
-Limits: a register joins element names and flags with `, ` and writes a
+A threat, a mitigation or an assumption holding links gets one line of them
+under it: each label, escaped as the author's text, linked to its address,
+with the host the address names in parentheses after it, so a label cannot
+hide where the link goes. The PDF makes each one a Typst `link` to the
+address. The register lists no element on its own, so an element's links are
+not printed. Nothing here fetches a link.
+
+A threat's tags are a field of their own in its section, joined with `, ` and
+escaped as the author's text. A `tag` option, which `saer render --tag` and
+`saer_register` pass, keeps the threats that carry the tag or are attached to
+an element that carries it, writes one line under the title naming the tag,
+and keeps the assumptions on the model and, of those on elements, the ones
+under an element that carries the tag. The PDF's diagrams are drawn whole.
+
+Limits: a register joins element names, flags and links with `, ` and writes a
 category's methodology in parentheses in every locale. The CLI's `--lang`
 resolves to the locale it passes here, en-CA by default. The MCP render tool
 takes no such option and always passes `en-CA`.

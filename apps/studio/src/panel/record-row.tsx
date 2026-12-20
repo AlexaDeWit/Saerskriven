@@ -3,6 +3,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
 } from '@radix-ui/react-icons';
+import type { Link } from '@saerskriven/model';
 import { useId, type FocusEvent } from 'react';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
@@ -17,6 +18,7 @@ import {
   type RecordPart,
   type ThreatRecord,
 } from './records.js';
+import { LinksGroup } from './links-group.js';
 import type { RefusedField, RefusedText } from './refusals.js';
 import styles from './threat-panel.module.css';
 
@@ -50,6 +52,7 @@ export type RecordRowProps<Held extends ThreatRecord> = {
     refusal: RefusedText | undefined,
   ) => void;
   readonly onStatus: (status: Held['status']) => void;
+  readonly onLinks: (links: readonly Link[]) => void;
   readonly onRemove: () => void;
 };
 
@@ -59,7 +62,7 @@ export type RecordRowProps<Held extends ThreatRecord> = {
  * other threats. Open, its name row carries the toggle that folds it, the
  * Added mark once a new record is kept, the status and Unlink (Discard
  * while it is not yet kept), and its fields follow without labels of their
- * own. The toggle is named alike in both states, by the record's name and
+ * own, then its Links group, which waits until the record is kept. The toggle is named alike in both states, by the record's name and
  * its headline. The row is a group with no name: its toggle, or a new row's
  * fields, already carry the record's name.
  */
@@ -81,6 +84,7 @@ export function RecordRow<Held extends ThreatRecord>({
   onCommit,
   onRefused,
   onStatus,
+  onLinks,
   onRemove,
 }: RecordRowProps<Held>) {
   const sharedId = useId();
@@ -188,6 +192,13 @@ export function RecordRow<Held extends ThreatRecord>({
           </p>
         )}
         {open && fields}
+        {open && (
+          <LinksGroup
+            links={record.links ?? []}
+            onCommit={onLinks}
+            waiting={draft}
+          />
+        )}
       </fieldset>
     </div>
   );

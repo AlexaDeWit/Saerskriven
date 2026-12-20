@@ -50,6 +50,9 @@ const written = async (
   };
 };
 
+const threatSections = (text: unknown): number =>
+  typeof text === 'string' ? text.split('\n<a name="threat-').length : 0;
+
 describe('render', () => {
   it('accepts the CLI opt-out and leaves threat labels enabled by default', async () => {
     const args = [
@@ -302,6 +305,34 @@ describe('render', () => {
       code: 2,
       out: '',
       err: 'error: --diagram chooses one diagram, and --format md writes the whole register.\n',
+    });
+  });
+
+  it('keeps the threats a tag names in the register, and says so under its title', async () => {
+    const featureComplete = testDataPath(
+      'saerskriven/feature-complete-v3.yaml',
+    );
+    const run = await render(
+      featureComplete,
+      options({ format: 'md', tag: 'release-2' }),
+    );
+    expect(run.code).toBe(0);
+    const out = typeof run.out === 'string' ? run.out : '';
+    expect(out).toContain(
+      'This register lists only the threats tagged "release-2" and those attached to an element tagged "release-2".',
+    );
+    expect(out).toContain('- **Tags**: release-2');
+    const whole = await render(featureComplete, options({ format: 'md' }));
+    expect(threatSections(out)).toBeLessThan(threatSections(whole.out));
+  });
+
+  it('refuses a tag for a drawing, which draws one diagram whole', async () => {
+    await expect(
+      render(twoDiagrams, options({ ...storefront, tag: 'v2' })),
+    ).resolves.toEqual({
+      code: 2,
+      out: '',
+      err: 'error: --tag narrows the register, and --format svg draws one diagram.\n',
     });
   });
 

@@ -1,6 +1,7 @@
 import { escapedForTerminal, quotedForTerminal } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
+  assumptionSchema,
   elementIdSchema,
   elementKindSchema,
   elementsById,
@@ -47,6 +48,7 @@ import {
   searchCountsSchema,
   type SearchCounts,
 } from './search.js';
+import { renderAssumptionLines } from './record-rows.js';
 import { renderThreat, threatDetailSchema, threatRow } from './threat-rows.js';
 import type { ModelWorkspace } from './workspace.js';
 
@@ -144,6 +146,12 @@ export const getElementResultSchema = readingSchema.extend({
   threatCounts: searchCountsSchema.describe(
     'Where `threats` stands among the threats on the element. saer_search_threats with `element` reads on.',
   ),
+  assumptions: z
+    .array(assumptionSchema)
+    .describe('The assumptions linking the element, in model order.'),
+  assumptionCounts: searchCountsSchema.describe(
+    'Where `assumptions` stands among the assumptions linking the element. saer_search_records with `element` reads on.',
+  ),
   beyond: z
     .array(nameSchema)
     .optional()
@@ -160,7 +168,7 @@ export const getElementResultSchema = readingSchema.extend({
 export type GetElementResult = z.infer<typeof getElementResultSchema>;
 
 export const getElementDescription = [
-  'Read one element of a Saerskriven threat model with its neighbourhood: its whole record, the trust boundaries that hold it, what touches it and the threats on it.',
+  'Read one element of a Saerskriven threat model with its neighbourhood: its whole record with any links to pages outside the model and its tags, the trust boundaries that hold it, what touches it, the threats on it and the assumptions linking it.',
   "For an actor, process, store or note, each flow in or out with its direction, the other end's id, name and kind, its protocol and encryption and the boundaries it crosses. For a flow, its two ends and the boundaries it crosses. For a trust boundary, what it holds and the flows that cross it.",
   '`depth` 2 adds the ids and names of the neighbours of its neighbours, at most 50. `diagram` keeps the neighbourhood to one diagram. Links are paged with `offset`.',
   'Use this once you know which element you mean, after saer_inspect or saer_search_elements. It answers in one call what paging detailed searches answers in many.',
@@ -209,6 +217,19 @@ export function renderElementRecord(
       result.threatCounts,
       'threats',
       `Call saer_search_threats with \`element\` ${quotedForTerminal(result.element.id)} and \`offset\` ${String(result.threatCounts.nextOffset)} for the rest.`,
+    ),
+    ...(result.assumptions.length === 0
+      ? ['assumptions: none']
+      : [
+          'assumptions:',
+          ...result.assumptions.flatMap((assumption) =>
+            renderAssumptionLines(assumption).map((line) => `  ${line}`),
+          ),
+        ]),
+    ...readOnLines(
+      result.assumptionCounts,
+      'assumptions',
+      `Call saer_search_records with \`element\` ${quotedForTerminal(result.element.id)} and \`offset\` ${String(result.assumptionCounts.nextOffset)} for the rest.`,
     ),
     ...(result.beyond === undefined
       ? []
@@ -273,10 +294,16 @@ function neighbourhood(
       .map(([boundary]) => boundary);
   const links = linksOf(chosen, placed, reach, crossing, byId);
   const onIt = model.threats.filter((threat) => threat.elements.includes(id));
+  const linking = model.assumptions.filter((assumption) =>
+    assumption.elements.includes(id),
+  );
   const beyond =
     args.depth === 2 ? beyondOf(chosen, placed, reach, byId) : undefined;
   const answer = (
-    threats: Pick<GetElementResult, 'threats' | 'threatCounts'>,
+    records: Pick<
+      GetElementResult,
+      'threats' | 'threatCounts' | 'assumptions' | 'assumptionCounts'
+    >,
     page: { readonly rows: readonly Link[]; readonly counts: SearchCounts },
   ): GetElementResult => ({
     ...reportedReading(reading),
@@ -284,7 +311,7 @@ function neighbourhood(
     boundaries,
     links: [...page.rows],
     counts: page.counts,
-    ...threats,
+    ...records,
     ...(beyond === undefined
       ? {}
       : {
@@ -296,6 +323,21 @@ function neighbourhood(
     rows: [],
     counts: { matched: 0, offset: 0, returned: 0, truncated: false },
   };
+  const noRows = { matched: 0, offset: 0, returned: 0, truncated: false };
+  const assumptions = budgetedPage(
+    linking,
+    0,
+    neighbourhoodLimit,
+    (page) => ({
+      assumptions: [...page.rows],
+      assumptionCounts: page.counts,
+    }),
+    (held) =>
+      renderElementRecord(
+        answer({ threats: [], threatCounts: noRows, ...held }, noLinks),
+      ),
+    readBudget / 4,
+  );
   const threats = budgetedPage(
     onIt,
     0,
@@ -304,14 +346,14 @@ function neighbourhood(
       threats: page.rows.map((threat) => threatRow(threat, model)),
       threatCounts: page.counts,
     }),
-    (held) => renderElementRecord(answer(held, noLinks)),
+    (held) => renderElementRecord(answer({ ...held, ...assumptions }, noLinks)),
     readBudget / 2,
   );
   return budgetedPage(
     links,
     args.offset,
     neighbourhoodLimit,
-    (page) => answer(threats, page),
+    (page) => answer({ ...threats, ...assumptions }, page),
     renderElementRecord,
   );
 }

@@ -75,6 +75,10 @@ export const parseIssueDetailSchema = z.discriminatedUnion('code', [
   carrying('format-mismatch', { format: stringFormatSchema }),
   carrying('value-refused', { kind: refusalKindSchema }),
   coded('text-character-refused'),
+  coded('link-label-refused'),
+  coded('link-url-refused'),
+  coded('tag-refused'),
+  coded('tag-repeated'),
   coded('element-kind-changed'),
   coded('operation-unknown'),
   carrying('duplicate-element-id', identified),
@@ -132,6 +136,28 @@ const refusedCharacterCode = 'text-character-refused';
 export const refusedCharacterDetail: ParseIssueDetail = {
   code: refusedCharacterCode,
 };
+
+/** The detail a link's label names for itself when it is not one line holding text. */
+export const linkLabelRefusedDetail: ParseIssueDetail = {
+  code: 'link-label-refused',
+};
+
+/**
+ * The detail a link's address names for itself when it is not an absolute
+ * `http` or `https` address free of a user name and a password.
+ */
+export const linkUrlRefusedDetail: ParseIssueDetail = {
+  code: 'link-url-refused',
+};
+
+/**
+ * The detail a tag names for itself when it is not one line of at most 64
+ * characters holding text, with no space at either end.
+ */
+export const tagRefusedDetail: ParseIssueDetail = { code: 'tag-refused' };
+
+/** The detail a record's tags name for themselves when one is held twice. */
+export const tagRepeatedDetail: ParseIssueDetail = { code: 'tag-repeated' };
 
 /**
  * One issue as a schema reports it. Declared structurally rather than as a
@@ -227,6 +253,14 @@ export function parseIssueText(detail: ParseIssueDetail): string {
       return 'no operation of this server applies it';
     case 'text-character-refused':
       return 'text carries a character the model does not accept';
+    case 'link-label-refused':
+      return "a link's label must be one line holding text";
+    case 'link-url-refused':
+      return "a link's address must be an absolute http or https address with no user name or password";
+    case 'tag-refused':
+      return 'a tag must be one line of at most 64 characters holding text, with no space at either end';
+    case 'tag-repeated':
+      return 'a record holds each tag once';
     case 'element-kind-changed':
       return 'properties must match the existing element kind';
     case 'duplicate-element-id':

@@ -7,6 +7,7 @@ import {
   chooseByKeyboard,
   chooseInPanel,
   openFile,
+  panelControl,
   panelField,
   savedModel,
   selectByKeyboard,
@@ -170,6 +171,12 @@ test('edits the description and scope of a process and a note through undo, save
   const reason = panelField(page, 'textbox', 'Reason out of scope');
   await description.fill('Takes orders from the browser.');
   await description.press('Tab');
+  await expect(panelControl(page, 'Add link')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(panelField(page, 'textbox', 'New tag')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(panelControl(page, 'Add tag')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(flag).toBeFocused();
   await expect(flag).toContainText('No');
   await expect(reason).toHaveCount(0);

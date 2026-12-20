@@ -401,3 +401,31 @@ test(
     await expect(rows(page)).toHaveCount(10);
   },
 );
+
+test(
+  "a tag added on an element's Details tab is offered by the register's Tag filter, which keeps the threats on that element",
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await selectNode(page, storefront.shopper);
+    await showDetails(page);
+    const tags = threatPanel(page).getByRole('group', { name: /^Tags/u });
+    await tags.getByRole('textbox', { name: 'New tag' }).fill('  web v2 ');
+    await tags.getByRole('textbox', { name: 'New tag' }).press('Enter');
+    await expect(tags.getByText('web v2', { exact: true })).toBeVisible();
+
+    await runFromMenu(page, 'Threat register');
+    const filter = register(page).getByRole('combobox', { name: 'Tag' });
+    await onScreen(filter);
+    await filter.selectOption('web v2');
+
+    await expect(rows(page)).toHaveCount(1);
+    await expect(
+      chooser(page, 'Account takeover by credential stuffing'),
+    ).toBeVisible();
+    await expect(register(page).getByRole('heading')).toContainText('1 of');
+
+    await filter.selectOption('');
+    await expect(rows(page)).not.toHaveCount(1);
+  },
+);

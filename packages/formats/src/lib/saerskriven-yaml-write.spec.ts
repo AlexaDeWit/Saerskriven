@@ -104,6 +104,8 @@ const backwardsOf = (model: Model): Model => ({
   threats: model.threats.map((threat) => ({
     appliesToModel: threat.appliesToModel,
     elements: threat.elements,
+    tags: threat.tags,
+    links: threat.links?.map(({ url, label }) => ({ url, label })),
     description: threat.description,
     status: threat.status,
     severity: threat.severity,

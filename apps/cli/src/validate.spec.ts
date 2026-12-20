@@ -63,13 +63,12 @@ describe('validate', () => {
     expect(read()).toEqual(expected);
   });
 
-  it('warns naming an assumption whose element links a read dropped, and still succeeds', () => {
-    const result = validated('linked.yaml', elementLinkedAssumptionYaml);
-    expect(result).toMatchObject({
+  it('reads a version 1 assumption with its element links, warning of nothing', () => {
+    expect(validated('linked.yaml', elementLinkedAssumptionYaml)).toEqual({
       code: 0,
       out: 'saerskriven-yaml (saves as version 2): 1 diagram, 1 element, 1 threat\n',
+      err: '',
     });
-    expect(result.err).toContain('\nassumption "assumption-1": ');
   });
 
   it('refuses a document the wire schema does not describe', () => {

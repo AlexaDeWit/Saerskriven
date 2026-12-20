@@ -105,8 +105,38 @@ const samples: readonly (readonly [DivergenceDetail, string])[] = [
     'the accents on 12 elements, which the format has no key for',
   ],
   [
+    { code: 'links-dropped', parameters: { count: 1 } },
+    'the link the record holds, which the format has no key for',
+  ],
+  [
+    { code: 'links-dropped', parameters: { count: 3 } },
+    'the 3 links the record holds, which the format has no key for',
+  ],
+  [
+    { code: 'tags-dropped', parameters: { count: 1 } },
+    'the tag the record carries, which the format has no key for',
+  ],
+  [
+    { code: 'tags-dropped', parameters: { count: 2 } },
+    'the 2 tags the record carries, which the format has no key for',
+  ],
+  [
     { code: 'accent-unknown', parameters: { accent: 's5' } },
     'the accent "s5", which the model has no key for',
+  ],
+  [
+    {
+      code: 'assumption-element-links-unknown',
+      parameters: { elements: ['element-9'] },
+    },
+    'the link to "element-9", which names no element the file holds',
+  ],
+  [
+    {
+      code: 'assumption-element-links-unknown',
+      parameters: { elements: ['element-8', 'element-9'] },
+    },
+    'the links to "element-8", "element-9", which name no element the file holds',
   ],
   [
     { code: 'diagram-name-numbered', parameters: { number: 4 } },
@@ -237,10 +267,6 @@ const samples: readonly (readonly [DivergenceDetail, string])[] = [
   [
     { code: 'key-undeclared', parameters: { path: 'threats.0.likelihood' } },
     'the key threats.0.likelihood',
-  ],
-  [
-    { code: 'assumption-element-links-dropped' },
-    'its element links, which an assumption does not hold',
   ],
   [
     { code: 'otm-threat-split', parameters: { id: 'threat-spoofing' } },

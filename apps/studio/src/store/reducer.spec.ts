@@ -299,6 +299,14 @@ const applied: ActionsByTag<ModelActionTag> = {
     assumptionId: firstAssumption,
     status: 'invalidated',
   }),
+  LinkAssumptionToElement: Action.LinkAssumptionToElement({
+    assumptionId: firstAssumption,
+    elementId: processElement,
+  }),
+  UnlinkAssumptionFromElement: Action.UnlinkAssumptionFromElement({
+    assumptionId: firstAssumption,
+    elementId: processElement,
+  }),
   LinkAssumptionToModel: Action.LinkAssumptionToModel({
     assumptionId: firstAssumption,
   }),
@@ -493,6 +501,14 @@ const refused: ActionsByTag<ModelActionTag> = {
     assumptionId: firstAssumption,
     status: 'valid',
   }),
+  LinkAssumptionToElement: Action.LinkAssumptionToElement({
+    assumptionId: firstAssumption,
+    elementId: elementId('element-missing'),
+  }),
+  UnlinkAssumptionFromElement: Action.UnlinkAssumptionFromElement({
+    assumptionId: assumptionId('assumption-missing'),
+    elementId: processElement,
+  }),
   LinkAssumptionToModel: Action.LinkAssumptionToModel({
     assumptionId: assumptionId('assumption-missing'),
   }),
@@ -516,10 +532,15 @@ const recordActions = new Set<Action['_tag']>([
   'UnlinkAssumption',
   'SetAssumptionStatus',
   'LinkAssumptionToModel',
+  'LinkAssumptionToElement',
 ]);
 
 const modelScopedStart = initialState(
   reduce(recordedStart, applied.LinkAssumptionToModel).present,
+);
+
+const elementLinkedStart = initialState(
+  reduce(recordedStart, applied.LinkAssumptionToElement).present,
 );
 
 const modelWideStart = initialState(
@@ -626,6 +647,9 @@ function stateFor(action: Action): State {
   }
   if (Action.$is('UnlinkAssumptionFromModel')(action)) {
     return modelScopedStart;
+  }
+  if (Action.$is('UnlinkAssumptionFromElement')(action)) {
+    return elementLinkedStart;
   }
   if (Action.$is('UnlinkThreatFromModel')(action)) {
     return modelWideStart;

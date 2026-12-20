@@ -58,6 +58,10 @@ export const canvasEnCA = catalogue(canvasMessages)('en-CA')({
     one: '{count} threat removed.',
     other: '{count} threats removed.',
   },
+  'assumptions-removed': {
+    one: '{count} assumption removed.',
+    other: '{count} assumptions removed.',
+  },
   'bend-added': 'Added bend {number} on {flow}.',
   'bend-moved': 'Moved bend {number} on {flow}.',
   'bend-removed': 'Removed bend {number} from {flow}.',

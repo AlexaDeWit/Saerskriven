@@ -3,6 +3,8 @@ import {
   acceptedTextSchema,
   assumptionSchema,
   elementIdSchema,
+  linksOf,
+  linksSchema,
   mitigationSchema,
   recordsLinkedTo,
   severitySchema,
@@ -21,8 +23,14 @@ import { z } from 'zod';
 import { quotedList } from './reading.js';
 import {
   appliesToModelQualifier,
-  renderAssumption,
+  linkCount,
+  linkCountSchema,
+  renderAssumptionLines,
+  renderLinks,
   renderMitigation,
+  renderTags,
+  tagsField,
+  tagsRowSchema,
   threatReadQualifiers,
 } from './record-rows.js';
 
@@ -38,15 +46,18 @@ const threatRowSchema = z.object({
     .boolean()
     .describe('Whether the threat applies to the model as a whole.'),
   flags: z.array(threatFlagSchema),
+  linkCount: linkCountSchema,
+  tags: tagsRowSchema,
 });
 
 /**
- * A threat row with its description and the mitigations and assumptions
- * linked to it, which is what a caller reads to judge the threat rather than
- * to find it.
+ * A threat row with its description, its links in place of their count, and
+ * the mitigations and assumptions linked to it, which is what a caller reads
+ * to judge the threat rather than to find it.
  */
 export const threatDetailSchema = threatRowSchema.extend({
   description: acceptedTextSchema.optional(),
+  links: linksSchema,
   mitigations: z.array(mitigationSchema).optional(),
   assumptions: z.array(assumptionSchema).optional(),
 });
@@ -66,13 +77,18 @@ export function threatRow(threat: Threat, model: Model): ThreatDetail {
     elements: threat.elements,
     appliesToModel: threat.appliesToModel,
     flags: threatFlags(model, threat),
+    ...linkCount(threat),
+    ...tagsField(threat),
   };
 }
 
 /** One threat row with its description and the records `model` links to it. */
 export function threatDetail(threat: Threat, model: Model): ThreatDetail {
+  const { linkCount: _count, ...row } = threatRow(threat, model);
+  const links = linksOf(threat);
   return {
-    ...threatRow(threat, model),
+    ...row,
+    ...(links.length === 0 ? {} : { links: [...links] }),
     description: threat.description,
     mitigations: recordsLinkedTo(model.mitigations, threat.id),
     assumptions: recordsLinkedTo(model.assumptions, threat.id),
@@ -155,19 +171,27 @@ function detailLines(row: ThreatDetail): readonly string[] {
       `severity ${row.severity}`,
       `category ${renderCategory(row.category)}`,
       ...(row.appliesToModel ? [appliesToModelQualifier] : []),
+      ...(row.linkCount === undefined
+        ? []
+        : [`links ${String(row.linkCount)}`]),
     ].join(', '),
     `elements: ${quotedList(row.elements)}`,
+    ...renderTags(row),
     renderFlags(row.flags),
     ...(row.description === undefined || row.description.length === 0
       ? []
       : [`description: ${escapedForTerminal(row.description)}`]),
+    ...renderLinks(row),
     ...(row.mitigations ?? []).flatMap((mitigation) => {
       const [heading = '', ...prose] = renderMitigation(mitigation);
       return [`mitigation ${heading}`, ...prose];
     }),
-    ...(row.assumptions ?? []).map(
-      (assumption) =>
-        `assumption ${renderAssumption(assumption, threatReadQualifiers(assumption))}`,
-    ),
+    ...(row.assumptions ?? []).flatMap((assumption) => {
+      const [heading = '', ...elements] = renderAssumptionLines(
+        assumption,
+        threatReadQualifiers(assumption),
+      );
+      return [`assumption ${heading}`, ...elements];
+    }),
   ];
 }

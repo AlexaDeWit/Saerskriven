@@ -323,7 +323,7 @@ describe('what an applied edit writes', () => {
     expect(textOf(applied).slice(1, 4)).toEqual([
       expect.stringMatching(/^format version: moved to Saerskriven YAML/u),
       'merged:',
-      'element "element-db-copy" into "element-db": placement moved on "diagram-empty", placement dropped on none, threats moved none, flows moved none',
+      'element "element-db-copy" into "element-db": placement moved on "diagram-empty", placement dropped on none, threats moved none, assumptions moved none, flows moved none',
     ]);
     expect(
       attempted
@@ -631,6 +631,96 @@ describe('what add_assumption writes', () => {
       threats: [],
       appliesToModel: true,
     });
+  });
+});
+
+const onDb = (applied: readonly EditInput[]) => {
+  const attempted = attempt();
+  const result = attempted.edit(
+    modelFile,
+    revisionIn(attempted, modelFile),
+    applied,
+  );
+  return { attempted, result };
+};
+
+describe('what an assumption linking elements writes', () => {
+  it('adds an assumption on an element alone, and states its element links in the file', () => {
+    const { attempted, result } = onDb([
+      {
+        op: 'add_assumption',
+        assumption: {
+          id: 'assumption-backups',
+          prose: 'Backups are encrypted with the same key policy.',
+          threats: [],
+          elements: ['element-db'],
+        },
+      },
+    ]);
+    expect(Result.isSuccess(result)).toBe(true);
+    expect(backupsIn(attempted)).toMatchObject({
+      threats: [],
+      elements: ['element-db'],
+      appliesToModel: false,
+    });
+    expect(attempted.bytes(modelFile).toString()).toContain(
+      '    elements:\n      - element-db\n',
+    );
+  });
+
+  it('refuses a link to an element the model does not hold once the batch ends, and writes nothing', () => {
+    const { attempted, result } = onDb([
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-absent',
+      },
+    ]);
+    expect(Result.isFailure(result)).toBe(true);
+    expect(heldModel(attempted)?.assumptions[0]?.elements).toEqual([]);
+  });
+
+  it('keeps the element links on a replace that leaves `elements` out', () => {
+    const { attempted } = onDb([
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-db',
+      },
+      {
+        op: 'replace_assumption',
+        assumption: {
+          id: 'assumption-managed-db',
+          prose: 'The order database encrypts its disks.',
+          status: 'invalidated',
+          threats: ['threat-tamper-order'],
+          appliesToModel: false,
+        },
+      },
+    ]);
+    expect(heldModel(attempted)?.assumptions[0]).toMatchObject({
+      status: 'invalidated',
+      elements: ['element-db'],
+    });
+  });
+
+  it('culls an assumption whose last reference was the element removed, and names it', () => {
+    const { result } = onDb([
+      {
+        op: 'link_assumption_to_element',
+        assumption: 'assumption-managed-db',
+        element: 'element-db',
+      },
+      {
+        op: 'unlink_assumption',
+        assumption: 'assumption-managed-db',
+        threat: 'threat-tamper-order',
+      },
+      { op: 'remove_element', element: 'element-db' },
+    ]);
+    expect(Result.getOrUndefined(result)?.culled).toEqual([
+      { kind: 'assumption', id: 'assumption-managed-db' },
+    ]);
   });
 });
 
@@ -1338,5 +1428,265 @@ describe('what an edit does with what this version cannot read', () => {
     expect(
       forgedLinesIn(textOf(attempted.edit(file, quoted, [renaming], true))),
     ).toEqual([]);
+  });
+});
+
+describe('what links write', () => {
+  const source = { label: 'Order API source', url: 'https://git.test/api.ts' };
+  const ticket = { label: 'Ticket 12', url: 'http://tracker.test/12' };
+
+  it('sets an element links with set_element_details, states them in the file, and empties them with []', () => {
+    const attempted = attempt();
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      { op: 'set_element_details', element: 'element-db', links: [source] },
+    ]);
+    expect(
+      elementsIn(attempted, modelFile).find(({ id }) => id === 'element-db')
+        ?.links,
+    ).toEqual([source]);
+    expect(attempted.bytes(modelFile).toString()).toContain(
+      '        links:\n          - label: Order API source\n            url: https://git.test/api.ts\n',
+    );
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      { op: 'set_element_details', element: 'element-db', links: [] },
+    ]);
+    expect(attempted.bytes(modelFile).toString()).not.toContain('links:');
+  });
+
+  it('adds a mitigation with links, keeps them on a replace that leaves them out, and takes them off with []', () => {
+    const attempted = attempt();
+    const replaced = (links?: readonly (typeof source)[]): EditInput => ({
+      op: 'replace_mitigation',
+      mitigation: {
+        id: 'mitigation-audit-log',
+        title: 'Audit log, reviewed',
+        prose: '',
+        status: 'implemented',
+        threats: ['threat-tamper-order'],
+        ...(links === undefined ? {} : { links: [...links] }),
+      },
+    });
+    const added = addedMitigation('threat-tamper-order');
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      added.op === 'add_mitigation'
+        ? { ...added, mitigation: { ...added.mitigation, links: [source] } }
+        : added,
+      replaced(),
+    ]);
+    const audit = () =>
+      heldModel(attempted)?.mitigations.find(
+        ({ id }) => id === 'mitigation-audit-log',
+      );
+    expect(audit()).toMatchObject({
+      title: 'Audit log, reviewed',
+      links: [source],
+    });
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [replaced([])]);
+    expect(audit()?.links).toBeUndefined();
+  });
+
+  it('keeps a threat and an assumption links on a replace that leaves them out', () => {
+    const attempted = attempt();
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      secondThreatWith([ticket]),
+      {
+        op: 'replace_threat',
+        threat: {
+          id: 'threat-replayed-order',
+          title: 'Replayed order, reworded',
+          category: { methodology: 'STRIDE', category: 'spoofing' },
+          severity: 'high',
+          status: 'open',
+          description: '',
+          elements: ['element-api'],
+          appliesToModel: false,
+        },
+      },
+      {
+        op: 'replace_assumption',
+        assumption: {
+          id: 'assumption-managed-db',
+          prose: 'The order database encrypts its disks.',
+          status: 'valid',
+          threats: ['threat-tamper-order'],
+          links: [source],
+          appliesToModel: false,
+        },
+      },
+      {
+        op: 'replace_assumption',
+        assumption: {
+          id: 'assumption-managed-db',
+          prose: 'Reworded.',
+          status: 'valid',
+          threats: ['threat-tamper-order'],
+          appliesToModel: false,
+        },
+      },
+    ]);
+    const model = heldModel(attempted);
+    expect(
+      model?.threats.find(({ id }) => id === 'threat-replayed-order'),
+    ).toMatchObject({ title: 'Replayed order, reworded', links: [ticket] });
+    expect(model?.assumptions[0]).toMatchObject({
+      prose: 'Reworded.',
+      links: [source],
+    });
+  });
+
+  it.each([
+    ['an address that is not web', 'ftp://files.test/a'],
+    ['a user name and password', 'https://me:secret@git.test/a'],
+    ['white space', 'https://git.test/a b'],
+  ])('refuses a link holding %s before anything runs', (_, url) => {
+    expect(
+      editArgumentsSchema.safeParse({
+        file: modelFile,
+        revision: staleRevision,
+        edits: [
+          {
+            op: 'set_element_details',
+            element: 'element-db',
+            links: [{ label: 'Source', url }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('reports the links a Threat Dragon file cannot hold, once for the element', () => {
+    const attempted = attempt();
+    const result = attempted.edit(
+      dragonFile,
+      revisionIn(attempted, dragonFile),
+      [
+        {
+          op: 'set_element_details',
+          element: 'store-archive',
+          links: [source, ticket],
+        },
+      ],
+    );
+    expect(
+      Result.getOrUndefined(result)?.divergences.filter(
+        ({ detail }) => detail.code === 'links-dropped',
+      ),
+    ).toEqual([
+      {
+        subject: { kind: 'element', id: 'store-archive' },
+        detail: { code: 'links-dropped', parameters: { count: 2 } },
+        reason: 'unrepresentable',
+      },
+    ]);
+  });
+});
+
+function secondThreatWith(
+  links: readonly { readonly label: string; readonly url: string }[],
+): EditInput {
+  return {
+    op: 'add_threat',
+    threat: {
+      id: 'threat-replayed-order',
+      title: 'Replayed order',
+      category: { methodology: 'STRIDE', category: 'spoofing' },
+      severity: 'medium',
+      status: 'open',
+      description: 'A captured order is submitted a second time.',
+      elements: ['element-api'],
+      links: [...links],
+    },
+  };
+}
+
+describe('what tags write', () => {
+  it('sets an element tags with set_element_details, trimmed and once each, keeps them where left out, and empties them with []', () => {
+    const attempted = attempt();
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      {
+        op: 'set_element_details',
+        element: 'element-db',
+        tags: [' v2 ', 'v2', 'V2'],
+      },
+      { op: 'set_element_details', element: 'element-db', description: 'DB' },
+    ]);
+    expect(
+      elementsIn(attempted, modelFile).find(({ id }) => id === 'element-db')
+        ?.tags,
+    ).toEqual(['v2', 'V2']);
+    expect(attempted.bytes(modelFile).toString()).toContain(
+      '        tags:\n          - v2\n          - V2\n',
+    );
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      { op: 'set_element_details', element: 'element-db', tags: [] },
+    ]);
+    expect(attempted.bytes(modelFile).toString()).not.toContain('tags:');
+  });
+
+  it('adds a threat with tags and keeps them on a replace that leaves them out', () => {
+    const attempted = attempt();
+    const added = secondThreatWith([]);
+    attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      added.op === 'add_threat'
+        ? { ...added, threat: { ...added.threat, tags: ['team', ' team'] } }
+        : added,
+      {
+        op: 'replace_threat',
+        threat: {
+          id: 'threat-replayed-order',
+          title: 'Replayed order, reworded',
+          category: { methodology: 'STRIDE', category: 'spoofing' },
+          severity: 'high',
+          status: 'open',
+          description: '',
+          elements: ['element-api'],
+          appliesToModel: false,
+        },
+      },
+    ]);
+    const replayed = () =>
+      heldModel(attempted)?.threats.find(
+        ({ id }) => id === 'threat-replayed-order',
+      );
+    expect(replayed()).toMatchObject({
+      title: 'Replayed order, reworded',
+      tags: ['team'],
+    });
+  });
+
+  it.each([
+    ['white space alone', '  '],
+    ['two lines', 'one\ntwo'],
+    ['more than 64 characters', 'a'.repeat(65)],
+  ])('refuses a tag of %s before anything runs', (_, tag) => {
+    expect(
+      editArgumentsSchema.safeParse({
+        file: modelFile,
+        revision: staleRevision,
+        edits: [
+          { op: 'set_element_details', element: 'element-db', tags: [tag] },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('reports the tags a Threat Dragon file cannot hold, once for the element', () => {
+    const attempted = attempt();
+    const result = attempted.edit(
+      dragonFile,
+      revisionIn(attempted, dragonFile),
+      [{ op: 'set_element_details', element: 'store-archive', tags: ['v2'] }],
+    );
+    expect(
+      Result.getOrUndefined(result)?.divergences.filter(
+        ({ detail }) => detail.code === 'tags-dropped',
+      ),
+    ).toEqual([
+      {
+        subject: { kind: 'element', id: 'store-archive' },
+        detail: { code: 'tags-dropped', parameters: { count: 1 } },
+        reason: 'unrepresentable',
+      },
+    ]);
   });
 });

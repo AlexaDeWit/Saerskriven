@@ -23,6 +23,7 @@ import { diagramTitle } from '../messages/diagram-title.js';
 import { activeDiagram, elementsAndDiagrams } from '../store/selectors.js';
 import { dispatch, useModelStore } from '../store/store.js';
 import type { RefusedDraft } from '../ui/text-field.js';
+import { ElementAssumptions } from './element-assumptions.js';
 import {
   ElementDetails,
   showsReason,
@@ -34,13 +35,21 @@ import {
   RelationshipProperty,
 } from './element-property-fields.js';
 import styles from './element-properties.module.css';
+import type { RefusedField } from './refusals.js';
 
-type PropertyDraft = RefusedDraft & { readonly value: string | undefined };
+type PropertyDraft = RefusedDraft & {
+  readonly value: string | undefined;
+  readonly field?: RefusedField['field'];
+  readonly status?: string;
+};
 
-const detailFields: ReadonlySet<string> = new Set<DetailField>([
+const assumptionDraft = 'assumptions';
+
+const detailFields: ReadonlySet<string> = new Set<string>([
   'description',
   'reasonOutOfScope',
-]);
+  assumptionDraft,
+] satisfies (DetailField | typeof assumptionDraft)[]);
 
 /** Refused property drafts persist across selection changes and panel closing. */
 export type ElementPropertyDrafts = Map<ElementId, Map<string, PropertyDraft>>;
@@ -94,6 +103,18 @@ export function ElementPropertiesEditor({
     resetAnnouncements();
     dispatch(Action.SetElementDetails({ elementId, change }));
   };
+  const heldAssumption = (refusal: RefusedField | undefined): void => {
+    if (refusal === undefined && !refusals.has(assumptionDraft)) {
+      return;
+    }
+    const next = new Map(refusals);
+    if (refusal === undefined) {
+      next.delete(assumptionDraft);
+    } else {
+      next.set(assumptionDraft, { ...refusal, value: undefined });
+    }
+    setRefusals(next);
+  };
   const refused = (field: string) => (draft: RefusedDraft | undefined) => {
     if (draft === undefined && !refusals.has(field)) {
       return;
@@ -117,6 +138,11 @@ export function ElementPropertiesEditor({
         held={(field) => current.get(field)?.text}
         onCommit={commitDetails}
         onRefused={refused}
+      />
+      <ElementAssumptions
+        elementId={elementId}
+        held={assumptionHeld(current.get(assumptionDraft))}
+        onHeld={heldAssumption}
       />
       {element.kind !== 'text' && (
         <Collapsible.Root
@@ -171,6 +197,19 @@ function elsewhereOf(
         diagramTitle(diagram.title, t),
       ]),
   );
+}
+
+function assumptionHeld(
+  draft: PropertyDraft | undefined,
+): RefusedField | undefined {
+  return draft?.field === undefined
+    ? undefined
+    : {
+        field: draft.field,
+        said: draft.said,
+        text: draft.text,
+        ...(draft.status === undefined ? {} : { status: draft.status }),
+      };
 }
 
 function holdsSecurityDraft(

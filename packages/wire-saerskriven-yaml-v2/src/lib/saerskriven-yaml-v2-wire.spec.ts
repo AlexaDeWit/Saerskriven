@@ -112,14 +112,22 @@ describe('the Saerskriven YAML version 2 wire schema', () => {
     expect(parsedOf(accented([note]))).toEqual(accented([note]));
   });
 
-  it('drops the threat mitigation text and the assumption element links', () => {
+  it('drops the threat mitigation text', () => {
     expect(
       parsedOf({
         ...document,
         threats: [{ ...document.threats[0], mitigation: 'Mutual TLS' }],
-        assumptions: [{ ...document.assumptions[0], elements: ['element-1'] }],
       }),
     ).toEqual(document);
+  });
+
+  it('reads the element links of an assumption, and leaves the key out where the file does', () => {
+    const linked = {
+      ...document,
+      assumptions: [{ ...document.assumptions[0], elements: ['element-1'] }],
+    };
+    expect(parsedOf(linked)).toEqual(linked);
+    expect(parsedOf(document)?.assumptions[0]).not.toHaveProperty('elements');
   });
 
   it.each<SaerskrivenYamlV2AssumptionStatus>([
@@ -132,5 +140,32 @@ describe('the Saerskriven YAML version 2 wire schema', () => {
       ...document,
       assumptions,
     });
+  });
+  it('reads links on an element, a threat and an assumption as text, which the codec checks', () => {
+    const [process] = document.diagrams[0].elements;
+    const link = { label: 'Source', url: 'ftp://later.test' };
+    const linked = {
+      ...document,
+      diagrams: [
+        { ...document.diagrams[0], elements: [{ ...process, links: [link] }] },
+      ],
+      threats: [{ ...document.threats[0], links: [link] }],
+      assumptions: [{ ...document.assumptions[0], links: [link] }],
+    };
+    expect(parsedOf(linked)).toEqual(linked);
+  });
+  it('reads tags on an element and a threat as text, which the codec checks', () => {
+    const [process] = document.diagrams[0].elements;
+    const tagged = {
+      ...document,
+      diagrams: [
+        {
+          ...document.diagrams[0],
+          elements: [{ ...process, tags: [' v2 ', 'v2'] }],
+        },
+      ],
+      threats: [{ ...document.threats[0], tags: ['team'] }],
+    };
+    expect(parsedOf(tagged)).toEqual(tagged);
   });
 });

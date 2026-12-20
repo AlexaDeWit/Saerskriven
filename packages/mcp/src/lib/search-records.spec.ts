@@ -1,3 +1,4 @@
+import { committedText } from '@saerskriven/model/fixtures';
 import {
   answerOf,
   crowdedRecords,
@@ -6,6 +7,7 @@ import {
   forgedLinesIn,
   recordLinksTree,
   refusalOf,
+  treeHolding,
 } from './read-tools.fixtures.js';
 import { renderRecordSearch, searchRecords } from './search-records.js';
 
@@ -230,5 +232,36 @@ describe('a record listing past its limit', () => {
     const steering = renderRecordSearch(crowded).join('\n');
     expect(steering).toContain('`offset` 50 for the next page');
     expect(steering).toContain('Narrow it with `kind`');
+  });
+});
+
+describe('the records linking an element', () => {
+  const complete = treeHolding(
+    committedText('saerskriven/feature-complete.yaml'),
+  );
+
+  it('keeps only the assumptions that link it, and says so in their lines', () => {
+    const answer = answerOf(
+      searchRecords(complete, {
+        element: 'store-archive',
+        response_format: 'concise',
+      }),
+    );
+    expect(answer.records.map(({ id }) => id)).toEqual([
+      'assumption-invalidated',
+    ]);
+    expect(renderRecordSearch(answer)).toContain(
+      '    elements: "store-archive"',
+    );
+  });
+
+  it('matches nothing for an element no assumption links, or no element at all', () => {
+    for (const element of ['actor-patient', 'no-such-element']) {
+      expect(
+        answerOf(
+          searchRecords(complete, { element, response_format: 'concise' }),
+        ).records,
+      ).toEqual([]);
+    }
   });
 });

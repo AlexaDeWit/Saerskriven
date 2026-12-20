@@ -2,6 +2,7 @@ import {
   elementIdSchema,
   recordsLinkedTo,
   severitySchema,
+  taggedThreats,
   threatStatusSchema,
   threatsOnDiagrams,
   type Model,
@@ -73,6 +74,12 @@ export const searchThreatsArgumentsSchema = searchArgumentsSchema.extend({
     .describe(
       'Keep only threats that reference any of these exact element ids, in one call.',
     ),
+  tag: z
+    .string()
+    .optional()
+    .describe(
+      'Keep only threats that carry this tag or reference an element that carries it, matched exactly, case included. A tag nothing carries matches nothing.',
+    ),
   within: elementIdSchema
     .optional()
     .describe(
@@ -97,8 +104,8 @@ export const searchThreatsDescription = [
   defaultedFileSentence,
   flagsDescription,
   'Use saer_get_threat for a complete threat with linked records, or saer_coverage for analysis gaps.',
-  'Filters combine: `status`, `severity`, `category`, `diagram`, `element`, `elements` and `within`, a trust boundary whose held elements the threats reference. `query` searches threat title and description plus linked mitigation titles and prose, as a substring.',
-  '`concise` omits record prose. `detailed` adds threat descriptions and linked mitigations and assumptions. Filter before requesting details.',
+  'Filters combine: `status`, `severity`, `category`, `diagram`, `element`, `elements`, `tag`, kept where the threat or an element it references carries it, and `within`, a trust boundary whose held elements the threats reference. `query` searches threat title and description plus linked mitigation titles and prose, as a substring.',
+  'Rows list tags. `concise` omits record prose and counts links in `linkCount`. `detailed` adds threat descriptions, links and linked mitigations and assumptions. Filter before requesting details.',
   'Read-only. Threat numbers remain unique and stable while their threats exist.',
 ].join(' ');
 
@@ -140,6 +147,7 @@ const narrowing = [
   '`diagram`',
   '`element`',
   '`elements`',
+  '`tag`',
   '`within`',
   '`query`',
 ];
@@ -167,8 +175,12 @@ function found(
   args: SearchThreatsArguments,
   within: ReadonlySet<string> | undefined,
 ): SearchThreatsResult {
+  const tagged =
+    args.tag === undefined
+      ? candidates
+      : taggedThreats(candidates, reading.model.elements, args.tag);
   return budgetedPage(
-    candidates.filter((threat) => keeps(threat, reading.model, args, within)),
+    tagged.filter((threat) => keeps(threat, reading.model, args, within)),
     args.offset,
     searchLimits[args.response_format],
     (page) => ({

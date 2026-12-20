@@ -1,6 +1,8 @@
 import {
   diagramIdSchema,
   elementIdsAcross,
+  linksOf,
+  tagsOf,
   threatIdSchema,
   type Model,
 } from '@saerskriven/model';
@@ -11,7 +13,7 @@ import type {
   ThreatDragonThreat,
 } from '@saerskriven/wire-threat-dragon';
 import type { WriteResult } from './codec.js';
-import type { Divergence } from './divergence.js';
+import type { Divergence, DivergenceSubject } from './divergence.js';
 import { equivalent } from './equivalence.js';
 import {
   diagramsById,
@@ -49,8 +51,9 @@ import { planThreats, type HighWaterMark } from './threat-dragon-threats.js';
  * rounding an end is a divergence. What the format cannot hold is reported as
  * `unrepresentable`: an assumption, a threat on a trust boundary or a note, the
  * model link of a threat, a note's name, an out-of-scope boundary or note, a
- * diagram's name, and a size this write raises that the source cell does not
- * hold. Accents are reported once for the model, with the count of placements
+ * diagram's name, the links of an element, a threat or a mitigation and the
+ * tags of an element or a threat, once for each record holding any, and a size this write raises that the source cell
+ * does not hold. An assumption's links go with the assumption. Accents are reported once for the model, with the count of placements
  * holding one. An element on several diagrams is written as a cell on each,
  * under the ids `cellIdsOf` gives, each carrying the element's name, facts and
  * threats, and is reported once as `split`. A flow end drawn away from its
@@ -124,6 +127,8 @@ export function writeThreatDragon(
       ...splitElements(model),
       ...plan.divergences,
       ...unrecordedAssumptions(model),
+      ...droppedLinks(model),
+      ...droppedTags(model),
       ...discarded(model, source),
     ],
   };
@@ -202,6 +207,61 @@ function droppedAccents(model: Model): readonly Divergence[] {
           reason: 'unrepresentable',
         },
       ];
+}
+
+function droppedLinks(model: Model): readonly Divergence[] {
+  const subjects: readonly (readonly [DivergenceSubject, number])[] = [
+    ...model.elements.map(
+      (element) =>
+        [{ kind: 'element', id: element.id }, linksOf(element).length] as const,
+    ),
+    ...model.threats.map(
+      (threat) =>
+        [{ kind: 'threat', id: threat.id }, linksOf(threat).length] as const,
+    ),
+    ...model.mitigations.map(
+      (mitigation) =>
+        [
+          { kind: 'mitigation', id: mitigation.id },
+          linksOf(mitigation).length,
+        ] as const,
+    ),
+  ];
+  return subjects.flatMap(([subject, count]) =>
+    count === 0
+      ? []
+      : [
+          {
+            subject,
+            detail: { code: 'links-dropped', parameters: { count } },
+            reason: 'unrepresentable',
+          },
+        ],
+  );
+}
+
+function droppedTags(model: Model): readonly Divergence[] {
+  const subjects: readonly (readonly [DivergenceSubject, number])[] = [
+    ...model.elements.map(
+      (element) =>
+        [{ kind: 'element', id: element.id }, tagsOf(element).length] as const,
+    ),
+    ...model.threats.map(
+      (threat) =>
+        [{ kind: 'threat', id: threat.id }, tagsOf(threat).length] as const,
+    ),
+  ];
+  return subjects.flatMap(([subject, count]) =>
+    count === 0
+      ? []
+      : [
+          {
+            subject,
+            detail: { code: 'tags-dropped', parameters: { count } },
+            reason: 'unrepresentable',
+          },
+        ],
+  );
 }
 
 function unrecordedAssumptions(model: Model): readonly Divergence[] {

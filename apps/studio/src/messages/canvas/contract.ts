@@ -66,6 +66,7 @@ export const canvasMessages = {
   'flows-detached': plural('count'),
   'threat-links-dropped': plural('count'),
   'threats-removed': plural('count'),
+  'assumptions-removed': plural('count'),
   'bend-added': text(bend),
   'bend-moved': text(bend),
   'bend-removed': text(bend),

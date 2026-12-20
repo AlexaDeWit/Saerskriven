@@ -8,7 +8,9 @@ import { text } from '@saerskriven/i18n';
  * and `free-point` is an end attached to nothing. `whole-model` stands among
  * a threat's elements where the threat applies to the model, and
  * `element-on-diagrams` follows an element placed on more than one diagram
- * with the titles of those diagrams.
+ * with the titles of those diagrams. `links` names a record's links, each
+ * written as its label and the host its address names, and `tags` a threat's
+ * tags. `tag-filter` says under the title which tag narrowed the register.
  */
 export const registerMessages = {
   untitled: text(),
@@ -23,10 +25,13 @@ export const registerMessages = {
   severity: text(),
   status: text(),
   flags: text(),
+  tags: text(),
+  links: text(),
   description: text(),
   field: text({ label: 'node', value: 'node' }),
   none: text(),
   'none-recorded': text(),
+  'tag-filter': text({ tag: 'text' }),
   'no-threats': text(),
   'flow-from-to': text({ source: 'text', target: 'text' }),
   'flow-between': text({ source: 'text', target: 'text' }),

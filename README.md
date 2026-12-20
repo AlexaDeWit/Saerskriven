@@ -245,6 +245,11 @@ not have to name. `--format png` draws that same diagram as a picture,
 1568 pixels on its longer edge, for a reader that takes an image and not an
 SVG. `--format pdf` writes one document holding every diagram, one to a
 landscape page, then that same register, so it takes no `--diagram` either.
+`--tag <tag>` keeps the register's threats that carry the tag or are attached
+to an element that carries it, matched exactly, in `--format md` and in the
+PDF's register, whose diagrams stay whole; a line under the register's title
+names the tag, and the assumptions on elements are kept only under an element
+carrying it. `--format svg` and `png` refuse it.
 `--no-threat-labels` hides threat badges in SVG, PNG and PDF diagrams.
 The threat register is unchanged. Labels remain visible by default.
 `--out -` writes to standard output, the PDF's and the PNG's bytes included.
@@ -321,15 +326,17 @@ sides and share the ids of the records both hold on purpose, such as a device
 and the service it reports to. For each element, threat, mitigation and
 assumption both files hold under one id, it prints the fields that differ and
 the value in each file, and exits 3 where any record differs. Elements are
-compared on kind, name, description, note text, security facts and relationship
-lists, threats on title, description, category, severity, status and elements,
-mitigations on title, prose, status and threats, and assumptions on prose,
-status and threats. Lists of ids are compared as sets, on the ids both files
-hold. Geometry, accents, threat numbers, a flow's ends and direction, scope,
-whether a record applies to the model, and records only one file holds are left
-out. Two unrelated models can both hold a hand-written id such as `api`, so
-compare only files whose author shares ids deliberately. A file in another
-format exits 1: convert it to Saerskriven YAML first. `compare` writes nothing.
+compared on kind, name, description, note text, security facts, relationship
+lists, links and tags, threats on title, description, category, severity, status,
+elements, links and tags, mitigations on title, prose, status, threats and links, and
+assumptions on prose, status, threats, elements and links. Lists of ids, and
+tags, are compared as sets, on the ids both
+files hold. Geometry, accents, threat numbers, a flow's ends and direction,
+scope, whether a record applies to the model, and records only one file holds
+are left out. Two unrelated models can both hold a hand-written id such as
+`api`, so compare only files whose author shares ids deliberately. A file in
+another format exits 1: convert it to Saerskriven YAML first. `compare` writes
+nothing.
 
 | Exit code | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

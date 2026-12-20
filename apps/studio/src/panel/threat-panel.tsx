@@ -9,6 +9,7 @@ import {
 } from './element-properties.js';
 import { PanelFrame } from './panel-frame.js';
 import { PanelTabContent, type PanelTab } from './panel-tabs.js';
+import { unconfirmedOn } from './records.js';
 import { ThreatList, type HeldDrafts } from './threat-list.js';
 import styles from './threat-panel.module.css';
 import {
@@ -47,6 +48,11 @@ export function ThreatPanel({
   onCover,
 }: ThreatPanelProps) {
   const threatCount = useModelStore((state) => attachedThreats(state).length);
+  const unconfirmedCount = useModelStore((state) =>
+    subject.kind === 'several'
+      ? 0
+      : unconfirmedOn(state.present, subject.element.id),
+  );
   const elements = useModelStore((state) => state.present.elements);
   const [tab, setTab] = useState<PanelTab>('threats');
   const [collapsed, setCollapsed] = useState(true);
@@ -99,7 +105,7 @@ export function ThreatPanel({
       {...frame}
       heading={elementHeading(element, elementsById(elements), t)}
       subheading={<AlsoOn elementId={element.id} />}
-      tabs={{ tab, onTab: setTab, threatCount }}
+      tabs={{ tab, onTab: setTab, threatCount, unconfirmedCount }}
     >
       <PanelTabContent tab={tab} value="threats">
         <ThreatList drafts={drafts} element={element} home={addControl} />

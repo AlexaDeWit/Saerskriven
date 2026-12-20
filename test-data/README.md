@@ -168,8 +168,8 @@ v0.3.0 tag holds it, in version 1 of the format: each threat's mitigation as
 text, assumption element links, and an assumption that links no threat. It is
 committed data under the same terms as `v0.2.1.yaml`, never regenerated.
 The formats suite reads it through the v1 to v2 migration and checks the
-records made of the text, the dropped element links, the model link, and a
-write and read back of the result.
+records made of the text, the element links kept, the model link, and a write
+and read back of the result.
 
 ## `studio/recovery-v0.4.0.json`
 

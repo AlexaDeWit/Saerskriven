@@ -211,6 +211,7 @@ export function recordLinksTree(): ModelWorkspace {
             id: 'assumption-hand-written',
             prose: 'This model is kept true by hand.',
             threats: [],
+            elements: [],
             appliesToModel: true,
           },
           {
@@ -219,6 +220,7 @@ export function recordLinksTree(): ModelWorkspace {
             prose: 'The staging copy is wiped every night.',
             status: 'invalidated',
             threats: [],
+            elements: [],
             appliesToModel: false,
           },
         ],

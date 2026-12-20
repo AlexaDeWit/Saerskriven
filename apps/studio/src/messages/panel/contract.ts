@@ -1,6 +1,14 @@
 import { plural, text } from '@saerskriven/i18n';
 
-/** The threat panel, the model panel, the record groups, and the threat register. */
+/**
+ * The threat panel, the model panel, the record groups, the Links group, the
+ * Tags field and the threat register. `open-link` names a link by its label
+ * and the host its address goes to, and the `link-` refusals say why a link
+ * was not saved, as the `tag-` ones say why a tag was not added.
+ * `register-count-filtered` stands for the register's count while its Tag
+ * filter keeps some threats, and `register-filter-shown` is read out when the
+ * filter changes.
+ */
 export const panelMessages = {
   threats: text(),
   'unlabelled-flow-phrase': text({ ends: 'text' }),
@@ -41,6 +49,9 @@ export const panelMessages = {
   'also-applies-to-model': text(),
   'also-on-threats': plural('count', { list: 'list' }),
   'also-on-other-threats': plural('count'),
+  'also-on-other-elements': plural('count'),
+  'detail-elements': plural('count'),
+  'details-unconfirmed': plural('count'),
   'mitigation-added': text(),
   'assumption-added': text(),
   'more-threats': text({ count: 'number' }),
@@ -54,4 +65,38 @@ export const panelMessages = {
   'no-element': text(),
   'whole-model': text(),
   'untitled-threat': text({ number: 'number' }),
+  links: text(),
+  'add-link': text(),
+  'link-label': text(),
+  'link-address': text(),
+  'save-link': text(),
+  'cancel-link': text(),
+  edit: text(),
+  'edit-link': text({ label: 'text' }),
+  'remove-link': text({ label: 'text' }),
+  'open-link': text({ label: 'text', host: 'text' }),
+  'link-removed': text({ label: 'text' }),
+  'link-label-empty': text(),
+  'link-label-lines': text(),
+  'link-label-long': text({ count: 'number' }),
+  'link-url-not-web': text(),
+  'link-url-credentials': text(),
+  'link-url-long': text({ count: 'number' }),
+  'link-character-refused': text(),
+  tags: text(),
+  'new-tag': text(),
+  'add-tag': text(),
+  'remove-tag': text({ tag: 'text' }),
+  'tag-added': text({ tag: 'text' }),
+  'tag-removed': text({ tag: 'text' }),
+  'tag-held': text({ tag: 'text' }),
+  'tag-empty': text(),
+  'tag-lines': text(),
+  'tag-long': text({ count: 'number' }),
+  'tag-character-refused': text(),
+  'register-tag-filter': text(),
+  'register-all-tags': text(),
+  'register-count-filtered': text({ shown: 'number', total: 'number' }),
+  'register-no-tagged': text(),
+  'register-filter-shown': plural('count'),
 } as const;

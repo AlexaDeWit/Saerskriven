@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const idSchema = z.string().min(1);
 
+const linkSchema = z.object({ label: z.string(), url: z.string() });
+
+const linksSchema = z.array(linkSchema).optional();
+
+const tagsSchema = z.array(z.string()).optional();
+
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 
 const sizeSchema = z.object({
@@ -15,6 +21,8 @@ const elementBaseSchema = z.object({
   id: idSchema,
   name: z.string(),
   description: z.string(),
+  links: linksSchema,
+  tags: tagsSchema,
   outOfScope: z.boolean(),
   reasonOutOfScope: z.string(),
 });
@@ -234,6 +242,8 @@ const threatSchema = z.object({
   severity: severitySchema,
   status: threatStatusSchema,
   description: z.string(),
+  links: linksSchema,
+  tags: tagsSchema,
   elements: z.array(idSchema),
   appliesToModel: z.boolean().optional(),
 });
@@ -242,6 +252,7 @@ const mitigationSchema = z.object({
   id: idSchema,
   title: z.string(),
   prose: z.string(),
+  links: linksSchema,
   status: mitigationStatusSchema,
   threats: z.array(idSchema),
 });
@@ -249,8 +260,10 @@ const mitigationSchema = z.object({
 const assumptionSchema = z.object({
   id: idSchema,
   prose: z.string(),
+  links: linksSchema,
   status: assumptionStatusSchema,
   threats: z.array(idSchema),
+  elements: z.array(idSchema).optional(),
   appliesToModel: z.boolean(),
 });
 
@@ -319,6 +332,9 @@ export type SaerskrivenYamlV3Threat = z.infer<typeof threatSchema>;
 
 /** One mitigation of a Saerskriven YAML version 3 document. */
 export type SaerskrivenYamlV3Mitigation = z.infer<typeof mitigationSchema>;
+
+/** One link a Saerskriven YAML version 3 element, threat, mitigation or assumption holds. */
+export type SaerskrivenYamlV3Link = z.infer<typeof linkSchema>;
 
 /** One assumption of a Saerskriven YAML version 3 document. */
 export type SaerskrivenYamlV3Assumption = z.infer<typeof assumptionSchema>;

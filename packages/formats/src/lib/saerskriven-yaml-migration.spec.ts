@@ -48,6 +48,24 @@ const threat = (
 });
 
 const version1 = version1Document({
+  diagrams: [
+    {
+      id: 'diagram-1',
+      title: 'Main',
+      elements: [
+        {
+          kind: 'actor',
+          id: 'element-1',
+          name: 'Gateway',
+          description: '',
+          outOfScope: false,
+          reasonOutOfScope: '',
+          position: { x: 0, y: 0 },
+          size: { width: 10, height: 10 },
+        },
+      ],
+    },
+  ],
   threats: [
     threat('threat-1', 1, 'mitigated', 'Sign every request.'),
     threat('threat-2', 2, 'open', 'Rotate the key.'),
@@ -78,22 +96,36 @@ const version1 = version1Document({
       elements: [],
       threats: [],
     },
+    {
+      id: 'assumption-element',
+      prose: 'The admin port listens on localhost only.',
+      status: 'unconfirmed',
+      elements: ['element-1'],
+      threats: [],
+    },
   ],
 });
 
 const migrated = currentSaerskrivenYaml(version1);
 
 describe('the version 2 wire schema', () => {
-  it('declares the keys of version 1, less the threat text and the assumption element links, and with the model link of an assumption and, optionally, the model link of a threat and the accent of an element', () => {
+  it('declares the keys of version 1, less the threat text, with the model link of an assumption and, optionally, its element links, the model link of a threat, the accent of an element, the links of every record and the tags of an element and a threat', () => {
     const version1Keys = declaredKeys(saerskrivenYamlWireSchema).filter(
       (key) => key !== 'threats.mitigation' && key !== 'assumptions.elements',
     );
     expect(new Set(declaredKeys(saerskrivenYamlV2WireSchema))).toEqual(
       new Set([
         ...version1Keys,
+        'assumptions.elements?',
         'assumptions.appliesToModel',
         'threats.appliesToModel?',
         'diagrams.elements.accent?',
+        'diagrams.elements.links?',
+        'threats.links?',
+        'mitigations.links?',
+        'assumptions.links?',
+        'diagrams.elements.tags?',
+        'threats.tags?',
       ]),
     );
   });
@@ -144,13 +176,14 @@ describe('currentSaerskrivenYaml', () => {
     ]);
   });
 
-  it('applies to the model only the assumption that links no threat, keeping every status and threat link', () => {
+  it('applies to the model only the assumption that links neither a threat nor an element, keeping every status and link', () => {
     expect(migrated.document.assumptions).toEqual([
       {
         id: 'assumption-linked',
         prose: 'Callers sit behind the gateway.',
         status: 'invalidated',
         threats: ['threat-1'],
+        elements: ['element-1'],
         appliesToModel: false,
       },
       {
@@ -160,16 +193,57 @@ describe('currentSaerskrivenYaml', () => {
         threats: [],
         appliesToModel: true,
       },
+      {
+        id: 'assumption-element',
+        prose: 'The admin port listens on localhost only.',
+        status: 'unconfirmed',
+        threats: [],
+        elements: ['element-1'],
+        appliesToModel: false,
+      },
     ]);
   });
 
-  it('reports the dropped element links alone, once per assumption that held any', () => {
-    expect(migrated.divergences).toEqual([
-      expect.objectContaining({
-        subject: { kind: 'assumption', id: 'assumption-linked' },
-        reason: 'narrowed',
-      }),
+  it('reports nothing where every element link names an element', () => {
+    expect(migrated.divergences).toEqual([]);
+  });
+
+  it('drops an element link naming no element and reports the assumption narrowed, applying it to the model where it links nothing else', () => {
+    const unknownLinks = currentSaerskrivenYaml({
+      ...version1,
+      assumptions: version1.assumptions.map((assumption) => ({
+        ...assumption,
+        elements: [...assumption.elements, 'element-9', 'element-9'],
+      })),
+      diagrams: [],
+    });
+    expect(
+      unknownLinks.document.assumptions.map(({ elements, appliesToModel }) => ({
+        elements,
+        appliesToModel,
+      })),
+    ).toEqual([
+      { elements: undefined, appliesToModel: false },
+      { elements: undefined, appliesToModel: true },
+      { elements: undefined, appliesToModel: true },
     ]);
+    expect(unknownLinks.divergences).toEqual(
+      ['assumption-linked', 'assumption-model', 'assumption-element'].map(
+        (id) => ({
+          subject: { kind: 'assumption', id },
+          detail: {
+            code: 'assumption-element-links-unknown',
+            parameters: {
+              elements:
+                id === 'assumption-model'
+                  ? ['element-9']
+                  : ['element-1', 'element-9'],
+            },
+          },
+          reason: 'narrowed',
+        }),
+      ),
+    );
   });
 
   it('hands back a version 3 document as it is, reporting nothing', () => {

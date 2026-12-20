@@ -57,7 +57,7 @@ export const unknownAccentYaml = readFileSync(
 
 /**
  * A version 1 native file whose one assumption links the file's element as
- * well as its threat, which a read drops and reports.
+ * well as its threat, both of which a read keeps.
  */
 export const elementLinkedAssumptionYaml = referencingYaml('element-1').replace(
   'assumptions: []',

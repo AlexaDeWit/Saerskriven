@@ -27,7 +27,7 @@ import {
   twoDiagramModel,
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
-import { currentAnnouncement, resetAnnouncements } from './announcements.js';
+import { currentAnnouncement } from './announcements.js';
 import { numbersIn } from '../ui/ui.fixtures.js';
 import {
   canvasModel,
@@ -224,6 +224,7 @@ describe('copySelected', () => {
           prose: 'Shared',
           status: 'valid',
           threats: [firstThreat, 'external-threat'],
+          elements: [],
           appliesToModel: true,
         },
       ],
@@ -472,6 +473,7 @@ describe('pasteSelected', () => {
           prose: 'Callers sign in.',
           status: 'valid',
           threats: [firstThreat],
+          elements: [],
           appliesToModel: false,
         },
       ],
@@ -493,23 +495,22 @@ describe('pasteSelected', () => {
     expect(announcedCounts()).toEqual({ linked: 2, cloned: 0 });
   });
 
-  it('refuses a selection copied before assumptions dropped their element links', async () => {
+  it('pastes a version 1 selection whose assumption links its element, the link on the pasted element', async () => {
     const clipboard = recordingClipboard();
-    clipboard.readText.mockResolvedValueOnce(marker + 'invalid: [');
-    await pasteSelected();
-    const invalidSelection = currentAnnouncement().message;
-    expect(invalidSelection).not.toBe('');
-    resetAnnouncements();
     clipboard.readText.mockResolvedValueOnce(
       version1Selection.replace(
         '    elements: []',
         '    elements:\n      - actor-copied',
       ),
     );
-    const before = modelStore.getState();
     await pasteSelected();
-    expect(modelStore.getState()).toBe(before);
-    expect(currentAnnouncement().message).toBe(invalidSelection);
+    const after = modelStore.getState().present;
+    const pasted = drawnAt(after).at(-1)?.id;
+    expect(pasted).toBeDefined();
+    expect(after.assumptions.at(-1)).toMatchObject({
+      elements: [pasted],
+      appliesToModel: false,
+    });
   });
 
   it('reports clipboard read refusal and a missing destination diagram', async () => {

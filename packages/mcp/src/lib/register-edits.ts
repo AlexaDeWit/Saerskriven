@@ -10,6 +10,7 @@ import {
   detachThreat,
   elementIdSchema,
   linkAssumption,
+  linkAssumptionToElement,
   linkAssumptionToModel,
   linkMitigation,
   linkThreatToModel,
@@ -17,6 +18,7 @@ import {
   mitigationSchema,
   mitigationStatusSchema,
   nextThreatNumber,
+  normalizedTags,
   removeAssumption,
   removeMitigation,
   removeThreat,
@@ -31,6 +33,7 @@ import {
   threatSchema,
   threatStatusSchema,
   unlinkAssumption,
+  unlinkAssumptionFromElement,
   unlinkAssumptionFromModel,
   unlinkMitigation,
   unlinkThreatFromModel,
@@ -45,15 +48,25 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import {
+  keptLinksField,
+  keptTagsField,
+  linksField,
+  tagsField,
+} from './element-edits.js';
 import { unappliedEdit } from './operation-failure.js';
 
 const threatEditSchema = z.object({
   threat: threatIdSchema.describe('The id of the threat to edit.'),
 });
 
-const replacedThreatSchema = threatSchema.omit({ number: true });
+const replacedThreatSchema = threatSchema
+  .omit({ number: true })
+  .extend({ links: keptLinksField, tags: keptTagsField });
 
 const addedThreatSchema = replacedThreatSchema.extend({
+  links: linksField,
+  tags: tagsField,
   appliesToModel: z
     .boolean()
     .default(false)
@@ -76,10 +89,37 @@ const linkedThreatSchema = z.object({
   ),
 });
 
+const linkedElementSchema = z.object({
+  element: elementIdSchema.describe(
+    'The element the link is made to or taken from.',
+  ),
+});
+
+const addedMitigationSchema = mitigationSchema.extend({ links: linksField });
+
+const replacedMitigationSchema = mitigationSchema.extend({
+  links: keptLinksField,
+});
+
+const replacedAssumptionSchema = assumptionSchema.extend({
+  links: keptLinksField,
+  elements: z
+    .array(elementIdSchema)
+    .optional()
+    .describe(
+      'The elements the assumption links. Left out, it keeps the element links it holds.',
+    ),
+});
+
 const addedAssumptionSchema = assumptionSchema.extend({
+  links: linksField,
   status: assumptionStatusSchema
     .default('unconfirmed')
     .describe('Left out, the assumption starts `unconfirmed`.'),
+  elements: z
+    .array(elementIdSchema)
+    .default([])
+    .describe('The elements the assumption links. Left out, it links none.'),
   appliesToModel: z
     .boolean()
     .default(false)
@@ -133,10 +173,13 @@ export const registerEditSchemas = [
   threatEditSchema
     .extend(threatDetailsSchema.shape)
     .extend({ op: z.literal('set_threat_details') }),
-  z.object({ op: z.literal('add_mitigation'), mitigation: mitigationSchema }),
+  z.object({
+    op: z.literal('add_mitigation'),
+    mitigation: addedMitigationSchema,
+  }),
   z.object({
     op: z.literal('replace_mitigation'),
-    mitigation: mitigationSchema,
+    mitigation: replacedMitigationSchema,
   }),
   z.object({
     op: z.literal('remove_mitigation'),
@@ -161,7 +204,7 @@ export const registerEditSchemas = [
   }),
   z.object({
     op: z.literal('replace_assumption'),
-    assumption: assumptionSchema,
+    assumption: replacedAssumptionSchema,
   }),
   z.object({
     op: z.literal('remove_assumption'),
@@ -173,6 +216,12 @@ export const registerEditSchemas = [
   assumptionEditSchema
     .extend(linkedThreatSchema.shape)
     .extend({ op: z.literal('unlink_assumption') }),
+  assumptionEditSchema
+    .extend(linkedElementSchema.shape)
+    .extend({ op: z.literal('link_assumption_to_element') }),
+  assumptionEditSchema
+    .extend(linkedElementSchema.shape)
+    .extend({ op: z.literal('unlink_assumption_from_element') }),
   assumptionEditSchema.extend({ op: z.literal('link_assumption_to_model') }),
   assumptionEditSchema.extend({
     op: z.literal('unlink_assumption_from_model'),
@@ -206,7 +255,9 @@ const later: ReferenceCheck = 'later';
  * Applies one threat, mitigation or assumption edit. An edit that patches a
  * held record hands the patched record to that record's replace operation.
  * A threat edit carries no number: an added threat takes the next one, and a
- * replaced one keeps the number it holds.
+ * replaced one keeps the number it holds. A replace that leaves `links` or
+ * `tags` out keeps the ones the record holds, and given tags are trimmed and
+ * kept once each.
  */
 export function applyRegisterEdit(
   model: Model,
@@ -218,6 +269,7 @@ export function applyRegisterEdit(
         model,
         {
           ...edit.threat,
+          tags: givenTags(edit.threat.tags, undefined),
           number: nextThreatNumber(model),
         },
         later,
@@ -226,6 +278,8 @@ export function applyRegisterEdit(
       return withThreat(model, edit.threat.id, (held) => ({
         ...edit.threat,
         number: held.number,
+        links: edit.threat.links ?? held.links,
+        tags: givenTags(edit.threat.tags, held.tags),
       }));
     case 'remove_threat':
       return removeThreat(model, edit.threat);
@@ -261,7 +315,17 @@ export function applyRegisterEdit(
     case 'add_mitigation':
       return addMitigation(model, edit.mitigation, later);
     case 'replace_mitigation':
-      return replaceMitigation(model, edit.mitigation, later);
+      return replaceMitigation(
+        model,
+        {
+          ...edit.mitigation,
+          links:
+            edit.mitigation.links ??
+            model.mitigations.find(({ id }) => id === edit.mitigation.id)
+              ?.links,
+        },
+        later,
+      );
     case 'remove_mitigation':
       return removeMitigation(model, edit.mitigation);
     case 'link_mitigation':
@@ -279,13 +343,37 @@ export function applyRegisterEdit(
     case 'add_assumption':
       return addAssumption(model, edit.assumption, later);
     case 'replace_assumption':
-      return replaceAssumption(model, edit.assumption, later);
+      return replaceAssumption(
+        model,
+        {
+          ...edit.assumption,
+          elements:
+            edit.assumption.elements ??
+            model.assumptions.find(({ id }) => id === edit.assumption.id)
+              ?.elements ??
+            [],
+          links:
+            edit.assumption.links ??
+            model.assumptions.find(({ id }) => id === edit.assumption.id)
+              ?.links,
+        },
+        later,
+      );
     case 'remove_assumption':
       return removeAssumption(model, edit.assumption);
     case 'link_assumption':
       return linkAssumption(model, edit.assumption, edit.threat, later);
     case 'unlink_assumption':
       return unlinkAssumption(model, edit.assumption, edit.threat);
+    case 'link_assumption_to_element':
+      return linkAssumptionToElement(
+        model,
+        edit.assumption,
+        edit.element,
+        later,
+      );
+    case 'unlink_assumption_from_element':
+      return unlinkAssumptionFromElement(model, edit.assumption, edit.element);
     case 'link_assumption_to_model':
       return linkAssumptionToModel(model, edit.assumption);
     case 'unlink_assumption_from_model':
@@ -339,4 +427,12 @@ function patching<Held extends { readonly id: string }>(
       ),
       (held) => replace(model, change(held)),
     );
+}
+
+function givenTags(
+  given: readonly string[] | undefined,
+  held: readonly string[] | undefined,
+): string[] | undefined {
+  const tags = given === undefined ? held : normalizedTags(given);
+  return tags === undefined || tags.length === 0 ? undefined : [...tags];
 }

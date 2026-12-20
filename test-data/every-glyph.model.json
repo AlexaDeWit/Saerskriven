@@ -324,6 +324,7 @@
       "prose": "The probe validates against the current schema.",
       "status": "invalidated",
       "threats": ["th-flagged-open"],
+      "elements": [],
       "appliesToModel": false
     }
   ]

@@ -61,6 +61,7 @@ export function markdownWithDiagrams(
       ...registerDocument(model, locale, {
         title: false,
         headingLevel: childDepth,
+        tag: options.tag,
       }).children,
     ],
   };

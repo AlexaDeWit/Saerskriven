@@ -54,11 +54,15 @@ describe('convert', () => {
     });
   });
 
-  it('writes a version 1 file as the version 2 writer does, warning of the migration', () => {
+  it('writes a version 1 file as the version 2 writer does, its assumptions keeping their element links, with no warning', () => {
     const outcome = convert(frozenVersion1, toYaml);
-    expect(outcome).toMatchObject({ code: 0, out: version2Of(frozenVersion1) });
+    expect(outcome).toEqual({
+      code: 0,
+      out: version2Of(frozenVersion1),
+      err: '',
+    });
     expect(String(outcome.out).startsWith('formatVersion: 2\n')).toBe(true);
-    expect(outcome.err).toContain('warning: ');
+    expect(String(outcome.out)).toContain('    elements:\n');
   });
 
   it('rewrites a version 3 file version 2 holds in place as version 2, saying nothing', () => {

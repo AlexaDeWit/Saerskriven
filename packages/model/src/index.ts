@@ -43,6 +43,8 @@ export * from './lib/categories.js';
 export * from './lib/threats.js';
 export * from './lib/mitigations.js';
 export * from './lib/assumptions.js';
+export * from './lib/links.js';
+export * from './lib/tags.js';
 export {
   diagramSchema,
   modelMetadataChangeSchema,

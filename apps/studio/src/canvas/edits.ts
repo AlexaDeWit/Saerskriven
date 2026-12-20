@@ -7,6 +7,7 @@ import {
   type NodeBox,
 } from '@saerskriven/canvas';
 import {
+  assumptionHasReference,
   diagramsOf,
   threatHasReference,
   type Accent,
@@ -51,6 +52,7 @@ type RemovalCascade = {
   readonly flows: number;
   readonly threatLinks: number;
   readonly threats: number;
+  readonly assumptions: number;
 };
 
 /**
@@ -260,10 +262,11 @@ export function deletedFromModel(state: State): readonly ElementId[] {
 
 /**
  * What a removal takes beyond the elements themselves, counted before it:
- * the flows it detaches, the threat links it drops, and the threats it
- * removes for want of a last attachment. A link is counted only on a threat
- * that survives, as one that applies to the model does, so a removed threat
- * is reported once.
+ * the flows it detaches, the threat links it drops, the threats it removes
+ * for want of a last attachment, and the assumptions it removes for want of
+ * a last reference, an element link or a threat link to a removed threat. A
+ * link is counted only on a threat that survives, as one that applies to the
+ * model does, so a removed threat is reported once.
  */
 export function removalCascade(
   model: Model,
@@ -276,6 +279,7 @@ export function removalCascade(
     flows: detachedFlows(model, removed),
     threatLinks: droppedThreatLinks(model, removed),
     threats: culledThreats(model, removed),
+    assumptions: culledAssumptions(model, removed),
   };
 }
 
@@ -332,6 +336,7 @@ export function describeRemoval(
     t('canvas.flows-detached', { count: cascade.flows }),
     t('canvas.threat-links-dropped', { count: cascade.threatLinks }),
     t('canvas.threats-removed', { count: cascade.threats }),
+    t('canvas.assumptions-removed', { count: cascade.assumptions }),
   );
 }
 
@@ -527,6 +532,26 @@ function droppedThreatLinks(
 
 function culledThreats(model: Model, removed: ReadonlySet<ElementId>): number {
   return model.threats.filter((threat) => culled(threat, removed)).length;
+}
+
+function culledAssumptions(
+  model: Model,
+  removed: ReadonlySet<ElementId>,
+): number {
+  const gone = new Set(
+    model.threats
+      .filter((threat) => culled(threat, removed))
+      .map(({ id }) => id),
+  );
+  return model.assumptions.filter(
+    (assumption) =>
+      assumptionHasReference(assumption) &&
+      !assumptionHasReference({
+        ...assumption,
+        threats: assumption.threats.filter((held) => !gone.has(held)),
+        elements: assumption.elements.filter((held) => !removed.has(held)),
+      }),
+  ).length;
 }
 
 function culled(threat: Threat, removed: ReadonlySet<ElementId>): boolean {

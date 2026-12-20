@@ -1,13 +1,16 @@
 import { recordsLinkedTo } from '@saerskriven/model';
 import { mitigationId, threatId } from '@saerskriven/model/fixtures';
 import {
+  actorElement,
   firstThreat,
+  processElement,
   recordedModel,
   secondThreat,
 } from '../store/store.fixtures.js';
 import {
   assumptionKind,
   editedRecord,
+  elementTarget,
   linkableRecords,
   mitigationKind,
   recordFieldIn,
@@ -15,6 +18,7 @@ import {
   modelTarget,
   recordLabel,
   threatTarget,
+  unconfirmedOn,
 } from './records.js';
 import { activeTranslator } from '../messages/locale.js';
 import { optionName } from './distinct-labels.js';
@@ -244,5 +248,48 @@ describe('recordLabel', () => {
     expect(recordLabel({ ...mitigation, title: '', prose: '' })).toBe(
       mitigation.id,
     );
+  });
+});
+
+describe('the assumptions on an element', () => {
+  const [assumption] = recordedModel.assumptions;
+  const onBoth = {
+    ...assumption,
+    status: 'unconfirmed' as const,
+    elements: [processElement, actorElement],
+  };
+
+  it('start on the element alone, unconfirmed, applying to no model', () => {
+    expect(
+      elementTarget(processElement).attach(assumptionKind.fresh()),
+    ).toMatchObject({
+      status: 'unconfirmed',
+      threats: [],
+      elements: [processElement],
+      appliesToModel: false,
+    });
+  });
+
+  it('say on an open row the threats and the other elements that hold the assumption', () => {
+    const line = elementTarget(processElement).elsewhere(
+      onBoth,
+      recordedModel.threats,
+      translator,
+    );
+    expect(line).toContain(
+      translator.t('panel.also-on-other-elements', { count: 1 }),
+    );
+    expect(numbersIn(line)).toEqual([1, 1]);
+  });
+
+  it('are counted on the Details tab while unconfirmed', () => {
+    const model = { ...recordedModel, assumptions: [onBoth] };
+    expect(unconfirmedOn(model, processElement)).toBe(1);
+    expect(
+      unconfirmedOn(
+        { ...model, assumptions: [{ ...onBoth, status: 'valid' }] },
+        processElement,
+      ),
+    ).toBe(0);
   });
 });

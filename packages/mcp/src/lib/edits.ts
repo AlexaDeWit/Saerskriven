@@ -6,6 +6,7 @@ import {
   addDiagram,
   addElement,
   addRelationship,
+  assumptionIdSchema,
   boundaryShapeSchema,
   diagramIdSchema,
   diagramsNamed,
@@ -59,6 +60,8 @@ import {
   addedElement,
   addedElementSchema,
   consistentPropertyEdit,
+  keptLinksField,
+  keptTagsField,
   diagramNaming,
   editedProperties,
   placementEditSchema,
@@ -172,9 +175,11 @@ export const modelEditSchema = z.discriminatedUnion('op', [
     op: z.literal('edit_note'),
     text: acceptedTextSchema,
   }),
-  elementEditSchema
-    .extend(elementDetailsChangeSchema.shape)
-    .extend({ op: z.literal('set_element_details') }),
+  elementEditSchema.extend(elementDetailsChangeSchema.shape).extend({
+    op: z.literal('set_element_details'),
+    links: keptLinksField,
+    tags: keptTagsField,
+  }),
   onDiagramSchema.extend({
     op: z.literal('set_accent'),
     elements: z
@@ -309,6 +314,9 @@ export const mergeReportSchema = z.object({
   threats: z
     .array(threatIdSchema)
     .describe('The threats attached to `element`, which attach to `into`.'),
+  assumptions: z
+    .array(assumptionIdSchema)
+    .describe('The assumptions linking `element`, which link `into`.'),
   flows: z
     .array(elementIdSchema)
     .describe(
@@ -735,6 +743,7 @@ function mergeReport(
     movedOn: outcome.moved.map(({ id }) => id),
     droppedOn: outcome.dropped.map(({ id }) => id),
     threats: [...outcome.threats],
+    assumptions: [...outcome.assumptions],
     flows: [...outcome.flows],
   };
 }
