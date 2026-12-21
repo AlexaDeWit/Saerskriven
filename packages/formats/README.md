@@ -67,7 +67,7 @@ reads back larger than the model holds it: Threat Dragon takes no width or
 height under 10, so its write raises a smaller one to 10 and reports the
 element once. An [accent](../../docs/saerskriven-yaml.md#accents) is one too
 wherever it is lost: a Threat Dragon write holds none and reports them once
-for the model, with the count of elements holding one, and a native read
+for the model, with the count of placements holding one, and a native read
 reports an element whose `accent` is none of the model's keys. A record's
 links are lost on a Threat Dragon write too, which reports each element, threat
 and mitigation holding any once with their count; an assumption's go with the

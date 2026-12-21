@@ -32,10 +32,14 @@ it on a typed core:
 
 - **A typed internal model** as the single authority, richer than any one file
   format, with codecs at the edge.
-- **File formats as codecs**: read and write Threat Dragon v2 JSON, plus a
-  [YAML format of our own](docs/saerskriven-yaml.md). A model file in git is the
-  source of truth, and a codec names every place a file and the model do not
-  correspond, rather than passing over it in silence.
+- **File formats as codecs**: [Saerskriven YAML](docs/saerskriven-yaml.md),
+  our own format, is the native and complete one, holding everything the
+  model holds. Other formats are best effort: Threat Dragon v2 JSON is read and
+  written, with every loss reported but a rounded coordinate and a
+  mitigation's id, and OTM and TM-BOM are read only. A model file in git is
+  the source of truth, and a codec names every place a file and the model do
+  not correspond, rather than passing over it in silence.
+  [What each format keeps](docs/formats.md) compares them part by part.
 - **A drawing UI** (React) where the diagram is the editor, not a picture
   beside a form.
 - **A CLI** for headless work: validate a model, render it to SVG, PNG,
@@ -83,6 +87,7 @@ fixture.
 | Page                                                          | For                                                                                    |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | [The Saerskriven YAML format](docs/saerskriven-yaml.md)       | The native file format and its compatibility contract                                  |
+| [What each format keeps](docs/formats.md)                     | Saerskriven YAML, Threat Dragon, OTM and TM-BOM compared, part by part                 |
 | [Using the studio](docs/studio.md)                            | Drawing, editing threats and records, files including OTM and TM-BOM, and the keyboard |
 | [Render themes and embedded registers](docs/render-themes.md) | Appearance overrides, website badges, heading controls                                 |
 | [The MCP server](docs/mcp.md)                                 | `saer mcp`: tools, resources, prompts, host registration                               |
@@ -270,11 +275,14 @@ has neither Typst nor a browser installed.
 
 `convert` writes the model in the format `--to` names, `saerskriven-yaml` or
 `threat-dragon`, to the path `--out` names or to standard output with
-`--out -`. It reads OTM and TM-BOM files as well, converting them as the
-studio's [Open](docs/studio.md#otm-and-tm-bom) does. A file already in the
-target format is merged onto the document it was read from, so a Threat Dragon
-file keeps what the model does not describe, and a Saerskriven YAML file comes
-out in the current writer's form, which moves a version 1 file to version 2.
+`--out -`. Saerskriven YAML alone keeps everything the model holds, and
+standard error names each thing a conversion to or from another format loses
+([what each format keeps](docs/formats.md)). It reads OTM and TM-BOM files as
+well, converting them as the studio's [Open](docs/studio.md#otm-and-tm-bom)
+does. A file already in the target format is merged onto the document it was
+read from, so a Threat Dragon file keeps what the model does not describe,
+and a Saerskriven YAML file comes out in the current writer's form, which moves
+a version 1 file to version 2.
 Saerskriven YAML is written as version 2 while version 2 holds the model and
 as version 3 once it does not
 ([which version a save writes](docs/saerskriven-yaml.md#which-version-a-save-writes)),
@@ -295,7 +303,7 @@ not declare, or an accent value the model has no key for, both of which
 `--drop-undeclared` rewrites the file without them and lists them on standard
 error under a heading of their own. Otherwise, whatever the read and the write
 did not carry exactly,
-[a rounded coordinate aside](packages/formats/README.md#divergences), goes to
+[a rounded coordinate and a mitigation's id aside](docs/formats.md), goes to
 standard error as a warning, and the command still writes the document and
 exits 0.
 

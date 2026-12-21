@@ -11,8 +11,8 @@ either direction. A file from a later release can hold more, and what this
 release has no place for it drops and reports: a key it does not declare
 ([Reading](#reading)), and an accent it does not know ([Accents](#accents)). A
 version 1 file still reads, through the migration Reading describes. The other
-format Saerskriven reads, Threat Dragon v2 JSON, is somebody else's shape and
-does not have that property.
+format Saerskriven writes, Threat Dragon v2 JSON, is somebody else's shape and
+does not have that property ([what each format keeps](formats.md)).
 
 Each version is declared by a package of one zod schema that imports nothing
 but zod: `@saerskriven/wire-saerskriven-yaml-v3` for version 3,
