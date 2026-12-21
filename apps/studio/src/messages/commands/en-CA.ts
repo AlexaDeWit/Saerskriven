@@ -66,38 +66,14 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'label-accent-strong': 'Strong accent {slot}',
   'label-accent-light': 'Light accent {slot}',
   'label-shortcut-reference': 'Keyboard shortcuts',
-  'when-selection-outside-fields-and-overlays':
-    'With a canvas selection, outside text fields and open overlays',
-  'when-outside-text-fields': 'Outside text fields',
-  'when-anywhere': 'Anywhere in the studio',
-  'when-menu': 'From the menu',
-  'when-merge-into':
-    'From the menu of the panel’s heading, while one element is selected and the model holds another of its kind',
-  'when-selection-outside-fields':
-    'With a canvas selection, outside text fields',
   'when-selection-exists-outside-fields':
     'A canvas selection exists and focus is outside a text field',
-  'when-one-renameable-item': 'One renameable canvas item is selected',
-  'when-model-panel':
-    'Focus is outside a text field or open menu. Opens on the Threats tab with focus on it and clears the canvas selection, or closes where already shown',
-  'when-threat-register':
-    'Focus is outside a text field or open menu. Opens over the canvas with focus on its first row, or moves focus back into it where it is already open',
   'when-one-item-outside-fields':
     'One canvas item is selected and focus is outside a text field',
-  'when-outside-fields': 'Focus is outside a text field',
-  'when-one-flow-selected': 'One flow is selected',
-  'when-one-item-selected': 'One canvas item is selected',
-  'when-several-diagrams':
-    'The model holds more than one diagram and focus is outside a text field',
-  'when-diagram-switcher': 'From the diagram switcher',
-  'when-diagram-switcher-with-diagram':
-    'From the diagram switcher, while the model holds a diagram',
   'when-select-tool':
     'Outside text fields. Esc cancels placement and clears selection',
   'when-hand-tool':
     'Hold the Spacebar for a temporary Hand tool outside text fields',
-  'when-accent-bar': 'From the accent bar, with an element or a flow selected',
-  'when-outside-fields-and-menus': 'Focus is outside a text field or open menu',
   'group-edit': 'Edit',
   'group-tools': 'Tools',
   'group-accent': 'Accent',

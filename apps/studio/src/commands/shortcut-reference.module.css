@@ -160,8 +160,7 @@
 
 @media (forced-colors: active) {
   .situation[data-state='active'] {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
+    border-inline-start: 4px solid Highlight;
   }
 }
 
@@ -188,13 +187,12 @@
 
   .situations {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: fit-content(40%) minmax(0, 1fr);
   }
 
   .rail {
     display: flex;
     flex-wrap: wrap;
-    max-block-size: 40%;
     border-inline-end: 0;
     border-block-end: 1px solid var(--saer-colour-border);
   }

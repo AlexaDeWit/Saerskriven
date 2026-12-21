@@ -66,41 +66,14 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'label-accent-strong': 'Stark accent {slot}',
   'label-accent-light': 'Lätt accent {slot}',
   'label-shortcut-reference': 'Tangentbordsgenvägar',
-  'when-selection-outside-fields-and-overlays':
-    'Med en markering på arbetsytan, utanför textfält och öppna menyer',
-  'when-outside-text-fields': 'Utanför textfält',
-  'when-anywhere': 'Var som helst i studion',
-  'when-menu': 'Från menyn',
-  'when-merge-into':
-    'Från menyn i panelens rubrik, när ett enda objekt är markerat och modellen har ett annat av samma slag',
-  'when-selection-outside-fields':
-    'Med en markering på arbetsytan, utanför textfält',
   'when-selection-exists-outside-fields':
     'Det finns en markering på arbetsytan och fokus ligger utanför textfält',
-  'when-one-renameable-item':
-    'Ett enda objekt på arbetsytan som kan byta namn är markerat',
-  'when-model-panel':
-    'Fokus ligger utanför textfält och öppna menyer. Öppnar på fliken Hot med fokus på den och tömmer markeringen på arbetsytan, eller stänger om den redan visas',
-  'when-threat-register':
-    'Fokus ligger utanför textfält och öppna menyer. Öppnar registret över arbetsytan med fokus på dess första rad, eller flyttar tillbaka fokus dit om det redan är öppet',
   'when-one-item-outside-fields':
     'Ett enda objekt på arbetsytan är markerat och fokus ligger utanför textfält',
-  'when-outside-fields': 'Fokus ligger utanför textfält',
-  'when-one-flow-selected': 'Ett enda flöde är markerat',
-  'when-one-item-selected': 'Ett enda objekt på arbetsytan är markerat',
-  'when-several-diagrams':
-    'Modellen innehåller fler än ett diagram och fokus ligger utanför textfält',
-  'when-diagram-switcher': 'Från diagramväljaren',
-  'when-diagram-switcher-with-diagram':
-    'Från diagramväljaren, så länge modellen innehåller ett diagram',
   'when-select-tool':
     'Utanför textfält. Esc avbryter placeringen och tömmer markeringen',
   'when-hand-tool':
     'Håll ned blanksteg för ett tillfälligt handverktyg, utanför textfält',
-  'when-accent-bar':
-    'Från accentfältet, med ett objekt eller ett flöde markerat',
-  'when-outside-fields-and-menus':
-    'Fokus ligger utanför textfält och öppna menyer',
   'group-edit': 'Redigera',
   'group-tools': 'Verktyg',
   'group-accent': 'Accent',

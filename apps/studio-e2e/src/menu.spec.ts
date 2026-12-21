@@ -77,6 +77,19 @@ test('every item is reached, run and left by the keyboard alone', async ({
   await expect(menuButton(page)).toBeFocused();
 });
 
+test('the menu fits a laptop window without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openFile(page, featureCompleteFile);
+  await openMenu(page);
+
+  await expect(menuItem(page, 'Convert to a Saerskriven model')).toBeVisible();
+  expect(
+    await page
+      .getByRole('menu')
+      .evaluate((menu) => menu.scrollHeight <= menu.clientHeight),
+  ).toBe(true);
+});
+
 test('the canvas stays live behind the open menu', async ({ page }) => {
   await openPlaceholder(page);
 

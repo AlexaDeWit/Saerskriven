@@ -147,7 +147,7 @@ before.
 
 The notice offering to convert shows on opening a file, so a session
 restored after a reload, with a Threat Dragon file open, shows none; Convert
-stays in the File menu. Undo and redo follow the model's history, not the
+stays in the menu. Undo and redo follow the model's history, not the
 file's format: after a **Save as** Threat Dragon JSON, undo or redo can
 bring back what Threat Dragon does not keep, such as a tag removed before
 the save, and the next save reports it in **Not kept by this save**. The
@@ -885,10 +885,11 @@ threats shows the Threats tab and moves focus to "Add a threat". Selecting alone
 never moves focus into the panel. On phones, selection leaves a collapsed drawer
 at the right edge, directly below the toolbar and any file notices. **Expand
 pane** opens it and **Collapse pane** returns it to the edge, preserving draft
-text. Focus threats also expands the drawer. On wider screens, **Widen pane** in
-the actions menu widens it and **Restore pane width** returns it to normal, for
-the rest of the session. The panel covers the diagram rather than shrinking it,
-so pan to reach what it covers.
+text. Focus threats also expands the drawer, and an action that opens a field or
+a card over the canvas returns it to the edge. On wider screens, **Widen pane**
+in the actions menu widens it and **Restore pane width** returns it to normal,
+for the rest of the session. The panel covers the diagram rather than shrinking
+it, so pan to reach what it covers.
 
 A heading shows up to three lines of a name. If the name overflows, Tab
 reaches the heading and the arrow keys scroll the rest into view.
@@ -1254,10 +1255,10 @@ selected elements are each a toolbar and one Tab stop. Inside a row, Left and
 Right move to the next active button and stop at the ends, and Home and End go
 to the first and last. Tab enters a row on the button last focused there, else
 on the pressed one, else on the first active one, and skips a row with no active
-button. Each button keeps its name, its pressed state and its tooltip. When the
-button that holds focus goes inactive, as the trash and the swatches do once
-nothing is selected, focus moves to the selected element or flow, or else to the
-canvas.
+button. Each button keeps its name, its pressed state and, where it runs a
+command, its tooltip. When the button that holds focus goes inactive, as the
+trash and the swatches do once nothing is selected, focus moves to the selected
+element or flow, or else to the canvas.
 
 Every element and flow is a tab stop whose accessible name comes from the
 model: its name, its kind, what its badge says, and each flag its threats

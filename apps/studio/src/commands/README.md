@@ -34,7 +34,8 @@ entry carries:
   label is never fixed in the language of module load. A label that names a
   distance or a diagram carries that value beside its id.
 - **The situation**, where a person is when the chord works, which places it in
-  the shortcut reference, and **when**, a message id that explains it there.
+  the shortcut reference. A contextual key carries **when** too, a message id
+  that explains it there and in the canvas's description.
 - **The shortcuts**, zero or more chords, in the order they are offered.
 - **`inTextFields`**, whether the chord still fires while a person is typing.
 - **`available`**, where given, the state in which the command is the studio's

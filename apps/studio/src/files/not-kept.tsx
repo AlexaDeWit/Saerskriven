@@ -9,7 +9,7 @@ import styles from './not-kept.module.css';
 import { formatOf } from './session.js';
 
 /**
- * Convert to a Saerskriven model as a button, worded as the File menu words
+ * Convert to a Saerskriven model as a button, worded as the menu words
  * it.
  */
 export function ConvertButton({ className }: { readonly className?: string }) {

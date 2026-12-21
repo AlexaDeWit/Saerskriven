@@ -1021,7 +1021,7 @@ test('the pane heading joins the Tab path only while its name overflows', async 
   await nameField(page, 'Actor').press('Enter');
   await expect.poll(() => scrollsInside(heading)).toBe(true);
   await actions.focus();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
   await expect(heading).toBeFocused();
   expect(await heading.evaluate((node) => node.matches(':focus-visible'))).toBe(
     true,
@@ -1034,11 +1034,9 @@ test('the pane heading joins the Tab path only while its name overflows', async 
     .poll(async () => heading.evaluate((node) => node.scrollTop))
     .toBeGreaterThan(0);
   await page.keyboard.press('Tab');
-  await expect(close).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(heading).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
   await expect(actions).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
 
   await runFromPanel(page, 'Widen pane');
   await expect

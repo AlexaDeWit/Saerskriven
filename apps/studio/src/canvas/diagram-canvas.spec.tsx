@@ -77,7 +77,10 @@ const contextualEntry = (id: ContextualShortcutId): ShortcutEntry => {
 
 const { t } = activeTranslator();
 
-const spelled = ({ label, shortcuts }: ShortcutEntry): string =>
+const spelled = ({
+  label,
+  shortcuts,
+}: Pick<ShortcutEntry, 'label' | 'shortcuts'>): string =>
   `${shortcutLabelText(label, t)}: ${spellShortcuts(shortcuts, hostPlatform, t)}`;
 
 const reader = (): HTMLElement =>

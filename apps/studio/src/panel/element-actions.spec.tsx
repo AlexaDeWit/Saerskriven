@@ -1,5 +1,5 @@
 import type { ElementId } from '@saerskriven/model';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CommandSurfaceProvider } from '../commands/binding.js';
 import { recordingSurface } from '../commands/commands.fixtures.js';
@@ -71,11 +71,14 @@ describe('the menu of an element panel', () => {
     expect(await offeredFor(note.id)).not.toContain('Rename');
   });
 
-  it('opens the name of the element in a field', async () => {
+  it('opens a field over the canvas, and folds the drawer away from it', async () => {
     const user = userEvent.setup();
     modelStore.setState(initialState(sampleModel), true);
     render(
       <CommandSurfaceProvider surface={recordingSurface().surface}>
+        <div data-selection-editor="">
+          <input />
+        </div>
         <ThreatOverlay />
       </CommandSurfaceProvider>,
     );
@@ -83,11 +86,33 @@ describe('the menu of an element panel', () => {
       dispatch(Action.Select({ elementIds: [actorElement] }));
     });
 
+    await user.click(screen.getByRole('button', { name: 'Expand pane' }));
     await chooseAction(user, 'Rename');
 
     expect(modelStore.getState().inlineEditor).toEqual({
       kind: 'name',
       elementId: actorElement,
+    });
+    expect(screen.getByRole('button', { name: 'Expand pane' })).toBeDefined();
+  });
+
+  it('leaves focus on the canvas once Delete from model takes the panel away', async () => {
+    const user = userEvent.setup();
+    modelStore.setState(initialState(sampleModel), true);
+    render(
+      <CommandSurfaceProvider surface={recordingSurface().surface}>
+        <div className="react-flow" data-testid="canvas" tabIndex={-1} />
+        <ThreatOverlay />
+      </CommandSurfaceProvider>,
+    );
+    act(() => {
+      dispatch(Action.Select({ elementIds: [actorElement] }));
+    });
+
+    await chooseAction(user, 'Delete from model');
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByTestId('canvas'));
     });
   });
 });

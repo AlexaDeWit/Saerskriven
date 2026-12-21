@@ -189,6 +189,7 @@
 }
 
 .actionsPanel {
+  z-index: 2;
   background: var(--saer-colour-surface-raised);
 }
 

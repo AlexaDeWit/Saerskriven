@@ -91,7 +91,14 @@ export function ThreatPanel({
   return (
     <PanelFrame
       {...frame}
-      actions={<ElementActions element={element} />}
+      actions={
+        <ElementActions
+          element={element}
+          onOpen={() => {
+            setCollapsed(true);
+          }}
+        />
+      }
       lastActions={<MenuCommand command="delete-from-model" />}
       heading={elementHeading(element, elementsById(elements), t)}
       subheading={<AlsoOn elementId={element.id} />}

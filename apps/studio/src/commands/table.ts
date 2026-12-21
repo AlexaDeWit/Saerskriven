@@ -52,7 +52,7 @@ import type { Situation } from './situations.js';
 import type { CommandSurface, FileCommands, ViewCommands } from './surface.js';
 
 /** One registered command, before its id narrows to a known one. */
-export type CommandEntry = ShortcutEntry & {
+export type CommandEntry = Omit<ShortcutEntry, 'when'> & {
   readonly situation: Situation;
   readonly inTextFields: boolean;
   readonly available?: (state: State) => boolean;
@@ -72,17 +72,12 @@ const editCommand = <const Id extends string>(
   entry: Pick<Built<Id>, 'id' | 'label' | 'shortcuts' | 'run'> & {
     readonly situation?: Situation;
   },
-): Built<Id> =>
-  command({
-    situation: 'element',
-    ...entry,
-    when: 'commands.when-selection-outside-fields-and-overlays',
-  });
+): Built<Id> => command({ situation: 'element', ...entry });
 
 const fileCommand = <const Id extends string>({
   operation,
   ...entry
-}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts' | 'when' | 'available'> & {
+}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts' | 'available'> & {
   readonly inTextFields?: boolean;
   readonly operation: keyof FileCommands;
 }): Built<Id> =>
@@ -97,7 +92,7 @@ const fileCommand = <const Id extends string>({
 const viewCommand = <const Id extends string>({
   operation,
   ...entry
-}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts' | 'when'> & {
+}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts'> & {
   readonly situation?: Situation;
   readonly operation: keyof ViewCommands;
 }): Built<Id> =>
@@ -112,7 +107,7 @@ const viewCommand = <const Id extends string>({
 const toolCommand = <const Id extends string>({
   tool,
   ...entry
-}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts' | 'when'> & {
+}: Pick<Built<Id>, 'id' | 'label' | 'shortcuts'> & {
   readonly tool: Tool;
 }): Built<Id> =>
   command({
@@ -142,7 +137,6 @@ const accentCommand = <const Id extends string>({
           },
     situation: 'element',
     shortcuts: [],
-    when: 'commands.when-accent-bar',
     run: () => {
       accentSelected(accent);
     },
@@ -166,14 +160,12 @@ export const commandTable = {
     id: 'open',
     label: 'commands.label-open',
     shortcuts: [mod('o')],
-    when: 'commands.when-outside-text-fields',
     operation: 'open',
   }),
   save: fileCommand({
     id: 'save',
     label: 'commands.label-save',
     shortcuts: [mod('s')],
-    when: 'commands.when-anywhere',
     inTextFields: true,
     operation: 'save',
   }),
@@ -181,7 +173,6 @@ export const commandTable = {
     id: 'save-as',
     label: 'commands.label-save-as',
     shortcuts: [modShift('s')],
-    when: 'commands.when-anywhere',
     inTextFields: true,
     operation: 'saveAs',
   }),
@@ -189,7 +180,6 @@ export const commandTable = {
     id: 'convert',
     label: 'commands.label-convert',
     shortcuts: [],
-    when: 'commands.when-menu',
     available: convertible,
     operation: 'convert',
   }),
@@ -197,49 +187,42 @@ export const commandTable = {
     id: 'export-diagram',
     label: 'commands.label-export-diagram',
     shortcuts: [],
-    when: 'commands.when-menu',
     operation: 'exportDiagram',
   }),
   'export-register': fileCommand({
     id: 'export-register',
     label: 'commands.label-export-register',
     shortcuts: [],
-    when: 'commands.when-menu',
     operation: 'exportRegister',
   }),
   'export-markdown-complete': fileCommand({
     id: 'export-markdown-complete',
     label: 'commands.label-export-markdown-complete',
     shortcuts: [],
-    when: 'commands.when-menu',
     operation: 'exportCompleteMarkdown',
   }),
   'export-typst': fileCommand({
     id: 'export-typst',
     label: 'commands.label-export-typst',
     shortcuts: [],
-    when: 'commands.when-menu',
     operation: 'exportTypst',
   }),
   'export-pdf': fileCommand({
     id: 'export-pdf',
     label: 'commands.label-export-pdf',
     shortcuts: [],
-    when: 'commands.when-menu',
     operation: 'exportPdf',
   }),
   'export-png': fileCommand({
     id: 'export-png',
     label: 'commands.label-export-png',
     shortcuts: [],
-    when: 'commands.when-menu',
     operation: 'exportPng',
   }),
   'close-file': fileCommand({
     id: 'close-file',
     label: 'commands.label-close-file',
     shortcuts: [modShift('x')],
-    when: 'commands.when-outside-text-fields',
     operation: 'close',
   }),
   copy: editCommand({
@@ -396,7 +379,6 @@ export const commandTable = {
     label: 'commands.label-undo',
     situation: 'anywhere',
     shortcuts: [mod('z')],
-    when: 'commands.when-anywhere',
     inTextFields: true,
     run: history(Action.Undo(), 'canvas.undo-done'),
   }),
@@ -405,7 +387,6 @@ export const commandTable = {
     label: 'commands.label-redo',
     situation: 'anywhere',
     shortcuts: [modShift('z'), mod('y', 'other')],
-    when: 'commands.when-anywhere',
     inTextFields: true,
     run: history(Action.Redo(), 'canvas.redo-done'),
   }),
@@ -414,7 +395,6 @@ export const commandTable = {
     label: 'commands.label-delete',
     situation: 'element',
     shortcuts: [bare('Delete'), bare('Backspace')],
-    when: 'commands.when-selection-exists-outside-fields',
     run: removeSelected,
   }),
   'delete-from-model': command({
@@ -422,7 +402,6 @@ export const commandTable = {
     label: 'commands.label-delete-from-model',
     situation: 'element',
     shortcuts: [shift('Delete'), shift('Backspace')],
-    when: 'commands.when-selection-exists-outside-fields',
     run: removeSelectedFromModel,
   }),
   'add-existing': command({
@@ -430,7 +409,6 @@ export const commandTable = {
     label: 'commands.label-add-existing',
     situation: 'diagram',
     shortcuts: [bare('e')],
-    when: 'commands.when-outside-fields-and-menus',
     run: openAddExisting,
   }),
   'merge-into': command({
@@ -438,7 +416,6 @@ export const commandTable = {
     label: 'commands.label-merge-into',
     situation: 'element',
     shortcuts: [],
-    when: 'commands.when-merge-into',
     available: mergeable,
     run: openMergeInto,
   }),
@@ -447,7 +424,6 @@ export const commandTable = {
     label: 'commands.label-rename',
     situation: 'element',
     shortcuts: [bare('F2')],
-    when: 'commands.when-one-renameable-item',
     run: renameSelected,
   }),
   'model-panel': command({
@@ -455,7 +431,6 @@ export const commandTable = {
     label: 'commands.label-model-panel',
     situation: 'anywhere',
     shortcuts: [bare('m')],
-    when: 'commands.when-model-panel',
     run: toggleModelPanel,
   }),
   'focus-threats': command({
@@ -463,7 +438,6 @@ export const commandTable = {
     label: 'commands.label-focus-threats',
     situation: 'element',
     shortcuts: [bare('t')],
-    when: 'commands.when-one-item-outside-fields',
     run: focusThreatPanel,
   }),
   'select-all': command({
@@ -471,7 +445,6 @@ export const commandTable = {
     label: 'commands.label-select-all',
     situation: 'diagram',
     shortcuts: [mod('a')],
-    when: 'commands.when-outside-fields',
     run: selectAll,
   }),
   'add-bend': command({
@@ -479,7 +452,6 @@ export const commandTable = {
     label: 'commands.label-add-bend',
     situation: 'flow',
     shortcuts: [character('+')],
-    when: 'commands.when-one-flow-selected',
     run: startBendInsertion,
   }),
   'start-flow': command({
@@ -487,7 +459,6 @@ export const commandTable = {
     label: 'commands.label-start-flow',
     situation: 'element',
     shortcuts: [bare('f')],
-    when: 'commands.when-one-item-selected',
     run: startFlow,
   }),
   'snap-to-grid': command({
@@ -495,7 +466,6 @@ export const commandTable = {
     label: 'commands.label-snap-to-grid',
     situation: 'diagram',
     shortcuts: [modShift('g')],
-    when: 'commands.when-menu',
     run: toggleSnap,
   }),
   'threat-register': command({
@@ -503,14 +473,12 @@ export const commandTable = {
     label: 'commands.label-threat-register',
     situation: 'anywhere',
     shortcuts: [bare('r')],
-    when: 'commands.when-threat-register',
     run: openThreatRegister,
   }),
   'reset-zoom': viewCommand({
     id: 'reset-zoom',
     label: 'commands.label-reset-zoom',
     shortcuts: [mod('1')],
-    when: 'commands.when-outside-text-fields',
     operation: 'resetZoom',
   }),
   'fit-selection': viewCommand({
@@ -518,28 +486,24 @@ export const commandTable = {
     label: 'commands.label-fit-selection',
     situation: 'element',
     shortcuts: [shift('f')],
-    when: 'commands.when-selection-outside-fields',
     operation: 'fitSelection',
   }),
   'fit-to-view': viewCommand({
     id: 'fit-to-view',
     label: 'commands.label-fit-to-view',
     shortcuts: [mod('0')],
-    when: 'commands.when-outside-fields',
     operation: 'fitToView',
   }),
   'zoom-in': viewCommand({
     id: 'zoom-in',
     label: 'commands.label-zoom-in',
     shortcuts: [mod('='), character('+', ['Mod'])],
-    when: 'commands.when-outside-fields',
     operation: 'zoomIn',
   }),
   'zoom-out': viewCommand({
     id: 'zoom-out',
     label: 'commands.label-zoom-out',
     shortcuts: [mod('-')],
-    when: 'commands.when-outside-fields',
     operation: 'zoomOut',
   }),
   'next-diagram': command({
@@ -547,7 +511,6 @@ export const commandTable = {
     label: 'commands.label-next-diagram',
     situation: 'diagram',
     shortcuts: [bare('PageDown')],
-    when: 'commands.when-several-diagrams',
     available: severalDiagrams,
     run: () => {
       stepDiagram('next');
@@ -558,7 +521,6 @@ export const commandTable = {
     label: 'commands.label-previous-diagram',
     situation: 'diagram',
     shortcuts: [bare('PageUp')],
-    when: 'commands.when-several-diagrams',
     available: severalDiagrams,
     run: () => {
       stepDiagram('previous');
@@ -569,7 +531,6 @@ export const commandTable = {
     label: 'commands.label-new-diagram',
     situation: 'diagram',
     shortcuts: [],
-    when: 'commands.when-diagram-switcher',
     run: createDiagram,
   }),
   'rename-diagram': command({
@@ -577,63 +538,54 @@ export const commandTable = {
     label: 'commands.label-rename-diagram',
     situation: 'diagram',
     shortcuts: [],
-    when: 'commands.when-diagram-switcher-with-diagram',
     run: beginRenamingDiagram,
   }),
   'select-tool': toolCommand({
     id: 'select-tool',
     label: 'commands.label-select-tool',
     shortcuts: [bare('v'), escapeChord, bare('1')],
-    when: 'commands.when-select-tool',
     tool: 'select',
   }),
   'hand-tool': toolCommand({
     id: 'hand-tool',
     label: 'commands.label-hand-tool',
     shortcuts: [bare('h'), bare(' ')],
-    when: 'commands.when-hand-tool',
     tool: 'hand',
   }),
   'actor-tool': toolCommand({
     id: 'actor-tool',
     label: 'commands.label-actor-tool',
     shortcuts: [bare('a'), bare('2')],
-    when: 'commands.when-outside-fields-and-menus',
     tool: 'actor',
   }),
   'process-tool': toolCommand({
     id: 'process-tool',
     label: 'commands.label-process-tool',
     shortcuts: [bare('p'), bare('3')],
-    when: 'commands.when-outside-fields-and-menus',
     tool: 'process',
   }),
   'store-tool': toolCommand({
     id: 'store-tool',
     label: 'commands.label-store-tool',
     shortcuts: [bare('s'), bare('4')],
-    when: 'commands.when-outside-fields-and-menus',
     tool: 'store',
   }),
   'note-tool': toolCommand({
     id: 'note-tool',
     label: 'commands.label-note-tool',
     shortcuts: [bare('n'), bare('7')],
-    when: 'commands.when-outside-fields-and-menus',
     tool: 'note',
   }),
   'boundary-box-tool': toolCommand({
     id: 'boundary-box-tool',
     label: 'commands.label-boundary-box-tool',
     shortcuts: [bare('b'), bare('5')],
-    when: 'commands.when-outside-fields-and-menus',
     tool: 'boundary-box',
   }),
   'boundary-curve-tool': toolCommand({
     id: 'boundary-curve-tool',
     label: 'commands.label-boundary-curve-tool',
     shortcuts: [bare('c'), bare('6')],
-    when: 'commands.when-outside-fields-and-menus',
     tool: 'boundary-curve',
   }),
   'accent-none': accentCommand({ id: 'accent-none', accent: undefined }),
@@ -650,7 +602,6 @@ export const commandTable = {
     label: 'commands.label-shortcut-reference',
     situation: 'anywhere',
     shortcuts: [character('?'), bare('F1')],
-    when: 'commands.when-outside-fields-and-menus',
     run: (surface) => {
       surface.reference.toggle();
     },

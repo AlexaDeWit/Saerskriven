@@ -45,7 +45,7 @@ test(
   },
 );
 
-test('converts from the File menu, saving Saerskriven YAML under the file name, and turns every control on', async ({
+test('converts from the menu, saving Saerskriven YAML under the file name, and turns every control on', async ({
   page,
 }) => {
   await openFile(page, featureCompleteFile);

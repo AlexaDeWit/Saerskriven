@@ -66,41 +66,14 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'label-accent-strong': 'Accentuation forte {slot}',
   'label-accent-light': 'Accentuation légère {slot}',
   'label-shortcut-reference': 'Raccourcis clavier',
-  'when-selection-outside-fields-and-overlays':
-    'Avec une sélection sur le canevas, hors des champs de texte et des menus ouverts',
-  'when-outside-text-fields': 'Hors des champs de texte',
-  'when-anywhere': 'Partout dans le studio',
-  'when-menu': 'Depuis le menu',
-  'when-merge-into':
-    'Depuis le menu de l’en-tête du volet, quand un seul élément est sélectionné et que le modèle en contient un autre du même genre',
-  'when-selection-outside-fields':
-    'Avec une sélection sur le canevas, hors des champs de texte',
   'when-selection-exists-outside-fields':
     'Une sélection existe sur le canevas et le focus est hors des champs de texte',
-  'when-one-renameable-item':
-    'Un seul élément renommable du canevas est sélectionné',
-  'when-model-panel':
-    'Le focus est hors des champs de texte et des menus ouverts. Ouvre sur l’onglet Menaces avec le focus sur celui-ci et vide la sélection du canevas, ou referme si déjà affiché',
-  'when-threat-register':
-    'Le focus est hors des champs de texte et des menus ouverts. Ouvre le registre par-dessus le canevas avec le focus sur sa première ligne, ou y ramène le focus s’il est déjà ouvert',
   'when-one-item-outside-fields':
     'Un seul élément du canevas est sélectionné et le focus est hors des champs de texte',
-  'when-outside-fields': 'Le focus est hors des champs de texte',
-  'when-one-flow-selected': 'Un seul flux est sélectionné',
-  'when-one-item-selected': 'Un seul élément du canevas est sélectionné',
-  'when-several-diagrams':
-    'Le modèle contient plus d’un diagramme et le focus est hors des champs de texte',
-  'when-diagram-switcher': 'Depuis le sélecteur de diagramme',
-  'when-diagram-switcher-with-diagram':
-    'Depuis le sélecteur de diagramme, tant que le modèle contient un diagramme',
   'when-select-tool':
     'Hors des champs de texte. Échap annule le placement et vide la sélection',
   'when-hand-tool':
     'Maintenez Espace pour un outil Main temporaire, hors des champs de texte',
-  'when-accent-bar':
-    'Depuis la barre d’accentuation, avec un élément ou un flux sélectionné',
-  'when-outside-fields-and-menus':
-    'Le focus est hors des champs de texte et des menus ouverts',
   'group-edit': 'Édition',
   'group-tools': 'Outils',
   'group-accent': 'Accentuation',

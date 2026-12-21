@@ -1,5 +1,5 @@
 import { useStore, useViewport } from '@xyflow/react';
-import { useId, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { IconCommandButton } from '../commands/command-button.js';
 import type { CommandId } from '../commands/registry.js';
 import { ActionsMenu, MenuRule } from '../files/actions-menu.js';
@@ -70,6 +70,16 @@ function Toolbar({ panelCover }: { readonly panelCover: number }) {
   const countId = useId();
   const row = useToolbarRow(focusCanvas);
   const bounds = selectionBounds(layout, selection, { zoom, coarse });
+
+  useLayoutEffect(() => {
+    const drawn = toolbar.current;
+    return () => {
+      if (drawn?.contains(document.activeElement) === true) {
+        focusCanvas();
+      }
+    };
+  }, []);
+
   const nodes = layout.nodes.filter(({ id }) => selection.includes(id)).length;
 
   return (
@@ -86,7 +96,12 @@ function Toolbar({ panelCover }: { readonly panelCover: number }) {
       <span className={styles.count} id={countId}>
         {t('tools.selected-count', { count: selection.length })}
       </span>
-      <div className={styles.buttons} ref={row}>
+      <div
+        aria-labelledby={countId}
+        className={styles.buttons}
+        ref={row}
+        role="toolbar"
+      >
         {groups.map(({ least, commands }) => (
           <div className={styles.buttonGroup} key={commands[0]}>
             {commands.map((command) => (

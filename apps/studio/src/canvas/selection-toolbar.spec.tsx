@@ -26,6 +26,7 @@ describe('SelectionToolbar', () => {
     resetTools();
     render(
       <ReactFlowProvider>
+        <div className="react-flow" data-testid="canvas" tabIndex={-1} />
         <SelectionToolbar panelCover={0} />
       </ReactFlowProvider>,
     );
@@ -85,5 +86,14 @@ describe('SelectionToolbar', () => {
       modelStore.getState().present.elements.map(({ id }) => id),
     ).not.toContain(actorElement);
     expect(screen.queryByRole('group')).toBeNull();
+  });
+
+  it('leaves focus on the canvas when it goes away with it', () => {
+    selecting([actorElement, processElement]);
+    button('Align left').focus();
+
+    selecting([actorElement]);
+
+    expect(document.activeElement).toBe(screen.getByTestId('canvas'));
   });
 });

@@ -401,4 +401,8 @@ test('macOS uses Command shortcuts and Shift-Command-Z for redo', async ({
   await expect(reference.locator('[data-command-id="redo"] kbd')).toHaveText(
     '⇧⌘Z',
   );
+  await reference
+    .getByRole('tab', { name: 'An element selected', exact: true })
+    .click();
+  await expect(reference.locator('[data-command-id="delete"]')).toBeVisible();
 });

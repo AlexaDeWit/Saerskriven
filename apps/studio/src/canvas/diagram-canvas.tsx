@@ -36,6 +36,7 @@ import {
   contextualShortcuts,
   describeContextualShortcuts,
   pressesContextualShortcut,
+  type ContextualShortcutId,
 } from '../commands/contextual-shortcuts.js';
 import { commandFor, describeCommandShortcuts } from '../commands/registry.js';
 import { hostPlatform } from '../commands/shortcuts.js';
@@ -114,12 +115,20 @@ const flowKeys = [
   'toggle-canvas-item',
 ] as const;
 
+const toolbarKeys: ReadonlySet<ContextualShortcutId> = new Set([
+  'move-in-toolbar',
+  'toolbar-ends',
+]);
+
 const canvasCommands = [
-  'hand-tool',
-  'focus-threats',
-  'delete',
-  'delete-from-model',
-  'select-tool',
+  { id: 'hand-tool', when: 'commands.when-hand-tool' },
+  { id: 'focus-threats', when: 'commands.when-one-item-outside-fields' },
+  { id: 'delete', when: 'commands.when-selection-exists-outside-fields' },
+  {
+    id: 'delete-from-model',
+    when: 'commands.when-selection-exists-outside-fields',
+  },
+  { id: 'select-tool', when: 'commands.when-select-tool' },
 ] as const;
 
 type CanvasKeyboardText = {
@@ -163,7 +172,9 @@ function useCanvasKeyboardText(): CanvasKeyboardText {
       },
       description: describeContextualShortcuts(
         contextualShortcuts
-          .filter((entry) => entry.situation !== 'lists')
+          .filter(
+            ({ id, situation }) => situation !== 'lists' || toolbarKeys.has(id),
+          )
           .map((entry) => entry.id),
         hostPlatform,
         t,

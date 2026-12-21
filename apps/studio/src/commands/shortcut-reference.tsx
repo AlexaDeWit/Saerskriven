@@ -45,7 +45,8 @@ import {
 } from './shortcuts.js';
 import styles from './shortcut-reference.module.css';
 
-type Listed = ShortcutEntry & {
+type Listed = Omit<ShortcutEntry, 'when'> & {
+  readonly when?: ShortcutEntry['when'];
   readonly situation: Situation;
   readonly contextual: boolean;
 };
@@ -287,7 +288,7 @@ function Entries({
               </kbd>
             ))}
           </div>
-          {explained.has(entry.situation) && (
+          {entry.when !== undefined && explained.has(entry.situation) && (
             <span className={styles.when}>{t(entry.when)}</span>
           )}
         </li>
