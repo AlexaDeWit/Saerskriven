@@ -1,5 +1,4 @@
 import { ReadFailure } from '@saerskriven/formats';
-import { ShareLinkFailure } from '@saerskriven/formats/share-link';
 import {
   addElement,
   diagramsOf,
@@ -24,7 +23,6 @@ import { reduce } from './reducer.js';
 import { activeDiagramId, drawnElementById } from './selectors.js';
 import {
   FileLifecycle,
-  LinkFailure,
   StudioFailure,
   initialState,
   placeholderModel,
@@ -93,7 +91,6 @@ type StudioActionTag =
   | 'HideModelPanel'
   | 'InlineEditing'
   | 'Imported'
-  | 'LinkOpened'
   | 'Opened'
   | 'Saved'
   | 'Converted'
@@ -102,7 +99,6 @@ type StudioActionTag =
   | 'ReadFailed'
   | 'FileRefused'
   | 'RecentFileGone'
-  | 'LinkRefused'
   | 'DismissFailure';
 
 type ModelActionTag = Exclude<Action['_tag'], StudioActionTag>;
@@ -264,7 +260,7 @@ const applied: ActionsByTag<ModelActionTag> = {
     },
   }),
   ReplaceMitigation: Action.ReplaceMitigation({
-    mitigation: { ...heldMitigation, title: 'Signed share links' },
+    mitigation: { ...heldMitigation, title: 'Signed session tokens' },
   }),
   LinkMitigation: Action.LinkMitigation({
     mitigationId: firstMitigation,
@@ -577,7 +573,6 @@ const studioActions: ActionsByTag<StudioActionTag> = {
     format: 'otm',
     divergences: [],
   }),
-  LinkOpened: Action.LinkOpened({ model: emptyModel, name: 'shared.yaml' }),
   Saved: Action.Saved({ name: 'model.yaml', source: nativeSource }),
   Converted: Action.Converted({ name: 'model.yaml' }),
   Closed: Action.Closed(),
@@ -598,9 +593,6 @@ const studioActions: ActionsByTag<StudioActionTag> = {
     reason: 'the browser said no',
   }),
   RecentFileGone: Action.RecentFileGone({ name: 'moved.yaml' }),
-  LinkRefused: Action.LinkRefused({
-    failure: LinkFailure.Codec({ failure: ShareLinkFailure.NotAShareLink() }),
-  }),
   DismissFailure: Action.DismissFailure(),
 };
 
@@ -1102,7 +1094,7 @@ describe('a record', () => {
     ]);
   });
 
-  it('stays on its other threats when a shared link is unlinked', () => {
+  it('stays on its other threats when one of them is unlinked', () => {
     const shared = reduce(recordedStart, applied.LinkAssumption);
     const unlinked = reduce(shared, applied.UnlinkAssumption);
     expect(unlinked.present.assumptions).toEqual([
@@ -1456,9 +1448,6 @@ describe('the active diagram', () => {
     expect(
       reduce(switched, studioActions.Imported).activeDiagram,
     ).toBeUndefined();
-    expect(
-      reduce(switched, studioActions.LinkOpened).activeDiagram,
-    ).toBeUndefined();
     expect(reduce(switched, Action.Closed()).activeDiagram).toBeUndefined();
   });
 });
@@ -1729,18 +1718,6 @@ describe('a refusal outside the model', () => {
     expect(next.lastFailure).toEqual(
       StudioFailure.File({ reason: 'the browser said no' }),
     );
-  });
-
-  it('records why a shared link opened nothing, leaving the model and the file alone', () => {
-    const opened = reduce(withHistory, studioActions.Opened);
-    const next = reduce(opened, studioActions.LinkRefused);
-
-    expect(next.lastFailure).toEqual(
-      StudioFailure.Link({ failure: studioActions.LinkRefused.failure }),
-    );
-    expect(next.present).toBe(opened.present);
-    expect(next.saved).toBe(opened.saved);
-    expect(next.file).toBe(opened.file);
   });
 
   it('clears a stale refusal once a save lands', () => {

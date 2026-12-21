@@ -14,7 +14,6 @@ import {
 import { commandById, type CommandId } from '../commands/registry.js';
 import { useTranslator } from '../messages/locale.js';
 import {
-  activeDiagram,
   canRedo,
   canUndo,
   holdsUnsavedWork,
@@ -49,13 +48,9 @@ type UnsavedChangesCommandProps = {
   readonly command: CommandId;
   readonly proceed: () => void;
   readonly question: DiscardQuestion;
-  readonly questionRef?: RefObject<HTMLDivElement | null>;
 };
 
-type DiscardQuestion =
-  | 'menu.discard-and-open'
-  | 'menu.discard-and-open-link'
-  | 'menu.discard-and-new';
+type DiscardQuestion = 'menu.discard-and-open' | 'menu.discard-and-new';
 
 function UnsavedChangesCommand({
   asking,
@@ -64,18 +59,13 @@ function UnsavedChangesCommand({
   command,
   proceed,
   question,
-  questionRef,
 }: UnsavedChangesCommandProps) {
   const { t } = useTranslator();
 
   return (
     <>
       <RegisteredMenuCommand
-        asking={
-          asking
-            ? { question: t(question), answer: proceed, itemRef: questionRef }
-            : undefined
-        }
+        asking={asking ? { question: t(question), answer: proceed } : undefined}
         entry={commandById(command)}
         keepOpen={asksFirst && !asking}
       />
@@ -125,8 +115,6 @@ export function StudioMenu({
 
   useCloseGuard(guarded);
   useAsking(session.opening, unsaved, setOpen, session.cancelOpen);
-  useAsking(session.linking, unsaved, setOpen, session.cancelLink);
-  const askingLink = session.linking && unsaved;
   useAsking(session.closing, unsaved, setOpen, session.cancelClose);
   const cancelRecent = session.recent?.cancel ?? nothingAsked;
   useAsking(
@@ -137,14 +125,8 @@ export function StudioMenu({
   );
   useChoosing(session.choosing, setOpen);
 
-  const {
-    attachPicker,
-    cancelOpen,
-    cancelChoice,
-    cancelClose,
-    cancelLink,
-    receive,
-  } = session;
+  const { attachPicker, cancelOpen, cancelChoice, cancelClose, receive } =
+    session;
 
   return (
     <div className={styles.bar} ref={bar}>
@@ -154,7 +136,6 @@ export function StudioMenu({
           setOpen(next);
           if (!next) {
             cancelOpen();
-            cancelLink();
             cancelClose();
             cancelChoice();
             cancelRecent();
@@ -172,7 +153,6 @@ export function StudioMenu({
         </DropdownMenu.Trigger>
         <SubmenuEdge value={bar}>
           <MenuPanel
-            askingLink={askingLink}
             colourMode={colourMode ?? 'system'}
             dirty={dirty}
             onColourModeChange={onColourModeChange}
@@ -198,7 +178,6 @@ export function StudioMenu({
 }
 
 type MenuPanelProps = {
-  readonly askingLink: boolean;
   readonly colourMode: ColourMode;
   readonly dirty: boolean;
   readonly onColourModeChange?: (mode: ColourMode) => void;
@@ -207,7 +186,6 @@ type MenuPanelProps = {
 };
 
 function MenuPanel({
-  askingLink,
   colourMode,
   dirty,
   onColourModeChange,
@@ -224,7 +202,7 @@ function MenuPanel({
       {...panelPlacement}
       className={styles.panel}
     >
-      <FileMenu askingLink={askingLink} session={session} unsaved={unsaved} />
+      <FileMenu session={session} unsaved={unsaved} />
       <DropdownMenu.Separator className={styles.rule} />
       <AppearanceMenu mode={colourMode} onChange={onColourModeChange} />
       <LanguageMenu />
@@ -272,45 +250,31 @@ function FileState({ dirty }: { readonly dirty: boolean }) {
 }
 
 function FileMenu({
-  askingLink,
   session,
   unsaved,
 }: {
-  readonly askingLink: boolean;
   readonly session: FileSession;
   readonly unsaved: boolean;
 }) {
   const file = useModelStore((state) => state.file);
-  const linkQuestion = useRef<HTMLDivElement>(null);
   const {
     asksFormat,
     cancelOpen,
     cancelClose,
-    cancelLink,
     chooseFormat,
     choosing,
     closing,
     commands,
     confirmOpen,
     confirmClose,
-    confirmLink,
     opening,
     recent,
   } = session;
   const { t } = useTranslator();
-  const noDiagram = useModelStore(
-    (state) => activeDiagram(state) === undefined,
-  );
   const format = formatOf(file);
   const convertible = notKeptIn(file).size > 0;
   const askingOpen = opening && unsaved;
   const askingClose = closing && unsaved;
-
-  useEffect(() => {
-    if (askingLink) {
-      linkQuestion.current?.focus();
-    }
-  }, [askingLink]);
 
   return (
     <DropdownMenu.Group>
@@ -363,16 +327,6 @@ function FileMenu({
           ))}
       {convertible && <MenuCommand command="convert" />}
       <ExportMenu />
-      <UnsavedChangesCommand
-        asking={askingLink}
-        asksFirst={false}
-        cancel={cancelLink}
-        command="share"
-        proceed={confirmLink}
-        question="menu.discard-and-open-link"
-        questionRef={linkQuestion}
-      />
-      <MenuCommand command="share-diagram" disabled={noDiagram} />
       <UnsavedChangesCommand
         asking={askingClose}
         asksFirst={unsaved}

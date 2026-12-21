@@ -16,9 +16,9 @@ which builds each executable as a Node
 [single executable application](https://nodejs.org/api/single-executable-applications.html)
 and builds every target on one Linux machine: `x86_64-unknown-linux-gnu`,
 `aarch64-unknown-linux-gnu`, `aarch64-apple-darwin` and
-`x86_64-pc-windows-msvc`. It runs the host executable five times: once for its
-version, once to validate `test-data/saerskriven/two-diagrams.yaml`, once each
-to render that model to PDF and to PNG, and once to write it as a share link.
+`x86_64-pc-windows-msvc`. It runs the host executable four times: once for its
+version, once to validate `test-data/saerskriven/two-diagrams.yaml`, and once
+each to render that model to PDF and to PNG.
 Node 26.15.1 runs development and tests, packages each executable, and is the
 runtime inside it. This pin includes the November and December 2026 security
 fixes.
@@ -33,14 +33,12 @@ every pull request and on every main, tag and manual run.
 Anything not inlined into the bundle by esbuild, and not embedded by the
 packaging script, does not exist for a user who has only the executable.
 `apps/cli/dist/assets` is the directory the build gathers those files in, and
-it holds four kinds of file.
+it holds three kinds of file.
 
 - **The Typst WebAssembly module**, copied out of the node_modules of
   `@saerskriven/render`, the package that declares the compiler, and pinned by
   the catalog and the lockfile.
 - **The rasterizer module**, described [below](#the-svg-rasterizer).
-- **The brotli module**, described [below](#the-brotli-module), which
-  `saer share` compresses a link with.
 - **Five Liberation faces and their licence**, copied out of the store path
   `SAERSKRIVEN_FONTS_DIR` names. Every dev shell exports it from the pinned
   nixpkgs' `liberation_ttf`, so the fonts' provenance is the `nixpkgs` revision
@@ -69,36 +67,35 @@ the missing variable. The packaging script's PDF render is the second: an
 executable packaged without the Typst module, or with no `.ttf` beside it,
 writes no PDF (`apps/cli/src/pdf.ts` refuses a fontless install rather than
 typesetting a document with no text), so the `%PDF-` test fails. Its PNG
-render and its share link stop an executable packaged without the rasterizer
-or the brotli module the same way.
+render stops an executable packaged without the rasterizer the same way.
 
 ## The WebAssembly modules
 
-Two Rust crates become WebAssembly modules in the flake: the `resvg-wasm`
-project builds the [SVG rasterizer](#the-svg-rasterizer) and the
-`brotli-wasm` project builds the [brotli module](#the-brotli-module). Each
-crate and every crate under it are pinned by the module's `Cargo.lock` and its
-checksums, fetched before the build and compiled with no network, so two builds
-of one commit write one module.
+A Rust crate becomes a WebAssembly module in the flake: the `resvg-wasm`
+project builds the [SVG rasterizer](#the-svg-rasterizer). The crate and every
+crate under it are pinned by the module's `Cargo.lock` and its checksums,
+fetched before the build and compiled with no network, so two builds of one
+commit write one module. What this section says of a module holds for any
+module the flake adds.
 
-Nix keeps the compilation and nx owns the dependency: each project's one target
-runs `nix build` to a fixed out-link under `dist/`, and every target that
-carries a module depends on that build, so nothing has to be built first by
-hand:
+Nix keeps the compilation and nx owns the dependency: each module project's
+one target runs `nix build` to a fixed out-link under `dist/`, and every target
+that carries a module depends on that build, so nothing has to be built first
+by hand:
 
 ```sh
-pnpm nx run resvg-wasm:build          # one module alone
-pnpm nx build @saerskriven/studio     # builds both on the way
+pnpm nx run resvg-wasm:build          # the module alone
+pnpm nx build @saerskriven/studio     # builds it on the way
 pnpm nx test @saerskriven/render      # builds the rasterizer
 ```
 
-The flake names each module's path in a variable, `SAERSKRIVEN_RESVG_WASM` and
-`SAERSKRIVEN_BROTLI_WASM`, which the module's `project.json` under `nix/` writes
-it to. The variable names where the module will be rather than a store path, so
-it is the graph edge and not the variable that puts a file there, and a target
-that carries a module without declaring the edge fails on its first build.
-Declaring it is two lines: `dependsOn` on the module's build, and that build's
-output among the target's inputs.
+The flake names each module's path in a variable, `SAERSKRIVEN_RESVG_WASM` for
+the rasterizer, which the module's `project.json` under `nix/` writes it to. The
+variable names where the module will be rather than a store path, so it is the
+graph edge and not the variable that puts a file there, and a target that
+carries a module without declaring the edge fails on its first build. Declaring
+it is two lines: `dependsOn` on the module's build, and that build's output
+among the target's inputs.
 
 `pnpm snapshots:update` runs Vitest outside nx, so it builds nothing on the
 way. In a checkout with no `dist/resvg-wasm`, run `pnpm nx run resvg-wasm:build`
@@ -118,7 +115,7 @@ path rather than compiling the crate. A change under `nix/resvg-wasm` or to the
 builder and scripts every module shares, or a `flake.lock` bump that moves the
 Rust toolchain, is what makes a job pay the compile.
 
-Both modules are built by [`nix/wasm-module.nix`](../nix/wasm-module.nix), under
+Every module is built by [`nix/wasm-module.nix`](../nix/wasm-module.nix), under
 the ban on unsafe Rust that [CODING.md](../CODING.md#rust-modules) states: a
 logic crate that forbids `unsafe_code` and an export crate whose `src/lib.rs` is
 the export table alone, checked before the compile and on the built module by
@@ -147,7 +144,7 @@ and `height()`, whose size is reset to 0 with the buffer. Emptying frees the
 buffer's memory and does not wipe it, so the rule covers what the getters answer
 and not what the module's memory still holds.
 
-[`@saerskriven/wasm`](../packages/wasm/README.md) drives both modules, compiles
+[`@saerskriven/wasm`](../packages/wasm/README.md) drives every module, compiles
 each module once per byte array and runs each call on its own instance, and
 `flakeModuleAsset` on its `build-assets` subpath locates a module through its
 variable. A suite that runs a module skips where the variable is unset or
@@ -173,28 +170,6 @@ caller, as the `pdf` subpath takes the Typst module, and `resvgWasmAsset` on
 the `@saerskriven/render/build-assets` subpath locates it. The CLI build copies
 the module into `apps/cli/dist/assets`, and the studio build emits it as a
 hashed asset of the website. Both refuse a build that has no module.
-
-### The brotli module
-
-The `brotli-wasm` project builds the module out of the `brotli` crate
-([`dropbox/rust-brotli`](https://github.com/dropbox/rust-brotli)), pinned by
-[`nix/brotli-wasm/Cargo.lock`](../nix/brotli-wasm/Cargo.lock), which share
-links compress with (#604). It holds an encoder, at quality 11 with no custom
-dictionary so any standard brotli decoder reads its output, and a decoder that
-refuses a stream at the first byte past a maximum the caller names. The
-encoder's window is the smallest that covers the input, capped at 24 bits,
-because its memory follows the window and a larger one shortens no link. Its
-logic crate is [`nix/brotli-wasm/codec`](../nix/brotli-wasm/codec), and its
-export table [`src/lib.rs`](../nix/brotli-wasm/src/lib.rs) names its calls,
-`compress()` and `decompress(maximum)`. `SAERSKRIVEN_BROTLI_WASM` names its
-path.
-
-`@saerskriven/formats/brotli` takes the module as bytes from its caller, and
-`brotliWasmAsset` on the `@saerskriven/formats/build-assets` subpath locates
-it. The studio's build resolves `virtual:saerskriven-brotli-wasm?url` to the
-module as a hashed asset, so a page can fetch it only when it needs it. The CLI
-build copies the module into `apps/cli/dist/assets`, as it copies the
-rasterizer, and both refuse a build that has no module.
 
 ## The runtime inside an executable
 
@@ -229,8 +204,8 @@ controls decide what goes in:
   `saer`. The signature is among the compared bytes. It is not a Developer ID
   signature, and nothing is notarised.
 - **The inputs are printed.** The packaging script's last lines are the
-  bundle's SHA-256, then each staged font's, their licence's, the rasterizer's
-  and the brotli module's, then the `SHA256SUMS` it wrote for the executables,
+  bundle's SHA-256, then each staged font's, their licence's and the
+  rasterizer's, then the `SHA256SUMS` it wrote for the executables,
   so a nixpkgs bump that redraws a glyph shows in a run's log.
 
 Each Linux build prints one line from the library Node injects with,

@@ -31,7 +31,7 @@ import type {
   ThreatId,
 } from '@saerskriven/model';
 import { Data } from 'effect';
-import type { InlineEditor, LinkFailure } from './state.js';
+import type { InlineEditor } from './state.js';
 import type { SyncedState } from './sync.js';
 
 /**
@@ -214,7 +214,6 @@ export type Action = Data.TaggedEnum<{
     readonly format: ImportFormat;
     readonly divergences: readonly Divergence[];
   };
-  LinkOpened: { readonly model: Model; readonly name: string };
   Saved: { readonly name: string; readonly source: RetainedSource };
   Converted: { readonly name: string };
   Closed: {};
@@ -228,7 +227,6 @@ export type Action = Data.TaggedEnum<{
     readonly reason: string;
   };
   RecentFileGone: { readonly name: string };
-  LinkRefused: { readonly failure: LinkFailure };
   DismissFailure: {};
 }>;
 

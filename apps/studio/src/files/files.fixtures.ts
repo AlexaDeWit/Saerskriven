@@ -1,7 +1,4 @@
 import { saerskrivenYamlCodec } from '@saerskriven/formats';
-import { brotliWasm } from '@saerskriven/formats/fixtures';
-import { writeShareLink } from '@saerskriven/formats/share-link';
-import type { Model } from '@saerskriven/model';
 import { committedText, testDataPath } from '@saerskriven/model/fixtures';
 import { renderSvg } from '@saerskriven/render';
 import { act } from '@testing-library/react';
@@ -33,8 +30,6 @@ import {
 } from './bridge.js';
 import type { RenderExports } from './export-commands.js';
 import type { RecentEntry, RecentStore } from './recent-store.js';
-import type { ShareLinks } from './share-link.js';
-import { writeClipboard } from '../system-clipboard.js';
 
 /**
  * The bytes a PNG file opens with, so a spec can tell one from other content
@@ -458,27 +453,6 @@ export function specBridge(options: SpecBridgeOptions = {}): SpecBridge {
     },
   };
 }
-
-/**
- * The module loader and clipboard a session reads and writes links through:
- * the built module, or what `module` answers, behind a spy counting loads.
- */
-export function specLinks(
-  module: ShareLinks['module'] = () =>
-    Promise.resolve(Result.succeed(brotliWasm())),
-) {
-  const loads = vi.fn<ShareLinks['module']>(module);
-  const links: ShareLinks = { module: loads, copy: writeClipboard };
-  return { links, loads };
-}
-
-/** The fragment of the link `model` shares from the page the spec is on. */
-export const fragmentOf = async (model: Model): Promise<string> =>
-  new URL(
-    Result.getOrThrow(
-      await writeShareLink(model, globalThis.location.href, brotliWasm()),
-    ),
-  ).hash;
 
 /** Puts the page at `address` without a navigation or a `hashchange`. */
 export const visit = (address: string): void => {

@@ -445,27 +445,22 @@ describe('session recovery', () => {
     expect(tab.published).toHaveLength(3);
   });
 
-  it('lands a shared link as it lands an import: unsaved, recoverable, named and published', () => {
+  it('lands an import unsaved, recoverable, named and published', () => {
     const tab = tabs();
     const runtime = createModelStore(tab.storage, tab.sync, placeholderModel);
-    const imported = createModelStore(loaded(), silent, placeholderModel);
     const unformatted = {
       model: sampleModel,
-      name: 'Shared.yaml',
+      name: 'Imported.yaml',
       divergences: [],
     };
 
-    runtime.dispatch(
-      Action.LinkOpened({ model: sampleModel, name: 'Shared.yaml' }),
-    );
-    imported.dispatch(Action.Imported({ ...unformatted, format: 'otm' }));
+    runtime.dispatch(Action.Imported({ ...unformatted, format: 'otm' }));
 
-    const linked = runtime.modelStore.getState();
-    expect(linked.present).toBe(sampleModel);
-    expect(isDirty(linked)).toBe(true);
-    expect(linked.recoveryCurrent).toBe(true);
-    expect(nameOf(linked.file)).toBe('Shared.yaml');
-    expect(linked.file).toEqual(imported.modelStore.getState().file);
+    const imported = runtime.modelStore.getState();
+    expect(imported.present).toBe(sampleModel);
+    expect(isDirty(imported)).toBe(true);
+    expect(imported.recoveryCurrent).toBe(true);
+    expect(nameOf(imported.file)).toBe('Imported.yaml');
     expect(tab.writes.replaced).toBe(1);
     expect(tab.published).toHaveLength(1);
     // @ts-expect-error an import names the format it was converted from

@@ -410,7 +410,7 @@ describe('what the open file keeps', () => {
     showThreatEditor({ threat: recordedThreat(secondThreat, 'mitigated') });
 
     await user.click(button('Add mitigation'));
-    await user.keyboard('Sign every share link');
+    await user.keyboard('Sign every session token');
     await user.tab();
 
     const state = modelStore.getState();

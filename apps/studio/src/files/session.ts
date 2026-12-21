@@ -221,15 +221,6 @@ export function openedBy(
   });
 }
 
-/**
- * The name a model read from a shared link takes: its title as a file name
- * part, or `untitled` where nothing is left, with the native extension, since
- * a link holds the native format.
- */
-export function linkFileName(title: string, untitled: string): string {
-  return `${fileTitle(title, untitled)}${formatFiles[nativeFormat].extensions[0]}`;
-}
-
 /** Uses the written name and identifies save refusals so the existing file remains available for retry. */
 export function savedBy(
   outcome: SaveOutcome,
@@ -330,33 +321,13 @@ export function openReport(
       };
 }
 
-/**
- * What a shared link's read lost, naming the model it produced. A link has no
- * file to save back to, so no loss is one a save keeps, and a link that lost
- * nothing reports nothing.
- */
-export function linkReport(
-  model: Model,
-  divergences: readonly Divergence[],
-): LossReport | undefined {
-  return unkeptReport('open', model, divergences);
-}
-
 /** What a save of `model` lost, and nothing at all where it lost nothing. */
 export function saveReport(
   model: Model,
   divergences: readonly Divergence[],
 ): LossReport | undefined {
-  return unkeptReport('save', model, divergences);
-}
-
-function unkeptReport(
-  occasion: LossOccasion,
-  model: Model,
-  divergences: readonly Divergence[],
-): LossReport | undefined {
   return reported(
-    occasion,
+    'save',
     model,
     lossesOf(divergences, () => false),
   );

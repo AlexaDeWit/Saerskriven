@@ -154,9 +154,9 @@ tools say when they write one:
 The studio says nothing of the version it saves. `saer_new` with `action`
 `create` writes an empty model, which is version 2, and nothing is said at a
 move back to version 2. `saer validate` and every MCP result that names a
-Saerskriven YAML file name the version a save of the model writes. A share link,
-the studio's clipboard and its recovery snapshot carry the text or the document
-a save writes, so they follow the same rule, and the snapshot keeps no retained
+Saerskriven YAML file name the version a save of the model writes. The studio's
+clipboard and its recovery snapshot carry the text or the document a save
+writes, so they follow the same rule, and the snapshot keeps no retained
 document for a Saerskriven YAML file, which its save does not read.
 
 ## `formatVersion`
@@ -472,38 +472,6 @@ produce the same file, so a diff shows the edit and nothing else.
 
 A read preserves the order the file states. It is a write that orders, so a
 hand-edited file reaches canonical order the next time Saerskriven saves it.
-
-## Share links
-
-A share link carries a whole model in its URL fragment:
-`<base URL>#share=<encoding>.<payload>`. The payload is the file a save writes,
-the native YAML text in UTF-8, never the editor's own state, so a link holds
-version 3 wherever a save would write it, and a release that reads only
-versions 1 and 2 refuses that link at `formatVersion`. The codec is
-`writeShareLink` and `readShareLink` on the `@saerskriven/formats/share-link`
-subpath, which take the brotli module as bytes.
-
-| Encoding | Payload                                                                                                                                         |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1`      | The text compressed as one standard brotli stream at quality 11 with no custom dictionary, then base64url without padding (RFC 4648, section 5) |
-
-Every encoding ever issued decodes for good. An encoding is a number of one to
-four ASCII digits, and a later encoding takes a new one. A release refuses a
-number it does not know as `UnknownEncoding`, and anything else where the
-number goes as `Malformed`.
-
-The encoding versions the wrapping, and the document's own `formatVersion`
-versions the content. A link is read through `saerskrivenYamlCodec`, the path a
-file takes, so a link written by an earlier release migrates as its file would,
-and every read limit applies. Decompression stops at `readLimits.maxTextBytes`,
-and a stream that would inflate past it is refused as `ExceededReadLimit`.
-
-A link holds at most 1,048,576 characters, base URL included: Firefox's default
-cap, which Chrome and Safari both exceed, so every link opens in all three. A
-model whose link would pass that gets `TooLong` rather than a link, and one
-whose text is past `readLimits.maxTextBytes` gets `PastReadBound`, since no read
-would open it. A link that was cut off, or holds a character outside the
-base64url alphabet, is refused as `Malformed`: chat tools shorten long links.
 
 ## An example
 

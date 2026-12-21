@@ -7,10 +7,6 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
-  brotliWasmAsset,
-  brotliWasmFile,
-} from '@saerskriven/formats/build-assets';
-import {
   fontsVariable,
   resvgWasmAsset,
   resvgWasmFile,
@@ -100,13 +96,13 @@ const licenceIn = (fonts: string): string => {
 };
 
 // Everything the executable carries beside its bundle, gathered in
-// dist/assets: the fonts and their licence, the SVG rasterizer and the brotli
-// module out of the flake, and the Typst WebAssembly module out of
-// node_modules. esbuild inlines JavaScript and nothing else, so all of it
-// arrives as files. src/assets.ts reads them from there, and the packaging
-// script embeds the same files in an executable (scripts/package-cli.sh). A
-// file that is neither inlined nor embedded does not exist for a user who
-// has only the executable.
+// dist/assets: the fonts and their licence and the SVG rasterizer out of the
+// flake, and the Typst WebAssembly module out of node_modules. esbuild
+// inlines JavaScript and nothing else, so all of it arrives as files.
+// src/assets.ts reads them from there, and the packaging script embeds the
+// same files in an executable (scripts/package-cli.sh). A file that is
+// neither inlined nor embedded does not exist for a user who has only the
+// executable.
 const runtimeAssets = (): readonly RuntimeAsset[] => {
   const fonts = fontsDirectory();
   return [
@@ -117,7 +113,6 @@ const runtimeAssets = (): readonly RuntimeAsset[] => {
     { from: licenceIn(fonts), to: licenceName },
     { from: typstWasmModule, to: basename(typstWasmModule) },
     { from: resvgWasmAsset(refuseUnbuilt('resvg-wasm')), to: resvgWasmFile },
-    { from: brotliWasmAsset(refuseUnbuilt('brotli-wasm')), to: brotliWasmFile },
   ];
 };
 

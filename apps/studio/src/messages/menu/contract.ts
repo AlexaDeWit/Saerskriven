@@ -8,7 +8,6 @@ export const menuMessages = {
   'view-source': text(),
   cancel: text(),
   'discard-and-open': text(),
-  'discard-and-open-link': text(),
   'discard-and-new': text(),
   'discard-and-open-file': text({ name: 'text' }),
   'recent-files': text(),

@@ -101,8 +101,7 @@ compiles do.
 
 The fixture helpers every suite shares live on the `@saerskriven/model/fixtures`
 subpath, those for a suite that runs a flake-built WebAssembly module on
-`@saerskriven/wasm/fixtures`, the built brotli module on
-`@saerskriven/formats/fixtures`, and the mouse and touch events a jsdom suite
+`@saerskriven/wasm/fixtures`, and the mouse and touch events a jsdom suite
 presses a mounted canvas with on `@saerskriven/canvas/fixtures`. Only a spec,
 a test, or a fixture module imports a fixture helper. A fixtures subpath
 resolves to source, so every project that
@@ -182,9 +181,7 @@ before it runs it, the CLI's `test` hashes the whole build output rather than
 only its JavaScript, because the fonts and modules beside the bundle decide
 what a render writes, the `resvg-wasm` build stores the rasterizer module
 that the CLI's build, the studio's build and test, and the tests of
-`@saerskriven/render` and `@saerskriven/mcp` each hash, and the `brotli-wasm`
-build stores the brotli module that the CLI's build, the studio's build and
-test, and the tests of `@saerskriven/formats` and `@saerskriven/mcp` each hash.
+`@saerskriven/render` and `@saerskriven/mcp` each hash.
 
 A leaf target that extends a `targetDefaults` or plugin-inferred array opens it
 with the spread token `"..."`. Without it the leaf array replaces the default,
@@ -264,16 +261,15 @@ The builder runs two scripts on every module:
 A manifest's own lint levels are not checked: `cargo metadata` does not report
 them, and the forbid at the crate root is the rule rustc enforces.
 
-A module's file (`nix/resvg-wasm/default.nix`, `nix/brotli-wasm/default.nix`) is
-data: its crates, the logic crate's direct dependencies, its exports and its
-output's name, which `flake.nix` hands to the builder, so no module file builds
-a derivation or drops one of the builder's phases. `flake.nix`,
-`nix/wasm-module.nix`, the two scripts and the module files are the ban's trust
-root. A change to any of them is reviewed as a change to the ban, and an
-`overrideAttrs` that drops a phase would show there. Each module's `Cargo.lock`
-is trust root too: a dependency bump can reach a re-exported macro that expands
-to unsafe code the forbid does not see, so a lock change is reviewed as a change
-to the ban.
+A module's file (`nix/resvg-wasm/default.nix`) is data: its crates, the logic
+crate's direct dependencies, its exports and its output's name, which
+`flake.nix` hands to the builder, so no module file builds a derivation or drops
+one of the builder's phases. `flake.nix`, `nix/wasm-module.nix`, the two scripts
+and the module files are the ban's trust root. A change to any of them is
+reviewed as a change to the ban, and an `overrideAttrs` that drops a phase would
+show there. Each module's `Cargo.lock` is trust root too: a dependency bump can
+reach a re-exported macro that expands to unsafe code the forbid does not see,
+so a lock change is reviewed as a change to the ban.
 
 The ban covers Saerskriven's own crates. Code inside a dependency is outside
 it. [Building the executables](docs/build.md#the-webassembly-modules)

@@ -36,7 +36,7 @@ import {
 } from '../panel/panel-focus.js';
 import { openThreatRegister } from '../panel/threat-register-state.js';
 import { Action } from '../store/actions.js';
-import { activeDiagram, severalDiagrams } from '../store/selectors.js';
+import { severalDiagrams } from '../store/selectors.js';
 import type { State } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
@@ -246,21 +246,6 @@ export const commandTable = {
     shortcuts: [],
     when: 'commands.when-file-menu',
     operation: 'exportPng',
-  }),
-  share: fileCommand({
-    id: 'share',
-    label: 'commands.label-share',
-    shortcuts: [],
-    when: 'commands.when-share',
-    operation: 'share',
-  }),
-  'share-diagram': fileCommand({
-    id: 'share-diagram',
-    label: 'commands.label-share-diagram',
-    shortcuts: [],
-    when: 'commands.when-share-diagram',
-    available: (state) => activeDiagram(state) !== undefined,
-    operation: 'shareDiagram',
   }),
   'close-file': fileCommand({
     id: 'close-file',

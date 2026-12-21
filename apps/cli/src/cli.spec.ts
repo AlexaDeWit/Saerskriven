@@ -4,7 +4,6 @@ import { runCli, writeOutcome, type CliStreams } from './cli.js';
 import { compare } from './compare.js';
 import { convert } from './convert.js';
 import { render, renderOptionsSchema } from './render.js';
-import { share } from './share.js';
 import { validate } from './validate.js';
 import { cliVersion } from './version.js';
 
@@ -178,17 +177,12 @@ describe('the arguments as the outcome they ask for', () => {
     expect(outcome.out).toContain('--drop-undeclared');
   });
 
-  it('hands share the file it was given', async () => {
-    const absent = testDataPath('absent.json');
-    await expect(runCli(['share', absent])).resolves.toEqual(
-      await share(absent),
-    );
-  });
-
-  it('documents share and the file it takes in share --help', async () => {
-    const outcome = await runCli(['share', '--help']);
-    expect(outcome.code).toEqual(0);
-    expect(outcome.out).toContain('Usage: saer share [options] <file>');
+  it('refuses share, which writes no link since share links retired', async () => {
+    await expect(runCli(['share', 'model.yaml'])).resolves.toEqual({
+      code: 2,
+      out: '',
+      err: "error: unknown command 'share'\n",
+    });
   });
 
   it.each(['otm', 'tmbom'])(

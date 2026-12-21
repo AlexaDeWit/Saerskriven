@@ -29,9 +29,6 @@
       "path": "../wire-saerskriven-yaml/tsconfig.lib.json"
     },
     {
-      "path": "../wasm/tsconfig.lib.json"
-    },
-    {
       "path": "../model/tsconfig.lib.json"
     }
   ],
@@ -40,7 +37,6 @@
     "vite.config.mts",
     "vitest.config.ts",
     "vitest.config.mts",
-    "src/fixtures.ts",
     "src/**/*.fixtures.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",

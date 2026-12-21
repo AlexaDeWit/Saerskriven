@@ -1,8 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { resetTools } from '../canvas/tools.js';
+import { paste, visit } from '../files/files.fixtures.js';
 import { browserRestoreMark } from '../store/recovery-storage.js';
-import { initialState, placeholderModel } from '../store/state.js';
+import { isDirty } from '../store/selectors.js';
+import {
+  FileLifecycle,
+  initialState,
+  placeholderModel,
+} from '../store/state.js';
 import { modelStore } from '../store/store.js';
 import { appTimeout } from './app.fixtures.js';
 import { App } from './app.js';
@@ -37,6 +43,11 @@ describe(
       build.tag = '';
       modelStore.setState(initialState(placeholderModel), true);
       resetTools();
+    });
+
+    afterEach(() => {
+      visit('/');
+      vi.restoreAllMocks();
     });
 
     it.each(['1.2.3', '1.2.3-beta.1'])(
@@ -99,6 +110,30 @@ describe(
 
       await undoThroughMenu(user);
       expect(heldElements()).toBe(3);
+    });
+
+    it('opens normally on an address holding a retired share fragment, and reads nothing from it', async () => {
+      const fetches = vi.spyOn(globalThis, 'fetch');
+      visit('/#share=1.G2QAAIDdj3Yn');
+      render(<App />);
+      paste('#share=1.C4KAAMWdZsKX');
+      await act(
+        () =>
+          new Promise<void>((settle) => {
+            setTimeout(settle, 50);
+          }),
+      );
+
+      const state = modelStore.getState();
+      expect(state.present).toBe(placeholderModel);
+      expect(state.file).toEqual(FileLifecycle.NoFile());
+      expect(isDirty(state)).toBe(false);
+      expect(state.lastFailure).toBeUndefined();
+      expect(screen.getByTestId('failure-notice').textContent).toBe('');
+      expect(screen.getByTestId('loss-report').textContent).toBe('');
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(screen.queryByRole('menuitem')).toBeNull();
+      expect(fetches).not.toHaveBeenCalled();
     });
 
     it('lowers the restore mark once the studio it drew has stood', async () => {

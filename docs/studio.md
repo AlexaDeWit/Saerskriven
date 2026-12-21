@@ -22,14 +22,13 @@ The canvas fills the window. One card centred at the top holds the menu
 button, the diagram switcher joined to it, the tool modes, and under them the
 [accent bar](#accents). The threat panel
 floats over the right edge while something is selected, and the zoom controls
-float at the bottom right. Notices hang under the card: a refused edit, file or
-link, what a save or an open could not keep, and the link a share copied. Each
-stands until you dismiss it or the state it describes resolves. None is removed
-by a timer.
+float at the bottom right. Notices hang under the card: a refused edit or file,
+and what a save or an open could not keep. Each stands until you dismiss it or
+the state it describes resolves. None is removed by a timer.
 
 Screen readers announce canvas activity through a hidden status region on
-all layouts. These announcements take no space over the drawing. File and
-link notices remain visible until dismissed or resolved.
+all layouts. These announcements take no space over the drawing. File notices
+remain visible until dismissed or resolved.
 
 **Appearance** in the menu selects System, Light or Dark, and the choice
 persists across reloads. **Language** beside it selects English (Canada),
@@ -231,44 +230,6 @@ same name. An export that could not place a flow endpoint says so after it
 writes. A refused PDF or PNG export writes nothing and stands until dismissed
 or until a later export.
 
-**Share as link** copies to the clipboard a link holding the whole model, for a
-chat, a ticket or an email, and reports how long the link is. Anyone who holds
-the link can read the whole model, and nothing can take it back, since the
-model is in the link itself. The model travels after the link's `#`, which the
-browser never sends to a server, so it stays out of server logs and `Referer`
-headers. It still lands in browser history, in browser sync and in every chat
-log the link passes through. A link holds at most 1,048,576 characters, the
-most Firefox opens, and a model whose link would be longer is refused with a
-pointer to Save, so it can be shared as a file instead. The report stands until
-dismissed or until a later Share.
-
-**Share diagram as link** copies a link the same way, holding only the diagram
-on screen. The link holds a whole model that a reader opens like any other: the
-model's title, owner, description and contributors as they are, that diagram,
-the elements it places, the threats that name one of them, cut to name only
-those, and the mitigations and assumptions linked to those threats. Threats and
-assumptions that apply to the whole model travel too. Other diagrams, the
-elements this one does not place, and the records linked to none of what
-travels stay out. A flow end attached to an element on another diagram becomes
-a free end at the point where it was drawn, without the frame naming that
-element. Threat numbers keep their gaps, so a reader can tell that the model
-holds other threats. The report names the diagram, and counts what the link
-leaves out, what travels because it applies to the whole model, and the flow
-ends that became free, skipping any count that is zero.
-Anyone who holds the link can read everything in it, and the length limit and
-the clipboard behave as they do for Share as link.
-
-Opening a link, in a new tab or pasted into the address bar of an open one,
-loads the model it holds as an unsaved model named after its title. Over
-unsaved work, the menu opens with Share as link turned into Discard changes and
-open the link, focused, and Cancel under it, as Open asks. A stored session
-that was not read or not drawn counts as unsaved work here as it does for
-Open, since loading the link would replace it. Either answer, or closing the
-menu, takes the link out of the address, so a reload neither asks again nor
-loads it over later edits. A link that was cut off, is too long, holds no
-model, or was written by a later release opens nothing, and the notice says
-which.
-
 The studio keeps the current session in the browser's local storage. A reload
 restores the model, whether it was saved, the file's name and format, and the
 diagram on screen, without the undo history, the selection or an open field.
@@ -280,7 +241,7 @@ If a tab's last start did not finish drawing the stored session, its next
 start leaves that session in storage and opens the Untitled model a new
 session starts on, under a notice saying so. A reload after that tries the
 stored session again. Until then the first edit replaces the stored session
-without asking, while Open, New model and a shared link ask first.
+without asking, while Open and New model ask first.
 
 Every studio tab in one browser profile shows the same model. An edit, an undo,
 an open or a save in one tab reaches the others, while each tab keeps its own

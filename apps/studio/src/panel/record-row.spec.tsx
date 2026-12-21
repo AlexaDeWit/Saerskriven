@@ -30,11 +30,11 @@ import {
 
 const { t } = activeTranslator();
 
-const readOnly = 'Mitigation 1, Read-only share links';
+const readOnly = 'Mitigation 1, Read-only reader access';
 
 const signedIn = 'Assumption 1, Every editor is signed in.';
 
-const expiring = 'Assumption 2, Share links expire.';
+const expiring = 'Assumption 2, Session tokens expire.';
 
 const folded = (name: string): HTMLElement =>
   screen.getByRole('button', { name, expanded: false });
@@ -90,7 +90,7 @@ describe(
     it('names its toggle by its name and headline folded and open, drawing the headline folded and the name open', async () => {
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(firstThreat) });
-      expect(folded(readOnly).textContent).toBe('Read-only share links');
+      expect(folded(readOnly).textContent).toBe('Read-only reader access');
 
       await user.click(folded(readOnly));
 
@@ -142,9 +142,9 @@ describe(
         within(row).queryByRole('button', { name: 'Mitigation 2' }),
       ).toBeNull();
 
-      await user.keyboard('Sign every share link{Enter}');
+      await user.keyboard('Sign every session token{Enter}');
 
-      expect(recordRow('Mitigation 2, Sign every share link')).toBe(row);
+      expect(recordRow('Mitigation 2, Sign every session token')).toBe(row);
     });
 
     it('reads the start of its text where it has no title', () => {
@@ -202,7 +202,7 @@ describe(
       const toggle = opened(readOnly);
       expect(textbox('Mitigation 1 title')).toHaveProperty(
         'value',
-        'Read-only share links',
+        'Read-only reader access',
       );
       expect(button('Unlink mitigation 1')).toBeDefined();
       expect(numbersIn(lineOf(readOnly))).toEqual([2]);
@@ -248,13 +248,13 @@ describe(
         threat: recordedThreat(firstThreat),
         held: {
           field: `mitigation/title/${firstMitigation}`,
-          text: `Read-only${softHyphen} share links`,
+          text: `Read-only${softHyphen} reader access`,
           said: () => 'A refusal',
         },
       });
 
       expect(
-        screen.getByDisplayValue(`Read-only${softHyphen} share links`),
+        screen.getByDisplayValue(`Read-only${softHyphen} reader access`),
       ).toBe(textbox('Mitigation 1 title'));
     });
 
@@ -266,7 +266,7 @@ describe(
             mitigation: {
               ...recordedModel.mitigations[0],
               id: mitigationId('mitigation-rotated'),
-              title: 'Rotate share links',
+              title: 'Rotate session tokens',
             },
           }),
         );
@@ -277,7 +277,7 @@ describe(
       await user.click(button('Unlink mitigation 1'));
 
       expect(document.activeElement).toBe(
-        folded('Mitigation 1, Rotate share links'),
+        folded('Mitigation 1, Rotate session tokens'),
       );
     });
 
@@ -294,7 +294,7 @@ describe(
         screen.getByRole('group', { name: 'Mitigations 1' }),
       ).toBeDefined();
 
-      await user.keyboard('Sign every share link{Enter}');
+      await user.keyboard('Sign every session token{Enter}');
 
       expect(addedMark(row)).not.toBeNull();
       expect(
@@ -316,7 +316,7 @@ describe(
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(firstThreat) });
       await user.click(button('Add assumption'));
-      await user.keyboard('Share links expire.');
+      await user.keyboard('Session tokens expire.');
 
       await user.tab();
 

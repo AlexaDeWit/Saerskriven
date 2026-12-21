@@ -55,7 +55,7 @@ describe('recordsLinkedTo and linkableRecords', () => {
   const shared = {
     ...mitigation,
     id: mitigationId('mitigation-shared'),
-    title: 'Read-only share links',
+    title: 'Read-only reader access',
     threats: [firstThreat, secondThreat],
   };
   const records = [mitigation, shared];

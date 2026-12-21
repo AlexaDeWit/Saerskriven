@@ -269,7 +269,6 @@ export function reduce(state: State, action: Action): State {
       file: FileLifecycle.Opened({ name, source }),
     }),
     Imported: ({ model, name }) => arrivedUnsaved(model, name),
-    LinkOpened: ({ model, name }) => arrivedUnsaved(model, name),
     Saved: ({ name, source }) => ({
       ...state,
       saved: state.present,
@@ -293,10 +292,6 @@ export function reduce(state: State, action: Action): State {
       ...state,
       file: FileLifecycle.NoFile(),
       lastFailure: StudioFailure.RecentFileGone({ name }),
-    }),
-    LinkRefused: ({ failure }) => ({
-      ...state,
-      lastFailure: StudioFailure.Link({ failure }),
     }),
     DismissFailure: () =>
       state.lastFailure === undefined

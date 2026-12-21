@@ -2,13 +2,10 @@ import {
   DetectionFailure,
   ReadFailure,
   importFormatSchema,
-  readLimits,
   versionsReadSpan,
   type WireIssue,
 } from '@saerskriven/formats';
-import { ShareLinkFailure } from '@saerskriven/formats/share-link';
 import { OperationFailure } from '@saerskriven/model';
-import { assetFailureLine } from '../asset-failure.js';
 import { formatNames } from '../format-names.js';
 import { kindMessages } from '../messages/enum-labels.js';
 import { parseIssueLine } from '../messages/issues/text.js';
@@ -17,7 +14,7 @@ import { Message } from '../messages/message.js';
 import type { Speaker } from '../messages/said.js';
 import { Action } from '../store/actions.js';
 import { RecoveryProblem } from '../store/recovery-storage.js';
-import { LinkFailure, StudioFailure } from '../store/state.js';
+import { StudioFailure } from '../store/state.js';
 import { dispatch } from '../store/store.js';
 import { DetailLines, type NoticeText } from './detail-lines.js';
 import styles from './failure-notice.module.css';
@@ -47,10 +44,6 @@ export function describeFailure(
       headline: t('notice.recent-file-gone', { name }),
       details: [t('notice.recent-file-dropped')],
     }),
-    Link: ({ failure: refusal }) => ({
-      headline: t('notice.link-refused'),
-      details: linkFailureLines(t, refusal),
-    }),
     StoredRecoveryRejected: ({ problem }) => ({
       headline: t(
         RecoveryProblem.$is('RestoreUnfinished')(problem)
@@ -63,45 +56,6 @@ export function describeFailure(
       headline: t('notice.recovery-unavailable'),
       details: [describeRecovery(t, problem)],
     }),
-  });
-}
-
-/**
- * Why a link was not written or opened, as the lines under a notice's
- * headline: the cause named from the failure's tag, then the module's or the
- * browser's own text, or the read's detail lines, where there are any.
- */
-export function linkFailureLines(
-  t: Speaker,
-  failure: LinkFailure,
-): readonly string[] {
-  return LinkFailure.$match(failure, {
-    Codec: ({ failure: refusal }) =>
-      ShareLinkFailure.$match(refusal, {
-        TooLong: ({ length, limit }) => [
-          t('notice.link-too-long', { length, limit }),
-        ],
-        PastReadBound: ({ size }) => [
-          t('notice.link-past-read-bound', {
-            size,
-            bound: readLimits.maxTextBytes,
-          }),
-        ],
-        NotAShareLink: () => [t('notice.link-not-a-link')],
-        UnknownEncoding: ({ prefix }) => [
-          t('notice.link-encoding', { prefix }),
-        ],
-        Malformed: () => [t('notice.link-cut-off')],
-        Unusable: ({ sentence }) => [t('notice.link-module'), sentence],
-      }),
-    Read: ({ failure: refusal }) =>
-      ReadFailure.$is('ExceededReadLimit')(refusal)
-        ? [t('notice.link-too-large'), t('notice.read-limit-detail', refusal)]
-        : [t('notice.link-not-a-model'), ...readDetails(t, refusal)],
-    Module: ({ failure: refusal }) => [
-      t('notice.link-module'),
-      assetFailureLine(t, refusal),
-    ],
   });
 }
 

@@ -209,7 +209,7 @@ export const recordedModel: Model = drawnFixture({
   mitigations: [
     {
       id: firstMitigation,
-      title: 'Read-only share links',
+      title: 'Read-only reader access',
       prose: '',
       status: 'proposed',
       threats: [firstThreat],
