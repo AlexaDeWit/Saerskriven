@@ -9,8 +9,8 @@ packages:
 # is not the pinned one, so `packageManager` and the flake's pnpm (today
 # `pkgs.pnpm_11`) are one pair that moves together in a reviewed change, the
 # way `@playwright/test` and the nixpkgs playwright-driver do. Renovate holds
-# pnpm for Dependency Dashboard approval (renovate.json5). `pmOnFail` is pnpm 11's replacement for the
-# removed `managePackageManagerVersions`.
+# pnpm for Dependency Dashboard approval (renovate.json5). `pmOnFail` is pnpm
+# 11's replacement for the removed `managePackageManagerVersions`.
 pmOnFail: error
 
 # Postinstall scripts are opt-in per package. Only these run, and each does so
