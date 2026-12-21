@@ -22,6 +22,7 @@ const itemsBeside = (part: Element): HTMLElement[] => [
 export function enterList(event: KeyboardEvent<HTMLInputElement>): void {
   const first = itemsBeside(event.currentTarget).at(0);
   if (
+    !event.nativeEvent.isComposing &&
     event.key === 'ArrowDown' &&
     pressesContextualShortcut('move-in-list', event, hostPlatform) &&
     first !== undefined
@@ -53,6 +54,20 @@ export function moveInList(event: KeyboardEvent<HTMLElement>): void {
   }
 }
 
+/** The character a key press types, and undefined for a key that types none, a chord, or Space, which picks. */
+export function typedCharacter({
+  key,
+  ctrlKey,
+  metaKey,
+  altKey,
+}: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>):
+  | string
+  | undefined {
+  return key.length === 1 && key !== ' ' && !ctrlKey && !metaKey && !altKey
+    ? key
+    : undefined;
+}
+
 /**
  * Hands text typed on a list's item to its filter: focus moves to the end of
  * the field as the key goes down, so the character lands there. Backspace
@@ -66,12 +81,9 @@ export function typeInFilter(event: KeyboardEvent<HTMLElement>): void {
   if (
     field === null ||
     field === undefined ||
-    event.ctrlKey ||
-    event.metaKey ||
-    event.altKey ||
-    !(event.key === 'Backspace'
-      ? field.value !== ''
-      : event.key.length === 1 && event.key !== ' ')
+    (event.key === 'Backspace'
+      ? field.value === ''
+      : typedCharacter(event) === undefined)
   ) {
     return;
   }

@@ -198,7 +198,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-when-inside-add-existing': 'Le focus est dans le sélecteur d’éléments',
   'key-when-inside-reference': 'Le focus est dans la liste des raccourcis',
   'key-when-inside-list':
-    'Le focus est dans une liste d’éléments, de menaces, de mesures ou d’hypothèses existants',
+    'Le focus est dans la liste d’Ajouter un élément existant ou dans celle d’un champ de menace, d’élément, de mesure ou d’hypothèse existante',
   'key-when-inside-toolbar':
     'Le focus est dans les outils ou dans la barre d’accentuation',
   'reference-close': 'Fermer les raccourcis clavier',

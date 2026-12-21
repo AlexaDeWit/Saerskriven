@@ -192,7 +192,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-when-inside-add-existing': 'Fokus ligger i objektväljaren',
   'key-when-inside-reference': 'Fokus ligger i genvägslistan',
   'key-when-inside-list':
-    'Fokus ligger i en lista med befintliga objekt, hot, åtgärder eller antaganden',
+    'Fokus ligger i listan i Lägg till befintligt objekt eller i ett fält för befintliga objekt, hot, åtgärder eller antaganden',
   'key-when-inside-toolbar': 'Fokus ligger i verktygen eller accentfältet',
   'reference-close': 'Stäng tangentbordsgenvägarna',
   'reference-introduction':

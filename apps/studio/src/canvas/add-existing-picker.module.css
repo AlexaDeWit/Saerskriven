@@ -49,10 +49,9 @@
 }
 
 /* The box is the control, at least 44 pixels tall, and never shrinks to fit
-   the scrolling list. A picked box takes a
-   heavier border, the accent's tint and a check at the end of the name's
-   line, so its state does not rest on colour, and gives back in padding what
-   its border gains. */
+   the scrolling list. A picked box takes a heavier border, the accent's tint
+   and a check at the end of the name's line, so its state does not rest on
+   colour, and gives back in padding what its border gains. */
 .entry {
   position: relative;
   display: flex;

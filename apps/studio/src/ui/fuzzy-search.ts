@@ -4,7 +4,6 @@ export type Searchable = {
   readonly detail?: string;
 };
 
-/** How far a match is from what was typed, nearest first. Only `loose` guesses. */
 const distance = {
   wholeWord: 0,
   wordStart: 1,
@@ -22,8 +21,14 @@ type Match<Item> = {
 /**
  * The items that match every word of `query`, the closest first and equals in
  * the order given: a whole word of the name, the start of one, letters inside
- * one, then the detail line, then a loose match of the name. Case and accents
- * do not count. A query of no words keeps every item.
+ * one, then the detail line, then a loose match of the name. Case, accents
+ * or punctuation do not count. A query of no words keeps every item.
+ *
+ * A loose match is a guess: the initials of words in a row, a word with
+ * letters left out, or the start of one with a letter wrong, added or swapped
+ * with the next. It needs three letters or more, the first of them right, so
+ * that a person can see the reason of it. An item found by a guess on any word
+ * comes after every item found without one.
  */
 export function closestFirst<Item>(
   items: readonly Item[],
@@ -31,7 +36,10 @@ export function closestFirst<Item>(
   read: (item: Item) => Searchable,
 ): readonly Item[] {
   const matches = matching(items, query, read);
-  matches.sort((left, right) => left.far - right.far);
+  matches.sort(
+    (left, right) =>
+      Number(left.loose) - Number(right.loose) || left.far - right.far,
+  );
   return matches.map(({ item }) => item);
 }
 
@@ -55,14 +63,12 @@ function matching<Item>(
   query: string,
   read: (item: Item) => Searchable,
 ): Match<Item>[] {
-  const typed = folded(query)
-    .split(/\s+/u)
-    .filter((word) => word !== '');
+  const typed = wordsOf(folded(query));
   return items.flatMap((item) => {
     const { name, detail = '' } = read(item);
     const text = folded(name);
     const under = folded(detail);
-    const words = text.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== '');
+    const words = wordsOf(text);
     const found = typed.map((word) => distanceOf(word, text, words, under));
     return found.includes(undefined)
       ? []
@@ -97,12 +103,6 @@ function distanceOf(
   return isLoose(typed, words) ? distance.loose : undefined;
 }
 
-/**
- * Whether `typed` is the initials of words in a row, a word with letters left
- * out, or the start of a word with one letter wrong, added or swapped with
- * the next. A word's first letter has to be right, and short text is not
- * guessed at, so that a loose match stays one a person can see the reason of.
- */
 function isLoose(typed: string, words: readonly string[]): boolean {
   if (typed.length < 3) {
     return false;
@@ -141,6 +141,10 @@ function oneSlip(typed: string, word: string): boolean {
       typed[at + 1] === word[at] &&
       word.slice(at + 2).startsWith(typed.slice(at + 2)))
   );
+}
+
+function wordsOf(text: string): string[] {
+  return text.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== '');
 }
 
 function folded(text: string): string {

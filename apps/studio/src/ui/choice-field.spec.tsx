@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { ChoiceField, type Choice } from './choice-field.js';
@@ -91,6 +91,37 @@ describe(
       expect(document.activeElement).toBe(trigger());
       expect(trigger().textContent).toContain('One definition');
       expect(trigger().textContent).not.toContain('Proposed');
+    });
+
+    it('opens on what is typed on it closed, in the filter', async () => {
+      const user = userEvent.setup();
+      render(<Field />);
+      await user.tab();
+      await user.keyboard('defin');
+
+      expect(document.activeElement).toBe(filter());
+      expect(filter().value).toBe('defin');
+      expect(offered()).toEqual(['One definition of an open threat']);
+    });
+
+    it('leaves focus in the filter while the pointer crosses the list, and marks the option under it', async () => {
+      const user = userEvent.setup();
+      render(<Field />);
+      await user.tab();
+      await user.keyboard('bounded');
+      const [first, second] = screen
+        .getAllByRole('listitem')
+        .map((item) => within(item).getByRole('button'));
+
+      await user.hover(second);
+      expect(document.activeElement).toBe(filter());
+      expect(second.dataset['highlighted']).toBe('');
+      await user.hover(first);
+      expect(second.dataset['highlighted']).toBeUndefined();
+      await user.keyboard(' reads');
+
+      expect(filter().value).toBe('bounded reads');
+      expect(committed).not.toHaveBeenCalled();
     });
 
     it('opens again with the whole list, on the option chosen', async () => {

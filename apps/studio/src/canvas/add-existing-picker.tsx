@@ -52,9 +52,11 @@ import styles from './add-existing-picker.module.css';
  * the merge is refused. While the open file's format does not keep an
  * element on several diagrams, Merge lists only the elements whose merge
  * keeps it on one, and one line names what is left out beside Convert.
- * Each list is a group the picker's heading names, under a filter that lists
- * the boxes matching what is typed, the closest first, then those already
- * picked, and is one Tab stop. It goes away when another diagram is shown. Escape and Cancel put either away
+ * Each list is a group the picker's heading names, and one Tab stop, under a
+ * filter that lists the boxes matching what is typed, the closest first. The
+ * boxes picked when the filter last changed stay listed after those, so a pick
+ * is never out of the list, and one put back stays under the focus. The picker
+ * goes away when another diagram is shown. Escape and Cancel put either away
  * and hand focus back.
  */
 export function AddExistingPicker() {
@@ -279,7 +281,6 @@ function PickerFrame({
   );
 }
 
-/** One box of a list: the element it picks, and its two lines. */
 type ListedEntry = {
   readonly id: ElementId;
   readonly name: string;
@@ -305,11 +306,6 @@ function listedEntries(
   ).map(([{ id, detail }, text]) => ({ id, name: optionName(text), detail }));
 }
 
-/**
- * The entries the filter matches, the closest first, then those already picked when it last
- * changed that it does not match, so a pick stays in view and a box put back
- * does not go from under the focus.
- */
 function useEntryFilter(
   entries: readonly ListedEntry[],
   picked: ReadonlySet<ElementId>,

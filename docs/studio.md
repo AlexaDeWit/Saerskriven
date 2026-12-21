@@ -390,12 +390,13 @@ anywhere on a box, or Space or Enter on it, picks it, and the same again puts
 it back. The list is one Tab stop: Up and Down move between its boxes, and Home
 and End go to the first and last. A [filter](#finding-an-item-in-a-list) heads
 it. What is picked stays picked while the filter changes, listed after what
-matches, so several elements can be found one after another. Press Add: the picks arrive at the centre of the view as one undo
-step, selected, each at the size it has on the first diagram that draws it,
-and without that diagram's accent. Picks from one diagram keep their layout
-there, and the picks of each diagram stand side by side. Escape or Cancel adds
-nothing and puts focus back where it was. The menu item is unavailable while
-the list would be empty, and E then says so.
+matches, so several elements can be found one after another. Press Add: the
+picks arrive at the centre of the view as one undo step, selected, each at the
+size it has on the first diagram that draws it, and without that diagram's
+accent. Picks from one diagram keep their layout there, and the picks of each
+diagram stand side by side. Escape or Cancel adds nothing and puts focus back
+where it was. The menu item is unavailable while the list would be empty, and E
+then says so.
 
 The list holds no flows. A flow already on the diagram whose end was drawn
 away from an added element attaches to it.
@@ -411,16 +412,16 @@ focused.
 
 ## Merging two elements
 
-Two elements that stand for the same thing, such as the copies of one element
-a model made for each diagram before an element could be on several, can
-become one. Select the element to keep and choose **Merge an element into this
-one** in the Edit menu, beside Add existing element. It has no shortcut, and it
-is unavailable unless one element is selected and the model holds another of
-its kind. The list under the card offers every other element of that kind,
-each a box with the diagrams it is on, and focus moves to the first. Pick one
-with a click anywhere on its box, Space, Enter or the arrow keys, then press
-Merge. The same [filter](#finding-an-item-in-a-list) heads the list. Escape or Cancel merges nothing, and showing another diagram puts the
-list away.
+Two elements that stand for the same thing, such as the copies of one element a
+model made for each diagram before an element could be on several, can become
+one. Select the element to keep and choose **Merge an element into this one**
+in the Edit menu, beside Add existing element. It has no shortcut, and it is
+unavailable unless one element is selected and the model holds another of its
+kind. The list under the card offers every other element of that kind, each a
+box with the diagrams it is on, and focus moves to the first. Pick one with a
+click anywhere on its box, Space, Enter or the arrow keys, then press Merge.
+The same [filter](#finding-an-item-in-a-list) heads the list. Escape or Cancel
+merges nothing, and showing another diagram puts the list away.
 
 The element kept keeps its id, name, details and security properties, and the
 other goes with its own. The kept element's relationship lists (the boundaries
@@ -445,9 +446,10 @@ moves the file to
 Add existing element, Merge an element into this one, Link existing and Attach
 existing offer everything of a kind in the model, so each list has a **Filter**
 field above it. Type while focus is anywhere in the list and the text goes to
-the filter. Down moves from the filter to the list. An open Link existing or
-Attach existing list closes on Escape with nothing chosen, and Enter, Space or
-a click chooses an option.
+the filter. Typing on a closed Link existing or Attach existing field opens its
+list on that text. Down moves from the filter to the list. An open Link
+existing or Attach existing list closes on Escape with nothing chosen, and
+Enter, Space or a click chooses an option.
 
 The filter reads the two lines an item shows. An item is listed when it matches
 every word typed, in any order, whatever the case or the accents. The closest
@@ -456,7 +458,8 @@ one, then the line under the name, such as a kind, a diagram, a status or a
 threat number. Last come loose matches of the name, which forgive a letter left
 out, wrong, added or swapped with the next, and read three letters or more as
 the initials of words in a row (`mst` finds "Message store token"). A loose
-match needs the first letter right and at least three letters typed.
+match needs the first letter right and three letters typed, four where one of
+them is wrong, added or swapped.
 
 ## Selecting
 
@@ -883,9 +886,9 @@ closed for that element until the selection moves or Focus threats runs again.
 **Attach existing threat** sits beside Add a threat and lists every threat in
 the register that this element does not already name, the ones attached to no
 element first, under a [filter](#finding-an-item-in-a-list). Choose one, then
-Attach. The threat opens expanded unless
-another threat is holding a refused draft, which keeps the open one where it
-is, and an undo takes the attachment back.
+Attach. The threat opens expanded unless another threat is holding a refused
+draft, which keeps the open one where it is, and an undo takes the attachment
+back.
 
 Each threat's summary is two lines: its number and title, then its severity, its
 status with a glyph of its own, its category, and a mark for each flag it

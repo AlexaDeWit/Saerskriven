@@ -753,8 +753,7 @@ export const existingField = (
   page: Page,
   name: string,
   region: Locator = threatPanel(page),
-): Locator =>
-  region.getByRole('button', { name: new RegExp(`^${name}(?: |$)`, 'u') });
+): Locator => region.locator('[data-choice-field]', { hasText: name });
 
 /** The list an Existing field has open. */
 export const existingList = (page: Page): Locator =>

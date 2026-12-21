@@ -185,7 +185,7 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'key-when-inside-add-existing': 'Focus is inside the element picker',
   'key-when-inside-reference': 'Focus is inside the shortcut reference',
   'key-when-inside-list':
-    'Focus is in a list of existing elements, threats, mitigations or assumptions',
+    'Focus is in the list of Add existing element or of an Existing field',
   'key-when-inside-toolbar': 'Focus is inside the tools row or the accent bar',
   'reference-close': 'Close keyboard shortcuts',
   'reference-introduction':

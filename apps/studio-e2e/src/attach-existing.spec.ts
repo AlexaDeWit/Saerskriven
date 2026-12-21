@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import { sharedModelInput } from '@saerskriven/model/fixtures';
 import {
   chooseExisting,
   existingField,
   existingList,
   existingOptions,
+  expandPane,
   expandThreat,
+  nodeNamed,
+  openModelDocument,
   openTwoDiagrams,
   panelControl,
   runFromMenu,
@@ -77,3 +81,28 @@ test('detaching the last element removes the threat, and undo restores it', asyn
 
   await expect(threatSummary(page, listings)).toBeVisible();
 });
+
+test(
+  'an element with no threat shows its first options whole in the short panel, and Backspace on the closed field removes nothing',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openModelDocument(page, sharedModelInput);
+    const customer = /^Customer, actor/u;
+    await selectNode(page, customer);
+    await expandPane(page);
+    const field = existingField(page, 'Existing threat');
+    await field.focus();
+    await page.keyboard.press('Backspace');
+    await expect(nodeNamed(page, customer)).toHaveCount(1);
+
+    await field.click();
+
+    await expect(existingOptions(page).first()).toBeInViewport({ ratio: 1 });
+    const clipped = await existingList(page).evaluate(
+      (list) =>
+        list.clientHeight <
+        (list.firstElementChild?.getBoundingClientRect().height ?? Infinity),
+    );
+    expect(clipped).toBe(false);
+  },
+);

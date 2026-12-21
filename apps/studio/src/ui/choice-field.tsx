@@ -1,17 +1,22 @@
 import { Popover } from 'radix-ui';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import styles from './choice-field.module.css';
 import cursor from './cursor-row.module.css';
 import field from './enum-field.module.css';
 import { FilterField } from './filter-field.js';
-import { filteredList, moveInList, typeInFilter } from './filtered-list.js';
+import {
+  filteredList,
+  moveInList,
+  typedCharacter,
+  typeInFilter,
+} from './filtered-list.js';
 import {
   OptionDetail,
   OptionLabel,
   optionName,
   type OptionText,
 } from './option-text.js';
-import { useScrollBoundary } from './scroll-boundary.js';
+import { scrollBox } from './scroll-box.js';
 import { closestFirst } from './fuzzy-search.js';
 import { VisuallyHidden } from './visually-hidden.js';
 
@@ -33,8 +38,12 @@ type ChoiceFieldProps<Id extends string> = {
  * everything a model holds. It shows `label` until something is chosen, and
  * its name leads with it after. Opening it puts focus on the chosen option,
  * or else the first, and never on the filter, so a touch screen raises no
- * keyboard. Up and Down open it too. Text typed there goes to the filter,
- * which lists the options that match it, the closest first.
+ * keyboard. Up and Down open it too. Text typed on the button or in the list
+ * goes to the filter, which lists the options that match it, the closest
+ * first. The list keeps to the sides and the top of the box the button
+ * scrolls in, and has the window's room below, since that box can be shorter
+ * than one option. An option takes focus as the list is placed, before it has
+ * its height, so it is scrolled to a frame later.
  */
 export function ChoiceField<Id extends string>({
   label,
@@ -42,22 +51,43 @@ export function ChoiceField<Id extends string>({
   value,
   onCommit,
 }: ChoiceFieldProps<Id>) {
-  const [open, setOpen] = useState(false);
-  const [boundary, boundTo] = useScrollBoundary();
+  const [opened, setOpened] = useState<
+    { readonly typed: string; readonly clear: Clearance } | undefined
+  >(undefined);
+  const trigger = useRef<HTMLButtonElement>(null);
   const chosen = choices.find(({ id }) => id === value);
 
+  const openWith = (typed: string): void => {
+    setOpened({ typed, clear: clearanceOf(trigger.current) });
+  };
+
   return (
-    <Popover.Root onOpenChange={setOpen} open={open}>
+    <Popover.Root
+      onOpenChange={(open) => {
+        if (open) {
+          openWith('');
+        } else {
+          setOpened(undefined);
+        }
+      }}
+      open={opened !== undefined}
+    >
       <Popover.Trigger
         className={field.trigger}
+        data-choice-field=""
         data-placeholder={chosen === undefined ? '' : undefined}
         onKeyDown={(event) => {
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          const typed = typedCharacter(event);
+          if (
+            typed !== undefined ||
+            event.key === 'ArrowDown' ||
+            event.key === 'ArrowUp'
+          ) {
             event.preventDefault();
-            setOpen(true);
+            openWith(typed ?? '');
           }
         }}
-        ref={boundTo}
+        ref={trigger}
       >
         <span className={styles.shown}>
           {chosen === undefined ? (
@@ -78,17 +108,17 @@ export function ChoiceField<Id extends string>({
         align="start"
         aria-label={label}
         className={styles.content}
-        collisionBoundary={boundary}
-        collisionPadding={4}
-        onOpenAutoFocus={focusTabStop}
+        collisionPadding={opened?.clear}
+        onOpenAutoFocus={focusOnOpening}
       >
         <FilteredOptions
           choices={choices}
           label={label}
           onChoose={(id) => {
             onCommit(id);
-            setOpen(false);
+            setOpened(undefined);
           }}
+          typed={opened?.typed ?? ''}
           value={chosen?.id}
         />
       </Popover.Content>
@@ -96,32 +126,59 @@ export function ChoiceField<Id extends string>({
   );
 }
 
-/** The list takes its height as it is placed, after focus, so the option is scrolled to a frame later. */
-function focusTabStop(event: Event): void {
+type Clearance = {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+};
+
+const edgeGap = 4;
+
+function clearanceOf(trigger: HTMLElement | null): Clearance {
+  const box = scrollBox(trigger)?.getBoundingClientRect();
+  return {
+    top: (box?.top ?? 0) + edgeGap,
+    right: window.innerWidth - (box?.right ?? window.innerWidth) + edgeGap,
+    bottom: edgeGap,
+    left: (box?.left ?? 0) + edgeGap,
+  };
+}
+
+function focusOnOpening(event: Event): void {
   const content = event.currentTarget;
-  if (content instanceof HTMLElement) {
-    event.preventDefault();
-    const option = content.querySelector<HTMLElement>(
-      '[data-list-item][tabindex="0"]',
-    );
-    option?.focus({ preventScroll: true });
-    requestAnimationFrame(() => {
-      option?.scrollIntoView({ block: 'nearest' });
-    });
+  if (!(content instanceof HTMLElement)) {
+    return;
   }
+  event.preventDefault();
+  const filter = content.querySelector<HTMLInputElement>('[data-list-filter]');
+  if (filter !== null && filter.value !== '') {
+    filter.focus();
+    filter.setSelectionRange(filter.value.length, filter.value.length);
+    return;
+  }
+  const option = content.querySelector<HTMLElement>(
+    '[data-list-item][tabindex="0"]',
+  );
+  option?.focus({ preventScroll: true });
+  requestAnimationFrame(() => {
+    option?.scrollIntoView({ block: 'nearest' });
+  });
 }
 
 function FilteredOptions<Id extends string>({
   label,
   choices,
   value,
+  typed,
   onChoose,
 }: Omit<ChoiceFieldProps<Id>, 'onCommit'> & {
+  readonly typed: string;
   readonly onChoose: (chosen: Id) => void;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(typed);
   const [reached, setReached] = useState(value);
-  const [inList, setInList] = useState(false);
+  const [cursorOn, setCursorOn] = useState<Id | undefined>(undefined);
   const shown = closestFirst(choices, query, ({ text }) => ({
     name: optionName(text),
     detail: text.detail,
@@ -138,6 +195,7 @@ function FilteredOptions<Id extends string>({
           onChange={(next) => {
             setQuery(next);
             setReached(undefined);
+            setCursorOn(undefined);
           }}
           query={query}
         />
@@ -148,19 +206,22 @@ function FilteredOptions<Id extends string>({
             <Option
               chosen={id === value}
               key={id}
-              onBlur={() => {
-                setInList(false);
+              onLeave={() => {
+                setCursorOn(undefined);
               }}
               onChoose={() => {
                 onChoose(id);
               }}
               onFocus={() => {
                 setReached(id);
-                setInList(true);
+                setCursorOn(id);
+              }}
+              onPoint={() => {
+                setCursorOn(id);
               }}
               reached={id === tabStop}
               text={text}
-              underCursor={inList && id === tabStop}
+              underCursor={id === cursorOn}
             />
           ))}
         </ul>
@@ -181,7 +242,8 @@ function Option({
   underCursor,
   onChoose,
   onFocus,
-  onBlur,
+  onPoint,
+  onLeave,
 }: {
   readonly text: OptionText;
   readonly chosen: boolean;
@@ -189,7 +251,8 @@ function Option({
   readonly underCursor: boolean;
   readonly onChoose: () => void;
   readonly onFocus: () => void;
-  readonly onBlur: () => void;
+  readonly onPoint: () => void;
+  readonly onLeave: () => void;
 }) {
   const textId = useId();
   return (
@@ -201,12 +264,22 @@ function Option({
         className={`${field.item} ${cursor.row} ${styles.option}`}
         data-highlighted={underCursor ? '' : undefined}
         data-state={chosen ? 'checked' : 'unchecked'}
-        onBlur={onBlur}
+        onBlur={onLeave}
         onClick={onChoose}
         onFocus={onFocus}
         onKeyDown={keyedInList}
+        onPointerLeave={(event) => {
+          if (document.activeElement !== event.currentTarget) {
+            onLeave();
+          }
+        }}
         onPointerMove={(event) => {
-          if (event.pointerType === 'mouse') {
+          if (event.pointerType !== 'mouse') {
+            return;
+          }
+          if (document.activeElement instanceof HTMLInputElement) {
+            onPoint();
+          } else {
             event.currentTarget.focus({ preventScroll: true });
           }
         }}

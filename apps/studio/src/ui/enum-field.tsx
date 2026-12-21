@@ -1,11 +1,11 @@
-import { useCallback, useId, type RefObject } from 'react';
+import { useCallback, useId, useState, type RefObject } from 'react';
 import { Select } from 'radix-ui';
 
 import { CappedList } from './capped-list.js';
 import cursor from './cursor-row.module.css';
 import styles from './enum-field.module.css';
 import { OptionDetail, OptionLabel, type OptionText } from './option-text.js';
-import { useScrollBoundary } from './scroll-boundary.js';
+import { scrollBox } from './scroll-box.js';
 
 /** Narrows a primitive choice to the declared options before committing. */
 export function enumCommitter<Value extends string>(
@@ -85,15 +85,16 @@ export function EnumField<Value extends string>({
   ref,
 }: EnumFieldProps<Value>) {
   const triggerId = useId();
-  const [boundary, boundTo] = useScrollBoundary();
+  const [boundary, setBoundary] = useState<Element[]>([]);
   const bound = useCallback(
     (trigger: HTMLButtonElement | null) => {
-      boundTo(trigger);
+      const box = scrollBox(trigger);
+      setBoundary(box === null ? [] : [box]);
       if (ref !== undefined) {
         ref.current = trigger;
       }
     },
-    [boundTo, ref],
+    [ref],
   );
   const item = (option: Value) => {
     const text = labelOf(option);

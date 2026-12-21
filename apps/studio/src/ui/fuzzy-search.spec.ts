@@ -30,6 +30,18 @@ describe('closestFirst', () => {
     ]);
   });
 
+  it('puts an item found by a guess on one of several words after every item found without', () => {
+    const items: Searchable[] = [
+      { name: 'Stere payments' },
+      { name: 'Card vault', detail: 'store, on Payments' },
+    ];
+
+    expect(ranked(items, 'store payments')).toEqual([
+      'Card vault',
+      'Stere payments',
+    ]);
+  });
+
   it('keeps every item in the order given while nothing is typed, and equal matches in that order after', () => {
     const items = named('Web shop', 'Actor', 'Web site');
 
@@ -41,6 +53,15 @@ describe('closestFirst', () => {
     const items = named('Hébergeur de paiement', 'Paiement refusé');
 
     expect(ranked(items, 'PAIEMENT heberg')).toEqual(['Hébergeur de paiement']);
+  });
+
+  it('reads past punctuation, so a straight apostrophe finds a curly one', () => {
+    expect(ranked(named('Jeton de l’utilisateur'), "l'utilisateur")).toEqual([
+      'Jeton de l’utilisateur',
+    ]);
+    expect(ranked(named('Token store'), '"token store"')).toEqual([
+      'Token store',
+    ]);
   });
 
   it.each([

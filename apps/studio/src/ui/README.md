@@ -107,16 +107,17 @@ stored value to a catalogue message. `StatusField` lists them in the order the
 threat panel lists threats, from `review-order.ts`. `labelOf` is required, so a
 stored value is never drawn as its own label. It can return an `OptionText`: a
 `suffix` that tells two like labels apart, drawn on its own line so the cut
-below cannot hide it, and a `detail` line under the option. The trigger and each
-option draw at most two lines of their label, so a long label cannot grow the trigger past the room its listbox
-needs, and a caller can cut the trigger shorter. The accessible name is still
-the whole label, its suffix and its detail, in visible order. The listbox is placed and
-sized within the box the field scrolls in, the panel body, so it opens clear of
-the chrome card and the pane header. Radix hides the listbox's scrollbar, so
-where the options run past that room a chevron at the cut edge says the list
-goes on, and scrolls it while a pointer rests on it. The trigger and the options
-draw a label in the case it arrives in, the catalogue's or its author's, so a
-value reads in the field as it does in the threat summary.
+below cannot hide it, and a `detail` line under the option. The trigger and
+each option draw at most two lines of their label, so a long label cannot grow
+the trigger past the room its listbox needs, and a caller can cut the trigger
+shorter. The accessible name is still the whole label, its suffix and its
+detail, in visible order. The listbox is placed and sized within the box the
+field scrolls in, the panel body, so it opens clear of the chrome card and the
+pane header. Radix hides the listbox's scrollbar, so where the options run past
+that room a chevron at the cut edge says the list goes on, and scrolls it while
+a pointer rests on it. The trigger and the options draw a label in the case it
+arrives in, the catalogue's or its author's, so a value reads in the field as
+it does in the threat summary.
 
 `ChoiceField` is for a list as long as the model is. Radix's select matches
 typing against the start of a label and has no room for a text field, so this
@@ -125,9 +126,10 @@ shape the Add existing element picker has. The two share the filter and its
 keys, which find their parts by the attributes `filtered-list.ts` names. Focus
 opens on the list, and a character typed there moves focus to the filter as the
 key goes down, so it lands in the field and a touch screen raises no keyboard
-until the field is touched. `fuzzy-search.ts` ranks by how a word matched rather than
-by a score, so a loose match never stands above a sure one. The threat register
-keeps its own order, so it takes loose matches only where there is no other.
+until the field is touched. `fuzzy-search.ts` ranks by how a word matched
+rather than by a score, so a loose match never stands above a sure one. The
+threat register keeps its own order, so it takes loose matches only where there
+is no other.
 
 `EnumField`, `TextField` and `ProseField` take a `shownLabel` that draws a
 shorter label, or none, where the surroundings already say what the field is.
