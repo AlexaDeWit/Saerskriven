@@ -93,6 +93,12 @@ describe('saer_get', () => {
     );
   });
 
+  it('refuses the neighbourhood arguments on a read of another record than an element', () => {
+    expect(refusalOf(got({ ref: 'th-nesting-s0', depth: 2 }))).toEqual([
+      "A threat read takes no `depth`, which shape an element's neighbourhood.",
+    ]);
+  });
+
   it('refuses a name more than one element carries, through the element read', () => {
     expect(
       refusalOf(got({ ref: 'Electron main' }, largeModelWorkspace(2)))[0],

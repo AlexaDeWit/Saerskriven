@@ -85,7 +85,7 @@ export const findArgumentsSchema = fileArgumentSchema.extend({
   within: elementIdSchema
     .optional()
     .describe(
-      'elements: what this trust boundary holds. threats: those attached to it.',
+      'elements: what this trust boundary holds. threats: those on an element it holds.',
     ),
   crosses: elementIdSchema
     .optional()

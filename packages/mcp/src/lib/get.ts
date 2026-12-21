@@ -109,6 +109,14 @@ export function get(
         `${quotedForTerminal(args.ref)} names a ${chosen.join(' and a ')}. Pass \`record\` to say which.`,
       ]);
     }
+    const neighbourhood = (['diagram', 'depth', 'offset'] as const).filter(
+      (name) => args[name] !== undefined,
+    );
+    if (kind !== 'element' && neighbourhood.length > 0) {
+      return Result.fail([
+        `A ${kind} read takes no ${neighbourhood.map((name) => `\`${name}\``).join(', ')}, which shape an element's neighbourhood.`,
+      ]);
+    }
     return read(workspace, args, kind);
   });
 }

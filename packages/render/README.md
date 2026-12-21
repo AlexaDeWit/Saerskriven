@@ -111,11 +111,12 @@ address. The register lists no element on its own, so an element's links are
 not printed. Nothing here fetches a link.
 
 A threat's tags are a field of their own in its section, joined with `, ` and
-escaped as the author's text. A `tag` option, which `saer render --tag` and
-`saer_register` pass, keeps the threats that carry the tag or are attached to
-an element that carries it, writes one line under the title naming the tag,
-and keeps the assumptions on the model and, of those on elements, the ones
-under an element that carries the tag. The PDF's diagrams are drawn whole.
+escaped as the author's text. A `tag` option, which `saer render --tag` and the
+`register` report of `saer_report` pass, keeps the threats that carry the tag or
+are attached to an element that carries it, writes one line under the title
+naming the tag, and keeps the assumptions on the model and, of those on
+elements, the ones under an element that carries the tag. The PDF's diagrams are
+drawn whole.
 
 Limits: a register joins element names, flags and links with `, ` and writes a
 category's methodology in parentheses in every locale. The CLI's `--lang`
