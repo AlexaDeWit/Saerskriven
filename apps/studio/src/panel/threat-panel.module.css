@@ -390,10 +390,6 @@
   flex: none;
 }
 
-.spread {
-  overflow-wrap: anywhere;
-}
-
 .records {
   min-inline-size: 0;
   margin: 0;

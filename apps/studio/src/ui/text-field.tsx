@@ -319,7 +319,11 @@ export function ProseField({
           );
         }}
         onKeyDown={(event) => {
-          if (singleLine && event.key === 'Enter') {
+          if (
+            singleLine &&
+            event.key === 'Enter' &&
+            !event.nativeEvent.isComposing
+          ) {
             event.preventDefault();
             commit();
           }

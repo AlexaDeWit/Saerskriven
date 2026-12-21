@@ -10,8 +10,10 @@ import {
   typeInFilter,
 } from '../ui/filtered-list.js';
 import { closestFirst } from '../ui/fuzzy-search.js';
+import { LiveRegion } from '../ui/live-region.js';
 import { OptionDetail, OptionLabel, optionName } from '../ui/option-text.js';
 import { refusedText } from '../ui/text-field.js';
+import { VisuallyHidden } from '../ui/visually-hidden.js';
 import { ownKeys } from './adding.js';
 import styles from './record-finder.module.css';
 
@@ -31,9 +33,9 @@ const keyed = (event: KeyboardEvent<HTMLElement>): void => {
 /**
  * One field that finds a record the model already holds, or writes a new one.
  * What matches is listed under it, the closest first, and the new record
- * last. Enter in the field writes the text as a new record. Escape closes it,
- * and so does leaving it empty, except for a word that opens such a field,
- * which closes it itself. Text the model refuses stays, with the reason
+ * last, all on one Tab stop. Enter in the field writes the text as a new
+ * record. Escape closes it, and leaving it closes nothing, so what was typed
+ * is there to come back to. Text the model refuses stays, with the reason
  * under it.
  */
 export function RecordFinder<Id extends string>({
@@ -49,6 +51,7 @@ export function RecordFinder<Id extends string>({
   const field = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
+  const [reached, setReached] = useState<Id | 'new' | undefined>(undefined);
   const label = t(`fields.find-or-write-${noun}`);
   const refusal = tried ? refusedText(() => label, text) : undefined;
   const found = closestFirst(choices, text, (choice) => ({
@@ -56,6 +59,11 @@ export function RecordFinder<Id extends string>({
     detail: choice.text.detail,
   }));
   const written = text.trim();
+  const tabStop = [...found.map(({ id }) => id), 'new'].some(
+    (stop) => stop === reached,
+  )
+    ? reached
+    : (found.at(0)?.id ?? 'new');
 
   useEffect(() => {
     field.current?.focus();
@@ -84,16 +92,6 @@ export function RecordFinder<Id extends string>({
       {...ownKeys(onClose)}
       className={styles.finder}
       data-record-finder={noun}
-      onBlur={(event) => {
-        if (
-          text === '' &&
-          event.relatedTarget !== null &&
-          event.relatedTarget.closest('[data-add]') === null &&
-          !event.currentTarget.contains(event.relatedTarget)
-        ) {
-          onClose();
-        }
-      }}
     >
       <label className={styles.label} htmlFor={fieldId}>
         {label}
@@ -107,6 +105,7 @@ export function RecordFinder<Id extends string>({
         id={fieldId}
         onChange={(event) => {
           setText(event.target.value);
+          setReached(undefined);
         }}
         onKeyDown={(event) => {
           enterList(event);
@@ -124,6 +123,15 @@ export function RecordFinder<Id extends string>({
           {refusal.shown(t)}
         </p>
       )}
+      <LiveRegion testId="record-matches">
+        {written !== '' && (
+          <VisuallyHidden>
+            {found.length === 0
+              ? t('fields.no-match')
+              : t('fields.matches-shown', { count: found.length })}
+          </VisuallyHidden>
+        )}
+      </LiveRegion>
       {(found.length > 0 || written !== '') && (
         <div className={styles.found}>
           {found.length > 0 && (
@@ -139,7 +147,11 @@ export function RecordFinder<Id extends string>({
                     onClick={() => {
                       onPick(id);
                     }}
+                    onFocus={() => {
+                      setReached(id);
+                    }}
                     onKeyDown={keyed}
+                    tabIndex={id === tabStop ? 0 : -1}
                     type="button"
                   >
                     <OptionLabel text={option} />
@@ -155,7 +167,11 @@ export function RecordFinder<Id extends string>({
               className={`${styles.option} ${styles.fresh}`}
               data-write-record=""
               onClick={write}
+              onFocus={() => {
+                setReached('new');
+              }}
               onKeyDown={keyed}
+              tabIndex={tabStop === 'new' ? 0 : -1}
               type="button"
             >
               <PlusIcon aria-hidden="true" />

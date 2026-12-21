@@ -2,15 +2,19 @@ import type { ElementId, Threat } from '@saerskriven/model';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { initialState } from '../store/state.js';
+import { Action } from '../store/actions.js';
+import { FileLifecycle, initialState } from '../store/state.js';
 import {
   actorElement,
+  foreignSource,
+  mainDiagram,
+  newNote,
   processElement,
   sampleModel,
   sampleThreat,
   storeElement,
 } from '../store/store.fixtures.js';
-import { modelStore } from '../store/store.js';
+import { dispatch, modelStore } from '../store/store.js';
 import { noop } from '../ui/ui.fixtures.js';
 import {
   attachments,
@@ -51,10 +55,14 @@ const places = (pressed?: boolean): readonly (string | undefined)[] =>
         option.querySelector('[data-option-label]')?.textContent ?? undefined,
     );
 
-function Attached() {
+function Attached({
+  elements = [actorElement, storeElement],
+}: {
+  readonly elements?: readonly ElementId[];
+}) {
   const [threat, setThreat] = useState<Threat>({
     ...sampleThreat,
-    elements: [actorElement, storeElement],
+    elements: [...elements],
   });
   return (
     <AttachmentLine
@@ -146,6 +154,37 @@ describe(
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('list')).toBeNull();
       expect(document.activeElement).toBe(attachments());
+    });
+
+    it('still offers the text a threat was on once it is off, while the open file keeps no threat on a text', async () => {
+      const user = userEvent.setup();
+      const drawn = { ...newNote('note-scope', 'Not at night'), name: 'Hours' };
+      const spare = { ...newNote('note-spare', 'Later'), name: 'Plan' };
+      for (const element of [drawn, spare]) {
+        dispatch(
+          Action.AddElement({
+            diagramId: mainDiagram,
+            element,
+            decimals: undefined,
+          }),
+        );
+      }
+      modelStore.setState({
+        file: FileLifecycle.Opened({
+          name: 'model.json',
+          source: foreignSource,
+        }),
+      });
+      render(<Attached elements={[actorElement, drawn.id]} />);
+      await user.click(attachments());
+
+      await toggleAttachment('Hours');
+      expect(document.activeElement?.textContent).toContain('Hours');
+      expect(places(true)).toEqual(['Reader']);
+      expect(places()).not.toContain('Plan');
+
+      await toggleAttachment('Hours');
+      expect(places(true)).toEqual(['Reader', 'Hours']);
     });
   },
   editorTimeout,

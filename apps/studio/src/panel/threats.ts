@@ -188,11 +188,11 @@ export function attachableThreats(
 /**
  * Every element a threat can be on, once each, with the title of the first
  * diagram that draws it. Where `strays` is false, a trust boundary and a text
- * are there only while the threat is on them.
+ * are there only where they are among those `kept`.
  */
 export function threatPlaces(
   model: Pick<Model, 'elements' | 'diagrams'>,
-  threat: Pick<Threat, 'elements'>,
+  kept: readonly ElementId[],
   strays: boolean,
   t: StudioTranslator['t'],
 ): readonly Choice<ElementId>[] {
@@ -202,7 +202,7 @@ export function threatPlaces(
       .filter(
         ({ element }) =>
           strays ||
-          threat.elements.includes(element.id) ||
+          kept.includes(element.id) ||
           (element.kind !== 'trust-boundary' && element.kind !== 'text'),
       )
       .map(({ element, diagram }) => ({

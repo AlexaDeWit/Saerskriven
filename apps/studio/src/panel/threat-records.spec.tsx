@@ -106,15 +106,44 @@ describe(
       expect(present()).toBe(recordedModel);
     });
 
-    it('leaves no record and no undo entry when the field is left empty, or put away with Escape', async () => {
+    it('keeps the field and what is typed in it when focus goes elsewhere, and says how many records match', async () => {
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add mitigation'));
       await user.click(textbox('Description'));
-      expect(
-        screen.queryByRole('textbox', { name: 'Find or write a mitigation' }),
-      ).toBeNull();
+      expect(document.activeElement).toBe(textbox('Description'));
+
+      const field = textbox('Find or write a mitigation');
+      await user.type(field, 'reader');
+      expect(screen.getByTestId('record-matches').textContent).toBe('1 match.');
+      await user.type(field, 'zzz');
+      expect(screen.getByTestId('record-matches').textContent).toBe(
+        'No match.',
+      );
+      await user.click(textbox('Description'));
+
+      expect(field).toHaveProperty('value', 'readerzzz');
+      expect(present()).toBe(recordedModel);
+      expect(undoable()).toBe(0);
+    });
+
+    it('passes the records found and the new one in one Tab', async () => {
+      const user = userEvent.setup();
+      showThreatEditor({ threat: recordedThreat(secondThreat) });
+
+      await user.click(button('Add mitigation'));
+      await user.keyboard('reader');
+      const finder = document.querySelector('[data-record-finder]');
+      await user.tab();
+      expect(foundRecords().contains(document.activeElement)).toBe(true);
+      await user.tab();
+      expect(finder?.contains(document.activeElement)).toBe(false);
+    });
+
+    it('leaves no record and no undo entry when the field is put away with Escape', async () => {
+      const user = userEvent.setup();
+      showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add mitigation'));
       await user.keyboard('Sign{Escape}');

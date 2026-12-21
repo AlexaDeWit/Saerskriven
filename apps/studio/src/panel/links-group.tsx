@@ -79,19 +79,26 @@ export function LinksGroup({
   const writing = adding?.open === true;
   useEffect(() => {
     if (writing) {
-      focusIn(group.current, { kind: 'field', field: 'label' })?.focus();
+      group.current
+        ?.querySelector<HTMLElement>(
+          '[data-link-form="new"] [data-link-field="label"]',
+        )
+        ?.focus();
     }
   }, [writing]);
 
   const close = (next: Focus): void => {
     focus.current = next;
     setEditing(undefined);
-    if (next.kind === 'add') {
-      adding?.onClose();
+  };
+  const closeNew = (): void => {
+    if (adding === undefined) {
+      close({ kind: 'add' });
+    } else {
+      adding.onClose();
+      adding.home();
     }
   };
-  const back = (at: Editing): Focus =>
-    at === 'new' ? { kind: 'add' } : { kind: 'edit', index: at };
   const save = (at: Editing, link: Link): void => {
     const held = at === 'new' ? undefined : links[at];
     if (held?.label !== link.label || held.url !== link.url) {
@@ -101,7 +108,11 @@ export function LinksGroup({
           : links.map((kept, index) => (index === at ? link : kept)),
       );
     }
-    close(at === 'new' ? { kind: 'add' } : { kind: 'edit', index: at });
+    if (at === 'new') {
+      closeNew();
+    } else {
+      close({ kind: 'edit', index: at });
+    }
   };
   const remove = (index: number, link: Link): void => {
     onCommit(links.filter((_, kept) => kept !== index));
@@ -129,7 +140,7 @@ export function LinksGroup({
                 <LinkForm
                   held={link}
                   onCancel={() => {
-                    close(back(index));
+                    close({ kind: 'edit', index });
                   }}
                   onSave={(saved) => {
                     save(index, saved);
@@ -180,9 +191,7 @@ export function LinksGroup({
       ) : editing === 'new' || writing ? (
         <LinkForm
           held={undefined}
-          onCancel={() => {
-            close({ kind: 'add' });
-          }}
+          onCancel={closeNew}
           onSave={(saved) => {
             save('new', saved);
           }}
@@ -285,7 +294,7 @@ function LinkForm({
     <div
       {...ownKeys(onCancel)}
       className={styles.form}
-      data-link-form=""
+      data-link-form={held === undefined ? 'new' : 'held'}
       ref={form}
     >
       <label className={styles.field} htmlFor={labelId}>

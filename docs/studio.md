@@ -934,7 +934,8 @@ Under the heading come the description, the mitigations, the assumptions, the
 on](#attached-elements), each group only where it holds something. The last row
 is words that add what the threat can take: **Mitigation**, **Assumption**,
 **Link** and **Tag**. Each opens its one field where its group is, and pressing
-the word again, or Escape, puts the field away.
+the word again, opening another, or Escape puts the field away and drops
+what was typed in it but not added. So does folding the threat.
 
 The title and the description read as text until they have focus. A field
 commits when you leave it, and the title also on Enter. Text takes the lines it

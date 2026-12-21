@@ -1,4 +1,5 @@
 import type { ElementId, Threat } from '@saerskriven/model';
+import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useKeeps, useStaysShown } from '../files/capabilities.js';
 import { useTranslator } from '../messages/locale.js';
@@ -29,7 +30,9 @@ type Place = ElementId | typeof wholeModel;
  * threat, so the line goes with it and the panel takes focus from there.
  * While the open file's format keeps no threat on the whole model, the list
  * leaves that off unless the threat applies to it, and while it keeps no
- * threat on a trust boundary or a text, it leaves those off too.
+ * threat on a trust boundary or a text, it leaves those off too, except for
+ * one the threat was on while the line has been there, so taking it off can be
+ * put back.
  */
 export function AttachmentLine({
   threat,
@@ -44,7 +47,7 @@ export function AttachmentLine({
     useKeeps('model-wide-threats') || threat.appliesToModel,
     threat.id,
   );
-  const places = threatPlaces(model, threat, keepsStrays, t);
+  const places = threatPlaces(model, useHeldBy(threat), keepsStrays, t);
   const on = new Set<Place>([
     ...(threat.appliesToModel ? [wholeModel] : []),
     ...threat.elements,
@@ -86,4 +89,14 @@ export function AttachmentLine({
       />
     </fieldset>
   );
+}
+
+function useHeldBy({ id, elements }: Threat): readonly ElementId[] {
+  const [held, setHeld] = useState({ id, elements });
+  const before = held.id === id ? held.elements : [];
+  const joined = elements.filter((element) => !before.includes(element));
+  if (held.id !== id || joined.length > 0) {
+    setHeld({ id, elements: [...before, ...joined] });
+  }
+  return [...before, ...joined];
 }

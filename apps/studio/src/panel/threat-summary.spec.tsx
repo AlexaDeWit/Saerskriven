@@ -152,9 +152,9 @@ describe('ThreatSummary', () => {
       const t = inLocale(locale);
       const attachments = threatAttachments(flowModel, threat, t);
       expect(attachments[0].label).toBe(flowNames[locale].label);
-      expect(threatPlaces(flowModel, threat, true, t)[0].text.label).toBe(
-        attachments[0].label,
-      );
+      expect(
+        threatPlaces(flowModel, threat.elements, true, t)[0].text.label,
+      ).toBe(attachments[0].label);
       const first = heldElement(flowModel, drawnAt(flowModel)[0].id);
       expect(elementHeading(first, elementsById(flowModel.elements), t)).toBe(
         attachments[0].label,

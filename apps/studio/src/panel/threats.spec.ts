@@ -308,7 +308,7 @@ describe('the element lists of a threat', () => {
 
   it('offer a flow left unlabelled by its ends', () => {
     expect(
-      threatPlaces(unlabelledCanvas, sampleThreat, true, t).find(
+      threatPlaces(unlabelledCanvas, sampleThreat.elements, true, t).find(
         ({ id }) => id === probeFlow,
       )?.text,
     ).toEqual({
@@ -331,7 +331,7 @@ describe('the element lists of a threat', () => {
       ),
     );
     expect(
-      threatPlaces(twin, sampleThreat, true, t)
+      threatPlaces(twin, sampleThreat.elements, true, t)
         .filter(({ id }) => id === requestFlow || id === probeFlow)
         .map(({ text }) => text.suffix),
     ).toEqual([`(${requestFlow})`, `(${probeFlow})`]);
@@ -352,7 +352,7 @@ describe('the element lists of a threat in a model sharing elements', () => {
   const onApi = sharedModel.threats[0];
 
   it('lists an element on several diagrams once, under the first diagram drawing it', () => {
-    const offered = threatPlaces(sharedModel, onApi, true, t);
+    const offered = threatPlaces(sharedModel, onApi.elements, true, t);
     const ids = offered.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(offered.find(({ id }) => id === 'payments-api')?.text).toMatchObject(
@@ -656,7 +656,7 @@ describe.each(locales)(
       }));
       const choices = threatPlaces(
         { ...sampleModel, diagrams },
-        sampleThreat,
+        sampleThreat.elements,
         true,
         inLocale(locale),
       );

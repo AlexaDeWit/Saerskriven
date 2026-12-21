@@ -203,8 +203,10 @@ only place that says what can be added. The groups on Details take no `Adding`
 and keep Add and Link existing.
 
 `RecordFinder` holds no draft past the threat's closing: what is typed is a
-search until Enter makes it a record, so leaving the field commits nothing. Text
+search until Enter makes it a record, so leaving the field commits nothing and closes
+nothing. Text
 the model refuses stays in it with the reason, as in a link's fields.
+
 A group mounts its rows in the model's record order and holds that order while
 it stays mounted. A record added or linked meanwhile, from this tab or
 another, joins after the rows already shown, and a record that was shown
