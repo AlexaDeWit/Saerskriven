@@ -6,9 +6,9 @@ packages:
 # `packageManager` out of package.json, fetch that version from the registry
 # and hand off to it, which puts a package manager outside the flake closure
 # on every invocation. `error` refuses instead and stops when the running pnpm
-# is not the pinned one, so `packageManager` and `pkgs.pnpm` are one pair that
-# moves together in a reviewed change, the way `@playwright/test` and the
-# nixpkgs playwright-driver do. Renovate holds pnpm for Dependency Dashboard
+# is not the pinned one, so `packageManager` and the flake's pnpm (today
+# `pkgs.pnpm_11`) are one pair that moves together in a reviewed change, the
+# way `@playwright/test` and the nixpkgs playwright-driver do. Renovate holds pnpm for Dependency Dashboard
 # approval (renovate.json5). `pmOnFail` is pnpm 11's replacement for the
 # removed `managePackageManagerVersions`.
 pmOnFail: error
