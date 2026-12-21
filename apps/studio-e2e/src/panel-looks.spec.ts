@@ -1,4 +1,5 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 import {
   attachments,
@@ -16,76 +17,109 @@ import {
   selectionToolbar,
   selectNode,
   storefront,
+  threatPanel,
 } from './studio.fixtures.js';
 
-/** Keeps the screen as a picture in the run's report, where a change to a menu or a panel can be looked at. */
-const keep = async (
+type Look = { readonly name: string; readonly picture: string };
+
+const looksOf = (page: Page) => {
+  const looks: Look[] = [];
+  return {
+    looks,
+    keep: async (name: string): Promise<void> => {
+      const picture = await page.screenshot({ animations: 'disabled' });
+      looks.push({ name, picture: picture.toString('base64') });
+    },
+  };
+};
+
+const drawSheet = async (
   page: Page,
-  testInfo: TestInfo,
-  name: string,
+  looks: readonly Look[],
+  path: string,
 ): Promise<void> => {
-  await testInfo.attach(`look-${testInfo.project.name}-${name}.png`, {
-    body: await page.screenshot({ animations: 'disabled' }),
-    contentType: 'image/png',
+  const tile = page.viewportSize() ?? { width: 1280, height: 720 };
+  const columns = tile.width < tile.height ? 5 : 2;
+  const gap = 24;
+  await page.goto('about:blank');
+  await page.setViewportSize({
+    width: columns * (tile.width + gap) + gap,
+    height: tile.height,
   });
+  await page.setContent(
+    `<meta name="viewport" content="width=device-width">
+     <style>
+       body { display: flex; flex-wrap: wrap; gap: ${String(gap)}px; margin: ${String(gap)}px; font: 20px sans-serif; background: #ddd; }
+       figure { margin: 0; }
+       img { display: block; width: ${String(tile.width)}px; }
+     </style>
+     ${looks
+       .map(
+         ({ name, picture }) =>
+           `<figure><figcaption>${name}</figcaption><img alt="" src="data:image/png;base64,${picture}"></figure>`,
+       )
+       .join('')}`,
+  );
+  await page.screenshot({ path, fullPage: true });
 };
 
 test(
-  'the menu, the menu of one element and the shortcut list open, each kept as a picture',
+  "the menus, the shortcut list and an element's threats open, and are drawn on one sheet",
   { tag: '@phone' },
   async ({ page }, testInfo) => {
+    const { looks, keep } = looksOf(page);
+
+    await openPlaceholder(page);
+    await page.keyboard.press(await commandChord(page, 'ControlOrMeta+a'));
+    await expect(selectionToolbar(page, 3)).toBeVisible();
+    await keep('Several elements selected');
+    await openPanelActions(page, selectionToolbar(page, 3));
+    await keep('Their menu');
+
     await openTwoDiagrams(page);
     await openMenu(page);
-    await keep(page, testInfo, 'menu');
-    await closeMenu(page);
-
-    await selectNode(page, storefront.webShop);
-    await expandPane(page);
-    await openPanelActions(page);
-    await keep(page, testInfo, 'element-menu');
+    await keep('The menu');
     await closeMenu(page);
 
     await page.keyboard.press(registeredChords['shortcut-reference'][0]);
     await expect(page.getByTestId('shortcut-reference')).toBeVisible();
-    await keep(page, testInfo, 'shortcuts');
+    await keep('Keyboard shortcuts');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('shortcut-reference')).toHaveCount(0);
-  },
-);
 
-test(
-  'the toolbar of several selected elements and its menu, each kept as a picture',
-  { tag: '@phone' },
-  async ({ page }, testInfo) => {
-    await openPlaceholder(page);
-    await page.keyboard.press(await commandChord(page, 'ControlOrMeta+a'));
-    await expect(selectionToolbar(page, 3)).toBeVisible();
-    await keep(page, testInfo, 'several');
-    await openPanelActions(page, selectionToolbar(page, 3));
-    await keep(page, testInfo, 'several-menu');
-  },
-);
-
-test(
-  "an element's threats, one open, a record being found and what the threat is on, each kept as a picture",
-  { tag: '@phone' },
-  async ({ page }, testInfo) => {
-    await openTwoDiagrams(page);
     await selectNode(page, storefront.webShop);
     await expandPane(page);
-    await keep(page, testInfo, 'threats');
+    await keep('Threats of an element');
+    await openPanelActions(page);
+    await keep('Menu of an element');
+    await closeMenu(page);
 
     await expandThreat(page, storefront.basketPrice);
-    await keep(page, testInfo, 'open-threat');
-
+    await keep('An open threat');
     await panelControl(page, 'Add mitigation').click();
     await recordFinder(page).getByRole('textbox').fill('sign');
     await expect(foundRecords(page).first()).toBeVisible();
-    await keep(page, testInfo, 'finding-a-mitigation');
+    await keep('Adding a mitigation');
     await page.keyboard.press('Escape');
+    await expect(recordFinder(page)).toHaveCount(0);
 
     await attachments(page).click();
     await expect(existingList(page)).toBeVisible();
-    await keep(page, testInfo, 'what-a-threat-is-on');
+    await keep('What a threat is on');
+    await page.keyboard.press('Escape');
+    await expect(existingList(page)).toHaveCount(0);
+
+    await threatPanel(page)
+      .getByRole('button', { name: /^Actions for threat \d+$/u })
+      .click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await keep('Menu of a threat');
+
+    const width = testInfo.project.name === 'phone' ? 'phone' : 'desktop';
+    await drawSheet(
+      page,
+      looks,
+      join(testInfo.project.outputDir, '..', 'looks', `panels-${width}.png`),
+    );
   },
 );

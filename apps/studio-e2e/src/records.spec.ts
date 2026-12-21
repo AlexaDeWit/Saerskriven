@@ -153,6 +153,14 @@ test(
     const written = recordFinder(page).getByRole('textbox');
     await expect(written).toBeFocused();
     await onScreen(written);
+    const description = panelField(page, 'textbox', 'Description');
+    await description.click();
+    await expect(description).toBeFocused();
+    await written.click();
+    await page.keyboard.press('Shift+Tab');
+    await expect(written).not.toBeFocused();
+    await expect(add).not.toBeFocused();
+    await written.click();
     await page.keyboard.type('Sign every ledger entry');
     await page.keyboard.press('Enter');
     const title = panelField(page, 'textbox', 'Mitigation 2 title');

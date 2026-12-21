@@ -325,6 +325,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # One picture of the studio's menus and panels at each width, drawn by
+      # `panel-looks.spec.ts` in whichever leg runs it. Each is kept as a bare
+      # file, so it opens from the run's page without unpacking.
+      - name: Keep the sheet of menus and panels, desktop width
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: apps/studio-e2e/test-output/playwright/looks/panels-desktop.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Keep the sheet of menus and panels, phone width
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: apps/studio-e2e/test-output/playwright/looks/panels-phone.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 14
+
       # The blob report only feeds e2e-report, which runs in the same CI run.
       - name: Keep the blob report of this shard
         if: ${{ always() }}
