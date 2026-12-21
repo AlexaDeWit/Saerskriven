@@ -222,13 +222,17 @@ export function flowEndpointFailure(
 
 /**
  * The refusal of an element whose name is empty or white space alone, or
- * undefined. A flow may be left unlabelled, so it is never refused. Parse
- * accepts such a name on every kind, so a file can already hold one.
+ * undefined. A flow may be left unlabelled, and a text note, which draws its
+ * text and no name, unnamed, as a Threat Dragon note is, so neither is ever
+ * refused. Parse accepts such a name on every kind, so a file can already
+ * hold one.
  */
 export function emptyNameFailure(
   element: Element,
 ): Extract<OperationFailure, { _tag: 'EmptyName' }> | undefined {
-  return element.kind !== 'flow' && isEmptyName(element.name)
+  return element.kind !== 'flow' &&
+    element.kind !== 'text' &&
+    isEmptyName(element.name)
     ? OperationFailure.EmptyName({ elementId: element.id })
     : undefined;
 }

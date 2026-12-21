@@ -565,11 +565,11 @@ relationships of its kind. An actor, process, store or text note takes a
 `placement`: a position and size, or `"auto"` for the next place on the shared
 grid. Left out, `description` and `reasonOutOfScope` are empty and
 `outOfScope` is false, and a flow has no bends and runs one way. It refuses an
-empty name, or one of white space alone, on every kind but a flow, as
-`rename_element` does, and a flow end attached to anything but an actor,
-process or store of the diagram, or to the element the flow's other end is
-attached to, as `reconnect_flow` does. A file that
-already holds either, as an imported one can, still opens.
+empty name, or one of white space alone, on every kind but a flow and a text
+note, which it stores unnamed, as `rename_element` does, and a flow end
+attached to anything but an actor, process or store of the diagram, or to the
+element the flow's other end is attached to, as `reconnect_flow` does. A file
+that already holds either, as an imported one can, still opens.
 
 `set_element_properties` patches the security facts of an actor, process,
 store or flow, and the declared boundary relationships of a flow or trust
@@ -650,9 +650,10 @@ them.
 ```
 
 `rename_element` changes the name alone, on any kind, and refuses an empty
-name, or one of white space alone, on every kind but a flow: on a flow, `""`
-or white space alone leaves it unlabelled, stored as an empty name, as
-`add_element` does.
+name, or one of white space alone, on every kind but a flow and a text note:
+on either, `""` or white space alone leaves it unnamed, stored as an empty
+name, as `add_element` does. A Threat Dragon file keeps no note name, so a
+note added to one is best left unnamed.
 `edit_note` changes a text note's text alone, empty text included, and refuses
 any other kind. `set_element_properties`, `set_element_details`, `set_accent`,
 `rename_element` and `edit_note` leave the element at its place on every

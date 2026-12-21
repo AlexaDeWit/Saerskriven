@@ -61,12 +61,11 @@ const secured = drawnFixture(securityModelFixture);
 
 const blankNames = ['', ' \t\n'];
 
-const everyKindButFlow: readonly DrawnElement[] = [
+const everyNamedKind: readonly DrawnElement[] = [
   elementIn(validModel, 'element-customer'),
   elementIn(validModel, 'element-api'),
   elementIn(validModel, 'element-db'),
   elementIn(validModel, 'element-perimeter'),
-  note,
 ];
 
 const movedAtOneDecimal = (id: string): DrawnElement =>
@@ -236,7 +235,7 @@ describe('addElement', () => {
   });
 
   it.each(
-    everyKindButFlow.flatMap((element) =>
+    everyNamedKind.flatMap((element) =>
       blankNames.map((name) => [element.kind, name, element] as const),
     ),
   )('refuses a %s named %j, as renameElement does', (_, name, element) => {
@@ -244,6 +243,12 @@ describe('addElement', () => {
     expect(errorOf(addElement(validModel, mainDiagram, unnamed))).toEqual(
       OperationFailure.EmptyName({ elementId: unnamed.id }),
     );
+  });
+
+  it.each(blankNames)('adds a text note named %j unnamed', (name) => {
+    const unnamed = { ...note, id: elementId('element-unnamed-note'), name };
+    const next = modelOf(addElement(validModel, mainDiagram, unnamed));
+    expect(elementIn(next, 'element-unnamed-note').name).toBe('');
   });
 
   it.each(blankNames)('adds a flow named %j unlabelled', (name) => {
@@ -1184,13 +1189,18 @@ describe('renameElement', () => {
   });
 
   it.each(
-    everyKindButFlow.flatMap((element) =>
+    everyNamedKind.flatMap((element) =>
       blankNames.map((name) => [element.kind, name, element] as const),
     ),
   )('refuses to name a %s %j', (_, name, element) => {
     expect(errorOf(renameElement(withNote, element.id, name))).toEqual(
       OperationFailure.EmptyName({ elementId: element.id }),
     );
+  });
+
+  it.each(blankNames)('leaves a text note renamed %j unnamed', (name) => {
+    const next = modelOf(renameElement(withNote, note.id, name));
+    expect(elementIn(next, note.id).name).toBe('');
   });
 
   it.each(blankNames)(
