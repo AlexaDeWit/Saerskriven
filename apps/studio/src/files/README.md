@@ -21,6 +21,7 @@ person sees, and what an OTM or TM-BOM file becomes, is in
 | `diagram-switcher.tsx`                                           | The control joined to the burger that names, switches, adds and renames diagrams                                           |
 | `file-reports.tsx`                                               | The failure notice, the crossing report and the export report, hung under the chrome card                                  |
 | `../system-clipboard.ts`                                         | The one write to the system clipboard, which Copy and Cut go through                                                       |
+| `../asset-failure.ts`                                            | Why a WebAssembly module or a face did not load, and the line that names it                                                |
 
 ## The bridge
 

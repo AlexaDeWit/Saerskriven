@@ -68,18 +68,14 @@ export default [
             {
               // The boundary every flake-built Rust module shares: the
               // driver, the compile cache, the module locator and their
-              // fixtures. It imports no internal package, so `formats` and
-              // `render`, which may not import each other, both reach it.
+              // fixtures. It imports no internal package, so a module's
+              // driver, such as `render`, reaches it whatever its layer.
               sourceTag: 'layer:wasm',
               onlyDependOnLibsWithTags: [],
             },
             {
               sourceTag: 'layer:formats',
-              onlyDependOnLibsWithTags: [
-                'layer:model',
-                'layer:wire',
-                'layer:wasm',
-              ],
+              onlyDependOnLibsWithTags: ['layer:model', 'layer:wire'],
             },
             {
               sourceTag: 'layer:canvas',

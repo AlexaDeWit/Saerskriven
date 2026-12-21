@@ -221,14 +221,15 @@
       in {
         packages = {
           node-runtimes = nodeRuntimes;
-          # No dev shell carries these closures: the Rust toolchain is large
-          # and entering a shell to work on the TypeScript should not pay for
-          # it (issue #341). What changed with #379 is who runs the build: the
-          # `resvg-wasm` nx project does, as a task every consumer depends on, so a cold `nx build @saerskriven/studio` now
-          # triggers the Rust compiles where it used to refuse and name the
-          # command. The shell still holds neither the toolchain nor the module.
-          # The module's file under nix/ is data, and nix/wasm-module.nix, the
-          # one builder, is applied to it here, so no module builds itself.
+          # No dev shell carries this closure: the Rust toolchain is large and
+          # entering a shell to work on the TypeScript should not pay for it
+          # (issue #341). What changed with #379 is who runs the build: the
+          # `resvg-wasm` nx project does, as a task every consumer depends
+          # on, so a cold `nx build @saerskriven/studio` now triggers the Rust
+          # compile where it used to refuse and name the command. The shell
+          # still holds neither the toolchain nor the module. The module's
+          # file under nix/ is data, and nix/wasm-module.nix, the one builder,
+          # is applied to it here, so no module builds itself.
           resvg-wasm = wasmModule ./nix/resvg-wasm;
         } // pkgs.lib.optionalAttrs released { inherit saerskriven; };
 

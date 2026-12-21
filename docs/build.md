@@ -90,11 +90,12 @@ pnpm nx test @saerskriven/render      # builds the rasterizer
 ```
 
 The flake names each module's path in a variable, `SAERSKRIVEN_RESVG_WASM` for
-the rasterizer, which the module's `project.json` under `nix/` writes it to. The variable names where the module will be rather than a store path, so
-it is the graph edge and not the variable that puts a file there, and a target
-that carries a module without declaring the edge fails on its first build.
-Declaring it is two lines: `dependsOn` on the module's build, and that build's
-output among the target's inputs.
+the rasterizer, which the module's `project.json` under `nix/` writes it to. The
+variable names where the module will be rather than a store path, so it is the
+graph edge and not the variable that puts a file there, and a target that
+carries a module without declaring the edge fails on its first build. Declaring
+it is two lines: `dependsOn` on the module's build, and that build's output
+among the target's inputs.
 
 `pnpm snapshots:update` runs Vitest outside nx, so it builds nothing on the
 way. In a checkout with no `dist/resvg-wasm`, run `pnpm nx run resvg-wasm:build`
