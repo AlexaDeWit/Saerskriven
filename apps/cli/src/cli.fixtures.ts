@@ -1,4 +1,3 @@
-import { brotliWasmFile } from '@saerskriven/formats/build-assets';
 import { referencingYaml, smallYaml } from '@saerskriven/mcp/fixtures';
 import { repositoryRoot, testDataPath } from '@saerskriven/model/fixtures';
 import { typstFontFiles } from '@saerskriven/render/build-assets';
@@ -141,7 +140,7 @@ export const renderGolden = (name: string): Buffer =>
 
 /**
  * An asset directory a server reads without running anything in it: a
- * stand-in rasterizer and brotli module, and one stand-in face per name, each
+ * stand-in rasterizer, and one stand-in face per name, each
  * face's bytes spelling `face:<name>`.
  */
 export function fakeAssets(
@@ -149,7 +148,6 @@ export function fakeAssets(
   faces: readonly string[] = typstFontFiles,
 ): string {
   writeFileSync(join(directory, resvgWasmFile), 'module');
-  writeFileSync(join(directory, brotliWasmFile), 'module');
   for (const name of faces) {
     writeFileSync(join(directory, name), `face:${name}`);
   }

@@ -2,7 +2,6 @@ import type { PdfAssets } from '@saerskriven/render/pdf';
 import { drawingFace, ledBy } from '@saerskriven/render/png';
 import type { ResvgAssets } from '@saerskriven/render/resvg';
 import { Result } from 'effect';
-import brotliWasmUrl from 'virtual:saerskriven-brotli-wasm?url';
 import resvgWasmUrl from 'virtual:saerskriven-resvg-wasm?url';
 import { renderFaces } from 'virtual:saerskriven-render-faces';
 import typstWasmUrl from 'virtual:saerskriven-typst-wasm?url';
@@ -49,14 +48,6 @@ export function loadPngAssets(): Promise<
     ),
   );
 }
-
-/**
- * The brotli module a share link is written and read with, fetched once per
- * session after a successful read and shared by every link.
- */
-export const loadBrotliModule: Loaded<Uint8Array> = once(() =>
-  fetchBytes(brotliWasmUrl),
-);
 
 const faces: Loaded<readonly Face[]> = once(() =>
   firstFailureOrAll(

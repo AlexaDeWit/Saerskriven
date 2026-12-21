@@ -31,14 +31,6 @@ import {
 import type { ExportNotice } from './export-notice.js';
 import { useRecentFiles, type RecentFiles } from './recent-files.js';
 import {
-  browserShareLinks,
-  linkLanding,
-  useShareLink,
-  type LinkRead,
-  type ShareLinks,
-} from './share-link.js';
-import type { ShareNotice } from './share-notice.js';
-import {
   OpenOutcome,
   SaveOutcome,
   type ChosenFile,
@@ -49,7 +41,6 @@ import {
   formatOf,
   formatOfName,
   formatsFrom,
-  linkReport,
   openReport,
   openedBy,
   proposedName,
@@ -96,15 +87,10 @@ export type FileSession = {
   readonly asksFormat: boolean;
   readonly offersConvert: boolean;
   readonly exportNotice: ExportNotice | undefined;
-  readonly shareNotice: ShareNotice | undefined;
-  readonly linking: boolean;
-  readonly confirmLink: () => void;
-  readonly cancelLink: () => void;
   readonly attachPicker: (input: HTMLInputElement | null) => void;
   readonly dismissReport: () => void;
   readonly dismissConvert: () => void;
   readonly dismissExportNotice: () => void;
-  readonly dismissShareNotice: () => void;
   readonly receive: (chosen: ChosenFile | undefined) => Promise<void>;
   readonly confirmOpen: () => void;
   readonly cancelOpen: () => void;
@@ -118,17 +104,15 @@ export type FileSession = {
  * The file session: it settles handle ownership before synchronously
  * dispatching an open or a save, and following another tab's result releases
  * the handle and puts away the report and every question. A Save with no file
- * to write back to runs Save as wherever the platform can ask where. A shared
- * link lands as an import, releasing the handle first. Convert makes the open
- * file a Saerskriven model under its own stem and asks where to save it,
- * starting beside the file, and lets go of the file whatever the answer, so
- * no Save writes Saerskriven YAML over it.
+ * to write back to runs Save as wherever the platform can ask where. Convert
+ * makes the open file a Saerskriven model under its own stem and asks where
+ * to save it, starting beside the file, and lets go of the file whatever the
+ * answer, so no Save writes Saerskriven YAML over it.
  */
 export function useFileSession(
   bridge: FileBridge = browserFileBridge,
   renders: RenderExports = browserRenderExports,
   sync: Pick<StoreSync, 'watch'> = browserStoreSync,
-  links: ShareLinks = browserShareLinks,
 ): FileSession {
   const [{ report, sequence: reportSequence }, setReport] = useReducer(
     replacedReport,
@@ -141,18 +125,6 @@ export function useFileSession(
   const picker = useRef<HTMLInputElement | null>(null);
   const exporter = useExportCommands(bridge, renders);
   const exportCommands = exporter.commands;
-
-  const landLink = useCallback(
-    (read: LinkRead): void => {
-      bridge.release();
-      setOffersConvert(false);
-      dispatch(linkLanding(read, untitledFileStem()));
-      setReport(linkReport(read.model, read.divergences));
-    },
-    [bridge],
-  );
-  const link = useShareLink(links, landLink);
-  const { cancel: cancelLink, share, shareDiagram } = link;
 
   const attachPicker = useCallback((input: HTMLInputElement | null): void => {
     picker.current = input;
@@ -196,10 +168,9 @@ export function useFileSession(
         setOpening(false);
         setClosing(false);
         setChoosing(false);
-        cancelLink();
         cancelRecent();
       }),
-    [bridge, cancelLink, cancelRecent, sync],
+    [bridge, cancelRecent, sync],
   );
 
   const openFile = useCallback(async (): Promise<void> => {
@@ -355,8 +326,6 @@ export function useFileSession(
       exportPng: () => {
         exportCommands.png();
       },
-      share,
-      shareDiagram,
       close: () => {
         if (holdsUnsavedWork(modelStore.getState())) {
           setClosing(true);
@@ -365,7 +334,7 @@ export function useFileSession(
         closeFile();
       },
     };
-  }, [bridge, closeFile, exportCommands, land, openFile, share, shareDiagram]);
+  }, [bridge, closeFile, exportCommands, land, openFile]);
 
   const receive = useCallback(
     async (chosen: ChosenFile | undefined): Promise<void> => {
@@ -408,15 +377,10 @@ export function useFileSession(
       asksFormat: !bridge.asksWhere(),
       offersConvert,
       exportNotice: exporter.notice,
-      shareNotice: link.notice,
-      linking: link.asking,
-      confirmLink: link.confirm,
-      cancelLink,
       attachPicker,
       dismissReport,
       dismissConvert,
       dismissExportNotice: exporter.dismissNotice,
-      dismissShareNotice: link.dismissNotice,
       receive,
       confirmOpen: () => {
         void openFile();
@@ -432,7 +396,6 @@ export function useFileSession(
       bridge,
       cancelChoice,
       cancelClose,
-      cancelLink,
       cancelOpen,
       chooseFormat,
       choosing,
@@ -442,7 +405,6 @@ export function useFileSession(
       dismissConvert,
       dismissReport,
       exporter,
-      link,
       offersConvert,
       opening,
       openFile,

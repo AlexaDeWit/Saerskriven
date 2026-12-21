@@ -25,7 +25,6 @@ import {
   type ExitCode,
 } from './outcome.js';
 import { render, renderOptionsSchema, type RenderOptions } from './render.js';
-import { share } from './share.js';
 import { validate } from './validate.js';
 import { cliVersion } from './version.js';
 
@@ -45,11 +44,6 @@ type Request =
       readonly kind: 'convert';
       readonly file: string;
       readonly options: ConvertOptions;
-    }
-  | {
-      readonly kind: 'share';
-      readonly file: string;
-      readonly diagram: string | undefined;
     }
   | { readonly kind: 'mcp'; readonly options: McpOptions }
   | { readonly kind: 'mcp-install'; readonly options: InstallOptions }
@@ -158,7 +152,6 @@ function programFor(state: ParseState): Command {
   compareCommand(program, state);
   renderCommand(program, state);
   convertCommand(program, state);
-  shareCommand(program, state);
   mcpCommand(program, state);
   return program;
 }
@@ -257,22 +250,6 @@ function convertCommand(program: Command, state: ParseState): void {
     });
 }
 
-function shareCommand(program: Command, state: ParseState): void {
-  program
-    .command('share')
-    .description(
-      'print a link that opens the model in the hosted studio, readable by anyone who holds it',
-    )
-    .argument('<file>', 'the model file to read')
-    .option(
-      '--diagram <id or title>',
-      'share that one diagram, with only what it shows',
-    )
-    .action((file: string, options: { readonly diagram?: string }) => {
-      state.request = { kind: 'share', file, diagram: options.diagram };
-    });
-}
-
 function mcpCommand(program: Command, state: ParseState): void {
   const mcp = program
     .command('mcp')
@@ -330,8 +307,6 @@ function outcomeOf(request: Request): Promise<CommandOutcome> {
       return render(request.file, request.options);
     case 'convert':
       return Promise.resolve(convert(request.file, request.options));
-    case 'share':
-      return share(request.file, request.diagram);
     case 'mcp':
       return serveMcp(request.options);
     case 'mcp-install':

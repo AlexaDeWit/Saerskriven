@@ -10,7 +10,6 @@ import { useFileSession } from './file-commands.js';
 import { FileReports } from './file-reports.js';
 import type { SpecBridge } from './files.fixtures.js';
 import { StudioMenu } from './menu.js';
-import type { ShareLinks } from './share-link.js';
 
 export type User = ReturnType<typeof userEvent.setup>;
 
@@ -46,14 +45,12 @@ export function Menu({
   bridge,
   runs,
   renders,
-  links,
 }: {
   readonly bridge: SpecBridge;
   readonly runs?: 'pdf';
   readonly renders?: RenderExports;
-  readonly links?: ShareLinks;
 }) {
-  const session = useFileSession(bridge, renders, undefined, links);
+  const session = useFileSession(bridge, renders);
   useEffect(() => {
     if (runs === 'pdf') {
       session.commands.exportPdf();
@@ -75,7 +72,6 @@ export const mounted = (
   bridge: SpecBridge,
   renders?: RenderExports,
   runs?: 'pdf',
-  links?: ShareLinks,
 ): void => {
-  render(<Menu bridge={bridge} links={links} renders={renders} runs={runs} />);
+  render(<Menu bridge={bridge} renders={renders} runs={runs} />);
 };

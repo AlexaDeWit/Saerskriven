@@ -5,7 +5,7 @@
 # crate's directory, the logic crate's, and the names of the logic crate's
 # direct dependencies, which the module's file lists:
 #
-#   bash ${./unsafe-ban.sh} . codec brotli
+#   bash ${./unsafe-ban.sh} . rasterizer png resvg
 #
 # rustc enforces the ban in the logic crate: its root forbids the
 # `unsafe_code` lint, and no module, included file or inner attribute in that

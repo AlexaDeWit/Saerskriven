@@ -108,12 +108,12 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add mitigation'));
-      await user.keyboard('Sign every share link');
+      await user.keyboard('Sign every session token');
       await user.tab();
 
       expect(present().mitigations).toHaveLength(2);
       expect(present().mitigations.at(-1)).toMatchObject({
-        title: 'Sign every share link',
+        title: 'Sign every session token',
         status: 'proposed',
         threats: [secondThreat],
       });
@@ -131,7 +131,7 @@ describe(
       act(() => {
         dispatch(Action.Redo());
       });
-      expect(screen.getByDisplayValue('Sign every share link')).toBe(
+      expect(screen.getByDisplayValue('Sign every session token')).toBe(
         textbox('Mitigation 1 title'),
       );
     });
@@ -141,11 +141,11 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add assumption'));
-      await user.keyboard('Share links expire.');
+      await user.keyboard('Session tokens expire.');
       await user.tab();
 
       expect(present().assumptions.at(-1)).toMatchObject({
-        prose: 'Share links expire.',
+        prose: 'Session tokens expire.',
         status: 'unconfirmed',
         threats: [secondThreat],
       });
@@ -203,7 +203,7 @@ describe(
 
     it('names a record with a long first line by a bounded prefix when it is unlinked', async () => {
       const user = userEvent.setup();
-      const long = `${'Every share link is signed and expires '.repeat(8)}soon.`;
+      const long = `${'Every session token is signed and expires '.repeat(8)}soon.`;
       act(() => {
         dispatch(
           Action.ReplaceMitigation({
@@ -277,7 +277,7 @@ describe(
       );
       expect(
         screen.getAllByRole('option').map((option) => option.textContent),
-      ).toEqual([expect.stringContaining('Read-only share links')]);
+      ).toEqual([expect.stringContaining('Read-only reader access')]);
       await user.keyboard('{Escape}');
       const link = button('Link existing mitigation');
       expect(link.getAttribute('aria-disabled')).toBe('true');
@@ -295,7 +295,7 @@ describe(
         { id: firstMitigation, threats: [firstThreat, secondThreat] },
       ]);
       const linked = screen.getByRole('button', {
-        name: 'Mitigation 1, Read-only share links',
+        name: 'Mitigation 1, Read-only reader access',
         expanded: false,
       });
       expect(document.activeElement).toBe(linked);
@@ -319,7 +319,7 @@ describe(
             mitigation: {
               ...recordedModel.mitigations[0],
               id: mitigationId('mitigation-second'),
-              title: 'Rotate share links',
+              title: 'Rotate session tokens',
             },
           }),
         );
@@ -330,7 +330,7 @@ describe(
       });
       expect(existing.hasAttribute('data-placeholder')).toBe(true);
 
-      await chooseFrom('Existing mitigation', 'Rotate share links');
+      await chooseFrom('Existing mitigation', 'Rotate session tokens');
       expect(existing.hasAttribute('data-placeholder')).toBe(false);
       await user.click(button('Link existing mitigation'));
 
@@ -387,7 +387,7 @@ describe(
 
     it('puts a record status and Unlink in its name row, above fields that show no label of their own', async () => {
       await showOpened();
-      const record = recordRow('Mitigation 1, Read-only share links');
+      const record = recordRow('Mitigation 1, Read-only reader access');
       const status = within(record).getByRole('combobox', {
         name: 'Mitigation 1 status',
       });
@@ -410,7 +410,7 @@ describe(
       await showOpened();
 
       expect(
-        within(recordRow('Mitigation 1, Read-only share links')).getByRole(
+        within(recordRow('Mitigation 1, Read-only reader access')).getByRole(
           'combobox',
           { name: 'Mitigation 1 status' },
         ),
@@ -447,7 +447,7 @@ describe(
 
       it('names each field after its kind of record and the record\'s number, so no "de" lands before the record\'s name', async () => {
         await showOpened();
-        const mitigation = card('enums.mitigation', 'Read-only share links');
+        const mitigation = card('enums.mitigation', 'Read-only reader access');
         const assumption = card(
           'enums.assumption',
           'Every editor is signed in.',
@@ -457,7 +457,7 @@ describe(
           mitigation.getByRole('textbox', {
             name: first('fields.mitigation-title-field'),
           }),
-        ).toHaveProperty('value', 'Read-only share links');
+        ).toHaveProperty('value', 'Read-only reader access');
         expect(
           mitigation.getByRole('textbox', {
             name: first('fields.mitigation-prose-field'),
@@ -675,7 +675,7 @@ describe(
       expect(present().mitigations).toMatchObject([
         {
           id: firstMitigation,
-          title: 'Read-only share links for readers',
+          title: 'Read-only reader access for readers',
           prose: 'Links carry a scope.',
           threats: [firstThreat],
         },
@@ -685,7 +685,7 @@ describe(
         dispatch(Action.Undo());
       });
       expect(present().mitigations[0]).toMatchObject({
-        title: 'Read-only share links for readers',
+        title: 'Read-only reader access for readers',
         prose: '',
       });
     });
@@ -716,7 +716,7 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add assumption'));
-      await user.keyboard('Share links expire.');
+      await user.keyboard('Session tokens expire.');
       await user.tab();
       const added = present().assumptions.at(-1)?.id;
       await linkFirstOffered('assumption');
@@ -767,7 +767,7 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
       await linkFirstOffered('assumption');
       await user.click(button('Add assumption'));
-      await user.keyboard('Share links expire.');
+      await user.keyboard('Session tokens expire.');
       await user.tab();
       const added = present().assumptions.at(-1)?.id;
       expect(assumptionRows()).toEqual([firstAssumption, added]);
@@ -787,7 +787,7 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
       await linkFirstOffered('assumption');
       await user.click(button('Add assumption'));
-      await user.keyboard('Share links expire.');
+      await user.keyboard('Session tokens expire.');
       await user.tab();
       const added = present().assumptions.at(-1)?.id;
 
@@ -827,7 +827,7 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add mitigation'));
-      await user.keyboard('Sign every share link');
+      await user.keyboard('Sign every session token');
       await user.tab();
       expect(document.activeElement).toBe(textbox('Mitigation 1 description'));
 
@@ -856,11 +856,11 @@ describe(
       await user.click(button('Add mitigation'));
       await chooseFrom('Mitigation 1 status', 'Implemented');
       await user.click(textbox('Mitigation 1 title'));
-      await user.keyboard('Sign every share link');
+      await user.keyboard('Sign every session token');
       await user.tab();
 
       expect(present().mitigations.at(-1)).toMatchObject({
-        title: 'Sign every share link',
+        title: 'Sign every session token',
         status: 'implemented',
       });
       expect(undoable()).toBe(1);
@@ -871,7 +871,7 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add mitigation'));
-      await user.keyboard('Sign every share link');
+      await user.keyboard('Sign every session token');
       await user.click(button('Discard mitigation 1'));
 
       expect(present()).toBe(recordedModel);

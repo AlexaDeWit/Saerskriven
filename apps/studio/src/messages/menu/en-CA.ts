@@ -8,7 +8,6 @@ export const menuEnCA = catalogue(menuMessages)('en-CA')({
   'view-source': 'View source on GitHub',
   cancel: 'Cancel',
   'discard-and-open': 'Discard changes and open',
-  'discard-and-open-link': 'Discard changes and open the link',
   'discard-and-new': 'Discard changes and create new model',
   'discard-and-open-file': 'Discard changes and open {name}',
   'recent-files': 'Recent files',

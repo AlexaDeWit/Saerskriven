@@ -43,8 +43,7 @@
           "...",
           {
             "projects": [
-              "resvg-wasm",
-              "brotli-wasm"
+              "resvg-wasm"
             ],
             "target": "build"
           }
@@ -54,13 +53,6 @@
           {
             "dependentTasksOutputFiles": "dist/resvg-wasm/lib/**/*",
             "transitive": false
-          },
-          {
-            "dependentTasksOutputFiles": "dist/brotli-wasm/lib/**/*",
-            "transitive": false
-          },
-          {
-            "env": "SAERSKRIVEN_BROTLI_WASM"
           },
           {
             "env": "SAERSKRIVEN_RESVG_WASM"

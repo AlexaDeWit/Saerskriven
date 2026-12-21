@@ -27,7 +27,6 @@ host provides.
 | `sync.ts`              | The tab sync channel                                                                                                                      |
 | `development-model.ts` | The model a development session injects, read in development builds only                                                                  |
 | `../reason.ts`         | A thrown or rejected value as text, shared by the store, the file modules and the error boundary, so the store imports nothing from files |
-| `../asset-failure.ts`  | Why a build asset did not load, which a refused share link carries into `lastFailure`, kept out of files for the same reason              |
 
 ## The shape
 
@@ -62,9 +61,8 @@ host provides.
   this file" one fact. `Closed` returns to the state the studio booted in,
   placeholder model and all, so nothing of the file that was open survives for
   a later save to merge onto. `Imported`, a model converted from a format
-  Saerskriven only reads, and `LinkOpened`, a model a shared link held, share
-  one reducer effect: the model arrives unsaved under a new name, with no
-  document retained.
+  Saerskriven only reads, arrives unsaved under a new name, with no document
+  retained.
 - `reducer.ts` is the one pure function, beside the private helpers its arms
   share. It is total: an operation the model refuses leaves the present and
   both stacks alone and records the refusal in `lastFailure`, so no dispatch
@@ -81,8 +79,8 @@ host provides.
 - `selectors.ts` derives what views show. `isDirty` is `present !== saved` by
   identity, so undoing back to the saved point clears it with no bookkeeping.
   `holdsUnsavedWork` adds a recovery snapshot that startup could not read or
-  left unrestored to that, for Open, New model and a shared link, each of which
-  would overwrite or clear it.
+  left unrestored to that, for Open and New model, each of which would
+  overwrite or clear it.
   `modelAsOpened` is the present model while both stacks are empty, which is
   how the canvas tells a model that arrived from one that was edited
   ([the canvas](../canvas/README.md#the-view)). `windowTitle` names the browser

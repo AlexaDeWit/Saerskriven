@@ -3,7 +3,6 @@ import type {
   ReadFailure,
   RetainedSource,
 } from '@saerskriven/formats';
-import type { ShareLinkFailure } from '@saerskriven/formats/share-link';
 import {
   emptyModel,
   parseDrawnModel,
@@ -14,7 +13,6 @@ import {
   type OperationFailure,
 } from '@saerskriven/model';
 import { Data, Result } from 'effect';
-import type { AssetFailure } from '../asset-failure.js';
 import type { RecoveryProblem } from './recovery-storage.js';
 
 /** The file name and source stay outside model history. */
@@ -29,23 +27,6 @@ export type FileLifecycle = Data.TaggedEnum<{
  */
 export const FileLifecycle = Data.taggedEnum<FileLifecycle>();
 
-/**
- * Why a shared link opened no model: the link codec's refusal, the native
- * read's refusal of the text the link held, or the module that decodes links
- * not loading.
- */
-export type LinkFailure = Data.TaggedEnum<{
-  Codec: { readonly failure: ShareLinkFailure };
-  Read: { readonly failure: ReadFailure };
-  Module: { readonly failure: AssetFailure };
-}>;
-
-/**
- * Constructors for {@link LinkFailure}, plus Effect's `$is` and `$match`
- * helpers.
- */
-export const LinkFailure = Data.taggedEnum<LinkFailure>();
-
 /** Why the studio refused an operation or could not keep its data. */
 export type StudioFailure = Data.TaggedEnum<{
   Operation: { readonly failure: OperationFailure };
@@ -55,7 +36,6 @@ export type StudioFailure = Data.TaggedEnum<{
   };
   File: { readonly reason: string };
   RecentFileGone: { readonly name: string };
-  Link: { readonly failure: LinkFailure };
   StoredRecoveryRejected: { readonly problem: RecoveryProblem };
   RecoveryUnavailable: { readonly problem: RecoveryProblem };
 }>;

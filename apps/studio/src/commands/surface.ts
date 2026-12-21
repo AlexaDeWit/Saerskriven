@@ -12,8 +12,6 @@ export type FileCommands = {
   exportTypst(): void;
   exportPdf(): void;
   exportPng(): void;
-  share(): void;
-  shareDiagram(): void;
   close(): void;
 };
 

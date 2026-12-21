@@ -1,5 +1,4 @@
 import { writtenSaerskrivenYamlVersion } from '@saerskriven/formats';
-import { brotliUnbuilt } from '@saerskriven/formats/fixtures';
 import { emptyModel } from '@saerskriven/model';
 import { diagramId } from '@saerskriven/model/fixtures';
 import { PdfFailure } from '@saerskriven/render/pdf';
@@ -37,12 +36,9 @@ import {
   brokenThreatDragonText,
   chosenFile,
   edit,
-  fragmentOf,
   heldInRecovery,
-  paste,
   sampleNativeText,
   specBridge,
-  specLinks,
   specRenders,
   startUnread,
   storedSession,
@@ -65,7 +61,6 @@ import {
   openMenu,
   type User,
 } from './menu.fixtures.js';
-import { recordingClipboard } from '../canvas/canvas.fixtures.js';
 
 const openExportMenu = async (user: User): Promise<void> => {
   await openMenu(user);
@@ -185,15 +180,7 @@ describe('what the menu offers', () => {
     ]) {
       expect(screen.queryByRole('menuitem', { name })).toBeNull();
     }
-    for (const name of [
-      'Open',
-      'Save',
-      'Save as',
-      'Export',
-      'Share as link',
-      'Share diagram as link',
-      'New model',
-    ]) {
+    for (const name of ['Open', 'Save', 'Save as', 'Export', 'New model']) {
       expect(item(name)).toBeDefined();
     }
     expect(screen.queryByRole('menuitem', { name: 'Import' })).toBeNull();
@@ -1275,165 +1262,3 @@ describe.each(unreadSessions)(
     });
   },
 );
-
-describe.skipIf(brotliUnbuilt)('a shared link', () => {
-  afterEach(() => {
-    globalThis.history.replaceState(null, '', '/');
-  });
-
-  it('turns Share as link into the question over unsaved work, and opens the link on the second step', async () => {
-    const user = userEvent.setup();
-    mounted(specBridge(), undefined, undefined, specLinks().links);
-    edit();
-
-    paste(await fragmentOf(recordedModel));
-
-    const question = await screen.findByRole(
-      'menuitem',
-      { name: 'Discard changes and open the link' },
-      { timeout: 5_000 },
-    );
-    expect(item('Cancel')).toBeDefined();
-    await waitFor(() => {
-      expect(document.activeElement).toBe(question);
-    });
-    expect(modelStore.getState().present).not.toEqual(recordedModel);
-
-    await user.click(question);
-
-    expect(modelStore.getState().present.metadata).toEqual(
-      recordedModel.metadata,
-    );
-    expect(isDirty(modelStore.getState())).toBe(true);
-    expect(globalThis.location.hash).toBe('');
-  });
-
-  it('asks over a clean model whose recovery snapshot could not be read at startup', async () => {
-    modelStore.setState(
-      { ...initialState(sampleModel), recoveryUnread: true },
-      true,
-    );
-    mounted(specBridge(), undefined, undefined, specLinks().links);
-
-    paste(await fragmentOf(recordedModel));
-
-    expect(
-      await screen.findByRole(
-        'menuitem',
-        { name: 'Discard changes and open the link' },
-        { timeout: 5_000 },
-      ),
-    ).toBeDefined();
-    expect(isDirty(modelStore.getState())).toBe(false);
-    expect(modelStore.getState().present).toBe(sampleModel);
-  });
-
-  it('settles the question as Cancel when the model becomes clean, and the address drops the link', async () => {
-    mounted(specBridge(), undefined, undefined, specLinks().links);
-    edit();
-    paste(await fragmentOf(recordedModel));
-    await screen.findByRole(
-      'menuitem',
-      { name: 'Discard changes and open the link' },
-      { timeout: 5_000 },
-    );
-
-    act(() => {
-      dispatch(Action.Undo());
-    });
-
-    expect(
-      screen.queryByRole('menuitem', {
-        name: 'Discard changes and open the link',
-      }),
-    ).toBe(null);
-    expect(globalThis.location.hash).toBe('');
-    expect(modelStore.getState().present).toBe(sampleModel);
-  });
-
-  it.each([
-    ['Cancel', (user: User) => user.click(item('Cancel'))],
-    ['a dismissed menu', (user: User) => user.keyboard('{Escape}')],
-  ])(
-    'keeps the work on %s, and the address drops the link',
-    async (_answer, answer) => {
-      const user = userEvent.setup();
-      mounted(specBridge(), undefined, undefined, specLinks().links);
-      edit();
-      const before = modelStore.getState().present;
-      paste(await fragmentOf(recordedModel));
-      await screen.findByRole(
-        'menuitem',
-        { name: 'Discard changes and open the link' },
-        { timeout: 5_000 },
-      );
-
-      await answer(user);
-
-      expect(modelStore.getState().present).toBe(before);
-      expect(globalThis.location.hash).toBe('');
-      await openMenu(user);
-      expect(item('Share as link')).toBeDefined();
-    },
-  );
-
-  it('reports the link it shares, and who can read it, until dismissed', async () => {
-    const user = userEvent.setup();
-    recordingClipboard();
-    mounted(specBridge(), undefined, undefined, specLinks().links);
-
-    await choose(user, 'Share as link');
-
-    const report = await screen.findByTestId(
-      'share-report',
-      {},
-      { timeout: 5_000 },
-    );
-    expect(report.querySelectorAll('li')).toHaveLength(1);
-
-    await user.click(
-      screen.getByRole('button', { name: 'Dismiss link report' }),
-    );
-
-    expect(screen.queryByTestId('share-report')).toBe(null);
-  });
-
-  it('offers no diagram to share when the model holds none', async () => {
-    const user = userEvent.setup();
-    modelStore.setState(initialState(emptyModel), true);
-    mounted(specBridge());
-
-    await openMenu(user);
-
-    expect(
-      item('Share diagram as link').getAttribute('data-disabled'),
-    ).not.toBeNull();
-  });
-
-  it('reports the diagram it shares, what the link leaves out, and who can read it', async () => {
-    const user = userEvent.setup();
-    recordingClipboard();
-    modelStore.setState(initialState(twoDiagramModel), true);
-    mounted(specBridge(), undefined, undefined, specLinks().links);
-
-    await choose(user, 'Share diagram as link');
-
-    const report = await screen.findByTestId(
-      'share-report',
-      {},
-      { timeout: 5_000 },
-    );
-    const { t } = activeTranslator();
-    expect(
-      [...report.querySelectorAll('li')].map((line) => line.textContent),
-    ).toEqual([
-      t('reports.shared-diagram-left-out', {
-        items: [
-          t('reports.count-other-diagrams', { count: 1 }),
-          t('reports.count-elements', { count: 1 }),
-        ],
-      }),
-      t('reports.shared-diagram-disclosure'),
-    ]);
-  });
-});

@@ -40,8 +40,7 @@
           "...",
           {
             "projects": [
-              "resvg-wasm",
-              "brotli-wasm"
+              "resvg-wasm"
             ],
             "target": "build"
           }
@@ -53,10 +52,6 @@
           },
           {
             "dependentTasksOutputFiles": "dist/resvg-wasm/lib/**/*",
-            "transitive": false
-          },
-          {
-            "dependentTasksOutputFiles": "dist/brotli-wasm/lib/**/*",
             "transitive": false
           },
           {
@@ -93,8 +88,7 @@
           "...",
           {
             "projects": [
-              "resvg-wasm",
-              "brotli-wasm"
+              "resvg-wasm"
             ],
             "target": "build"
           }
@@ -105,8 +99,7 @@
           "...",
           {
             "projects": [
-              "resvg-wasm",
-              "brotli-wasm"
+              "resvg-wasm"
             ],
             "target": "build"
           }
@@ -135,17 +128,10 @@
             "transitive": false
           },
           {
-            "dependentTasksOutputFiles": "dist/brotli-wasm/lib/**/*",
-            "transitive": false
-          },
-          {
             "env": "PAGES_BASE_PATH"
           },
           {
             "env": "PAGES_SITE_URL"
-          },
-          {
-            "env": "SAERSKRIVEN_BROTLI_WASM"
           }
         ]
       }

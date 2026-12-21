@@ -152,42 +152,13 @@ An `InvalidWireDocument` issue carries a parse issue code of
 `renderReadFailure` words both in English, and the CLI and the MCP server
 print that text, so it is an interface.
 
-## Brotli
-
-`compressBrotli(bytes, wasm)` and `decompressBrotli(bytes, wasm, maximum)`, on
-the `@saerskriven/formats/brotli` subpath ([`brotli.ts`](src/brotli.ts)), run
-the module the `brotli-wasm` project builds, which the caller passes as bytes,
-through the driver [`@saerskriven/wasm`](../wasm/README.md) holds for every
-flake-built module. They sit on a subpath so the main entry carries no
-WebAssembly. A refusal is a `BrotliFailure`, and `maximum` is the guard against
-a stream that inflates without bound: decoding stops at the first byte past it.
-[Building the executables](../../docs/build.md#the-brotli-module) describes the
-module and the variable `@saerskriven/formats/build-assets` locates it through.
-The `@saerskriven/formats/fixtures` subpath ([`fixtures.ts`](src/fixtures.ts))
-gives a suite in any package the built module, `brotliWasm`, and whether to
-skip without it, `brotliUnbuilt`.
-
-## Share links
-
-`writeShareLink(model, base, wasm)` and `readShareLink(fragment, wasm)`, on the
-`@saerskriven/formats/share-link` subpath ([`share-link.ts`](src/share-link.ts)),
-write a model as a share link and read one back through `saerskrivenYamlCodec`.
-`isShareLinkFragment` tells a share link's fragment from any other, and
-`shareLinkLimit` is the most characters a link holds. A refusal is a
-`ShareLinkFailure`, of which a write ends in the three `ShareLinkWriteFailure`
-names, or on a read the codec's own `ReadFailure`.
-`renderShareLinkWriteFailure` words a refused write in English,
-and the CLI and the MCP server print that text, so it is an interface.
-subpath keeps the brotli module out of the main entry.
-[The Saerskriven YAML format](../../docs/saerskriven-yaml.md#share-links) sets
-out the link format and its compatibility contract.
+## The hosted studio
 
 `hostedStudioUrl`, on the `@saerskriven/formats/hosted-studio` subpath
 ([`hosted-studio.ts`](src/hosted-studio.ts)), is the hosted studio's address,
-always `https`. The CLI and the MCP server write their links on it, and a
-studio build takes it as its site URL when `PAGES_SITE_URL` is unset.
-module imports nothing, so the studio's Vite configuration can load it in plain
-Node.
+always `https`. A studio build takes it as its site URL when `PAGES_SITE_URL`
+is unset. The module imports nothing, so the studio's Vite configuration can
+load it in plain Node.
 
 ## Fixtures
 

@@ -57,8 +57,6 @@ export const registeredChords = {
   'export-typst': [],
   'export-pdf': [],
   'export-png': [],
-  share: [],
-  'share-diagram': [],
   'close-file': ['ControlOrMeta+Shift+x'],
   undo: ['ControlOrMeta+z'],
   redo: ['ControlOrMeta+Shift+z', 'Control+y'],

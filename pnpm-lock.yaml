@@ -428,9 +428,6 @@ importers:
       '@saerskriven/model':
         specifier: workspace:*
         version: link:../model
-      '@saerskriven/wasm':
-        specifier: workspace:*
-        version: link:../wasm
       '@saerskriven/wire-otm':
         specifier: workspace:*
         version: link:../wire-otm

@@ -78,7 +78,7 @@ const model = modelWith({
     mitigationOf({ id: 'spaced', title: '   ', threats: ['threat-6'] }),
     mitigationOf({
       id: 'shared',
-      title: 'Read-only share links',
+      title: 'Read-only reader access',
       threats: ['threat-9', 'threat-4'],
     }),
   ],
@@ -499,7 +499,7 @@ describe('the subject a line names', () => {
     const subject = { kind: 'mitigation', id: mitigationId('shared') } as const;
     const onThreat = (threat: string) =>
       t('divergence.subject-mitigation-titled-on', {
-        title: 'Read-only share links',
+        title: 'Read-only reader access',
         threat,
       });
     const detail = modelLine(statusDropped('verified', 'proposed'));

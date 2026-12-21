@@ -1,5 +1,5 @@
 import { DropdownMenu } from 'radix-ui';
-import { Fragment, type ReactNode, type Ref } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ControlTooltip } from '../ui/control-tooltip.js';
 import { useCommandSurface } from '../commands/binding.js';
 import {
@@ -36,7 +36,6 @@ type MenuItemProps = {
   readonly description?: string;
   readonly disabled?: boolean;
   readonly keepOpen?: boolean;
-  readonly itemRef?: Ref<HTMLDivElement>;
   readonly onChoose: () => void;
 };
 
@@ -67,7 +66,6 @@ export function MenuItem({
   children,
   disabled,
   keepOpen,
-  itemRef,
   onChoose,
 }: MenuItemProps) {
   const item = (
@@ -75,7 +73,6 @@ export function MenuItem({
       aria-keyshortcuts={shortcut?.keyShortcuts}
       className={`${styles.item} ${cursor.row}`}
       disabled={disabled}
-      ref={itemRef}
       onSelect={(event) => {
         if (keepOpen === true) {
           event.preventDefault();
@@ -124,7 +121,6 @@ export function MenuCommand({
 type MenuQuestion = {
   readonly question: string;
   readonly answer: () => void;
-  readonly itemRef?: Ref<HTMLDivElement>;
 };
 
 type RegisteredMenuCommandProps = {
@@ -140,8 +136,7 @@ type RegisteredMenuCommandProps = {
 /**
  * A command bound at render time, such as one export item per diagram.
  * `onChoose` replaces running the command through the surface. While `asking`,
- * the item shows the question without the chord, choosing it answers, and
- * the question's `itemRef` reaches the item, for a menu that focuses it.
+ * the item shows the question without the chord, and choosing it answers.
  */
 export function RegisteredMenuCommand({
   entry,
@@ -159,7 +154,6 @@ export function RegisteredMenuCommand({
     return (
       <MenuItem
         disabled={disabled}
-        itemRef={asking.itemRef}
         keepOpen={keepOpen}
         onChoose={asking.answer}
       >

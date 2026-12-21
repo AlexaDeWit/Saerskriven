@@ -1,4 +1,3 @@
-import { brotliWasmAsset } from '@saerskriven/formats/build-assets';
 import { dirname, resolve } from 'node:path';
 import {
   resvgWasmAsset,
@@ -11,7 +10,6 @@ const publicId = 'virtual:saerskriven-render-faces';
 const resolvedId = `\0${publicId}`;
 const typstId = 'virtual:saerskriven-typst-wasm?url';
 const resvgId = 'virtual:saerskriven-resvg-wasm?url';
-const brotliId = 'virtual:saerskriven-brotli-wasm?url';
 
 export const refuseStudioBuild = (sentence: string): never => {
   throw new Error(
@@ -35,7 +33,6 @@ const locatedOnce = (locate: () => string): (() => string) => {
 const wasmModules = new Map<string, () => string>([
   [typstId, () => typstWasmModule],
   [resvgId, locatedOnce(() => resvgWasmAsset(refuseUnbuilt('resvg-wasm')))],
-  [brotliId, locatedOnce(() => brotliWasmAsset(refuseUnbuilt('brotli-wasm')))],
 ]);
 
 const faceId = (index: number): string =>
@@ -55,11 +52,10 @@ export const renderFaces = [${faces.join(', ')}];\n`;
 };
 
 /**
- * The Nix-provided Liberation faces and three WebAssembly modules as Vite
+ * The Nix-provided Liberation faces and two WebAssembly modules as Vite
  * assets: the compiler a PDF is typeset by and the rasterizer a PNG is drawn
  * by, which `@saerskriven/render/build-assets` names with the faces so the CLI
- * and the studio cannot carry different ones, and the brotli codec
- * `@saerskriven/formats/build-assets` names.
+ * and the studio cannot carry different ones.
  *
  * The faces arrive in the Typst compiler's order, which the PNG loader leads
  * with the face drawings are set in instead.

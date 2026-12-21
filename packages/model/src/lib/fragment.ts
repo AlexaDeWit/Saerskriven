@@ -102,113 +102,6 @@ export function selectionFragment(
   });
 }
 
-/** The failures {@link diagramShare} can produce. */
-export type DiagramShareFailure = Extract<
-  OperationFailure,
-  { _tag: 'UnknownDiagram' | 'InvalidFragment' }
->;
-
-/**
- * One diagram of a model as a whole model of its own, with counts of what it
- * carries and what it leaves behind. `freedEnds` counts the flow ends drawn
- * away from an element on another diagram, which the model holds as free
- * ends where they were drawn. `modelThreats` and `modelAssumptions` count the
- * records that travel because they apply to the whole model.
- */
-export type DiagramShare = {
-  readonly model: Model;
-  readonly freedEnds: number;
-  readonly modelThreats: number;
-  readonly modelAssumptions: number;
-  readonly left: {
-    readonly diagrams: number;
-    readonly elements: number;
-    readonly threats: number;
-    readonly mitigations: number;
-    readonly assumptions: number;
-  };
-};
-
-/**
- * The model `diagramId` names, cut to that one diagram: the elements it
- * places, in the order it places them, as a file of one diagram holds them,
- * each relationship list restricted to them, and a flow end drawn
- * away from an element on another diagram held free where it was drawn. A
- * threat travels when it names an element the diagram places, naming only
- * those, or when it applies to the model. A mitigation travels when it links
- * a threat that travels, and an assumption when it does, links an element the
- * diagram places, or applies to the model, each linking only the threats and
- * elements that travel. The metadata and the last issued threat number travel
- * as they are, and so does every threat number, so a shared threat keeps the
- * number its readers know it by.
- */
-export function diagramShare(
-  model: Model,
-  diagramId: DiagramId,
-): Result.Result<DiagramShare, DiagramShareFailure> {
-  return Result.flatMap(locatedDiagram(model, diagramId), (diagram) => {
-    const kept = new Set<string>(
-      diagram.placements.map(({ element }) => element),
-    );
-    const byId = elementsById(model.elements);
-    const placed = diagram.placements.flatMap(({ element }) => {
-      const held = byId.get(element);
-      return held === undefined ? [] : [held];
-    });
-    const elements = placed.map((element) =>
-      freedOutside(restrictRelationships(element, kept), kept),
-    );
-    const threats = model.threats
-      .filter(
-        (threat) =>
-          threat.appliesToModel || threat.elements.some((id) => kept.has(id)),
-      )
-      .map((threat) => ({
-        ...threat,
-        elements: threat.elements.filter((id) => kept.has(id)),
-      }));
-    const threatIds = new Set<string>(threats.map((threat) => threat.id));
-    const mitigations = restrictedLinks(model.mitigations, threatIds);
-    const assumptions = model.assumptions
-      .filter(
-        (item) =>
-          item.appliesToModel ||
-          item.threats.some((id) => threatIds.has(id)) ||
-          item.elements.some((id) => kept.has(id)),
-      )
-      .map((item) => ({
-        ...item,
-        threats: item.threats.filter((id) => threatIds.has(id)),
-        elements: item.elements.filter((id) => kept.has(id)),
-      }));
-    const checked = checkedFragment({
-      ...model,
-      elements,
-      diagrams: [diagram],
-      threats,
-      mitigations,
-      assumptions,
-    });
-    return Result.map(checked, (shared) => ({
-      model: shared,
-      freedEnds: placed.reduce(
-        (count, element) => count + endsOutside(element, kept),
-        0,
-      ),
-      modelThreats: threats.filter((threat) => threat.appliesToModel).length,
-      modelAssumptions: assumptions.filter((item) => item.appliesToModel)
-        .length,
-      left: {
-        diagrams: model.diagrams.length - 1,
-        elements: model.elements.length - elements.length,
-        threats: model.threats.length - threats.length,
-        mitigations: model.mitigations.length - mitigations.length,
-        assumptions: model.assumptions.length - assumptions.length,
-      },
-    }));
-  });
-}
-
 /**
  * Remaps every ID under a fresh prefix and translates copied geometry, each
  * point it moves stored at `decimals`. A mitigation or assumption of which
@@ -463,15 +356,6 @@ function freedOutside(element: Element, kept: ReadonlySet<string>): Element {
     source: freed(element.source),
     target: freed(element.target),
   };
-}
-
-function endsOutside(element: Element, kept: ReadonlySet<string>): number {
-  if (element.kind !== 'flow') {
-    return 0;
-  }
-  return [element.source, element.target].filter(
-    (end) => end.kind === 'attached' && !kept.has(end.element),
-  ).length;
 }
 
 function restrictedLinks<Linked extends { readonly threats: ThreatId[] }>(

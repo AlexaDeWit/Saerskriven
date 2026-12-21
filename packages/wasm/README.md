@@ -3,9 +3,9 @@
 The TypeScript side of the WebAssembly boundary every flake-built Rust module
 shares, which
 [Building the executables](../../docs/build.md#the-webassembly-modules)
-describes. It imports no internal package, so `@saerskriven/formats`, which
-drives the brotli module, and `@saerskriven/render`, which drives the
-rasterizer, share one copy while neither may import the other.
+describes. It imports no internal package, so `@saerskriven/render`, which
+drives the rasterizer, and any later module's driver share one copy whatever
+their layers.
 
 ## The driver
 
@@ -24,7 +24,7 @@ driver does that does not depend on the module:
 A failure on this side is a sentence in the failure channel of a `Result`: a module that
 does not compile or start, one missing a call, one that trapped, and one that
 answered an address past its memory. Each driver turns it into its own tagged
-failure, as `BrotliFailure.Unusable` and `ResvgFailure.Unusable` do.
+failure, as `ResvgFailure.Unusable` does.
 
 `promisePerBytes` is the compile cache on its own: one promise per byte buffer,
 keyed by identity, with a rejected promise dropped so the next call starts
@@ -35,8 +35,8 @@ again. `@saerskriven/render/pdf` holds the Typst compiler's start in it.
 `flakeModuleAsset(module, refuse)`, on the Node-only `build-assets` subpath
 ([`build-assets.ts`](src/build-assets.ts)), answers the path a module's
 variable names, or calls `refuse` with a sentence naming the `nix build` that
-writes it. `resvgWasmAsset` and `brotliWasmAsset` name their module's
-variable, flake output and file through it. The CLI's build and the studio's
+writes it. `resvgWasmAsset` names its module's variable, flake output and
+file through it. The CLI's build and the studio's
 Vite configuration load this file as source, through loaders that resolve no
 relative import, so it imports none.
 

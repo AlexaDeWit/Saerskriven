@@ -1,12 +1,10 @@
 import { expect, test as browserTest } from '@playwright/test';
 import { darkPalette, lightPalette, rgbColour } from '@saerskriven/canvas';
 import { sha256Of } from '@saerskriven/model/fixtures';
-import { canvasSettled, elementNodes } from './canvas.fixtures.js';
 import { pdfPageCount } from './exports.fixtures.js';
 import { registeredChords } from './chords.fixtures.js';
 import { savePicker, stubSavePicker } from './save-picker.fixtures.js';
 import {
-  allowClipboard,
   chooseFile,
   closeMenu,
   diagramChoice,
@@ -17,7 +15,6 @@ import {
   openMenu,
   openSwitcher,
   readBack,
-  readClipboardText,
   runFromMenu,
   savedFile,
   savedFromMenu,
@@ -102,12 +99,10 @@ for (const [mode, palette, systemMode] of [
   });
 }
 
-test('the built policy allows share links, menus, Select, downloads and render assets', async ({
-  context,
+test('the built policy allows menus, Select, downloads and render assets', async ({
   page,
 }) => {
   test.setTimeout(renderAssetsAndTypesetTimeout);
-  await allowClipboard(context);
   const fetched: string[] = [];
   page.on('request', (request) => {
     if (request.resourceType() === 'fetch') {
@@ -132,21 +127,6 @@ test('the built policy allows share links, menus, Select, downloads and render a
   await expect(page.getByRole('listbox')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await runFromMenu(page, 'Share as link');
-  await expect(page.getByTestId('share-report')).not.toBeEmpty();
-  const link = await readClipboardText(page);
-  expect(link).toContain('/Saerskriven/#share=1.');
-  await page.evaluate(() => {
-    localStorage.clear();
-  });
-  await page.reload();
-  await expect(elementNodes(page)).toHaveCount(2);
-  await page.goto(link);
-  await canvasSettled(page);
-  await expect(elementNodes(page)).toHaveCount(7);
-  await expect(nodeNamed(page, storefront.webShop)).toBeVisible();
-  expect(new URL(page.url()).hash).toBe('');
-
   await openMenu(page);
   await menuItem(page, 'Save as').click();
   const savedAs = await savedFromMenu(page, 'Save as Saerskriven YAML');
@@ -161,7 +141,7 @@ test('the built policy allows share links, menus, Select, downloads and render a
   const pdf = await exportedFile(page, 'Model as PDF');
   expect(pdfPageCount(pdf.bytes)).toBe(6);
   const base = new URL('./', page.url()).href;
-  expect(new Set(fetched.filter((url) => url.endsWith('.wasm'))).size).toBe(3);
+  expect(new Set(fetched.filter((url) => url.endsWith('.wasm'))).size).toBe(2);
   expect(fetched.some((url) => url.endsWith('.ttf'))).toBe(true);
   for (const url of fetched) {
     expect(url.startsWith(base), url).toBe(true);
