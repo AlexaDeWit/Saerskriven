@@ -46,7 +46,7 @@
     minimumReleaseAge: null,
   },
 
-  // The flake input tracks a branch (nixos-26.05) with no version to bump,
+  // The flake input tracks a branch (nixos-26.11) with no version to bump,
   // so a scheduled lock refresh is the only freshness lever for the
   // toolchain closure. Covers pnpm-lock.yaml drift too.
   lockFileMaintenance: {
@@ -93,8 +93,8 @@
     // Every update type waits for Dependency Dashboard approval, so the
     // `packageManager` field moves in a reviewed change that pairs it with the
     // flake, and `pmOnFail: error` in pnpm-workspace.yaml reds a mismatch.
-    // pnpm 12 is a flake change as well: nixos-26.05 carries it as
-    // `pkgs.pnpm_12`, and `pkgs.pnpm`, which the flake names, stays on 11.
+    // pnpm 12 is a flake change as well: nixos-26.11's `pkgs.pnpm` is pnpm
+    // 12, so the flake names `pkgs.pnpm_11` until the pair moves together.
     {
       matchPackageNames: ['pnpm'],
       dependencyDashboardApproval: true,

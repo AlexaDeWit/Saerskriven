@@ -37,8 +37,8 @@ catalogs:
       specifier: 23.3.3
       version: 23.3.3
     '@playwright/test':
-      specifier: 1.59.1
-      version: 1.59.1
+      specifier: 1.65.2
+      version: 1.65.2
     '@radix-ui/react-icons':
       specifier: ^1.3.2
       version: 1.3.2
@@ -181,9 +181,6 @@ catalogs:
 overrides:
   nx>undici: ^7.29.1
 
-patchedDependencies:
-  playwright-core@1.59.1: f0810e6aa31c40ada73b2bcaf3842bb9e3139559355b2db935aa83b2a9c9ba57
-
 importers:
 
   .:
@@ -199,7 +196,7 @@ importers:
         version: 23.3.3(@babel/traverse@7.29.18(supports-color@7.2.0))(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24))(nx@23.3.3(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24)))(supports-color@7.2.0)
       '@nx/playwright':
         specifier: 'catalog:'
-        version: 23.3.3(@babel/traverse@7.29.18(supports-color@7.2.0))(@playwright/test@1.59.1)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(nx@23.3.3(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24)))(supports-color@7.2.0)
+        version: 23.3.3(@babel/traverse@7.29.18(supports-color@7.2.0))(@playwright/test@1.65.2)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(nx@23.3.3(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24)))(supports-color@7.2.0)
       '@nx/vite':
         specifier: 'catalog:'
         version: 23.3.3(b585993e3cf207b111b41cdd8a7a0bd5)
@@ -360,7 +357,7 @@ importers:
     devDependencies:
       '@playwright/test':
         specifier: 'catalog:'
-        version: 1.59.1
+        version: 1.65.2
       '@testing-library/dom':
         specifier: 'catalog:'
         version: 10.4.2
@@ -381,10 +378,10 @@ importers:
     devDependencies:
       '@axe-core/playwright':
         specifier: 'catalog:'
-        version: 4.14.1(playwright-core@1.59.1(patch_hash=f0810e6aa31c40ada73b2bcaf3842bb9e3139559355b2db935aa83b2a9c9ba57))
+        version: 4.14.1(playwright-core@1.65.2)
       '@playwright/test':
         specifier: 'catalog:'
-        version: 1.59.1
+        version: 1.65.2
       '@saerskriven/canvas':
         specifier: workspace:*
         version: link:../../packages/canvas
@@ -2180,9 +2177,9 @@ packages:
     peerDependencies:
       typescript: '>3.0.0'
 
-  '@playwright/test@1.59.1':
-    resolution: {integrity: sha512-PG6q63nQg5c9rIi4/Z5lR5IVF7yU5MqmKaPOe0HSc0O2cX1fPi96sUQu5j7eo4gKCkB2AnNGoWt7y4/Xx3Kcqg==}
-    engines: {node: '>=18'}
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
+    engines: {node: '>=20'}
     hasBin: true
 
   '@polka/url@1.0.0-next.29':
@@ -4063,11 +4060,6 @@ packages:
   fs-constants@1.0.0:
     resolution: {integrity: sha512-y6OAwoSIf7FyjMIv94u+b5rdheZEjzR63GTyZJm5qh4Bi+2YgwLCcI/fPFZkL5PSixOt6ZNKm+w+Hfp/Bciwow==}
 
-  fsevents@2.3.2:
-    resolution: {integrity: sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==}
-    engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
-    os: [darwin]
-
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
@@ -4711,14 +4703,14 @@ packages:
     resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
     engines: {node: '>=16.20.0'}
 
-  playwright-core@1.59.1:
-    resolution: {integrity: sha512-HBV/RJg81z5BiiZ9yPzIiClYV/QMsDCKUyogwH9p3MCP6IYjUFu/MActgYAvK0oWyV9NlwM3GLBjADyWgydVyg==}
-    engines: {node: '>=18'}
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+    engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.59.1:
-    resolution: {integrity: sha512-C8oWjPR3F81yljW9o5OxcWzfh6avkVwDD2VYdwIGqTkl+OGFISgypqzfu7dOe4QNLL2aqcWBmI3PMtLIK233lw==}
-    engines: {node: '>=18'}
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+    engines: {node: '>=20'}
     hasBin: true
 
   points-on-curve@0.2.0:
@@ -5376,10 +5368,10 @@ snapshots:
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.6.0
 
-  '@axe-core/playwright@4.14.1(playwright-core@1.59.1(patch_hash=f0810e6aa31c40ada73b2bcaf3842bb9e3139559355b2db935aa83b2a9c9ba57))':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.2)':
     dependencies:
       axe-core: 4.14.1
-      playwright-core: 1.59.1(patch_hash=f0810e6aa31c40ada73b2bcaf3842bb9e3139559355b2db935aa83b2a9c9ba57)
+      playwright-core: 1.65.2
 
   '@babel/code-frame@7.29.17':
     dependencies:
@@ -6625,7 +6617,7 @@ snapshots:
   '@nx/nx-win32-x64-msvc@23.3.3':
     optional: true
 
-  '@nx/playwright@23.3.3(@babel/traverse@7.29.18(supports-color@7.2.0))(@playwright/test@1.59.1)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(nx@23.3.3(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24)))(supports-color@7.2.0)':
+  '@nx/playwright@23.3.3(@babel/traverse@7.29.18(supports-color@7.2.0))(@playwright/test@1.65.2)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(nx@23.3.3(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24)))(supports-color@7.2.0)':
     dependencies:
       '@nx/devkit': 23.3.3(nx@23.3.3(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24)))
       '@nx/eslint': 23.3.3(@babel/traverse@7.29.18(supports-color@7.2.0))(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(nx@23.3.3(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.30(@swc/helpers@0.5.24)))(supports-color@7.2.0)
@@ -6635,7 +6627,7 @@ snapshots:
       semver: 7.8.6
       tslib: 2.9.1
     optionalDependencies:
-      '@playwright/test': 1.59.1
+      '@playwright/test': 1.65.2
     transitivePeerDependencies:
       - '@babel/traverse'
       - '@nx/jest'
@@ -6910,9 +6902,9 @@ snapshots:
       esquery: 1.7.0
       typescript: 6.0.3
 
-  '@playwright/test@1.59.1':
+  '@playwright/test@1.65.2':
     dependencies:
-      playwright: 1.59.1
+      playwright: 1.65.2
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -8879,9 +8871,6 @@ snapshots:
 
   fs-constants@1.0.0: {}
 
-  fsevents@2.3.2:
-    optional: true
-
   fsevents@2.3.3:
     optional: true
 
@@ -9789,13 +9778,11 @@ snapshots:
 
   pkce-challenge@5.0.2: {}
 
-  playwright-core@1.59.1(patch_hash=f0810e6aa31c40ada73b2bcaf3842bb9e3139559355b2db935aa83b2a9c9ba57): {}
+  playwright-core@1.65.2: {}
 
-  playwright@1.59.1:
+  playwright@1.65.2:
     dependencies:
-      playwright-core: 1.59.1(patch_hash=f0810e6aa31c40ada73b2bcaf3842bb9e3139559355b2db935aa83b2a9c9ba57)
-    optionalDependencies:
-      fsevents: 2.3.2
+      playwright-core: 1.65.2
 
   points-on-curve@0.2.0: {}
 

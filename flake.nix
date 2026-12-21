@@ -2,7 +2,7 @@
   description = "saerskriven: threat modelling studio";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -87,7 +87,10 @@
           pkgs.gnutar
           pkgs.bashInteractive
           pkgs.nodejs_26
-          (pkgs.pnpm.override {
+          # pnpm 11 by name: nixos-26.11's `pkgs.pnpm` is pnpm 12, and the
+          # `packageManager` pin in package.json moves with this one in a
+          # reviewed change (pmOnFail in pnpm-workspace.yaml reds a mismatch).
+          (pkgs.pnpm_11.override {
             nodejs-slim = pkgs.nodejs-slim_26;
           })
         ];

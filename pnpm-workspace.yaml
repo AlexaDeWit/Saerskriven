@@ -91,7 +91,7 @@ catalog:
   # for another. The version-equality test in apps/studio-e2e reds a mismatch,
   # and Renovate holds playwright bumps for Dependency Dashboard approval so
   # the pair moves together (renovate.json5).
-  '@playwright/test': 1.59.1
+  '@playwright/test': 1.65.2
   '@radix-ui/react-icons': ^1.3.2
   '@swc-node/register': 1.12.1
   '@swc/core': 1.16.30
@@ -192,9 +192,3 @@ minimumReleaseAgeExclude:
   - vitest@5.0.5
   - '@vitest/ui@5.0.5'
   - '@vitest/coverage-v8@5.0.5'
-
-# Read report ZIPs from memory: the bundled fd-slicer stops before EOF on
-# Node 26 (microsoft/playwright#40724). This holds one archive in memory.
-# Remove when the paired Playwright/browser upgrade includes #40747 (1.60+).
-patchedDependencies:
-  playwright-core@1.59.1: patches/playwright-core@1.59.1.patch
