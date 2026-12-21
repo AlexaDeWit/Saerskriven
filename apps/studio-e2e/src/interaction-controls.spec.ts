@@ -25,7 +25,6 @@ import {
   placeholder,
   readBack,
   readClipboardText,
-  requiresClipboardApiRead,
   savedFile,
   savedModel,
   selectByKeyboard,
@@ -129,7 +128,6 @@ test('clipboard commands preserve graph references', async ({
   page,
   context,
 }) => {
-  requiresClipboardApiRead(context);
   await allowClipboard(context);
   await openFallback(page);
   await selectByKeyboard(page, placeholder.records);

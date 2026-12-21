@@ -1,6 +1,5 @@
 import {
   expect,
-  test,
   type BrowserContext,
   type Locator,
   type Page,
@@ -191,18 +190,6 @@ export const allowClipboard = async (
 ): Promise<void> => {
   const engine = context.browser()?.browserType().name() ?? '';
   await context.grantPermissions([...(clipboardPermissions[engine] ?? [])]);
-};
-
-/** Skips successful API-read integrations in Playwright 1.59.1's Linux WebKit 26.4 driver. Native paste remains available. */
-export const requiresClipboardApiRead = (context: BrowserContext): void => {
-  const browser = context.browser();
-  test.skip(
-    process.platform === 'linux' &&
-      browser?.browserType().name() === 'webkit' &&
-      browser.version() === '26.4' &&
-      test.info().config.version === '1.59.1',
-    'Playwright 1.59.1 WebKit 26.4 on Linux returns NotAllowedError from clipboard.readText even with trusted activation and an explicit clipboard-read grant. Native text paste works. Desktop Safari is unverified. See #754 and PR #785.',
-  );
 };
 
 /**
