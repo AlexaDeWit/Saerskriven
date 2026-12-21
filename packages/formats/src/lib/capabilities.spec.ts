@@ -4,6 +4,7 @@ import { codesOf, type ModelInput } from '@saerskriven/model';
 import { parsedFixture, repositoryRoot } from '@saerskriven/model/fixtures';
 import { describe, expect, it } from 'vitest';
 import {
+  featureText,
   featuresLostBy,
   featuresNotKept,
   keepingSchema,
@@ -601,6 +602,17 @@ describe('what each format declares it keeps', () => {
     ]);
     expect(keepsAsDesigned(capabilities, 'positions')).toBe(true);
     expect(keepsAsDesigned(capabilities, 'undeclared-keys')).toBe(true);
+  });
+});
+
+describe('what the tools call a feature a format does not keep', () => {
+  it('names each cause a mitigation record is not kept for', () => {
+    const text = featureText('mitigation-records');
+    expect(text).toContain("a mitigation's title");
+    expect(text).toContain("a status its threat's status does not give");
+    expect(text).toContain('an empty mitigation');
+    expect(text).toContain('a mitigation on no threat or on more than one');
+    expect(text).toContain('more than one mitigation on a threat');
   });
 });
 

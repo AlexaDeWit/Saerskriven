@@ -73,7 +73,16 @@ report nothing since no codec writes them.
 in its report: a feature it only rounds, such as a position, is kept as
 designed. `featuresLostBy` says which of them a write's divergences name, and
 `featuresLostByEdit` which of them an edit adds to a write through a retained
-source, leaving out what the model held already. A spec checks each
+source, leaving out what the model held already, a mitigation status the
+edit left as it was, and what an edit loses only by taking from a record
+whose write already loses something, such as a threat held on a trust
+boundary and a process left on the boundary alone, and its mitigation with
+it: a loss is left out only where a write of the model before the edit with
+just those records taken from reports it too, so a loss that needs any other
+part of the edit, such as that record placed on a second diagram, still
+counts. The studio leaves off the controls that would make what
+the open file's format does not keep, and `saer_edit` refuses a batch that
+would, naming `saer_import` as the convert step. A spec checks each
 declaration against the table in `docs/formats.md`, cell by cell, and checks
 Threat Dragon's against what its write reports: a model using each feature
 reports each code declared for it and no other feature's, and a model that

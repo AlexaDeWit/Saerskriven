@@ -4,16 +4,20 @@ import { Result } from 'effect';
 import { copyFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  dragonFile,
   editableTree,
   modelFile,
   otmFile,
   tmbomFile,
 } from './edit.fixtures.js';
 import {
+  besideAsYaml,
   importArgumentsSchema,
   importIntoModel,
   renderImport,
 } from './import.js';
+import { editArgumentsSchema, editModel } from './edit.js';
+import { revisionOf } from './revision.js';
 import { openWorkspace } from './workspace.js';
 import { forgedPathSegment, refusalOf } from './read-tools.fixtures.js';
 
@@ -100,6 +104,22 @@ describe('converting a foreign model', () => {
     expect(refusalOf(refused).join('\n')).toContain('is already there');
   });
 
+  it('writes a YAML source beside itself under a name of its own, never over it', () => {
+    const tree = editableTree();
+    copyFileSync(join(tree.root, tmbomFile), join(tree.root, 'system.yaml'));
+    const answer = importIntoModel(
+      Result.getOrThrow(openWorkspace({ root: tree.root })),
+      importArgumentsSchema.parse({ file: 'system.yaml' }),
+    );
+    expect(Result.getOrUndefined(answer)?.file).toBe('system.saerskriven.yaml');
+    expect(readFileSync(join(tree.root, 'system.yaml'), 'utf8')).toBe(
+      readFileSync(join(tree.root, tmbomFile), 'utf8'),
+    );
+    expect(besideAsYaml('dragon.json')).toBe('dragon.yaml');
+    expect(besideAsYaml('system.yml')).toBe('system.yaml');
+    expect(besideAsYaml('System.YAML')).toBe('System.saerskriven.yaml');
+  });
+
   it('refuses a file that is neither OTM nor TM-BOM, writing nothing', () => {
     const tree = editableTree();
     const refused = converted(tree.root, modelFile, 'converted.yaml');
@@ -120,5 +140,45 @@ describe('converting a foreign model', () => {
         onSuccess: renderImport,
       })[0],
     ).toEqual('converted: model\\u001b[31m\\u0007.yaml (otm)');
+  });
+});
+
+describe('converting a Threat Dragon file', () => {
+  it('writes it beside itself as Saerskriven YAML, where every edit is kept', () => {
+    const tree = editableTree();
+    const workspace = Result.getOrThrow(openWorkspace({ root: tree.root }));
+    const answer = importIntoModel(
+      workspace,
+      importArgumentsSchema.parse({ file: dragonFile }),
+    );
+    expect({
+      file: Result.getOrUndefined(answer)?.file,
+      source: Result.getOrUndefined(answer)?.source,
+    }).toEqual({
+      file: 'dragon.yaml',
+      source: { file: dragonFile, format: 'threat-dragon' },
+    });
+    const text = readFileSync(join(tree.root, 'dragon.yaml'), 'utf8');
+    expect(Result.getOrUndefined(readAnyFormat(text))?.format).toBe(
+      'saerskriven-yaml',
+    );
+    const edited = editModel(
+      workspace,
+      editArgumentsSchema.parse({
+        file: 'dragon.yaml',
+        revision: revisionOf(Buffer.from(text)),
+        edits: [
+          { op: 'set_element_details', element: 'store-archive', tags: ['v2'] },
+        ],
+      }),
+    );
+    expect(Result.isSuccess(edited)).toBe(true);
+  });
+
+  it('refuses a Saerskriven YAML file, which needs no conversion', () => {
+    const tree = editableTree();
+    expect(linesOf(converted(tree.root, modelFile, 'again.yaml'))).toContain(
+      'It is a Saerskriven YAML file already, which needs no conversion: edit it with saer_edit.',
+    );
   });
 });

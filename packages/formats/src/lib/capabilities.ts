@@ -121,6 +121,42 @@ export function losesFeature(
   );
 }
 
+/**
+ * A feature in English, as the CLI and the MCP server name it where a format
+ * does not keep it. A reader that phrases a feature itself, as the studio
+ * does, uses the key instead.
+ */
+export function featureText(feature: ModelFeature): string {
+  return featureTexts[feature];
+}
+
+const featureTexts: Record<ModelFeature, string> = {
+  'elements-and-flows': 'elements and flows',
+  'security-facts': 'security facts',
+  'note-names-and-scope':
+    'the name of a text note, or the scope of a note or a trust boundary',
+  diagrams: 'a diagram id that is not a whole number',
+  positions: 'positions',
+  waypoints: 'bends',
+  'small-sizes': 'a width or a height under 10',
+  'pinned-sides': 'pinned sides of flow ends',
+  'shared-elements': 'an element on more than one diagram',
+  'away-ends': 'a flow end drawn away from its element',
+  'cross-diagram-relationships': "a relationship to another diagram's element",
+  accents: 'accents',
+  threats: 'a PLOT4ai category',
+  'threats-on-boundaries-and-notes': 'a threat on a trust boundary or a note',
+  'model-wide-threats': 'a threat on the whole model or on no element',
+  'mitigation-records':
+    "a mitigation's title, a status its threat's status does not give, an empty mitigation, a mitigation on no threat or on more than one, or more than one mitigation on a threat",
+  assumptions: 'assumptions',
+  links: 'links',
+  tags: 'tags',
+  'model-metadata': 'model metadata',
+  'undeclared-keys': 'keys this release does not declare',
+  'foreign-fields': "the format's own fields",
+};
+
 /** Saerskriven YAML's declaration: it keeps everything the model holds. */
 export const saerskrivenYamlCapabilities: FormatCapabilities = {
   'elements-and-flows': kept(),

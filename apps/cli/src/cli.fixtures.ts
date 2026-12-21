@@ -38,6 +38,13 @@ export const literalEscapeIdYaml = referencingYaml('"\\\\e[31mBOOM\\\\e[0m"');
  * A native file carrying a key the wire schema does not declare, which a
  * read drops and reports as a divergence rather than passing over.
  */
+/**
+ * The line `validate` prints after the format line of a Threat Dragon file:
+ * what Threat Dragon does not keep as designed, and the convert step.
+ */
+export const threatDragonNotKeptLine =
+  "threat-dragon does not keep as designed: the name of a text note, or the scope of a note or a trust boundary; a diagram id that is not a whole number; a width or a height under 10; an element on more than one diagram; a flow end drawn away from its element; a relationship to another diagram's element; accents; a PLOT4ai category; a threat on a trust boundary or a note; a threat on the whole model or on no element; a mitigation's title, a status its threat's status does not give, an empty mitigation, a mitigation on no threat or on more than one, or more than one mitigation on a threat; assumptions; links; tags. Convert it with saer convert --to saerskriven-yaml to keep them.\n";
+
 export const undeclaredKeyYaml = smallYaml.replace(
   'diagrams: []',
   'nonsense: true\ndiagrams: []',

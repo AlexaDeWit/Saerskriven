@@ -1,6 +1,7 @@
 export {
   featuresLostBy,
   featuresNotKept,
+  featureText,
   keepingSchema,
   keepsAsDesigned,
   losesFeature,

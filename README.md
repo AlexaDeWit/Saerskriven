@@ -235,11 +235,13 @@ Saerskriven YAML, and the content decides which: the file name is never
 consulted, so a model saved under any extension reads.
 
 `validate` prints one line naming the format, for Saerskriven YAML the version
-a save writes, and what the model holds, and warns on standard error wherever
-the file and the model do not correspond exactly, which is what a read dropped
-or held less exactly than the file stated it. A Saerskriven YAML file from a
-later release is refused, naming its version and the versions this release
-reads.
+a save writes, and what the model holds. For a format that does not keep every
+feature as designed, as Threat Dragon does not, a second line names those
+features and the convert step, `saer convert --to saerskriven-yaml`. It warns
+on standard error wherever the file and the model do not correspond exactly,
+which is what a read dropped or held less exactly than the file stated it. A
+Saerskriven YAML file from a later release is refused, naming its version and
+the versions this release reads.
 
 `render` writes a projection. `--format md` writes the whole threat
 register. Add `--include-diagrams` to place Mermaid diagrams before it
@@ -288,6 +290,12 @@ as version 3 once it does not
 ([which version a save writes](docs/saerskriven-yaml.md#which-version-a-save-writes)),
 and a version 3 write says so on standard error, since a release reading only
 versions 1 and 2 refuses that file.
+The command line edits no model, so it refuses no edit on a Threat Dragon
+file's behalf: the studio and `saer_edit` leave off or refuse what a Threat
+Dragon file does not keep ([what each format keeps](docs/formats.md)), and
+`saer convert model.json --to saerskriven-yaml --out model.yaml` is the same
+convert step they name. A conversion to Threat Dragon still names on standard
+error each thing it loses.
 `--out` may name the input file itself when `--to` is the format it is already
 in: the document is written to a temporary file beside it and renamed over it
 once complete, following a symbolic link to the file it names, and a file the
