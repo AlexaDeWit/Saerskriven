@@ -5,6 +5,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'label-open': 'Ouvrir',
   'label-save': 'Enregistrer',
   'label-save-as': 'Enregistrer sous',
+  'label-convert': 'Convertir en modèle Saerskriven',
   'label-export-diagram': 'Diagramme en SVG',
   'label-export-register': 'Menaces en Markdown',
   'label-export-markdown-complete': 'Modèle en Markdown',

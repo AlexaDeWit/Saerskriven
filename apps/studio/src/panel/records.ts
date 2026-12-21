@@ -13,6 +13,7 @@ import {
   type Threat,
   type ThreatId,
 } from '@saerskriven/model';
+import { inferredMitigationStatus } from '@saerskriven/formats';
 import type { z } from 'zod';
 import type { StudioTranslator } from '../messages/catalogues.js';
 import {
@@ -48,7 +49,9 @@ export type RecordFieldMessage =
 
 /**
  * One kind of record as a record group edits it. A fresh or restored record
- * links nothing until a {@link RecordTarget} attaches it.
+ * links nothing until a {@link RecordTarget} attaches it. `inferred` gives an
+ * attached record the status a format holding one text per threat reads it
+ * back with, where the kind has one.
  */
 export type RecordKind<Held extends ThreatRecord> = {
   readonly noun: RecordNoun;
@@ -74,6 +77,7 @@ export type RecordKind<Held extends ThreatRecord> = {
   readonly link: (record: Held, threatId: ThreatId) => Action;
   readonly unlink: (record: Held, threatId: ThreatId) => Action;
   readonly setStatus: (record: Held, status: Held['status']) => Action;
+  readonly inferred: (record: Held, threats: readonly Threat[]) => Held;
 };
 
 /** The catalogue label of one record status, of either kind. */
@@ -114,6 +118,12 @@ export const mitigationKind: RecordKind<Mitigation> = {
     Action.UnlinkMitigation({ mitigationId: id, threatId }),
   setStatus: ({ id }, status) =>
     Action.SetMitigationStatus({ mitigationId: id, status }),
+  inferred: (mitigation, threats) => {
+    const threat = threats.find(({ id }) => mitigation.threats.includes(id));
+    return threat === undefined
+      ? mitigation
+      : { ...mitigation, status: inferredMitigationStatus(threat.status) };
+  },
 };
 
 /** Assumptions, which start `unconfirmed` and carry prose alone. */
@@ -146,6 +156,7 @@ export const assumptionKind: RecordKind<Assumption> = {
     Action.UnlinkAssumption({ assumptionId: id, threatId }),
   setStatus: ({ id }, status) =>
     Action.SetAssumptionStatus({ assumptionId: id, status }),
+  inferred: (assumption) => assumption,
 };
 
 type NumberedThreat = Pick<Threat, 'id' | 'number'>;

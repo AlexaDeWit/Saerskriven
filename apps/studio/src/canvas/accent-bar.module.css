@@ -130,3 +130,9 @@
     outline-color: Highlight;
   }
 }
+
+/* The line saying why only no accent is offered wraps rather than widening the card. */
+.notKept {
+  max-inline-size: 20rem;
+  padding-inline: var(--saer-space-2);
+}

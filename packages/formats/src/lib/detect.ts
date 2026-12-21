@@ -1,15 +1,22 @@
-import { issueFloodCode, type Model } from '@saerskriven/model';
+import { isEmptyName, issueFloodCode, type Model } from '@saerskriven/model';
 import type { saerskrivenYamlV3WireSchema } from '@saerskriven/wire-saerskriven-yaml-v3';
 import { threatDragonWireSchema } from '@saerskriven/wire-threat-dragon';
 import { Data, Result } from 'effect';
 import { z } from 'zod';
+import {
+  featuresLostBy,
+  featuresNotKept,
+  losesFeature,
+  type FormatCapabilities,
+  type ModelFeature,
+} from './capabilities.js';
 import {
   ReadFailure,
   type Codec,
   type ReadResult,
   type WriteResult,
 } from './codec.js';
-import type { Divergence } from './divergence.js';
+import type { Divergence, DivergenceSubject } from './divergence.js';
 import type { WireIssueDetail } from './import-issue-detail.js';
 import type { SaerskrivenYamlRead } from './saerskriven-yaml-read.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
@@ -144,6 +151,273 @@ export function keptByWriteBack(
 ): boolean {
   return divergence.reason === 'narrowed' && narrowedKept[format];
 }
+
+/**
+ * What a write in `format` keeps of each feature of the model, as the
+ * format's codec declares it.
+ */
+export function capabilitiesOf(format: FormatName): FormatCapabilities {
+  return writtenCapabilities[format];
+}
+
+/**
+ * The features an edit from `before` to `after` makes a write through
+ * `source` lose that writing `before` did not, in the table's order: what
+ * the edit made the model hold that the source's format does not keep as
+ * designed. Each loss is compared as an instance, not as a feature: a
+ * divergence about a subject, and about the element, diagram or threat it
+ * names, that writing `before` did not report, or that counts more or names
+ * more diagrams than it did there, is new, a diagram being known by its id
+ * so that renaming one loses nothing new. So a file that already loses a
+ * feature somewhere still refuses an edit that loses it somewhere else. A
+ * format that keeps everything answers none without writing. A mitigation
+ * whose status the edit left as it was does not count as losing its status,
+ * since a format that derives a mitigation's status from its threat's, as
+ * Threat Dragon does, moves it with any change of that threat's status. Nor
+ * does a loss that the edit's removals alone make: where the edit only took
+ * from a record that writing `before` already lost something of, holding
+ * fewer of a list's members or clearing a flag, a loss that a write of
+ * `before` with just those records taken from reports as well is no new
+ * loss, so a detach that leaves a threat held on a trust boundary with no
+ * other place, and the mitigation that goes unwritten with it, adds nothing
+ * the file kept. A loss that needs any other part of the edit, such as
+ * placing that record on another diagram, still counts.
+ */
+export function featuresLostByEdit(
+  source: RetainedSource,
+  before: Model,
+  after: Model,
+): readonly ModelFeature[] {
+  const capabilities = capabilitiesOf(source.format);
+  if (featuresNotKept(capabilities).length === 0) {
+    return [];
+  }
+  const wroteBefore = writeThrough(before, source);
+  const held = heldLosses(wroteBefore.divergences, diagramIds(before));
+  const statuses = new Map<string, string>(
+    before.mitigations.map(({ id, status }) => [id, status]),
+  );
+  const statusMoved = ({ subject, detail }: Divergence): boolean =>
+    detail.code !== 'mitigation-status-dropped' ||
+    subject.kind !== 'mitigation' ||
+    after.mitigations.find(({ id }) => id === subject.id)?.status !==
+      statuses.get(subject.id);
+  const lostBefore = new Map(
+    wroteBefore.divergences
+      .filter((divergence) => losesFeature(capabilities, divergence))
+      .flatMap(({ subject }) =>
+        subject.kind === 'model'
+          ? []
+          : [[subjectKey(subject), subject] as const],
+      ),
+  );
+  const taken = new Set(
+    [...lostBefore].flatMap(([key, subject]) =>
+      takenFrom(recordOf(after, subject), recordOf(before, subject))
+        ? [key]
+        : [],
+    ),
+  );
+  const takenAlone = withTaken(before, after, taken);
+  const heldTakenAlone =
+    taken.size === 0
+      ? held
+      : heldLosses(
+          writeThrough(takenAlone, source).divergences,
+          diagramIds(takenAlone),
+        );
+  const ids = diagramIds(after);
+  const made = writeThrough(after, source).divergences.filter((divergence) => {
+    const loss = lossOf(divergence, ids);
+    return (
+      isNewLoss(loss, held) &&
+      isNewLoss(loss, heldTakenAlone) &&
+      statusMoved(divergence)
+    );
+  });
+  return featuresLostBy(capabilities, made);
+}
+
+function subjectKey(subject: RecordSubject): string {
+  return `${subject.kind} ${subject.id}`;
+}
+
+type RecordSubject = Exclude<DivergenceSubject, { readonly kind: 'model' }>;
+
+function recordOf(model: Model, subject: RecordSubject): unknown {
+  const records: readonly { readonly id: string }[] = {
+    diagram: model.diagrams,
+    element: model.elements,
+    threat: model.threats,
+    mitigation: model.mitigations,
+    assumption: model.assumptions,
+  }[subject.kind];
+  return records.find(({ id }) => id === subject.id);
+}
+
+function withTaken(
+  before: Model,
+  after: Model,
+  taken: ReadonlySet<string>,
+): Model {
+  const pick = <Item extends { readonly id: string }>(
+    kind: RecordSubject['kind'],
+    records: readonly Item[],
+    changed: readonly Item[],
+  ): Item[] =>
+    records.map((record) =>
+      taken.has(`${kind} ${record.id}`)
+        ? (changed.find(({ id }) => id === record.id) ?? record)
+        : record,
+    );
+  return {
+    ...before,
+    diagrams: pick('diagram', before.diagrams, after.diagrams),
+    elements: pick('element', before.elements, after.elements),
+    threats: pick('threat', before.threats, after.threats),
+    mitigations: pick('mitigation', before.mitigations, after.mitigations),
+    assumptions: pick('assumption', before.assumptions, after.assumptions),
+  };
+}
+
+function takenFrom(after: unknown, before: unknown): boolean {
+  return (
+    JSON.stringify(after) !== JSON.stringify(before) && takesOnly(after, before)
+  );
+}
+
+function takesOnly(after: unknown, before: unknown): boolean {
+  if (after === undefined || before === undefined) {
+    return false;
+  }
+  if (Array.isArray(after) && Array.isArray(before)) {
+    const held = new Set(before.map((member) => JSON.stringify(member)));
+    return after.every((member) => held.has(JSON.stringify(member)));
+  }
+  if (isRecord(after) && isRecord(before)) {
+    return Object.entries(after).every(
+      ([key, value]) =>
+        value === undefined ||
+        JSON.stringify(value) === JSON.stringify(before[key]) ||
+        (value === false && before[key] === true) ||
+        (Array.isArray(value) && takesOnly(value, before[key])),
+    );
+  }
+  return JSON.stringify(after) === JSON.stringify(before);
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+type Loss = {
+  readonly key: string;
+  readonly count: number;
+  readonly members: readonly string[];
+};
+
+type HeldLoss = {
+  readonly count: number;
+  readonly members: ReadonlySet<string>;
+};
+
+type DiagramIds = ReadonlyMap<string, string>;
+
+const instanceParameters: ReadonlySet<string> = new Set([
+  'element',
+  'diagram',
+  'threat',
+  'kind',
+]);
+
+const diagramParameters: ReadonlySet<string> = new Set(['diagram', 'diagrams']);
+
+function diagramIds(model: Model): DiagramIds {
+  const ids = new Map<string, string>();
+  for (const { id, title } of model.diagrams) {
+    const name = isEmptyName(title) ? id : title;
+    const known = ids.get(name);
+    ids.set(name, known === undefined ? id : `${known} ${id}`);
+  }
+  return ids;
+}
+
+function lossOf({ subject, detail }: Divergence, ids: DiagramIds): Loss {
+  const parameters = parametersOf(detail).map(
+    ([name, value]) =>
+      [
+        name,
+        diagramParameters.has(name) ? diagramsNamed(value, ids) : value,
+      ] as const,
+  );
+  return {
+    key: JSON.stringify([
+      subject.kind,
+      subject.kind === 'model' ? '' : subject.id,
+      detail.code,
+      parameters
+        .filter(([name]) => instanceParameters.has(name))
+        .map(([name, value]) => [name, typeof value === 'string' ? value : '']),
+    ]),
+    count: parameters.reduce(
+      (count, [name, value]) =>
+        name === 'count' && typeof value === 'number' ? value : count,
+      0,
+    ),
+    members: parameters.flatMap(([, value]) =>
+      Array.isArray(value)
+        ? value.filter((member): member is string => typeof member === 'string')
+        : [],
+    ),
+  };
+}
+
+function diagramsNamed(value: unknown, ids: DiagramIds): unknown {
+  if (typeof value === 'string') {
+    return ids.get(value) ?? value;
+  }
+  return Array.isArray(value)
+    ? value.map((name: unknown) =>
+        typeof name === 'string' ? (ids.get(name) ?? name) : name,
+      )
+    : value;
+}
+
+function heldLosses(
+  divergences: readonly Divergence[],
+  ids: DiagramIds,
+): ReadonlyMap<string, HeldLoss> {
+  const held = new Map<string, HeldLoss>();
+  for (const divergence of divergences) {
+    const { key, count, members } = lossOf(divergence, ids);
+    const known = held.get(key);
+    held.set(key, {
+      count: Math.max(known?.count ?? 0, count),
+      members: new Set([...(known?.members ?? []), ...members]),
+    });
+  }
+  return held;
+}
+
+function isNewLoss(loss: Loss, held: ReadonlyMap<string, HeldLoss>): boolean {
+  const known = held.get(loss.key);
+  return (
+    known === undefined ||
+    loss.count > known.count ||
+    loss.members.some((member) => !known.members.has(member))
+  );
+}
+
+function parametersOf(
+  detail: Divergence['detail'],
+): readonly (readonly [string, unknown])[] {
+  return 'parameters' in detail ? Object.entries(detail.parameters) : [];
+}
+
+const writtenCapabilities = {
+  'threat-dragon': threatDragonCodec.capabilities,
+  'saerskriven-yaml': saerskrivenYamlCodec.capabilities,
+} as const satisfies Record<FormatName, FormatCapabilities>;
 
 const narrowedKept = {
   'threat-dragon': threatDragonCodec.keepsNarrowed,

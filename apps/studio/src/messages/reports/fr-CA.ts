@@ -8,6 +8,12 @@ export const reportsFrCA = catalogue(reportMessages)('fr-CA')({
   'opened-read-only':
     'Un fichier {format} s’ouvre comme un nouveau modèle. Saerskriven n’écrit pas en {format}, alors Enregistrer crée un fichier Saerskriven. Le fichier ouvert reste tel quel.',
   saved: 'Non conservé par cet enregistrement :',
+  'convert-region': 'Offre de conversion',
+  'convert-offer':
+    'Un fichier {format} ne peut pas garder tout ce que tient un modèle Saerskriven, alors le studio laisse ceci de côté tant que ce fichier est ouvert : {features}.',
+  'convert-offer-save':
+    'Convertir en fait un modèle Saerskriven et demande où l’enregistrer, à côté de ce fichier, qui reste tel quel.',
+  'dismiss-convert': 'Masquer l’offre de conversion',
   'dismiss-report': 'Masquer le rapport',
   'dismiss-export': 'Masquer le rapport d’exportation',
   'write-refused': 'Saerskriven n’a pas pu écrire l’exportation.',

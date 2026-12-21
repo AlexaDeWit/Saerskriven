@@ -12,6 +12,8 @@ import {
   excerpt,
   recordQuoteLength,
 } from '../canvas/announcements.js';
+import { useKeeps } from '../files/capabilities.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { dispatch, modelStore, useModelStore } from '../store/store.js';
 import { marked, markedWithin } from './marked.js';
@@ -60,6 +62,13 @@ type FocusRequest =
  * Edits records of one kind linked to a threat or the model.
  * A new row's first commit moves its refusal notes to the kept record.
  * Open rows stay open while mounted. Returning rows regain their old slots.
+ * While the open file's format does not keep the kind as designed, the group
+ * links no existing record and says so: a group of mitigations adds one
+ * record and no more, with no title or status of its own, its status the one
+ * the format reads back from the threat's, and a group of
+ * assumptions adds none and is left off while it holds none. A mitigation
+ * that already holds another status shows its status, offering that one and
+ * the one the format reads back, so it can be kept or cleared.
  */
 export function RecordGroup<Held extends ThreatRecord>({
   kind,
@@ -71,6 +80,9 @@ export function RecordGroup<Held extends ThreatRecord>({
 }: RecordGroupProps<Held>) {
   const all = useModelStore((state) => kind.held(state.present));
   const threats = useModelStore((state) => state.present.threats);
+  const feature =
+    kind.noun === 'mitigation' ? 'mitigation-records' : 'assumptions';
+  const designed = useKeeps(feature);
   const translator = useTranslator();
   const { t } = translator;
   const records = all.filter(target.holds);
@@ -252,6 +264,23 @@ export function RecordGroup<Held extends ThreatRecord>({
     }
   };
 
+  const statusesOf = (record: Held): readonly Held['status'][] => {
+    if (designed) {
+      return kind.statuses;
+    }
+    const inferred = kind.inferred(record, threats).status;
+    return record.status === inferred
+      ? []
+      : kind.statuses.filter(
+          (status) => status === inferred || status === record.status,
+        );
+  };
+
+  const adds = designed || (kind.noun === 'mitigation' && listed.length === 0);
+  if (!adds && listed.length === 0) {
+    return <NotKept features={[feature]} />;
+  }
+
   return (
     <fieldset className={styles.records} ref={group}>
       <legend>
@@ -264,6 +293,8 @@ export function RecordGroup<Held extends ThreatRecord>({
             added={added.has(record.id)}
             draft={isDraft(record)}
             elsewhere={target.elsewhere(record, threats, translator)}
+            designed={designed}
+            statuses={statusesOf(record)}
             elsewhereCounted={target.elsewhereCounted(
               record,
               threats,
@@ -315,31 +346,39 @@ export function RecordGroup<Held extends ThreatRecord>({
             record={record}
           />
         ))}
+        <NotKept
+          features={kind.noun === 'mitigation' ? [feature, 'links'] : [feature]}
+        />
         <div className={styles.addLink}>
-          <button
-            aria-label={t('fields.add-record', {
-              kind: t(kind.nounMessage),
-            })}
-            className={styles.recordAction}
-            data-add-record
-            onClick={() => {
-              if (drafting) {
-                focusTarget(group.current, {
-                  kind: 'text',
-                  recordId: draft.id,
-                })?.focus();
-                return;
-              }
-              const fresh = target.attach(kind.fresh());
-              focus.current = { kind: 'text', recordId: fresh.id };
-              setDraft(fresh);
-            }}
-            type="button"
-          >
-            <PlusIcon aria-hidden="true" />
-            {t('panel.add')}
-          </button>
-          {linkable.length > 0 && (
+          {adds && (
+            <button
+              aria-label={t('fields.add-record', {
+                kind: t(kind.nounMessage),
+              })}
+              className={styles.recordAction}
+              data-add-record
+              onClick={() => {
+                if (drafting) {
+                  focusTarget(group.current, {
+                    kind: 'text',
+                    recordId: draft.id,
+                  })?.focus();
+                  return;
+                }
+                const attached = target.attach(kind.fresh());
+                const fresh = designed
+                  ? attached
+                  : kind.inferred(attached, threats);
+                focus.current = { kind: 'text', recordId: fresh.id };
+                setDraft(fresh);
+              }}
+              type="button"
+            >
+              <PlusIcon aria-hidden="true" />
+              {t('panel.add')}
+            </button>
+          )}
+          {designed && linkable.length > 0 && (
             <PickExisting
               actionLabel={t(`fields.link-existing-${kind.noun}`)}
               actionText={t('panel.link')}

@@ -9,6 +9,7 @@ export const commandMessages = {
   'label-open': text(),
   'label-save': text(),
   'label-save-as': text(),
+  'label-convert': text(),
   'label-export-diagram': text(),
   'label-export-register': text(),
   'label-export-markdown-complete': text(),

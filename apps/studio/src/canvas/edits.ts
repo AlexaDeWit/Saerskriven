@@ -31,6 +31,9 @@ import {
   selectedElementRecord,
   selectedElementRecords,
 } from '../store/selectors.js';
+import { keeps } from '../files/capabilities.js';
+import { formatOf } from '../files/session.js';
+import { formatNames } from '../format-names.js';
 import { deletionsOn } from '../store/deletion.js';
 import type { State } from '../store/state.js';
 import { changedModel, dispatch, modelStore } from '../store/store.js';
@@ -57,13 +60,23 @@ type RemovalCascade = {
 
 /**
  * Places and selects one element, stored at the decimals a gesture made with
- * `input` keeps, then opens its inline editor.
+ * `input` keeps, then opens its inline editor. A note takes no name while the
+ * open file's format keeps none.
  */
 export function placeElement(
   element: DrawnElement,
   input: GestureInput,
 ): boolean {
-  return placed(element, input, element.kind === 'text' ? 'note' : 'name');
+  if (element.kind !== 'text') {
+    return placed(element, input, 'name');
+  }
+  return placed(
+    keeps(modelStore.getState(), 'note-names-and-scope')
+      ? element
+      : { ...element, name: '' },
+    input,
+    'note',
+  );
 }
 
 /** Places a trust-boundary curve through its committed waypoints, stored at the decimals a gesture made with `input` keeps. */
@@ -159,15 +172,27 @@ export function toggleBoundaryShape(): void {
 
 /**
  * Gives every selected element the key `accent`, or clears theirs where it is
- * undefined, as one undo step.
+ * undefined, as one undo step. While the open file's format keeps no accent,
+ * it only clears, and an accent asked for gives none: the status line says
+ * why, as the accent bar does, and that Convert keeps accents.
  */
 export function accentSelected(accent: Accent | undefined): void {
   const state = modelStore.getState();
   const diagramId = activeDiagramId(state);
   const taking = selectedElementRecords(state).map((element) => element.id);
-  if (diagramId !== undefined && taking.length > 0) {
-    dispatch(Action.SetAccent({ diagramId, elementIds: taking, accent }));
+  if (diagramId === undefined || taking.length === 0) {
+    return;
   }
+  if (accent !== undefined && !keeps(state, 'accents')) {
+    announce((t) =>
+      t('notice.accent-not-kept', {
+        format: formatNames[formatOf(state.file)],
+        features: [t('enums.feature-accents')],
+      }),
+    );
+    return;
+  }
+  dispatch(Action.SetAccent({ diagramId, elementIds: taking, accent }));
 }
 
 /**

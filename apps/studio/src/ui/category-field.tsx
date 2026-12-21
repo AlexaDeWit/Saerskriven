@@ -109,20 +109,30 @@ export function categoryCommitter(
 type CategoryFieldProps = {
   readonly value: ThreatCategory;
   readonly onCommit: (category: ThreatCategory) => void;
+  readonly plot4ai?: boolean;
 };
 
 /**
  * A threat's category as one listbox of methodology and category pairs,
  * grouped by methodology. An enumerated pair reads under its catalogue label
  * and the methodology's own name. A custom category is offered as an option
- * of its own ahead of them, under the names its author typed.
+ * of its own ahead of them, under the names its author typed. With `plot4ai`
+ * false, the PLOT4ai pairs are left out, but for the one the threat holds.
  */
-export function CategoryField({ value, onCommit }: CategoryFieldProps) {
+export function CategoryField({
+  value,
+  onCommit,
+  plot4ai = true,
+}: CategoryFieldProps) {
   const { t } = useTranslator();
   const key = categoryKey(value);
-  const options = messageByKey.has(key)
-    ? enumeratedCategoryKeys
-    : [key, ...enumeratedCategoryKeys];
+  const offered = enumeratedCategoryKeys.filter(
+    (option) =>
+      plot4ai ||
+      option === key ||
+      methodologyOf(option) !== plot4aiCategorySchema.shape.methodology.value,
+  );
+  const options = messageByKey.has(key) ? offered : [key, ...offered];
   const named = (option: string): string => {
     const message = messageByKey.get(option);
     return message === undefined ? value.category : t(message);

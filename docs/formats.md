@@ -25,6 +25,16 @@ Whatever is approximate or dropped is named, as it happens, in the report of
 the studio's Save or Open, of `saer convert` and `saer validate`, and of the
 MCP tools, except where a note says otherwise.
 
+Each codec declares the same table in code, and a test checks this one
+against those declarations cell by cell, and Threat Dragon's against what its
+write reports ([capabilities](../packages/formats/README.md#capabilities)).
+The studio and the tools act on those declarations. While a Threat Dragon
+file is open, the studio leaves off the controls that would make what the
+file does not keep as designed, and offers to convert it
+([Files](studio.md#files)). `saer_edit` refuses a batch that makes a Threat
+Dragon file hold one of them, naming `saer_import`, which converts the file
+beside itself ([Writing](mcp.md#writing)).
+
 | Part of the model                         | Saerskriven YAML | Threat Dragon | OTM          | TM-BOM       |
 | ----------------------------------------- | ---------------- | ------------- | ------------ | ------------ |
 | Elements and flows                        | Kept             | Kept          | Approx. (1)  | Kept         |

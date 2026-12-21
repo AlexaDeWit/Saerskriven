@@ -10,6 +10,7 @@ import {
 } from '@saerskriven/model';
 import { Data, Result } from 'effect';
 import type { z } from 'zod';
+import type { FormatCapabilities } from './capabilities.js';
 import type { Divergence } from './divergence.js';
 import {
   importIssueDetailSchema,
@@ -40,6 +41,12 @@ import type { ReadLimit } from './read-limits.js';
  * rather than a failure, so a caller asking what a save would cost calls
  * `write` and discards the output.
  *
+ * `capabilities` declares what a write keeps of each feature of the model,
+ * and which divergences it reports for each it does not keep as designed. It
+ * is required, so no format is written before it declares what it keeps, and
+ * a spec checks it against what `write` reports and against the table in
+ * [what each format keeps](../../../../docs/formats.md).
+ *
  * `keepsNarrowed` says whether a `write` onto the document `read` returned
  * leaves what that read reported as `narrowed` as the file stated it, so the
  * same read reports it again. What it reported as `undeclared` is gone from
@@ -51,6 +58,7 @@ export interface Codec<
   Read extends ReadResult<WireSchema> = ReadResult<WireSchema>,
 > {
   readonly wire: WireSchema;
+  readonly capabilities: FormatCapabilities;
   readonly keepsNarrowed: boolean;
   read(text: string): Result.Result<Read, ReadFailure>;
   write(model: Model, source?: z.infer<WireSchema>): WriteResult;

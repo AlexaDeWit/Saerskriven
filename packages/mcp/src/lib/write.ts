@@ -2,12 +2,15 @@ import {
   divergenceLines,
   divergenceSchema,
   escapedForTerminal,
+  featureText,
   quotedForTerminal,
   readLimits,
   renderDivergences,
   saerskrivenYamlCodec,
   withinTextBytes,
   type Divergence,
+  type FormatName,
+  type ModelFeature,
 } from '@saerskriven/formats';
 import type { Model } from '@saerskriven/model';
 import { Data, Result, pipe } from 'effect';
@@ -42,8 +45,10 @@ import {
  * Why a write produced no file, in the order a tool reaches the checks.
  * `StaleRevision` is answered by reading the file again rather than by
  * retrying. `WouldDrop` carries what the file holds that this version cannot
- * read, which the write would drop. `PastReadBound` keeps every file this
- * server writes one it can read again.
+ * read, which the write would drop. `NotKept` carries what an edit made the
+ * model hold that the file's format does not keep as designed, and the
+ * Saerskriven YAML file beside it that `saer_import` would convert it to.
+ * `PastReadBound` keeps every file this server writes one it can read again.
  */
 export type WriteFailure = Data.TaggedEnum<{
   NoFile: { readonly root: string };
@@ -53,6 +58,12 @@ export type WriteFailure = Data.TaggedEnum<{
     readonly found: string;
   };
   WouldDrop: { readonly file: string; readonly dropped: readonly Divergence[] };
+  NotKept: {
+    readonly file: string;
+    readonly format: FormatName;
+    readonly features: readonly ModelFeature[];
+    readonly target: string;
+  };
   Occupied: { readonly file: string };
   PastReadBound: { readonly file: string; readonly size: number };
   Unwritten: { readonly file: string; readonly reason: string };
@@ -63,6 +74,11 @@ export type WriteFailure = Data.TaggedEnum<{
  * helpers.
  */
 export const WriteFailure = Data.taggedEnum<WriteFailure>();
+
+const formatTexts: Record<FormatName, string> = {
+  'threat-dragon': 'Threat Dragon',
+  'saerskriven-yaml': 'Saerskriven YAML',
+};
 
 /** The two ways {@link overwrittenFile} can refuse, which check no revision. */
 export type OverwriteFailure = Extract<
@@ -179,6 +195,10 @@ export function renderWriteFailure(failure: WriteFailure): readonly string[] {
       `The file ${quotedForTerminal(file)} was not written: it holds what this version of saer cannot read, which the write would drop:`,
       ...divergenceLines(dropped),
       'Upgrade saer to a release that reads them, or pass `dropUndeclared: true` to write the file without them.',
+    ],
+    NotKept: ({ file, format, features, target }) => [
+      `The file ${quotedForTerminal(file)} was not written: a ${formatTexts[format]} file does not keep what this batch makes the model hold: ${features.map(featureText).join('; ')}.`,
+      `Convert it to a Saerskriven model with saer_import (file ${quotedForTerminal(file)}, target ${quotedForTerminal(target)}) and edit the new file, or leave that out of the batch.`,
     ],
     Occupied: ({ file }) => [
       `The file ${quotedForTerminal(file)} is already there, and this tool writes only a path that is free.`,

@@ -87,14 +87,23 @@ export function formatOfName(name: string): FormatName | undefined {
 
 /**
  * Replaces the extension and supplies a stem when the name has none. The
- * caller passes the stem in the active locale.
+ * caller passes the stem in the active locale. Where the Saerskriven YAML
+ * name would be `name` itself, case aside, as for a Threat Dragon, OTM or
+ * TM-BOM file saved as `.yaml`, it ends `.saerskriven.yaml` instead, as the
+ * MCP server's convert step names its file, so the new file goes beside the
+ * one it came from.
  */
 export function proposedName(
   name: string,
   format: FormatName,
   untitled: string,
 ): string {
-  return withExtension(name, formatFiles[format].extensions[0], untitled);
+  const extension = formatFiles[format].extensions[0];
+  const proposed = withExtension(name, extension, untitled);
+  return format === nativeFormat &&
+    proposed.toLowerCase() === name.toLowerCase()
+    ? withExtension(name, `.saerskriven${extension}`, untitled)
+    : proposed;
 }
 
 /** The longest title, in characters, a proposed file name carries. */

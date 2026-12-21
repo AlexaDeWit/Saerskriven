@@ -17,6 +17,7 @@ export const unmountedSurface: CommandSurface = {
     open: nothing,
     save: nothing,
     saveAs: nothing,
+    convert: nothing,
     exportDiagram: nothing,
     exportRegister: nothing,
     exportCompleteMarkdown: nothing,

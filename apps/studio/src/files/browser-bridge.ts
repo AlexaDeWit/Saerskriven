@@ -305,9 +305,11 @@ export function browserBridge(store: RecentStore): FileBridge {
     name: string,
     types: readonly SaveFileType[],
     text: SaveText,
+    besideHeld = false,
   ): Promise<FileResult<SaveOutcome>> {
     const complete = ownership.begin();
-    const previous = ownership.current();
+    const held = ownership.current();
+    const previous = besideHeld ? undefined : held;
     const picker = window.showSaveFilePicker;
     if (picker === undefined) {
       return complete(
@@ -318,6 +320,7 @@ export function browserBridge(store: RecentStore): FileBridge {
     try {
       const handle = await picker({
         id: pickerIds.save,
+        startIn: besideHeld ? held : undefined,
         suggestedName: name,
         types,
       });

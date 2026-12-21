@@ -1,9 +1,13 @@
 import {
+  capabilitiesOf,
   divergenceLines,
   divergenceSchema,
   escapedForTerminal,
+  featuresNotKept,
+  modelFeatureSchema,
   quotedForTerminal,
   renderDivergences,
+  type FormatName,
 } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
@@ -136,6 +140,12 @@ const inspectedSchema = z
   .object({ kind: z.literal('inspected') })
   .extend(readingSchema.shape)
   .extend({
+    notKept: z
+      .array(modelFeatureSchema)
+      .optional()
+      .describe(
+        'What the format does not keep as designed, by the rows of docs/formats.md. saer_edit refuses a batch that adds one; saer_import converts the file to Saerskriven YAML, which keeps all. Absent where the format keeps all.',
+      ),
     metadata: modelMetadataSchema,
     assumptions: z
       .array(conciseAssumptionSchema)
@@ -251,6 +261,7 @@ function inspectionOf(
     result: {
       kind: 'inspected',
       ...reportedReading(reading),
+      ...notKeptBy(reading.format),
       metadata: model.metadata,
       assumptions: model.assumptions
         .filter(({ appliesToModel }) => appliesToModel)
@@ -311,6 +322,11 @@ function inspectionOf(
       }),
     renderInspection,
   );
+}
+
+function notKeptBy(format: FormatName): Pick<Inspected, 'notKept'> {
+  const features = featuresNotKept(capabilitiesOf(format));
+  return features.length === 0 ? {} : { notKept: [...features] };
 }
 
 function pageAt(
@@ -386,6 +402,11 @@ function renderModel(
 ): readonly string[] {
   return [
     ...renderReading(reading),
+    ...(reading.notKept === undefined
+      ? []
+      : [
+          `not kept as designed: ${reading.notKept.join(', ')} (saer_edit refuses a batch that adds one; saer_import converts the file to Saerskriven YAML, which keeps all)`,
+        ]),
     `title: ${escapedForTerminal(reading.metadata.title)}`,
     `owner: ${escapedForTerminal(reading.metadata.owner)}`,
     ...(reading.metadata.description.length === 0

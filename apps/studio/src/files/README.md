@@ -14,6 +14,7 @@ person sees, and what an OTM or TM-BOM file becomes, is in
 | `session.ts`                                                     | What the studio does with a file, as pure functions: read, write, and `formatFiles`                                        |
 | `file-commands.ts`                                               | The one session the app owns: file and export commands, reports, and the questions the menu asks                           |
 | `export-commands.ts`, `render-assets.ts`                         | The projections through `@saerskriven/render`, and the loader for the WebAssembly modules and faces                        |
+| `capabilities.ts`, `not-kept.tsx`                                | What the open file's format keeps, the line that names what a control leaves off, and the Convert button                   |
 | `share-link.ts`, `share-notice.ts`                               | Share, reading a shared link when it arrives, the question it asks over unsaved work, and the share report                 |
 | `menu.tsx`, `menu-items.tsx`, `submenu.tsx`, `radio-choices.tsx` | The burger menu, the items it and the switcher share, the second level, and a one-of-several group                         |
 | `recent-store.ts`, `recent-files.ts`, `recent-menu.tsx`          | The recent list: the handles IndexedDB keeps, the list and the reopen question a session holds, and the submenu            |
@@ -69,6 +70,22 @@ file leave it alone. The handles live in IndexedDB behind a `RecentStore`, and
 the browser's bridge is built over one, which a spec hands a store held in
 memory. What each member answers is in the TSDoc of `FileBridge`,
 `fileOwnership` and `browserBridge`.
+
+## What the open file keeps
+
+`capabilities.ts` reads the declaration `@saerskriven/formats` carries for the
+open file's format: `keeps` and `useKeeps` say whether a feature is kept as
+designed, and every control that would make one the format does not keep
+checks it, leaving itself off unless the model already holds what it edits;
+then it only clears, as the Links group and the tag field do with `adds`
+false, and `useStaysShown` keeps it mounted once emptied so focus stays.
+`featuresMadeBy` compares a write before and after an edit, which Paste and
+Merge use to refuse an insertion or a merge the file would lose. `Converted` makes the open file a
+Saerskriven model under its own stem with `.yaml`, or `.saerskriven.yaml`
+where that would be its own name (`proposedName`, the MCP server's rule); the session dispatches it,
+then asks where with `saveAs(..., beside)`, which starts the picker in the
+held file's folder and lets go of that file whatever the answer, so no later
+Save writes YAML over the Threat Dragon file.
 
 ## Reading and writing
 

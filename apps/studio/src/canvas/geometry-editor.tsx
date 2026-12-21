@@ -7,6 +7,8 @@ import {
   storedNumber,
 } from '@saerskriven/model';
 import { useId, useState, type FormEvent } from 'react';
+import { keeps } from '../files/capabilities.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import { activeDiagramId } from '../store/selectors.js';
@@ -21,7 +23,9 @@ import styles from './selection-controls.module.css';
 /**
  * The position and size form over the selected nodes, committing one move or
  * resize on Apply, stored at the count {@link typedDecimals} gives its
- * fields, so a number of six decimals or fewer is stored as typed.
+ * fields, so a number of six decimals or fewer is stored as typed. While the
+ * open file's format raises a width or a height under 10, a typed one under
+ * 10 is refused, and the form says why.
  */
 export function GeometryEditor({
   state,
@@ -48,6 +52,9 @@ export function GeometryEditor({
   });
   const [refused, setRefused] = useState(false);
   const { t } = useTranslator();
+  const range = keeps(state, 'small-sizes')
+    ? geometryRange
+    : { ...geometryRange, least: keptExtent };
   if (origin === undefined) {
     return (
       <>
@@ -68,9 +75,15 @@ export function GeometryEditor({
       width: numeric(size.width),
       height: numeric(size.height),
     });
-    if (!at.success || (single !== undefined && !extent.success)) {
+    if (
+      !at.success ||
+      (single !== undefined &&
+        (!extent.success ||
+          (axes?.width === true && extent.data.width < range.least) ||
+          (axes?.height === true && extent.data.height < range.least)))
+    ) {
       setRefused(true);
-      announce((speak) => speak('canvas.geometry-invalid', geometryRange));
+      announce((speak) => speak('canvas.geometry-invalid', range));
       return;
     }
     if (single !== undefined && extent.success) {
@@ -128,7 +141,8 @@ export function GeometryEditor({
             }}
           />
         ))}
-      {refused && <p>{t('canvas.geometry-invalid', geometryRange)}</p>}
+      {refused && <p>{t('canvas.geometry-invalid', range)}</p>}
+      {axes !== undefined && <NotKept features={['small-sizes']} />}
       <div className={styles.actions}>
         <button type="submit">{t('tools.apply-geometry')}</button>
         <button onClick={close} type="button">
@@ -150,6 +164,8 @@ const geometryRange = {
   high: coordinateRange.high,
   least: geometryLimits.leastExtent,
 } as const;
+
+const keptExtent = 10;
 
 /** A typed number, where an empty field is no number at all. */
 export function numeric(value: string): number {

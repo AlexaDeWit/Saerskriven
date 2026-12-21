@@ -160,7 +160,11 @@ the elements on more than one diagram (`sharedElements`), each of which the
 count of every diagram it is on includes. It lists no mitigation, and no
 assumption but those: `saer_search_records` finds every record, a record linked
 to nothing included. A list of divergences too long for one result stops early,
-and `saer_validate` reads on from where it stopped. Called with neither a `file`
+and `saer_validate` reads on from where it stopped. For a file whose format
+does not keep every feature as designed, as Threat Dragon does not, `notKept`
+lists those features by the keys of the rows of
+[what each format keeps](formats.md), and the text names them in one line with
+the convert step, `saer_import`. Called with neither a `file`
 argument nor a `--file` default, it lists the model files under the root
 instead.
 
@@ -459,8 +463,9 @@ named.
 
 `saer_edit` applies a batch of edits to one model and saves the file in the
 format it is already in. Saerskriven YAML alone keeps everything the model
-holds, and a Threat Dragon file is written best effort, naming what it loses in
-the result's divergences ([what each format keeps](formats.md)). A Saerskriven
+holds. A Threat Dragon file refuses a batch that makes the model hold what it
+does not keep as designed, and names what a write of it still rounds in the
+result's divergences ([what each format keeps](formats.md)). A Saerskriven
 YAML file is written as version 2 while version 2 holds the model, and as
 version 3 once it does not ([which version a
 save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
@@ -516,30 +521,45 @@ release that reads them. `dropUndeclared: true` writes the file without them,
 and the result lists each one it dropped under `dropped`. A Threat Dragon
 file is refused on the same terms for a key, and it holds no accent.
 
-What the format cannot hold comes back in the result's divergences rather than
-as a refusal,
-[a rounded coordinate and a mitigation's id aside](formats.md). A
-Threat Dragon file keeps no assumption and one mitigation text
-per threat, so a write to one reports every assumption, and every mitigation
-status, title, merge of several records into one text, mitigation with neither
-title nor text, or record shared by several threats or linked to none, that the
-text cannot give back. Nor does it keep the scope of a trust boundary or a
-text note, or a text note's name, so a write reports each one it drops. It
-keeps no accent, so a write reports once how many elements held one. It
-takes no width or height under 10, so a write raises a smaller one to 10 where
-the element stands and reports the size the model holds. It holds a threat
-only under an actor, a process, a store or a flow, so a threat on none of
-those is reported and not written, and a threat that applies to the model
-(`appliesToModel`) is written under those it names, with its model link
-reported as dropped. It draws an element on one diagram, so a write splits an
-element on several, as `place_element` makes one, into a cell on each and
-reports it, and the file reads back as a separate element per cell. Only the
-native YAML format keeps one element on several diagrams.
+A Threat Dragon file refuses a batch that makes the model hold what Threat
+Dragon does not keep as designed ([what each format keeps](formats.md)): a
+link or a tag, an assumption, an accent, a mitigation with a title, a second
+mitigation on a threat, one linked to several threats or to none, a
+mitigation status other than the one Threat Dragon gives from its threat's
+status (implemented on a mitigated threat, proposed on any other), a threat
+on the whole model, on a trust boundary or a note, or on nothing, a PLOT4ai
+category, the name of a text note or the scope of a note or a boundary, an
+element on more than one diagram, a flow end drawn away from its element, a
+relationship to an element of another diagram, a width or a height under 10,
+or a diagram id that is not a whole number. The refusal writes nothing,
+names each of those the batch made, and names the convert step:
+`saer_import` with the Threat Dragon file as `file`, which writes it beside
+itself as Saerskriven YAML (`model.json` to `model.yaml`), where every edit
+is kept. The refusal compares what a write of the model before and after
+the batch would lose, record by record, so what the file held before the
+batch is not refused, but losing a feature again elsewhere is: a second
+element sized under 10 where the file already had one, a tag on another
+record, or one more tag on the same one. A mitigation whose status the
+batch leaves as it was is not refused for the status Threat Dragon gives
+it: changing a threat's status writes, and the mitigation on it reads back
+with the status that follows.
+
+What a write still rounds or renumbers comes back in the result's
+divergences, [a rounded coordinate and a mitigation's id aside](formats.md):
+a mitigation text is read back under the id `<threat id>-mitigation`, and a
+threat on several elements is written under each and read back as one. A
+Saerskriven YAML file keeps everything, so it refuses nothing on these terms.
 
 `saer_create` writes a new model in the native YAML format at version 2, with
 the `title` it is given and any of `owner`, `description` and `contributors`,
-each left out written empty. `saer_import` converts an OTM or TM-BOM file into
-one ([what each format becomes](studio.md#otm-and-tm-bom)), written as version
+each left out written empty. `saer_import` converts an OTM, TM-BOM or Threat
+Dragon file into one ([what each format becomes](studio.md#otm-and-tm-bom)):
+a Threat Dragon file as the model it reads as, with what the file held beyond
+the model in its divergences. `target` is where it writes, by default the
+source beside itself under its stem with `.yaml`, or with `.saerskriven.yaml`
+where the source already ends in `.yaml`, as a TM-BOM or OTM file in YAML
+can, so the default never names the source, and a Saerskriven YAML
+source is refused, since it needs no conversion. It is written as version
 3 where the converted model has an element, a dataflow included, on more than
 one diagram ([which version](saerskriven-yaml.md#which-version-a-save-writes)),
 and says so under `movedToVersion3` and in a line, as `saer_edit` does. Both
@@ -565,11 +585,11 @@ relationships of its kind. An actor, process, store or text note takes a
 `placement`: a position and size, or `"auto"` for the next place on the shared
 grid. Left out, `description` and `reasonOutOfScope` are empty and
 `outOfScope` is false, and a flow has no bends and runs one way. It refuses an
-empty name, or one of white space alone, on every kind but a flow, as
-`rename_element` does, and a flow end attached to anything but an actor,
-process or store of the diagram, or to the element the flow's other end is
-attached to, as `reconnect_flow` does. A file that
-already holds either, as an imported one can, still opens.
+empty name, or one of white space alone, on every kind but a flow and a text
+note, which it stores unnamed, as `rename_element` does, and a flow end
+attached to anything but an actor, process or store of the diagram, or to the
+element the flow's other end is attached to, as `reconnect_flow` does. A file
+that already holds either, as an imported one can, still opens.
 
 `set_element_properties` patches the security facts of an actor, process,
 store or flow, and the declared boundary relationships of a flow or trust
@@ -650,9 +670,10 @@ them.
 ```
 
 `rename_element` changes the name alone, on any kind, and refuses an empty
-name, or one of white space alone, on every kind but a flow: on a flow, `""`
-or white space alone leaves it unlabelled, stored as an empty name, as
-`add_element` does.
+name, or one of white space alone, on every kind but a flow and a text note:
+on either, `""` or white space alone leaves it unnamed, stored as an empty
+name, as `add_element` does. A Threat Dragon file keeps no note name, so a
+note added to one is best left unnamed.
 `edit_note` changes a text note's text alone, empty text included, and refuses
 any other kind. `set_element_properties`, `set_element_details`, `set_accent`,
 `rename_element` and `edit_note` leave the element at its place on every
@@ -1014,8 +1035,8 @@ address with no user name or password; an edit holding any other is refused
 before it runs. Nothing in Saerskriven fetches a link. A link is not a
 reference: emptying the list culls nothing. Concise reads and the assumptions
 `saer_inspect` lists count a record's links in `linkCount`, and detailed reads
-and the reads of one threat or one element list them. A Threat Dragon file holds none, and a write reports each
-element, threat and mitigation whose links it dropped.
+and the reads of one threat or one element list them. A Threat Dragon file holds none, and refuses a
+batch that adds one.
 
 ```json
 {
@@ -1045,7 +1066,7 @@ reference, so emptying the list culls nothing. Every read of an element or a
 threat lists its tags, concise rows included, since a tag is the key a filter
 takes. `saer_search_elements`, `saer_search_threats`, `saer_register` and the
 `review_model` prompt take a `tag` filter. A Threat Dragon file holds none, and
-a write reports each element and threat whose tags it dropped.
+refuses a batch that adds one.
 
 ```json
 {

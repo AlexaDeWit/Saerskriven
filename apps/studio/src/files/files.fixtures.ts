@@ -297,10 +297,14 @@ type Recorded = {
 
 type Releases = { count: number };
 
-/** A bridge recording writes, picker offers in order, and releases. */
+/**
+ * A bridge recording writes, picker offers in order, whether each save-as
+ * asked to start beside the file held, and releases.
+ */
 export type SpecBridge = FileBridge & {
   readonly writes: readonly Recorded[];
   readonly offered: readonly (readonly SaveFileType[])[];
+  readonly besides: readonly boolean[];
   readonly releases: Releases;
 };
 
@@ -332,6 +336,7 @@ export function specBridge(options: SpecBridgeOptions = {}): SpecBridge {
   });
   const writes: Recorded[] = [];
   const offered: (readonly SaveFileType[])[] = [];
+  const besides: boolean[] = [];
   const releases: Releases = { count: 0 };
 
   const request = async <Outcome>(
@@ -388,6 +393,7 @@ export function specBridge(options: SpecBridgeOptions = {}): SpecBridge {
   return {
     writes,
     offered,
+    besides,
     releases,
     open: (maxBytes) =>
       request(
@@ -422,8 +428,9 @@ export function specBridge(options: SpecBridgeOptions = {}): SpecBridge {
         () => held,
       );
     },
-    saveAs: (name, types, text) => {
-      const previous = ownership.current();
+    saveAs: (name, types, text, beside = false) => {
+      const previous = beside ? undefined : ownership.current();
+      besides.push(beside);
       const chosen =
         options.picker === false ? name : (options.chooses ?? name);
       return request(

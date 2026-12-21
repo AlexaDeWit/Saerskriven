@@ -126,4 +126,10 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
     'Modellens beskrivning innehåller ett tecken som modellen inte godtar.',
   'op-contributor-character':
     'Post {entry} bland bidragsgivarna innehåller ett tecken som modellen inte godtar.',
+  'accent-not-kept':
+    'Ingen accent given: en {format}-fil behåller inte {features}. Konvertera till en Saerskriven-modell för att ge accenter.',
+  'merge-not-kept':
+    'Inget slogs samman: en {format}-fil behåller inte {features}. Konvertera till en Saerskriven-modell för att slå samman dem.',
+  'paste-not-kept':
+    'Inget klistrades in: en {format}-fil behåller inte {features}. Konvertera till en Saerskriven-modell för att klistra in det.',
 });

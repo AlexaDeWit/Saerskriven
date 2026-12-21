@@ -261,6 +261,16 @@ export const openText = async (
   });
 };
 
+/**
+ * Dismisses the offer to convert that opening a Threat Dragon file shows
+ * under the chrome card, so the diagram under it takes pointer input.
+ */
+export const dismissConvertOffer = async (page: Page): Promise<void> => {
+  const offer = page.getByTestId('convert-offer');
+  await offer.getByRole('button', { name: 'Dismiss conversion offer' }).click();
+  await expect(offer).toBeEmpty();
+};
+
 /** The button the studio's one menu opens from. */
 export const menuButton = (page: Page): Locator =>
   page.getByRole('button', { name: /^(?:Menu|Meny)/u });

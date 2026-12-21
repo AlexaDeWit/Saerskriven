@@ -50,6 +50,7 @@ export const registeredChords = {
   open: ['ControlOrMeta+o'],
   save: ['ControlOrMeta+s'],
   'save-as': ['ControlOrMeta+Shift+s'],
+  convert: [],
   'export-diagram': [],
   'export-register': [],
   'export-markdown-complete': [],

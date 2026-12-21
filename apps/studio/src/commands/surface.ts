@@ -5,6 +5,7 @@ export type FileCommands = {
   open(): void;
   save(): void;
   saveAs(): void;
+  convert(): void;
   exportDiagram(): void;
   exportRegister(): void;
   exportCompleteMarkdown(): void;

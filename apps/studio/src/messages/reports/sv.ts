@@ -8,6 +8,12 @@ export const reportsSv = catalogue(reportMessages)('sv')({
   'opened-read-only':
     'En {format}-fil öppnas som en ny modell. Saerskriven skriver inte {format}, så Spara skapar en Saerskriven-fil. Den öppnade filen lämnas som den är.',
   saved: 'Behålls inte av den här sparningen:',
+  'convert-region': 'Erbjudande om konvertering',
+  'convert-offer':
+    'En {format}-fil kan inte behålla allt som en Saerskriven-modell rymmer, så studion utelämnar detta medan filen är öppen: {features}.',
+  'convert-offer-save':
+    'Konvertera gör den till en Saerskriven-modell och frågar var den ska sparas, bredvid den här filen, som lämnas som den är.',
+  'dismiss-convert': 'Dölj erbjudandet om konvertering',
   'dismiss-report': 'Dölj rapporten',
   'dismiss-export': 'Dölj exportrapporten',
   'write-refused': 'Saerskriven kunde inte skriva exporten.',

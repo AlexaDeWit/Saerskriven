@@ -11,6 +11,7 @@ import {
 } from './canvas.fixtures.js';
 import {
   chooseFile,
+  dismissConvertOffer,
   expectFileShown,
   featureCompleteFile,
   handleOn,
@@ -131,6 +132,7 @@ test('after a reload, Save asks once through the save picker and writes there af
   await page.addInitScript(stubSavePicker, savePicker);
   await openPlaceholder(page);
   await chooseFile(page, featureCompleteFile);
+  await dismissConvertOffer(page);
   await rename(
     page,
     /^Booking service, process/u,

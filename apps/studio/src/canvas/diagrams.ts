@@ -1,10 +1,12 @@
 import {
+  diagramIdSchema,
   diagramsOf,
   generateDiagramId,
   type Diagram,
   type DiagramId,
   type ElementId,
 } from '@saerskriven/model';
+import { keeps } from '../files/capabilities.js';
 import { Action } from '../store/actions.js';
 import { activeDiagram, activeDiagramId } from '../store/selectors.js';
 import { activeTranslator } from '../messages/locale.js';
@@ -92,11 +94,15 @@ export function stepDiagram(
 /**
  * Adds an empty diagram after the others, shows it, and opens its title for
  * editing. Its title is written in the active locale at creation and is model
- * content from then on.
+ * content from then on. While the open file's format numbers its diagrams,
+ * the new one takes the next whole number as its id, so a save keeps it.
  */
 export function createDiagram(): boolean {
+  const state = modelStore.getState();
   const diagram = {
-    id: generateDiagramId(),
+    id: keeps(state, 'diagrams')
+      ? generateDiagramId()
+      : nextWholeNumber(state.present.diagrams),
     title: activeTranslator().t('defaults.untitled-diagram'),
   };
   if (!changedModel(Action.AddDiagram({ diagram }))) {
@@ -177,4 +183,13 @@ function setRenaming(next: DiagramId | undefined): void {
   }
   renaming = next;
   renamingStore.notify();
+}
+
+function nextWholeNumber(
+  diagrams: readonly { readonly id: string }[],
+): DiagramId {
+  const numbers = diagrams.flatMap(({ id }) =>
+    /^\d+$/u.test(id) && Number.isSafeInteger(Number(id)) ? [Number(id)] : [],
+  );
+  return diagramIdSchema.parse(String(Math.max(0, ...numbers) + 1));
 }

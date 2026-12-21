@@ -111,9 +111,10 @@ export type SetElementPropertiesFailure = Extract<
 /**
  * Adds `element` to the model and places it on the diagram `diagramId` names,
  * with the geometry and accent it is drawn with. Requires an existing diagram,
- * a new ID, a name that is more than white space on every kind but a flow, flow
- * ends `reconnectFlow` would accept, and boundary references that resolve in
- * the model. A flow named with white space alone is stored unlabelled, as `''`.
+ * a new ID, a name that is more than white space on every kind but a flow and
+ * a text note, flow ends `reconnectFlow` would accept, and boundary references
+ * that resolve in the model. A flow or a text note named with white space
+ * alone is stored unnamed, as `''`.
  * The element's whole geometry is stored at `decimals`, and as given where no
  * count is named. With `references` `'later'`, a boundary reference that
  * names nothing the model holds is the caller's to check.
@@ -282,9 +283,9 @@ export function resizeElement(
 
 /**
  * Renames any element, rejecting characters refused by the model and, on
- * every kind but a flow, an empty name. Clearing a flow's name, or naming it
- * with white space alone, leaves it unlabelled as `''`. A name the element
- * already holds returns the same model.
+ * every kind but a flow and a text note, an empty name. Clearing a flow's or a
+ * text note's name, or naming it with white space alone, leaves it unnamed as
+ * `''`. A name the element already holds returns the same model.
  */
 export function renameElement(
   model: Model,

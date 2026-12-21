@@ -6,6 +6,7 @@ import {
   elementLinkedAssumptionYaml,
   fixtureFile,
   scratchDirectory,
+  threatDragonNotKeptLine,
   undeclaredKeyYaml,
 } from './cli.fixtures.js';
 import { validate } from './validate.js';
@@ -22,7 +23,9 @@ describe('validate', () => {
       read: () => validate(testDataPath('threat-dragon/feature-complete.json')),
       expected: {
         code: 0,
-        out: 'threat-dragon: 2 diagrams, 13 elements, 24 threats\n',
+        out:
+          'threat-dragon: 2 diagrams, 13 elements, 24 threats\n' +
+          threatDragonNotKeptLine,
         err:
           'warning: the file and the model do not correspond exactly.\n' +
           'threat "threat-card": the Elevation of Privilege card, of which the model holds the suit alone (reduced to fit the format)\n',

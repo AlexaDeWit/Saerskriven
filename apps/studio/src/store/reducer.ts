@@ -276,6 +276,7 @@ export function reduce(state: State, action: Action): State {
       file: FileLifecycle.Opened({ name, source }),
       lastFailure: undefined,
     }),
+    Converted: ({ name }) => converted(state, name),
     Closed: () => initialState(placeholderModel),
     Followed: ({ state: synced }) => followed(state, synced),
     ReadFailed: ({ name, failure }) => ({
@@ -302,6 +303,20 @@ export function reduce(state: State, action: Action): State {
         ? state
         : { ...state, lastFailure: undefined },
   });
+}
+
+function converted(state: State, name: string): State {
+  return FileLifecycle.$is('Opened')(state.file) &&
+    state.file.source.format !== 'saerskriven-yaml'
+    ? {
+        ...state,
+        saved: { ...state.saved },
+        file: FileLifecycle.Opened({
+          name,
+          source: { format: 'saerskriven-yaml', document: undefined },
+        }),
+      }
+    : state;
 }
 
 function arrivedUnsaved(model: Model, name: string): State {

@@ -2,7 +2,11 @@ import { repositoryRoot, sha256Of } from '@saerskriven/model/fixtures';
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { renderGolden, scratchDirectory } from './cli.fixtures.js';
+import {
+  renderGolden,
+  scratchDirectory,
+  threatDragonNotKeptLine,
+} from './cli.fixtures.js';
 import {
   bytePathCompileTimeout,
   outlineTitles,
@@ -39,7 +43,9 @@ const scenarios: readonly Scenario[] = [
     name: 'validates a Threat Dragon file',
     args: ['validate', 'test-data/threat-dragon/feature-complete.json'],
     code: 0,
-    out: 'threat-dragon: 2 diagrams, 13 elements, 24 threats\n',
+    out:
+      'threat-dragon: 2 diagrams, 13 elements, 24 threats\n' +
+      threatDragonNotKeptLine,
     err:
       'warning: the file and the model do not correspond exactly.\n' +
       'threat "threat-card": the Elevation of Privilege card, of which the model holds the suit alone (reduced to fit the format)\n',

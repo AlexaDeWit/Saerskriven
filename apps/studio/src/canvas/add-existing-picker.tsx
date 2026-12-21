@@ -8,6 +8,8 @@ import { CheckIcon } from '@radix-ui/react-icons';
 import { useReactFlow, useStoreApi } from '@xyflow/react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { closingOn } from '../commands/binding.js';
+import { useKeeps } from '../files/capabilities.js';
+import { NotKept } from '../files/not-kept.js';
 import type { StudioTranslator } from '../messages/catalogues.js';
 import { diagramTitle } from '../messages/diagram-title.js';
 import { kindMessages } from '../messages/enum-labels.js';
@@ -44,7 +46,10 @@ import styles from './add-existing-picker.module.css';
  * each box is filled by a native radio button, for every other element of the
  * kind of the one kept, so the arrow keys choose as they move, and Merge
  * merges the one picked into it, focus going to the element kept even where
- * the merge is refused. Each list is a group the picker's heading names. It
+ * the merge is refused. While the open file's format does not keep an
+ * element on several diagrams, Merge lists only the elements whose merge
+ * keeps it on one, and one line names what is left out beside Convert.
+ * Each list is a group the picker's heading names. It
  * goes away when another diagram is shown. Escape and Cancel put either away
  * and hand focus back.
  */
@@ -155,8 +160,10 @@ function MergePicker({ into }: { readonly into: ElementId }) {
     }
   }, [shown, openedOn]);
 
+  const sharing = useKeeps('shared-elements');
   const kept = model.elements.find(({ id }) => id === into);
-  const entries = mergeEntries(model, into);
+  const entries = mergeEntries(model, into, sharing);
+  const leftOut = mergeEntries(model, into).length > entries.length;
   const elements = elementsById(model.elements);
   const picked = entries.some(({ element }) => element.id === chosen)
     ? chosen
@@ -183,8 +190,11 @@ function MergePicker({ into }: { readonly into: ElementId }) {
       ready={picked !== undefined}
       unready={t('tools.pick-merge-first')}
     >
+      {leftOut && <NotKept features={['shared-elements']} />}
       {entries.length === 0 ? (
-        <p className={styles.none}>{t('tools.nothing-to-merge')}</p>
+        leftOut ? null : (
+          <p className={styles.none}>{t('tools.nothing-to-merge')}</p>
+        )
       ) : (
         <fieldset aria-labelledby={headingId} className={styles.group}>
           <div className={styles.choices}>

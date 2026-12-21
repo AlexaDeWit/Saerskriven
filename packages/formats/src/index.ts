@@ -1,11 +1,27 @@
 export {
+  featuresLostBy,
+  featuresNotKept,
+  featureText,
+  keepingSchema,
+  keepsAsDesigned,
+  losesFeature,
+  modelFeatureSchema,
+  saerskrivenYamlCapabilities,
+  type FeatureKeeping,
+  type FormatCapabilities,
+  type Keeping,
+  type ModelFeature,
+} from './lib/capabilities.js';
+export {
   ReadFailure,
   type Codec,
   type ReadResult,
   type WriteResult,
 } from './lib/codec.js';
 export {
+  capabilitiesOf,
   DetectionFailure,
+  featuresLostByEdit,
   formatNameSchema,
   keptByWriteBack,
   readAnyFormat,
@@ -52,6 +68,8 @@ export {
   type ImportFormat,
   type ImportResult,
 } from './lib/import.js';
+export { importCapabilities } from './lib/import-capabilities.js';
+export { inferredMitigationStatus } from './lib/mitigation-text.js';
 export { parseYaml } from './lib/parse-yaml.js';
 export { renderReadFailure, versionsReadSpan } from './lib/read-failure.js';
 export {
@@ -80,4 +98,5 @@ export {
   type WrittenSaerskrivenYamlDocument,
 } from './lib/saerskriven-yaml-write.js';
 export { saerskrivenYamlCodec } from './lib/saerskriven-yaml.js';
+export { threatDragonCapabilities } from './lib/threat-dragon-capabilities.js';
 export { threatDragonCodec } from './lib/threat-dragon.js';

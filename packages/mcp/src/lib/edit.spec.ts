@@ -1,4 +1,6 @@
 import {
+  capabilitiesOf,
+  featuresLostBy,
   readAnyFormat,
   readLimits,
   unreadByThisVersion,
@@ -95,6 +97,19 @@ const attempt = () => {
         editArgumentsSchema.parse({ file, revision, edits, dropUndeclared }),
       ),
   };
+};
+
+const refusedAsNotKept = (
+  attempted: ReturnType<typeof attempt>,
+  edits: readonly EditInput[],
+): readonly string[] => {
+  const before = attempted.bytes(dragonFile);
+  const result = attempted.edit(dragonFile, revisionOf(before), edits);
+  expect(attempted.bytes(dragonFile)).toEqual(before);
+  return Result.match(result, {
+    onFailure: (lines) => lines,
+    onSuccess: () => [],
+  });
 };
 
 const revisionIn = (
@@ -424,23 +439,104 @@ describe('what an applied edit writes', () => {
     ]);
   });
 
-  it('keeps a Threat Dragon file in its own format and reports what it cannot hold', () => {
+  it('keeps a Threat Dragon file in its own format for an edit it keeps', () => {
     const attempted = attempt();
     const applied = attempted.edit(
       dragonFile,
       revisionIn(attempted, dragonFile),
-      [addedMitigation(dragonThreat)],
+      [{ op: 'rename_element', element: 'store-archive', name: 'Archive' }],
     );
     const reread = readAnyFormat(attempted.bytes(dragonFile).toString('utf8'));
     expect(Result.getOrUndefined(applied)?.format).toEqual('threat-dragon');
     expect(
-      Result.getOrUndefined(applied)?.divergences.map(
-        ({ subject, reason }) => ({ subject, reason }),
+      featuresLostBy(
+        capabilitiesOf('threat-dragon'),
+        Result.getOrUndefined(applied)?.divergences ?? [],
       ),
-    ).toEqual([
-      { subject: { kind: 'threat', id: dragonThreat }, reason: 'narrowed' },
-    ]);
+    ).toEqual([]);
     expect(Result.getOrUndefined(reread)?.format).toEqual('threat-dragon');
+  });
+
+  it('refuses an edit a Threat Dragon file cannot keep, naming what and how to convert, and writes nothing', () => {
+    expect(
+      refusedAsNotKept(attempt(), [addedMitigation(dragonThreat)]),
+    ).toEqual([
+      `The file "${dragonFile}" was not written: a Threat Dragon file does not keep what this batch makes the model hold: a mitigation's title, a status its threat's status does not give, an empty mitigation, a mitigation on no threat or on more than one, or more than one mitigation on a threat.`,
+      `Convert it to a Saerskriven model with saer_import (file "${dragonFile}", target "dragon.yaml") and edit the new file, or leave that out of the batch.`,
+    ]);
+  });
+
+  it('refuses a new instance of what a Threat Dragon file already loses, and lets the old one change', () => {
+    const attempted = attempt();
+    const document: unknown = JSON.parse(
+      attempted.bytes(dragonFile).toString('utf8'),
+    );
+    const small = attempted.place(
+      'small.json',
+      JSON.stringify(document).replace(
+        '"size":{"width":140,"height":80}',
+        '"size":{"width":8,"height":8}',
+      ),
+    );
+    const resized = (element: string, width: number) =>
+      attempted.edit(small, revisionIn(attempted, small), [
+        {
+          op: 'resize_element',
+          diagram: '0',
+          element,
+          size: { width, height: width },
+        },
+      ]);
+
+    const before = attempted.bytes(small);
+    const refused = resized('store-archive', 8);
+    expect(attempted.bytes(small)).toEqual(before);
+    expect(textOf(refused)[0]).toContain(
+      'does not keep what this batch makes the model hold: a width or a height under 10.',
+    );
+    expect(Result.isSuccess(resized('actor-patient', 6))).toBe(true);
+  });
+
+  it('refuses a batch that shares an element whose cell is already raised, though it also clears a flag on it', () => {
+    const attempted = attempt();
+    const document: unknown = JSON.parse(
+      attempted.bytes(dragonFile).toString('utf8'),
+    );
+    const small = attempted.place(
+      'small.json',
+      JSON.stringify(document).replace(
+        /"size":\{"width":160,"height":80\}(?=,"attrs":\{"text":\{"text":"Paper archive")/u,
+        '"size":{"width":8,"height":8}',
+      ),
+    );
+    const cleared: EditInput = {
+      op: 'set_element_details',
+      element: 'store-archive',
+      outOfScope: false,
+    };
+    expect(attempted.bytes(small).toString('utf8')).toContain(
+      '"width":8,"height":8',
+    );
+
+    const before = attempted.bytes(small);
+    const refused = attempted.edit(small, revisionIn(attempted, small), [
+      {
+        op: 'place_element',
+        element: 'store-archive',
+        diagram: '1',
+        placement: 'auto',
+      },
+      cleared,
+    ]);
+    expect(attempted.bytes(small)).toEqual(before);
+    expect(textOf(refused)[0]).toContain(
+      'does not keep what this batch makes the model hold: an element on more than one diagram.',
+    );
+    expect(
+      Result.isSuccess(
+        attempted.edit(small, revisionIn(attempted, small), [cleared]),
+      ),
+    ).toBe(true);
   });
 
   it.each([
@@ -1262,30 +1358,17 @@ describe('what set_accent writes', () => {
     expect(attempted.bytes(modelFile).toString('utf8')).toBe(before);
   });
 
-  it('reports the accents a Threat Dragon file cannot hold once, with their count, and writes none', () => {
+  it('refuses accents in a Threat Dragon file, and writes none', () => {
     const attempted = attempt();
-    const applied = attempted.edit(
-      dragonFile,
-      revisionIn(attempted, dragonFile),
-      [
+    expect(
+      refusedAsNotKept(attempted, [
         {
           op: 'set_accent',
           elements: ['store-archive', 'process-booking'],
           accent: 's3',
         },
-      ],
-    );
-    expect(
-      Result.getOrUndefined(applied)?.divergences.filter(
-        ({ detail }) => detail.code === 'accents-dropped',
-      ),
-    ).toEqual([
-      {
-        subject: { kind: 'model' },
-        detail: { code: 'accents-dropped', parameters: { count: 2 } },
-        reason: 'unrepresentable',
-      },
-    ]);
+      ])[0],
+    ).toContain('makes the model hold: accents.');
     expect(
       accentsOf(attempted, dragonFile, ['store-archive', 'process-booking']),
     ).toEqual([undefined, undefined]);
@@ -1554,30 +1637,16 @@ describe('what links write', () => {
     ).toBe(false);
   });
 
-  it('reports the links a Threat Dragon file cannot hold, once for the element', () => {
-    const attempted = attempt();
-    const result = attempted.edit(
-      dragonFile,
-      revisionIn(attempted, dragonFile),
-      [
+  it('refuses links in a Threat Dragon file', () => {
+    expect(
+      refusedAsNotKept(attempt(), [
         {
           op: 'set_element_details',
           element: 'store-archive',
           links: [source, ticket],
         },
-      ],
-    );
-    expect(
-      Result.getOrUndefined(result)?.divergences.filter(
-        ({ detail }) => detail.code === 'links-dropped',
-      ),
-    ).toEqual([
-      {
-        subject: { kind: 'element', id: 'store-archive' },
-        detail: { code: 'links-dropped', parameters: { count: 2 } },
-        reason: 'unrepresentable',
-      },
-    ]);
+      ])[0],
+    ).toContain('makes the model hold: links.');
   });
 });
 
@@ -1670,23 +1739,11 @@ describe('what tags write', () => {
     ).toBe(false);
   });
 
-  it('reports the tags a Threat Dragon file cannot hold, once for the element', () => {
-    const attempted = attempt();
-    const result = attempted.edit(
-      dragonFile,
-      revisionIn(attempted, dragonFile),
-      [{ op: 'set_element_details', element: 'store-archive', tags: ['v2'] }],
-    );
+  it('refuses tags in a Threat Dragon file', () => {
     expect(
-      Result.getOrUndefined(result)?.divergences.filter(
-        ({ detail }) => detail.code === 'tags-dropped',
-      ),
-    ).toEqual([
-      {
-        subject: { kind: 'element', id: 'store-archive' },
-        detail: { code: 'tags-dropped', parameters: { count: 1 } },
-        reason: 'unrepresentable',
-      },
-    ]);
+      refusedAsNotKept(attempt(), [
+        { op: 'set_element_details', element: 'store-archive', tags: ['v2'] },
+      ])[0],
+    ).toContain('makes the model hold: tags.');
   });
 });

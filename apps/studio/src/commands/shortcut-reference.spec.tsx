@@ -93,6 +93,7 @@ describe('ShortcutReference', () => {
       'open',
       'save',
       'save-as',
+      'convert',
       'export-diagram',
       'export-register',
       'export-markdown-complete',

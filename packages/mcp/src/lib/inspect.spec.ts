@@ -1,3 +1,4 @@
+import { capabilitiesOf, featuresNotKept } from '@saerskriven/formats';
 import { Result } from 'effect';
 import { withinBudget } from './budget.js';
 import { inspect, outlineLimit, renderInspection } from './inspect.js';
@@ -248,5 +249,34 @@ describe('an inspection of a file with divergences', () => {
     expect(
       result.kind === 'inspected' ? result.divergenceCounts.returned : 0,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe('an inspection of a file whose format does not keep every feature', () => {
+  const notKept = featuresNotKept(capabilitiesOf('threat-dragon'));
+
+  it('lists the features the format does not keep as designed', () => {
+    const { result } = answerOf(inspect(featureCompleteWorkspace(), {}));
+    expect(result.kind === 'inspected' ? result.notKept : undefined).toEqual(
+      notKept,
+    );
+  });
+
+  it('names them and the convert step in one line after the reading', () => {
+    const lines = Result.getOrThrow(
+      Result.map(inspect(featureCompleteWorkspace(), {}), renderInspection),
+    );
+    expect(lines.slice(2, 4)).toEqual([
+      expect.stringMatching(/^revision: /u),
+      `not kept as designed: ${notKept.join(', ')} (saer_edit refuses a batch that adds one; saer_import converts the file to Saerskriven YAML, which keeps all)`,
+    ]);
+  });
+
+  it('carries no such field or line for a Saerskriven YAML file', () => {
+    const { result } = answerOf(inspect(workspace, { file: 'small.yaml' }));
+    expect(result.kind === 'inspected' && 'notKept' in result).toBe(false);
+    expect(
+      rendered('small.yaml').some((line) => line.startsWith('not kept')),
+    ).toBe(false);
   });
 });

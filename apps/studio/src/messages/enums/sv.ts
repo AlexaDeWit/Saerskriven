@@ -34,4 +34,30 @@ export const enumsSv = catalogue(enumMessages)('sv')({
   'side-right': 'Höger',
   'side-bottom': 'Nederkant',
   'side-left': 'Vänster',
+  'feature-elements-and-flows': 'objekt och flöden',
+  'feature-security-facts': 'säkerhetsfakta',
+  'feature-note-names-and-scope':
+    'namnet på en text, och omfattningen för en text eller en förtroendegräns',
+  'feature-diagrams': 'diagram-id som inte är heltal',
+  'feature-positions': 'positioner',
+  'feature-waypoints': 'knäckpunkter',
+  'feature-small-sizes': 'storlekar under 10',
+  'feature-pinned-sides': 'fästa sidor för flödesändar',
+  'feature-shared-elements': 'objekt på flera diagram',
+  'feature-away-ends': 'flödesändar ritade bort från sitt objekt',
+  'feature-cross-diagram-relationships':
+    'relationer till andra diagrams objekt',
+  'feature-accents': 'accenter',
+  'feature-threats': 'PLOT4ai-kategorier',
+  'feature-threats-on-boundaries-and-notes':
+    'hot på förtroendegränser och texter',
+  'feature-model-wide-threats': 'hot på hela modellen',
+  'feature-mitigation-records':
+    'åtgärders titlar och statusar, mer än en åtgärd per hot och en åtgärd på flera hot',
+  'feature-assumptions': 'antaganden',
+  'feature-links': 'länkar',
+  'feature-tags': 'taggar',
+  'feature-model-metadata': 'modelluppgifter',
+  'feature-undeclared-keys': 'nycklar som den här versionen inte deklarerar',
+  'feature-foreign-fields': 'formatets egna fält',
 });

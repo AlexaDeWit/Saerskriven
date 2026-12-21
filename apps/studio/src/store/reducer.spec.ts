@@ -96,6 +96,7 @@ type StudioActionTag =
   | 'LinkOpened'
   | 'Opened'
   | 'Saved'
+  | 'Converted'
   | 'Closed'
   | 'Followed'
   | 'ReadFailed'
@@ -578,6 +579,7 @@ const studioActions: ActionsByTag<StudioActionTag> = {
   }),
   LinkOpened: Action.LinkOpened({ model: emptyModel, name: 'shared.yaml' }),
   Saved: Action.Saved({ name: 'model.yaml', source: nativeSource }),
+  Converted: Action.Converted({ name: 'model.yaml' }),
   Closed: Action.Closed(),
   Followed: Action.Followed({
     state: {
@@ -1552,6 +1554,27 @@ describe('the file lifecycle', () => {
     expect(saved.file).toEqual(
       FileLifecycle.Opened({ name: 'model.yaml', source: nativeSource }),
     );
+  });
+
+  it('converts an open Threat Dragon file to an unsaved Saerskriven model under its new name', () => {
+    const opened = reduce(start, studioActions.Opened);
+    const working = reduce(opened, applied.AddElement);
+    const converted = reduce(working, Action.Converted({ name: 'model.yaml' }));
+    expect(converted.present).toBe(working.present);
+    expect(converted.past).toBe(working.past);
+    expect(converted.saved).not.toBe(converted.present);
+    expect(converted.file).toEqual(
+      FileLifecycle.Opened({
+        name: 'model.yaml',
+        source: { format: 'saerskriven-yaml', document: undefined },
+      }),
+    );
+  });
+
+  it('converts nothing that is a Saerskriven model already, or no file', () => {
+    const saved = reduce(start, studioActions.Saved);
+    expect(reduce(saved, studioActions.Converted)).toBe(saved);
+    expect(reduce(start, studioActions.Converted)).toBe(start);
   });
 
   it('keeps the retained document out of the undo stacks', () => {

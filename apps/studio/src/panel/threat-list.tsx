@@ -19,6 +19,8 @@ import {
   announceRefusal,
   resetAnnouncements,
 } from '../canvas/announcements.js';
+import { keeps } from '../files/capabilities.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import { elementById } from '../store/selectors.js';
@@ -376,7 +378,20 @@ function AddThreat({
   readonly addControl: RefObject<HTMLButtonElement | null> | undefined;
 }) {
   const number = useModelStore(nextNumber);
+  const feature =
+    element === undefined
+      ? 'model-wide-threats'
+      : element.kind === 'trust-boundary' || element.kind === 'text'
+        ? 'threats-on-boundaries-and-notes'
+        : undefined;
+  const adds = useModelStore(
+    (state) => feature === undefined || keeps(state, feature),
+  );
   const { t } = useTranslator();
+
+  if (!adds && feature !== undefined) {
+    return <NotKept features={[feature]} />;
+  }
 
   const add = (): void => {
     const threat = freshThreat(number, element?.id, t);

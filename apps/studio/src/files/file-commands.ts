@@ -18,10 +18,11 @@ import type { FileCommands } from '../commands/surface.js';
 import { activeTranslator } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import { holdsUnsavedWork } from '../store/selectors.js';
-import type { State } from '../store/state.js';
+import { nameOf, type State } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { browserStoreSync, type StoreSync } from '../store/sync.js';
 import { browserFileBridge } from './browser-bridge.js';
+import { convertible } from './capabilities.js';
 import {
   browserRenderExports,
   useExportCommands,
@@ -51,6 +52,7 @@ import {
   linkReport,
   openReport,
   openedBy,
+  proposedName,
   saveReport,
   saveTarget,
   saveTypes,
@@ -72,11 +74,16 @@ type ShownReport = {
 
 const noReport: ShownReport = { report: undefined, sequence: 0 };
 
+const nativeFormat: FormatName = 'saerskriven-yaml';
+
 /**
  * File commands, export commands, notices, and menu questions.
  * `reportSequence` moves each time `report` is replaced, so a component keyed
  * on it draws every report as new nodes. `recent` is the recent list, and
- * nothing where the platform keeps no reference to a file.
+ * nothing where the platform keeps no reference to a file. `offersConvert`
+ * holds from opening a file whose format leaves something off until the
+ * offer is dismissed or taken, another file replaces it, or a save lands the
+ * model in a format that keeps everything.
  */
 export type FileSession = {
   readonly commands: FileCommands;
@@ -87,6 +94,7 @@ export type FileSession = {
   readonly closing: boolean;
   readonly choosing: boolean;
   readonly asksFormat: boolean;
+  readonly offersConvert: boolean;
   readonly exportNotice: ExportNotice | undefined;
   readonly shareNotice: ShareNotice | undefined;
   readonly linking: boolean;
@@ -94,6 +102,7 @@ export type FileSession = {
   readonly cancelLink: () => void;
   readonly attachPicker: (input: HTMLInputElement | null) => void;
   readonly dismissReport: () => void;
+  readonly dismissConvert: () => void;
   readonly dismissExportNotice: () => void;
   readonly dismissShareNotice: () => void;
   readonly receive: (chosen: ChosenFile | undefined) => Promise<void>;
@@ -110,7 +119,10 @@ export type FileSession = {
  * dispatching an open or a save, and following another tab's result releases
  * the handle and puts away the report and every question. A Save with no file
  * to write back to runs Save as wherever the platform can ask where. A shared
- * link lands as an import, releasing the handle first.
+ * link lands as an import, releasing the handle first. Convert makes the open
+ * file a Saerskriven model under its own stem and asks where to save it,
+ * starting beside the file, and lets go of the file whatever the answer, so
+ * no Save writes Saerskriven YAML over it.
  */
 export function useFileSession(
   bridge: FileBridge = browserFileBridge,
@@ -125,6 +137,7 @@ export function useFileSession(
   const [opening, setOpening] = useState(false);
   const [closing, setClosing] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [offersConvert, setOffersConvert] = useState(false);
   const picker = useRef<HTMLInputElement | null>(null);
   const exporter = useExportCommands(bridge, renders);
   const exportCommands = exporter.commands;
@@ -132,6 +145,7 @@ export function useFileSession(
   const landLink = useCallback(
     (read: LinkRead): void => {
       bridge.release();
+      setOffersConvert(false);
       dispatch(linkLanding(read, untitledFileStem()));
       setReport(linkReport(read.model, read.divergences));
     },
@@ -147,6 +161,7 @@ export function useFileSession(
   const closeFile = useCallback((): void => {
     setClosing(false);
     setReport(undefined);
+    setOffersConvert(false);
     if (Result.isSuccess(dispatch(Action.Closed()))) {
       bridge.release();
     }
@@ -164,6 +179,7 @@ export function useFileSession(
     dispatch(action);
     if (Action.$is('Opened')(action) || Action.$is('Imported')(action)) {
       setReport(openReport(action));
+      setOffersConvert(convertible(modelStore.getState()));
     }
   }, []);
 
@@ -176,6 +192,7 @@ export function useFileSession(
         dispatch(Action.Followed({ state }));
         bridge.release();
         setReport(undefined);
+        setOffersConvert(false);
         setOpening(false);
         setClosing(false);
         setChoosing(false);
@@ -204,6 +221,9 @@ export function useFileSession(
         return;
       }
       dispatch(action);
+      if (!convertible(modelStore.getState())) {
+        setOffersConvert(false);
+      }
       if (SaveOutcome.$is('Written')(result.outcome)) {
         setReport(saveReport(planned.model, planned.written.divergences));
       }
@@ -261,6 +281,37 @@ export function useFileSession(
       land(outcome, planned);
     };
 
+    const convert = async (): Promise<void> => {
+      setOffersConvert(false);
+      const state = modelStore.getState();
+      if (!convertible(state)) {
+        return;
+      }
+      setReport(undefined);
+      const untitled = untitledFileStem();
+      dispatch(
+        Action.Converted({
+          name: proposedName(
+            nameOf(state.file, untitled),
+            nativeFormat,
+            untitled,
+          ),
+        }),
+      );
+      const planned = planSave(modelStore.getState(), nativeFormat);
+      const result = await bridge.saveAs(
+        planned.target.name,
+        saveTypes([nativeFormat]),
+        () => planned.written.output,
+        true,
+      );
+      if (savedBy(result.outcome, planned.target.source) === undefined) {
+        result.settle(true);
+        return;
+      }
+      land(result, planned);
+    };
+
     return {
       open: () => {
         if (holdsUnsavedWork(modelStore.getState())) {
@@ -282,6 +333,9 @@ export function useFileSession(
           return;
         }
         setChoosing(true);
+      },
+      convert: () => {
+        void convert();
       },
       exportDiagram: () => {
         exportCommands.diagram();
@@ -326,6 +380,10 @@ export function useFileSession(
     setReport(undefined);
   }, []);
 
+  const dismissConvert = useCallback((): void => {
+    setOffersConvert(false);
+  }, []);
+
   const cancelOpen = useCallback((): void => {
     setOpening(false);
   }, []);
@@ -348,6 +406,7 @@ export function useFileSession(
       closing,
       choosing,
       asksFormat: !bridge.asksWhere(),
+      offersConvert,
       exportNotice: exporter.notice,
       shareNotice: link.notice,
       linking: link.asking,
@@ -355,6 +414,7 @@ export function useFileSession(
       cancelLink,
       attachPicker,
       dismissReport,
+      dismissConvert,
       dismissExportNotice: exporter.dismissNotice,
       dismissShareNotice: link.dismissNotice,
       receive,
@@ -379,9 +439,11 @@ export function useFileSession(
       closeFile,
       closing,
       commands,
+      dismissConvert,
       dismissReport,
       exporter,
       link,
+      offersConvert,
       opening,
       openFile,
       receive,

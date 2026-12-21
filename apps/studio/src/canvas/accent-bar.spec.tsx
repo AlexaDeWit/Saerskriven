@@ -4,18 +4,22 @@ import type { ElementId } from '@saerskriven/model';
 import {
   drawnAs,
   iconOnly,
+  runRegistered,
   tooltipOnFocus,
 } from '../commands/commands.fixtures.js';
 import { withLanguage } from '../messages/locale.fixtures.js';
 import { Action } from '../store/actions.js';
 import { drawnElementById } from '../store/selectors.js';
+import { FileLifecycle } from '../store/state.js';
 import {
   actorElement,
+  foreignSource,
   mainDiagram,
   processElement,
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { AccentBar } from './accent-bar.js';
+import { currentAnnouncement, resetAnnouncements } from './announcements.js';
 import {
   boundaryElement,
   canvasModel,
@@ -161,6 +165,82 @@ describe('AccentBar', () => {
     expect(chord).toBe('');
     expect(tooltip.textContent).toBe(label);
     expect(swatch(label).hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+});
+
+/** Selects the actor, accented `accent` if given, in a Threat Dragon file. */
+const openedAsThreatDragon = (accent?: 's2') => {
+  openCanvas([actorElement]);
+  if (accent !== undefined) {
+    dispatch(
+      Action.SetAccent({
+        diagramId: mainDiagram,
+        elementIds: [actorElement],
+        accent,
+      }),
+    );
+  }
+  modelStore.setState({
+    file: FileLifecycle.Opened({ name: 'model.json', source: foreignSource }),
+  });
+};
+
+describe('the accent bar while a Threat Dragon file is open', () => {
+  it('is left off while the selection holds no accent', () => {
+    openedAsThreatDragon();
+    render(<AccentBar />);
+
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  it('gives no accent from its command, and the status line says why and that Convert keeps one', () => {
+    openedAsThreatDragon();
+    resetAnnouncements();
+    const before = modelStore.getState().present;
+
+    runRegistered('accent-s2');
+
+    expect(modelStore.getState().present).toBe(before);
+    expect(currentAnnouncement().message).toBe(
+      'No accent given: a Threat Dragon JSON file does not keep accents. Convert to a Saerskriven model to give accents.',
+    );
+  });
+
+  it('clears an accent from its command, saying nothing of the file', () => {
+    openedAsThreatDragon('s2');
+    resetAnnouncements();
+
+    runRegistered('accent-none');
+
+    expect(accentOf(actorElement)).toBeUndefined();
+    expect(currentAnnouncement().message).toBe('');
+  });
+
+  it('offers No accent alone, saying why, where the selection holds one, and stays while focus is in it', async () => {
+    openedAsThreatDragon('s2');
+    const user = userEvent.setup();
+    render(<AccentBar />);
+
+    expect(
+      swatches()
+        .filter((control) => control.closest('[role="toolbar"]') !== null)
+        .map((control) => control.getAttribute('aria-label')),
+    ).toEqual(['No accent']);
+    expect(screen.getByTestId('not-kept').textContent).toContain(
+      'Not kept in a Threat Dragon JSON file',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Convert to a Saerskriven model' }),
+    ).toBeDefined();
+
+    await user.click(swatch('No accent'));
+
+    expect(accentOf(actorElement)).toBeUndefined();
+    expect(pressed()).toEqual(['No accent']);
+    act(() => {
+      swatch('No accent').blur();
+    });
+    expect(screen.queryByRole('toolbar')).toBeNull();
   });
 });
 

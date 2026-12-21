@@ -123,4 +123,10 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
     'The model description carries a character the model does not accept.',
   'op-contributor-character':
     'Entry {entry} of the contributors carries a character the model does not accept.',
+  'accent-not-kept':
+    'No accent given: a {format} file does not keep {features}. Convert to a Saerskriven model to give accents.',
+  'merge-not-kept':
+    'Nothing merged: a {format} file does not keep {features}. Convert to a Saerskriven model to merge them.',
+  'paste-not-kept':
+    'Nothing pasted: a {format} file does not keep {features}. Convert to a Saerskriven model to paste it.',
 });
