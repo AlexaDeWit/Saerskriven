@@ -33,9 +33,9 @@ import {
 } from '../canvas/canvas.fixtures.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import {
-  attachableElements,
   elementHeading,
   threatAttachments,
+  threatPlaces,
   threatSummaryElements,
 } from './threats.js';
 import { activeTranslator, chooseLanguage } from '../messages/locale.js';
@@ -110,19 +110,16 @@ const flowNames = {
     on: 'On the flow from Reader to Studio and Studio',
     also: 'Also on the flow from Reader to Studio and Studio',
     label: 'Flow from Reader to Studio',
-    detach: 'Detach the flow from Reader to Studio',
   },
   'fr-CA': {
     on: 'Sur le flux depuis Reader vers Studio et Studio',
     also: 'Aussi sur le flux depuis Reader vers Studio et Studio',
     label: 'Flux depuis Reader vers Studio',
-    detach: 'Détacher le flux depuis Reader vers Studio',
   },
   sv: {
     on: 'På flödet från Reader till Studio och Studio',
     also: 'Även på flödet från Reader till Studio och Studio',
     label: 'Flöde från Reader till Studio',
-    detach: 'Koppla bort flödet från Reader till Studio',
   },
 };
 
@@ -154,14 +151,10 @@ describe('ThreatSummary', () => {
 
       const t = inLocale(locale);
       const attachments = threatAttachments(flowModel, threat, t);
-      expect(attachments[0]).toMatchObject({
-        label: flowNames[locale].label,
-        detach: flowNames[locale].detach,
-      });
-      expect(
-        attachableElements(flowModel, { ...threat, elements: [] }, t)[0].text
-          .label,
-      ).toBe(attachments[0].label);
+      expect(attachments[0].label).toBe(flowNames[locale].label);
+      expect(threatPlaces(flowModel, threat, true, t)[0].text.label).toBe(
+        attachments[0].label,
+      );
       const first = heldElement(flowModel, drawnAt(flowModel)[0].id);
       expect(elementHeading(first, elementsById(flowModel.elements), t)).toBe(
         attachments[0].label,

@@ -1,5 +1,12 @@
 import { Popover } from 'radix-ui';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import styles from './choice-field.module.css';
 import cursor from './cursor-row.module.css';
 import field from './enum-field.module.css';
@@ -33,6 +40,23 @@ type ChoiceFieldProps<Id extends string> = {
   readonly onCommit: (chosen: Id) => void;
 };
 
+type ChoicesFieldProps<Id extends string> = {
+  readonly label: string;
+  readonly choices: readonly Choice<Id>[];
+  readonly chosen: ReadonlySet<Id>;
+  readonly shown: string;
+  readonly onToggle: (id: Id) => void;
+};
+
+type ChoicePopoverProps<Id extends string> = {
+  readonly label: string;
+  readonly choices: readonly Choice<Id>[];
+  readonly chosen: ReadonlySet<Id>;
+  readonly several: boolean;
+  readonly shown: ReactNode;
+  readonly onChoose: (id: Id) => void;
+};
+
 /**
  * A button that opens a list of options under a filter, for a choice among
  * everything a model holds. It shows `label` until something is chosen, and
@@ -53,11 +77,57 @@ export function ChoiceField<Id extends string>({
   value,
   onCommit,
 }: ChoiceFieldProps<Id>) {
+  const chosen = choices.find(({ id }) => id === value);
+
+  return (
+    <ChoicePopover
+      choices={choices}
+      chosen={new Set(chosen === undefined ? [] : [chosen.id])}
+      label={label}
+      onChoose={onCommit}
+      several={false}
+      shown={
+        chosen === undefined ? undefined : <OptionLabel text={chosen.text} />
+      }
+    />
+  );
+}
+
+/**
+ * The same list for a choice of several: each option goes in or out as it is
+ * pressed, and the list stays open. The button reads as the text `shown`.
+ */
+export function ChoicesField<Id extends string>({
+  label,
+  choices,
+  chosen,
+  shown,
+  onToggle,
+}: ChoicesFieldProps<Id>) {
+  return (
+    <ChoicePopover
+      choices={choices}
+      chosen={chosen}
+      label={label}
+      onChoose={onToggle}
+      several
+      shown={shown}
+    />
+  );
+}
+
+function ChoicePopover<Id extends string>({
+  label,
+  choices,
+  chosen,
+  several,
+  shown,
+  onChoose,
+}: ChoicePopoverProps<Id>) {
   const [opened, setOpened] = useState<
     { readonly typed: string; readonly clear: Clearance } | undefined
   >(undefined);
   const trigger = useRef<HTMLButtonElement>(null);
-  const chosen = choices.find(({ id }) => id === value);
 
   const openWith = (typed: string): void => {
     setOpened({ typed, clear: clearanceOf(trigger.current) });
@@ -91,9 +161,9 @@ export function ChoiceField<Id extends string>({
       open={isOpen}
     >
       <Popover.Trigger
-        className={field.trigger}
+        className={several ? `${field.trigger} ${field.quiet}` : field.trigger}
         data-choice-field=""
-        data-placeholder={chosen === undefined ? '' : undefined}
+        data-placeholder={shown === undefined ? '' : undefined}
         onKeyDown={(event) => {
           const typed = typedCharacter(event);
           if (
@@ -108,12 +178,11 @@ export function ChoiceField<Id extends string>({
         ref={trigger}
       >
         <span className={styles.shown}>
-          {chosen === undefined ? (
+          {shown === undefined ? (
             label
           ) : (
             <>
-              <VisuallyHidden>{label}</VisuallyHidden>{' '}
-              <OptionLabel text={chosen.text} />
+              <VisuallyHidden>{label}</VisuallyHidden> {shown}
             </>
           )}
         </span>
@@ -131,13 +200,16 @@ export function ChoiceField<Id extends string>({
       >
         <FilteredOptions
           choices={choices}
+          chosen={chosen}
           label={label}
           onChoose={(id) => {
-            onCommit(id);
-            setOpened(undefined);
+            onChoose(id);
+            if (!several) {
+              setOpened(undefined);
+            }
           }}
+          several={several}
           typed={opened?.typed ?? ''}
-          value={chosen?.id}
         />
       </Popover.Content>
     </Popover.Root>
@@ -195,15 +267,15 @@ function focusOnOpening(event: Event): void {
 function FilteredOptions<Id extends string>({
   label,
   choices,
-  value,
+  chosen,
+  several,
   typed,
   onChoose,
-}: Omit<ChoiceFieldProps<Id>, 'onCommit'> & {
-  readonly typed: string;
-  readonly onChoose: (chosen: Id) => void;
-}) {
+}: Omit<ChoicePopoverProps<Id>, 'shown'> & { readonly typed: string }) {
   const [query, setQuery] = useState(typed);
-  const [reached, setReached] = useState(value);
+  const [reached, setReached] = useState<Id | undefined>(
+    () => choices.find(({ id }) => chosen.has(id))?.id,
+  );
   const [cursorOn, setCursorOn] = useState<Id | undefined>(undefined);
   const [height, setHeight] = useState(0);
   const sized = useRef<HTMLDivElement>(null);
@@ -239,7 +311,7 @@ function FilteredOptions<Id extends string>({
         <ul aria-label={label} className={styles.list}>
           {shown.map(({ id, text }) => (
             <Option
-              chosen={id === value}
+              chosen={chosen.has(id)}
               key={id}
               onLeave={() => {
                 setCursorOn(undefined);
@@ -255,6 +327,7 @@ function FilteredOptions<Id extends string>({
                 setCursorOn(id);
               }}
               reached={id === tabStop}
+              several={several}
               text={text}
               underCursor={id === cursorOn}
             />
@@ -273,6 +346,7 @@ const keyedInList = (event: KeyboardEvent<HTMLElement>): void => {
 function Option({
   text,
   chosen,
+  several,
   reached,
   underCursor,
   onChoose,
@@ -282,6 +356,7 @@ function Option({
 }: {
   readonly text: OptionText;
   readonly chosen: boolean;
+  readonly several: boolean;
   readonly reached: boolean;
   readonly underCursor: boolean;
   readonly onChoose: () => void;
@@ -294,8 +369,9 @@ function Option({
     <li className={styles.row}>
       <button
         {...filteredList.item}
-        aria-current={chosen ? 'true' : undefined}
+        aria-current={chosen && !several ? 'true' : undefined}
         aria-labelledby={textId}
+        aria-pressed={several ? chosen : undefined}
         className={`${field.item} ${cursor.row} ${styles.option}`}
         data-highlighted={underCursor ? '' : undefined}
         data-state={chosen ? 'checked' : 'unchecked'}

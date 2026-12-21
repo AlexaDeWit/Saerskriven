@@ -153,12 +153,19 @@ describe(
         tagged.threats.find(({ id }) => id === firstThreat) ??
         recordedThreat(firstThreat);
       showThreatEditor({ threat, onCommit: threatCommitter(dispatch, threat) });
-      await userEvent.setup().type(tagInput(), 'payments{Enter}');
+      const user = userEvent.setup();
+      await user.click(button('Add tag'));
+      expect(document.activeElement).toBe(tagInput());
+      await user.keyboard('payments{Enter}');
 
       expect(
         present().threats.find(({ id }) => id === firstThreat)?.tags,
       ).toEqual([...(threat.tags ?? []), 'payments']);
       expect(undoable()).toBe(1);
+      expect(document.activeElement).toBe(tagInput());
+      await user.keyboard('{Escape}');
+      expect(screen.queryByLabelText('New tag')).toBeNull();
+      expect(document.activeElement).toBe(button('Add tag'));
     });
   },
   editorTimeout,

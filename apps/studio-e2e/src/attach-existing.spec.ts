@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { sharedModelInput } from '@saerskriven/model/fixtures';
 import {
-  chooseExisting,
+  attachments,
   existingField,
   existingList,
   existingOptions,
@@ -12,9 +12,12 @@ import {
   openTwoDiagrams,
   panelControl,
   runFromMenu,
+  runFromThreat,
+  selectByKeyboard,
   selectNode,
   storefront,
   threatSummary,
+  toggleAttachment,
 } from './studio.fixtures.js';
 
 const unattached = 'Refund policy abused';
@@ -47,33 +50,53 @@ test('the threat attached to nothing is offered first, and attaching it is one u
   await expect(threatSummary(page, /Refund policy abused/u)).toHaveCount(0);
 });
 
-test('an element attached from the threat editor can be detached again', async ({
+test('an element put on a threat from its line can be taken off again', async ({
   page,
 }) => {
   await onCatalogue(page);
   await expandThreat(page, listings);
-  const attached = panelControl(page, 'Detach Order ledger');
-  await expect(attached).toHaveCount(0);
+  const line = attachments(page);
+  await expect(line).not.toContainText('Order ledger');
 
-  await chooseExisting(page, 'Existing element', 'Order ledger');
-  await panelControl(page, 'Attach existing element').click();
-  await expect(attached).toBeVisible();
+  await toggleAttachment(page, 'Order ledger');
+  const option = existingOptions(page).filter({
+    has: page.getByText('Order ledger', { exact: true }),
+  });
+  await expect(option).toHaveAttribute('aria-pressed', 'true');
+  await expect(line).toContainText('Order ledger');
 
-  await attached.click();
+  await toggleAttachment(page, 'Order ledger');
+  await expect(option).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
 
-  await expect(attached).toHaveCount(0);
+  await expect(existingList(page)).toHaveCount(0);
+  await expect(line).toBeFocused();
+  await expect(line).not.toContainText('Order ledger');
   await expect(threatSummary(page, listings)).toBeVisible();
 });
 
-test('detaching the last element removes the threat, and undo restores it', async ({
+test("the threat's own menu takes it off this element and leaves it on the other", async ({
   page,
 }) => {
   await onCatalogue(page);
   await expandThreat(page, listings);
-  await panelControl(page, 'Detach read the product listings').click();
-  await expect(panelControl(page, 'Detach Catalogue')).toBeVisible();
 
-  await panelControl(page, 'Detach Catalogue').click();
+  await runFromThreat(page, 'Take off this element');
+
+  await expect(threatSummary(page, listings)).toHaveCount(0);
+  await selectByKeyboard(page, /^read the product listings, flow/u);
+  await expect(threatSummary(page, listings)).toBeVisible();
+});
+
+test('taking a threat off its last element removes it, and undo restores it', async ({
+  page,
+}) => {
+  await onCatalogue(page);
+  await expandThreat(page, listings);
+  await toggleAttachment(page, 'read the product listings');
+  await expect(attachments(page)).toHaveText(/Catalogue/u);
+
+  await toggleAttachment(page, 'Catalogue');
 
   await expect(threatSummary(page, listings)).toHaveCount(0);
 

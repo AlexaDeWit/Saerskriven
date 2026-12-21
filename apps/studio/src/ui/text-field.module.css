@@ -33,6 +33,36 @@
   max-block-size: none;
 }
 
+/* Text until it is worked on: the inset is taken back, so the words line up
+   with what is around them, and nothing moves as the outline comes. */
+.quiet {
+  min-block-size: 0;
+  margin-inline: calc(0px - var(--saer-space-2) - 1px);
+  padding: var(--saer-space-1) var(--saer-space-2);
+  border-color: transparent;
+  background: none;
+}
+
+@supports (field-sizing: content) {
+  .quiet {
+    resize: none;
+  }
+}
+
+.quiet:hover {
+  border-color: var(--saer-colour-border);
+}
+
+.quiet:focus {
+  border-color: var(--saer-colour-border);
+  background: var(--saer-colour-surface);
+}
+
+.title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .input::placeholder,
 .prose::placeholder {
   color: var(--saer-colour-text-muted);
@@ -49,6 +79,12 @@
 .prose[aria-invalid='true'] {
   border-color: var(--saer-colour-text);
   border-width: 2px;
+}
+
+@media (forced-colors: active) {
+  .quiet {
+    border-color: Canvas;
+  }
 }
 
 .refusal {

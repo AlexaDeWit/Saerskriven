@@ -1,5 +1,5 @@
 import { DropdownMenu } from 'radix-ui';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { ControlTooltip } from '../ui/control-tooltip.js';
 import { useCommandSurface } from '../commands/binding.js';
 import {
@@ -34,6 +34,7 @@ type MenuItemProps = {
   readonly shortcut?: ShortcutText;
   readonly children: ReactNode;
   readonly description?: string;
+  readonly detail?: string;
   readonly disabled?: boolean;
   readonly keepOpen?: boolean;
   readonly onChoose: () => void;
@@ -58,19 +59,25 @@ function Alternatives({ shortcut }: { readonly shortcut: ShortcutText }) {
 /**
  * One item of the menu, its chord drawn beside it and declared for assistive
  * technology. A row too narrow for both wraps between the alternative chords,
- * never inside one.
+ * never inside one. A `detail` is a line under the item that says what
+ * choosing it does, where that must be read before it is chosen.
  */
 export function MenuItem({
   shortcut,
   description,
+  detail,
   children,
   disabled,
   keepOpen,
   onChoose,
 }: MenuItemProps) {
+  const nameId = useId();
+  const detailId = useId();
   const item = (
     <DropdownMenu.Item
+      aria-describedby={detail === undefined ? undefined : detailId}
       aria-keyshortcuts={shortcut?.keyShortcuts}
+      aria-labelledby={detail === undefined ? undefined : nameId}
       className={`${styles.item} ${cursor.row}`}
       disabled={disabled}
       onSelect={(event) => {
@@ -80,8 +87,13 @@ export function MenuItem({
         onChoose();
       }}
     >
-      <span>{children}</span>
+      <span id={nameId}>{children}</span>
       {shortcut !== undefined && <Alternatives shortcut={shortcut} />}
+      {detail !== undefined && (
+        <span className={styles.detail} id={detailId}>
+          {detail}
+        </span>
+      )}
     </DropdownMenu.Item>
   );
   return description === undefined ? (

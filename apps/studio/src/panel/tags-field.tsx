@@ -10,6 +10,7 @@ import { useModelStore } from '../store/store.js';
 import { nextRemove } from './links-group.js';
 import styles from './tags-field.module.css';
 import recordStyles from './threat-panel.module.css';
+import type { Adding } from './adding.js';
 import { usedTags } from './threats.js';
 
 /**
@@ -22,15 +23,19 @@ import { usedTags } from './threats.js';
  * field that `adds` nothing, while the open file's format keeps no tags,
  * shows the tags held with Remove alone, and in place of the field that adds
  * one the line saying why with Convert beside it; a removal hands focus to
- * the next Remove, or the one before, or Convert.
+ * the next Remove, or the one before, or Convert. With `adding`, the field
+ * that adds one shows only while it is asked for, Escape puts it away, and
+ * the group is left off while it is empty.
  */
 export function TagsField({
   tags,
   adds = true,
+  adding,
   onCommit,
 }: {
   readonly tags: readonly string[];
   readonly adds?: boolean;
+  readonly adding?: Adding;
   readonly onCommit: (tags: readonly string[]) => void;
 }) {
   const { t } = useTranslator();
@@ -53,6 +58,21 @@ export function TagsField({
     }
   });
 
+  const writing = adds && (adding === undefined || adding.open);
+  const asked = adding?.open === true;
+  useEffect(() => {
+    if (asked) {
+      input.current?.focus();
+    }
+  }, [asked]);
+
+  const close = (): void => {
+    setDraft('');
+    setRefusal(undefined);
+    adding?.onClose();
+    adding?.home();
+  };
+
   const add = (): void => {
     const tag = draft.trim();
     const refused = tagRefusal(tag);
@@ -73,8 +93,10 @@ export function TagsField({
   const remove = (tag: string): void => {
     onCommit(tags.filter((held) => held !== tag));
     announce((speak) => speak('panel.tag-removed', { tag }));
-    if (adds) {
+    if (writing) {
       input.current?.focus();
+    } else if (adds && tags.length === 1) {
+      adding?.home();
     } else {
       removed.current = tags.indexOf(tag);
     }
@@ -84,7 +106,16 @@ export function TagsField({
       event.preventDefault();
       add();
     }
+    if (event.key === 'Escape' && adding !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
   };
+
+  if (adding !== undefined && adds && !writing && tags.length === 0) {
+    return null;
+  }
 
   return (
     <fieldset className={recordStyles.records} data-tags-group="" ref={group}>
@@ -115,7 +146,7 @@ export function TagsField({
         </ul>
       )}
       {!adds && <NotKept features={['tags']} />}
-      {adds && (
+      {writing && (
         <div className={styles.add}>
           <label className={styles.field} htmlFor={inputId}>
             <span className={styles.fieldName}>{t('panel.new-tag')}</span>
@@ -153,11 +184,11 @@ export function TagsField({
             type="button"
           >
             <PlusIcon aria-hidden="true" />
-            {t('panel.add-tag')}
+            {t(adding === undefined ? 'panel.add-tag' : 'panel.add')}
           </button>
         </div>
       )}
-      {adds && refusal !== undefined && (
+      {writing && refusal !== undefined && (
         <p className={styles.refusal} id={refusalId}>
           {refusalText(t, refusal)}
         </p>

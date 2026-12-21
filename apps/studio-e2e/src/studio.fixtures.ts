@@ -328,7 +328,9 @@ export const openPanelActions = async (
   page: Page,
   panel: Locator = threatPanel(page),
 ): Promise<void> => {
-  await panel.getByRole('button', { name: /^Actions for /u }).click();
+  await panel
+    .getByRole('button', { name: /^Actions for (?!threat \d)/u })
+    .click();
   await expect(page.getByRole('menu')).toBeVisible();
 };
 
@@ -751,20 +753,98 @@ export const openShopperTakeover = async (page: Page): Promise<void> => {
   await expandThreat(page, storefront.takeover);
 };
 
-/** Adds a record through the panel's Add control, typing its first field and, when given, a mitigation's description, each left by Tab. */
+/** The field the open threat's row of words has open, which finds a record or writes one. */
+export const recordFinder = (page: Page): Locator =>
+  threatPanel(page).locator('[data-record-finder]');
+
+/** The records that field finds in the model. */
+export const foundRecords = (page: Page): Locator =>
+  recordFinder(page).getByRole('listitem').getByRole('button');
+
+const openFinder = async (
+  page: Page,
+  kind: 'mitigation' | 'assumption',
+): Promise<void> => {
+  await panelControl(page, `Add ${kind}`).click();
+  await expect(recordFinder(page).getByRole('textbox')).toBeFocused();
+};
+
+/** Writes a new record on the open threat, with a description where one is given. */
 export const addRecord = async (
   page: Page,
   kind: 'mitigation' | 'assumption',
   text: string,
   description?: string,
 ): Promise<void> => {
-  await panelControl(page, `Add ${kind}`).click();
-  await page.keyboard.type(text);
-  await page.keyboard.press('Tab');
+  await openFinder(page, kind);
+  await page.keyboard.insertText(text);
+  await page.keyboard.press('Enter');
+  await expect(recordFinder(page)).toHaveCount(0);
   if (description !== undefined) {
-    await page.keyboard.type(description);
+    await page.keyboard.insertText(description);
     await page.keyboard.press('Tab');
   }
+};
+
+/** Puts a record the model holds on the open threat, by its exact visible label. */
+export const linkRecord = async (
+  page: Page,
+  kind: 'mitigation' | 'assumption',
+  label: string | RegExp,
+): Promise<void> => {
+  await openFinder(page, kind);
+  await foundRecords(page)
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .click();
+  await expect(recordFinder(page)).toHaveCount(0);
+};
+
+/** Whether the open threat's field finds a record of `label`. */
+export const recordFound = async (
+  page: Page,
+  kind: 'mitigation' | 'assumption',
+  label: string,
+): Promise<boolean> => {
+  await openFinder(page, kind);
+  const found = await foundRecords(page)
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .count();
+  await page.keyboard.press('Escape');
+  await expect(recordFinder(page)).toHaveCount(0);
+  return found > 0;
+};
+
+/** The line that names what the open threat is on. */
+export const attachments = (
+  page: Page,
+  region: Locator = threatPanel(page),
+): Locator => existingField(page, 'Attached elements', region);
+
+/** Puts the open threat on a thing its list names, or takes it off, leaving the list open. */
+export const toggleAttachment = async (
+  page: Page,
+  place: string | RegExp,
+  region: Locator = threatPanel(page),
+): Promise<void> => {
+  if ((await existingList(page).count()) === 0) {
+    await attachments(page, region).click();
+  }
+  await existingOptions(page)
+    .filter({ has: page.getByText(place, { exact: true }) })
+    .click();
+};
+
+/** Chooses an item of the open threat's own menu. */
+export const runFromThreat = async (
+  page: Page,
+  name: string,
+  region: Locator = threatPanel(page),
+): Promise<void> => {
+  await region
+    .getByRole('button', { name: /^Actions for threat \d+$/u })
+    .click();
+  await menuItem(page, name).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
 };
 
 /** Chooses an exact visible option label in a panel and waits for its listbox to close. */

@@ -60,6 +60,20 @@ function Spoken({
   );
 }
 
+/** The canvas tone a severity is drawn in, alone. */
+export function SeverityDot({ severity }: { readonly severity: Severity }) {
+  return (
+    <svg aria-hidden="true" className={styles.tone} viewBox="0 0 12 12">
+      <circle className={severityToneClass[severity]} cx="6" cy="6" r="5" />
+    </svg>
+  );
+}
+
+/** The shape a status is drawn as, alone. */
+export function StatusGlyph({ status }: { readonly status: ThreatStatus }) {
+  return <Glyph path={statusGlyphs[status]} />;
+}
+
 /**
  * A severity in a chip: the canvas tone and the severity's label. A screen
  * reader hears the label with the field it belongs to ("Severity: High"),
@@ -77,9 +91,7 @@ export function SeverityChip({
 
   return (
     <span className={styles.severity} data-severity={severity}>
-      <svg aria-hidden="true" className={styles.tone} viewBox="0 0 12 12">
-        <circle className={severityToneClass[severity]} cx="6" cy="6" r="5" />
-      </svg>
+      <SeverityDot severity={severity} />
       <Spoken
         label={label}
         named={
@@ -108,7 +120,7 @@ export function StatusMark({
 
   return (
     <span className={styles.status} data-status={status}>
-      <Glyph path={statusGlyphs[status]} />
+      <StatusGlyph status={status} />
       <Spoken
         label={label}
         named={

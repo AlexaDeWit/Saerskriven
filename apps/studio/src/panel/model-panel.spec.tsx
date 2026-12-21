@@ -24,13 +24,15 @@ import { activeTranslator } from '../messages/locale.js';
 import { ModelPanel } from './model-panel.js';
 import { openInModelPanel } from './panel-focus.js';
 import {
-  chooseExisting,
+  attachments,
   chooseFrom,
+  chooseThreatAction,
   editorTimeout,
   existingOptions,
   listedThreats,
   refusedDraft,
   refusedProse,
+  toggleAttachment,
   typeRefusedProse,
 } from './panel.fixtures.js';
 import type { RefusedField } from './refusals.js';
@@ -119,7 +121,7 @@ const scopedFallbackModel: Model = {
   ),
 };
 
-const wholeModel = 'Applies to the whole model';
+const wholeModel = 'The whole model';
 
 const looseThreat = threatId('threat-loose');
 
@@ -253,11 +255,10 @@ describe(
 
     it('applies a threat to the whole model from its attached elements, keeps it when its last element is detached and says why, and removes it when the model link goes too', async () => {
       modelStore.setState(initialState(scopedFallbackModel), true);
-      const user = userEvent.setup();
       const { t } = activeTranslator();
       showPanel({ threatId: firstThreat });
 
-      await chooseFrom(wholeModel, t('enums.yes'));
+      await toggleAttachment(wholeModel);
 
       expect(present().threats[0]).toMatchObject({
         elements: recordedModel.threats[0].elements,
@@ -265,7 +266,7 @@ describe(
       });
       expect(undoable()).toBe(1);
 
-      await user.click(button('Detach Reader'));
+      await toggleAttachment('Reader');
 
       expect(present().threats[0]).toMatchObject({
         id: firstThreat,
@@ -276,12 +277,10 @@ describe(
       expect(currentAnnouncement().message).toContain(
         t('canvas.threat-stays-on-model'),
       );
-      expect(document.activeElement).toBe(
-        screen.getByRole('combobox', { name: wholeModel }),
-      );
+      expect(attachments().textContent).toContain(wholeModel);
       const kept = present();
 
-      await chooseFrom(wholeModel, t('enums.no'));
+      await toggleAttachment(wholeModel);
 
       expect(present().threats.map(({ id }) => id)).toEqual([secondThreat]);
       expect(present().mitigations).toEqual([]);
@@ -295,7 +294,7 @@ describe(
       expect(present()).toBe(kept);
     });
 
-    it('ends the key press that chooses No with the removal, leaving the next threat closed under focus and the notice standing', async () => {
+    it('ends the key press that takes the threat off the model with the removal, leaving the next threat closed under focus and the notice standing', async () => {
       modelStore.setState(initialState(scopedFallbackModel), true);
       const user = userEvent.setup();
       const { t } = activeTranslator();
@@ -311,9 +310,9 @@ describe(
       showPanel({ threatId: firstThreat });
       resetAnnouncements();
 
-      screen.getByRole('combobox', { name: wholeModel }).focus();
+      attachments().focus();
       await user.keyboard('{Enter}');
-      await user.keyboard('{ArrowDown}{Enter}');
+      await user.keyboard('model{ArrowDown}{Enter}');
 
       const next = summary(/A reader sees/u);
       expect(listed()).toEqual([secondThreat]);
@@ -325,13 +324,12 @@ describe(
     });
 
     it('keeps a threat on its elements when its model link goes, and says nothing', async () => {
-      const { t } = activeTranslator();
       act(() => {
         dispatch(Action.LinkThreatToModel({ threatId: firstThreat }));
       });
       showPanel({ threatId: firstThreat });
 
-      await chooseFrom(wholeModel, t('enums.no'));
+      await toggleAttachment(wholeModel);
 
       expect(present().threats[0]).toEqual(recordedModel.threats[0]);
       expect(listed()).toEqual([firstThreat]);
@@ -356,9 +354,7 @@ describe(
       const before = present();
       showPanel({ threatId: looseThreat });
 
-      expect(
-        screen.getByRole('group', { name: 'Attached elements' }),
-      ).toBeDefined();
+      expect(attachments().textContent).toContain('No element');
       await chooseFrom('Severity', 'Critical');
 
       expect(
@@ -370,13 +366,11 @@ describe(
     });
 
     it('attaches an element to a threat on no element, which stays in its place in the list', async () => {
-      const user = userEvent.setup();
       withLooseThreat();
       showPanel({ threatId: looseThreat });
       const shown = listed();
 
-      await chooseExisting('Existing element', 'Studio');
-      await user.click(button('Attach existing element'));
+      await toggleAttachment('Studio');
 
       expect(
         present().threats.find(({ id }) => id === looseThreat)?.elements,
@@ -385,8 +379,7 @@ describe(
       expect(numbersIn(currentAnnouncement().message)).toEqual([3]);
     });
 
-    it('keeps a threat a detach leaves on another element, with focus on the attachment that takes its place', async () => {
-      const user = userEvent.setup();
+    it('keeps a threat on its other element, with its list open for the next change', async () => {
       act(() => {
         dispatch(
           Action.AttachThreat({
@@ -398,20 +391,19 @@ describe(
       showPanel({ threatId: firstThreat });
       const shown = listed();
 
-      await user.click(button('Detach Reader'));
+      await toggleAttachment('Reader');
 
       expect(present().threats[0].elements).toEqual([processElement]);
       expect(listed()).toEqual(shown);
-      expect(document.activeElement).toBe(button('Detach Studio'));
+      expect(document.activeElement?.closest('[role="dialog"]')).not.toBeNull();
     });
 
     it('removes a threat when the detach takes its last element, says so, and moves focus to the next threat', async () => {
       modelStore.setState(initialState(scopedFallbackModel), true);
-      const user = userEvent.setup();
       const before = present();
       showPanel({ threatId: firstThreat });
 
-      await user.click(button('Detach Reader'));
+      await toggleAttachment('Reader');
 
       expect(present().threats.map(({ id }) => id)).toEqual([secondThreat]);
       expect(listed()).toEqual([secondThreat]);
@@ -423,7 +415,6 @@ describe(
     });
 
     it('hands focus to the Threats tab when the last threat leaves the list', async () => {
-      const user = userEvent.setup();
       modelStore.setState(
         initialState({
           ...recordedModel,
@@ -435,7 +426,7 @@ describe(
       );
       showPanel({ threatId: firstThreat });
 
-      await user.click(button('Delete threat 1'));
+      await chooseThreatAction('Delete threat 1');
 
       expect(present().threats).toEqual([]);
       expect(document.activeElement).toBe(threatsTab());

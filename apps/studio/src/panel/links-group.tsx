@@ -15,6 +15,7 @@ import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
+import type { Adding } from './adding.js';
 
 type Editing = number | 'new';
 
@@ -40,16 +41,20 @@ type Focus =
  * Add link the line saying why with Convert beside it, so it can clear what
  * the file does not keep and make no more; a removal hands focus to the
  * next Remove, or the one before, or Convert. Nothing here fetches a link.
+ * With `adding`, Add link is elsewhere, and the group is left off while it
+ * is empty and no link is being written.
  */
 export function LinksGroup({
   links,
   waiting = false,
   adds = true,
+  adding,
   onCommit,
 }: {
   readonly links: readonly Link[];
   readonly waiting?: boolean;
   readonly adds?: boolean;
+  readonly adding?: Adding;
   readonly onCommit: (links: readonly Link[]) => void;
 }) {
   const { t } = useTranslator();
@@ -60,14 +65,30 @@ export function LinksGroup({
   useEffect(() => {
     const request = focus.current;
     focus.current = undefined;
-    if (request !== undefined) {
-      focusIn(group.current, request)?.focus();
+    if (request === undefined) {
+      return;
+    }
+    const control = focusIn(group.current, request);
+    if (control) {
+      control.focus();
+    } else {
+      adding?.home();
     }
   });
+
+  const writing = adding?.open === true;
+  useEffect(() => {
+    if (writing) {
+      focusIn(group.current, { kind: 'field', field: 'label' })?.focus();
+    }
+  }, [writing]);
 
   const close = (next: Focus): void => {
     focus.current = next;
     setEditing(undefined);
+    if (next.kind === 'add') {
+      adding?.onClose();
+    }
   };
   const back = (at: Editing): Focus =>
     at === 'new' ? { kind: 'add' } : { kind: 'edit', index: at };
@@ -87,6 +108,10 @@ export function LinksGroup({
     announce((speak) => speak('panel.link-removed', { label: link.label }));
     close(adds ? { kind: 'add' } : { kind: 'removed', index });
   };
+
+  if (adding !== undefined && adds && !writing && links.length === 0) {
+    return null;
+  }
 
   return (
     <fieldset className={recordStyles.records} data-links-group="" ref={group}>
@@ -152,7 +177,7 @@ export function LinksGroup({
       )}
       {!adds ? (
         <NotKept features={['links']} />
-      ) : editing === 'new' ? (
+      ) : editing === 'new' || writing ? (
         <LinkForm
           held={undefined}
           onCancel={() => {
@@ -163,21 +188,23 @@ export function LinksGroup({
           }}
         />
       ) : (
-        <div className={recordStyles.addLink}>
-          <button
-            className={recordStyles.recordAction}
-            data-add-link=""
-            disabled={waiting}
-            onClick={() => {
-              focus.current = { kind: 'field', field: 'label' };
-              setEditing('new');
-            }}
-            type="button"
-          >
-            <PlusIcon aria-hidden="true" />
-            {t('panel.add-link')}
-          </button>
-        </div>
+        adding === undefined && (
+          <div className={recordStyles.addLink}>
+            <button
+              className={recordStyles.recordAction}
+              data-add-link=""
+              disabled={waiting}
+              onClick={() => {
+                focus.current = { kind: 'field', field: 'label' };
+                setEditing('new');
+              }}
+              type="button"
+            >
+              <PlusIcon aria-hidden="true" />
+              {t('panel.add-link')}
+            </button>
+          </div>
+        )
       )}
     </fieldset>
   );

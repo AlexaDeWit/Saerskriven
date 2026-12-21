@@ -129,7 +129,7 @@ function openHeader(
 ): HTMLElement | undefined {
   return (
     list.current?.querySelector<HTMLElement>(
-      `${marked.threatItem}[data-state='open'] > .${styles.header}`,
+      `${marked.threatItem}[data-state='open'] [data-pinned]`,
     ) ?? undefined
   );
 }
@@ -230,13 +230,14 @@ export function useThreatScroll(
         }
         tabbed.current = false;
         const item = field.closest<HTMLElement>(marked.threatItem);
-        const header = item?.querySelector<HTMLElement>(`.${styles.header}`);
+        const header = item?.querySelector<HTMLElement>('[data-pinned]');
         const scrolling = scrollingBody(list);
         if (
           item?.dataset['state'] !== 'open' ||
           header === null ||
           header === undefined ||
           header.contains(field) ||
+          field.closest(`.${styles.header}`) !== null ||
           scrolling === undefined
         ) {
           return;

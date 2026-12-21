@@ -30,7 +30,7 @@ export function ThreatSummary({
     <>
       <span className={styles.number}>{threat.number}</span>{' '}
       <span className={styles.summary}>
-        <span>{threat.title}</span>{' '}
+        <span className={styles.title}>{threat.title}</span>{' '}
         <span className={styles.metadata}>
           <SeverityChip severity={threat.severity} />{' '}
           <StatusMark status={threat.status} />{' '}

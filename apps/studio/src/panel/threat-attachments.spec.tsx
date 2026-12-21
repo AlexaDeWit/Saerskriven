@@ -1,7 +1,7 @@
-import type { ElementId } from '@saerskriven/model';
+import type { ElementId, Threat } from '@saerskriven/model';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { activeTranslator } from '../messages/locale.js';
+import { useState } from 'react';
 import { initialState } from '../store/state.js';
 import {
   actorElement,
@@ -11,16 +11,15 @@ import {
   storeElement,
 } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
-import { button, noop } from '../ui/ui.fixtures.js';
+import { noop } from '../ui/ui.fixtures.js';
 import {
-  chooseExisting,
-  chooseFrom,
+  attachments,
   editorTimeout,
-  existingOptions,
+  toggleAttachment,
 } from './panel.fixtures.js';
-import { AttachmentGroup } from './threat-attachments.js';
+import { AttachmentLine } from './threat-attachments.js';
 
-const detaches = () => vi.fn<(elementId: ElementId) => void>();
+const heard = () => vi.fn<(elementId: ElementId) => void>();
 
 const showAttachments = (
   elements: ElementId[],
@@ -32,7 +31,7 @@ const showAttachments = (
   appliesToModel = false,
 ): void => {
   render(
-    <AttachmentGroup
+    <AttachmentLine
       onAttach={handlers.onAttach ?? noop}
       onDetach={handlers.onDetach ?? noop}
       onModelLink={handlers.onModelLink ?? noop}
@@ -41,103 +40,112 @@ const showAttachments = (
   );
 };
 
-const wholeModel = 'Applies to the whole model';
+const list = (): HTMLElement =>
+  screen.getByRole('list', { name: 'Attached elements' });
+
+const places = (pressed?: boolean): readonly (string | undefined)[] =>
+  within(list())
+    .getAllByRole('button', { pressed })
+    .map(
+      (option) =>
+        option.querySelector('[data-option-label]')?.textContent ?? undefined,
+    );
+
+function Attached() {
+  const [threat, setThreat] = useState<Threat>({
+    ...sampleThreat,
+    elements: [actorElement, storeElement],
+  });
+  return (
+    <AttachmentLine
+      onAttach={(id) => {
+        setThreat({ ...threat, elements: [...threat.elements, id] });
+      }}
+      onDetach={(id) => {
+        setThreat({
+          ...threat,
+          elements: threat.elements.filter((held) => held !== id),
+        });
+      }}
+      onModelLink={noop}
+      threat={threat}
+    />
+  );
+}
 
 describe(
-  'the attachments of a threat',
+  'what a threat is on',
   () => {
     beforeEach(() => {
       modelStore.setState(initialState(sampleModel), true);
     });
 
-    it('holds one control per element the threat names, under its own name', () => {
+    it('is one line naming every element, with no list until it is asked for', () => {
       showAttachments([actorElement, processElement]);
 
-      expect(
-        within(
-          screen.getByRole('group', { name: 'Attached elements' }),
-        ).getAllByRole('listitem'),
-      ).toHaveLength(2);
-      expect(button('Detach Reader')).toBeDefined();
-      expect(button('Detach Studio')).toBeDefined();
-      expect(
-        screen.queryByRole('button', { name: 'Detach Models' }),
-      ).toBeNull();
-    });
-
-    it('hands back the element the control it was given names', async () => {
-      const user = userEvent.setup();
-      const onDetach = detaches();
-      showAttachments([actorElement, processElement], { onDetach });
-
-      await user.click(button('Detach Studio'));
-
-      expect(onDetach).toHaveBeenCalledWith(processElement);
-    });
-
-    it('offers the elements the threat does not name below the ones it names, and hands back the one chosen', async () => {
-      const user = userEvent.setup();
-      const onAttach = detaches();
-      showAttachments([actorElement, processElement], { onAttach });
-
-      await user.click(
-        screen.getByRole('button', { name: 'Existing element' }),
-      );
-      expect(existingOptions()).toHaveLength(1);
-      await user.keyboard('{Escape}');
-
-      expect(
-        button('Detach Studio').compareDocumentPosition(
-          screen.getByRole('button', { name: 'Existing element' }),
-        ) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).not.toBe(0);
-      await chooseExisting('Existing element', 'Models');
-      await user.click(button('Attach existing element'));
-
-      expect(onAttach).toHaveBeenCalledWith(storeElement);
-    });
-
-    it('offers no picker where the threat already names every element', () => {
-      showAttachments([actorElement, processElement, storeElement]);
-
-      expect(
-        screen.queryByRole('button', { name: 'Existing element' }),
-      ).toBeNull();
-    });
-
-    it('says whether the threat applies to the whole model, ahead of its elements, and hands back the answer chosen', async () => {
-      const onModelLink = vi.fn<(applies: boolean) => void>();
-      const { t } = activeTranslator();
-      showAttachments([actorElement], { onModelLink });
-      const control = within(
-        screen.getByRole('group', { name: 'Attached elements' }),
-      ).getByRole('combobox', { name: wholeModel });
-
-      expect(control.textContent).toContain(t('enums.no'));
-      expect(
-        control.compareDocumentPosition(button('Detach Reader')) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).not.toBe(0);
-
-      await chooseFrom(wholeModel, t('enums.yes'));
-
-      expect(onModelLink).toHaveBeenCalledExactlyOnceWith(true);
-    });
-
-    it('offers to stop a threat applying to the whole model while it names no element', async () => {
-      const onModelLink = vi.fn<(applies: boolean) => void>();
-      const { t } = activeTranslator();
-      showAttachments([], { onModelLink }, true);
-
-      expect(
-        screen.getByRole('combobox', { name: wholeModel }).textContent,
-      ).toContain(t('enums.yes'));
-      expect(screen.queryByRole('button', { name: /^Detach / })).toBeNull();
+      expect(attachments().textContent).toContain('Reader, Studio');
       expect(screen.queryByRole('list')).toBeNull();
+    });
 
-      await chooseFrom(wholeModel, t('enums.no'));
+    it('names the whole model first, and says where the threat is on nothing', () => {
+      showAttachments([actorElement], {}, true);
+      expect(attachments().textContent).toContain('The whole model, Reader');
+    });
 
-      expect(onModelLink).toHaveBeenCalledExactlyOnceWith(false);
+    it('says so where the threat is on nothing', () => {
+      showAttachments([]);
+      expect(attachments().textContent).toContain('No element');
+    });
+
+    it('lists the whole model, then what the threat is on, then the rest', async () => {
+      const user = userEvent.setup();
+      showAttachments([storeElement]);
+
+      await user.click(attachments());
+
+      expect(places().slice(0, 2)).toEqual(['The whole model', 'Models']);
+      expect(places(true)).toEqual(['Models']);
+      expect(places()).toHaveLength(sampleModel.elements.length + 1);
+    });
+
+    it('takes the threat off an element it is on, and puts it on one it is not', async () => {
+      const onAttach = heard();
+      const onDetach = heard();
+      showAttachments([actorElement, processElement], { onAttach, onDetach });
+
+      await toggleAttachment('Studio');
+      await toggleAttachment('Models');
+
+      expect(onDetach).toHaveBeenCalledExactlyOnceWith(processElement);
+      expect(onAttach).toHaveBeenCalledExactlyOnceWith(storeElement);
+    });
+
+    it.each([true, false])(
+      'hands back the other answer for the whole model where it applies is %s',
+      async (applies) => {
+        const onModelLink = vi.fn<(applies: boolean) => void>();
+        showAttachments([actorElement], { onModelLink }, applies);
+
+        await toggleAttachment('The whole model');
+
+        expect(onModelLink).toHaveBeenCalledExactlyOnceWith(!applies);
+      },
+    );
+
+    it('stays open in one order as things go on and off, and rests on the line when it closes', async () => {
+      const user = userEvent.setup();
+      render(<Attached />);
+      await user.click(attachments());
+      const before = places();
+
+      await toggleAttachment('Reader');
+      await toggleAttachment('Studio');
+
+      expect(places()).toEqual(before);
+      expect(new Set(places(true))).toEqual(new Set(['Studio', 'Models']));
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('list')).toBeNull();
+      expect(document.activeElement).toBe(attachments());
     });
   },
   editorTimeout,

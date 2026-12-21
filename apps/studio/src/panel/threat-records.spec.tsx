@@ -1,5 +1,5 @@
 import { mitigationId, softHyphen } from '@saerskriven/model/fixtures';
-import { act, cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
@@ -7,6 +7,7 @@ import {
   firstAssumption,
   firstMitigation,
   firstThreat,
+  processElement,
   recordedModel,
   secondThreat,
 } from '../store/store.fixtures.js';
@@ -24,26 +25,23 @@ import {
   chooseExisting,
   chooseFrom,
   editorTimeout,
-  existingOptions,
+  foundRecords,
+  linkRecord,
   recordedThreat,
   recordRow,
   showThreatEditor,
+  writeRecord,
 } from './panel.fixtures.js';
+import { ElementAssumptions } from './element-assumptions.js';
 import type { RecordFieldMessage } from './records.js';
 import type { RefusedField } from './refusals.js';
 import {
   button,
   describedNumbers,
+  noop,
   numbersIn,
   textbox,
 } from '../ui/ui.fixtures.js';
-
-const linkFirstOffered = async (noun: string): Promise<void> => {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: `Existing ${noun}` }));
-  await user.click(existingOptions()[0]);
-  await user.click(button(`Link existing ${noun}`));
-};
 
 const precedes = (first: Node, second: Node): boolean =>
   (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !==
@@ -70,6 +68,19 @@ const showOpened = async (
   await unfold();
 };
 
+const showGroup = (
+  held?: RefusedField,
+  onHeld: (refused: RefusedField | undefined) => void = noop,
+): void => {
+  render(
+    <ElementAssumptions
+      elementId={processElement}
+      held={held}
+      onHeld={onHeld}
+    />,
+  );
+};
+
 describe(
   'the records of a threat',
   () => {
@@ -78,40 +89,48 @@ describe(
       resetAnnouncements();
     });
 
-    it('opens an empty first row with focus in its first field, and leaves the model alone', async () => {
+    it('opens one field with focus in it, listing the records of the model that are not on the threat, and leaves the model alone', async () => {
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add mitigation'));
 
-      expect(document.activeElement).toBe(textbox('Mitigation 1 title'));
+      expect(document.activeElement).toBe(
+        textbox('Find or write a mitigation'),
+      );
+      expect(
+        within(foundRecords())
+          .getAllByRole('button')
+          .map((option) => option.textContent),
+      ).toEqual([expect.stringContaining('Read-only reader access')]);
       expect(present()).toBe(recordedModel);
     });
 
-    it('leaves no record and no undo entry when the empty row is left', async () => {
+    it('leaves no record and no undo entry when the field is left empty, or put away with Escape', async () => {
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(button('Add mitigation'));
-      for (const _ of ['description', 'add']) {
-        await user.tab();
-      }
-      expect(document.activeElement).toBe(button('Add mitigation'));
+      await user.click(textbox('Description'));
+      expect(
+        screen.queryByRole('textbox', { name: 'Find or write a mitigation' }),
+      ).toBeNull();
+
+      await user.click(button('Add mitigation'));
+      await user.keyboard('Sign{Escape}');
 
       expect(
-        screen.queryByRole('textbox', { name: 'Mitigation 1 title' }),
+        screen.queryByRole('textbox', { name: 'Find or write a mitigation' }),
       ).toBeNull();
+      expect(document.activeElement).toBe(button('Add mitigation'));
       expect(present()).toBe(recordedModel);
       expect(undoable()).toBe(0);
     });
 
-    it('creates one proposed mitigation on the threat at the first commit, which one undo takes back and one redo returns', async () => {
-      const user = userEvent.setup();
+    it('writes one proposed mitigation on the threat on Return, open on what it still lacks, which one undo takes back and one redo returns', async () => {
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
-      await user.click(button('Add mitigation'));
-      await user.keyboard('Sign every session token');
-      await user.tab();
+      await writeRecord('mitigation', 'Sign every session token');
 
       expect(present().mitigations).toHaveLength(2);
       expect(present().mitigations.at(-1)).toMatchObject({
@@ -138,19 +157,19 @@ describe(
       );
     });
 
-    it('creates a new assumption unconfirmed', async () => {
-      const user = userEvent.setup();
+    it('writes a new assumption unconfirmed, with focus on the row it makes', async () => {
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
-      await user.click(button('Add assumption'));
-      await user.keyboard('Session tokens expire.');
-      await user.tab();
+      await writeRecord('assumption', 'Session tokens expire.');
 
       expect(present().assumptions.at(-1)).toMatchObject({
         prose: 'Session tokens expire.',
         status: 'unconfirmed',
         threats: [secondThreat],
       });
+      expect(document.activeElement).toBe(
+        button('Assumption 1, Session tokens expire.'),
+      );
     });
 
     it('removes a record unlinked from its only threat, and one undo restores it with its link', async () => {
@@ -270,50 +289,7 @@ describe(
       );
     });
 
-    it('offers to link only records not on the threat, and names by number the other threats that hold a linked one', async () => {
-      const user = userEvent.setup();
-      showThreatEditor({ threat: recordedThreat(secondThreat) });
-
-      await user.click(
-        screen.getByRole('button', { name: 'Existing mitigation' }),
-      );
-      expect(existingOptions().map((option) => option.textContent)).toEqual([
-        expect.stringContaining('Read-only reader access'),
-      ]);
-      await user.keyboard('{Escape}');
-      const link = button('Link existing mitigation');
-      expect(link.getAttribute('aria-disabled')).toBe('true');
-      await user.click(link);
-      expect(present()).toBe(recordedModel);
-
-      await user.click(
-        screen.getByRole('button', { name: 'Existing mitigation' }),
-      );
-      await user.click(existingOptions()[0]);
-      expect(link.getAttribute('aria-disabled')).toBe('false');
-      await user.click(link);
-
-      expect(present().mitigations).toMatchObject([
-        { id: firstMitigation, threats: [firstThreat, secondThreat] },
-      ]);
-      const linked = screen.getByRole('button', {
-        name: 'Mitigation 1, Read-only reader access',
-        expanded: false,
-      });
-      expect(document.activeElement).toBe(linked);
-      expect(
-        numbersIn(
-          linked.closest('[data-record-row]')?.querySelector('p')?.textContent,
-        ),
-      ).toEqual([1]);
-      await user.click(linked);
-      expect(describedNumbers(button('Unlink mitigation 1'))).toEqual([1]);
-      expect(
-        screen.queryByRole('button', { name: 'Existing mitigation' }),
-      ).toBeNull();
-    });
-
-    it('starts the Existing picker with nothing chosen, and returns it to nothing chosen after a link', async () => {
+    it('finds a record by what is typed, puts it on the threat when picked, and names by number the other threats that hold it', async () => {
       const user = userEvent.setup();
       act(() => {
         dispatch(
@@ -327,50 +303,69 @@ describe(
         );
       });
       showThreatEditor({ threat: recordedThreat(secondThreat) });
-      const existing = screen.getByRole('button', {
-        name: 'Existing mitigation',
-      });
-      expect(existing.hasAttribute('data-placeholder')).toBe(true);
-
-      await chooseExisting('Existing mitigation', 'Rotate session tokens');
-      expect(existing.hasAttribute('data-placeholder')).toBe(false);
-      await user.click(button('Link existing mitigation'));
-
-      expect(present().mitigations[1].threats).toContain(secondThreat);
-      expect(
-        screen
-          .getByRole('button', { name: 'Existing mitigation' })
-          .hasAttribute('data-placeholder'),
-      ).toBe(true);
-      const disabled = button('Link existing mitigation');
-      expect(disabled.getAttribute('aria-disabled')).toBe('true');
-      expect(
-        document.getElementById(
-          disabled.getAttribute('aria-describedby') ?? '',
-        ),
-      ).not.toBeNull();
-    });
-
-    it('sends focus into a new row still holding a refused draft when Add is pressed, opening no second row', async () => {
-      const user = userEvent.setup();
-      showThreatEditor({
-        threat: recordedThreat(secondThreat),
-        held: {
-          field: 'new-mitigation/title/mitigation-drafted',
-          text: `Pasted${softHyphen}title`,
-          said: () => 'A refusal',
-        },
-      });
 
       await user.click(button('Add mitigation'));
-
-      expect(document.activeElement).toBe(textbox('Mitigation 1 title'));
+      await user.keyboard('read');
       expect(
-        screen.queryByRole('combobox', { name: 'Mitigation 2 status' }),
-      ).toBeNull();
+        within(foundRecords())
+          .getAllByRole('button')
+          .map((option) => option.textContent),
+      ).toEqual([expect.stringContaining('Read-only reader access')]);
+      await user.keyboard('{ArrowDown}{Enter}');
+
+      expect(present().mitigations[0]).toMatchObject({
+        id: firstMitigation,
+        threats: [firstThreat, secondThreat],
+      });
+      expect(present().mitigations).toHaveLength(2);
+      const linked = screen.getByRole('button', {
+        name: 'Mitigation 1, Read-only reader access',
+        expanded: false,
+      });
+      expect(document.activeElement).toBe(linked);
+      expect(
+        numbersIn(
+          linked.closest('[data-record-row]')?.querySelector('p')?.textContent,
+        ),
+      ).toEqual([1]);
+      await user.click(linked);
+      expect(describedNumbers(button('Unlink mitigation 1'))).toEqual([1]);
     });
 
-    it('heads each group with the count of the records it holds', async () => {
+    it('offers what is typed as a new record under what it finds, and lists nothing where nothing matches', async () => {
+      const user = userEvent.setup();
+      showThreatEditor({ threat: recordedThreat(secondThreat) });
+      await user.click(button('Add mitigation'));
+      await user.keyboard('zzz');
+
+      expect(
+        screen.queryByRole('list', { name: 'Already in this model' }),
+      ).toBeNull();
+      await user.click(button('New mitigation “zzz”'));
+
+      expect(present().mitigations.at(-1)?.title).toBe('zzz');
+    });
+
+    it('keeps text the model refuses in the field, with the reason under it', async () => {
+      const user = userEvent.setup();
+      showThreatEditor({ threat: recordedThreat(secondThreat) });
+      await user.click(button('Add assumption'));
+      await user.paste(`Pasted${softHyphen}prose`);
+      await user.keyboard('{Enter}');
+
+      const field = textbox('Find or write an assumption');
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(numbersIn(currentAnnouncement().message)).toEqual([7]);
+      expect(describedNumbers(field)).toEqual([7]);
+      expect(present()).toBe(recordedModel);
+
+      await user.clear(field);
+      await user.keyboard('Pasted prose{Enter}');
+
+      expect(present().assumptions.at(-1)?.prose).toBe('Pasted prose');
+    });
+
+    it('heads each group with the count of the records it holds, and leaves it off with the last', async () => {
       const user = userEvent.setup();
       await showOpened();
       expect(
@@ -382,8 +377,9 @@ describe(
 
       await user.click(button('Unlink mitigation 1'));
 
+      expect(screen.queryByRole('group', { name: /^Mitigations/u })).toBeNull();
       expect(
-        screen.getByRole('group', { name: 'Mitigations 0' }),
+        screen.getByRole('group', { name: 'Assumptions 1' }),
       ).toBeDefined();
     });
 
@@ -488,27 +484,6 @@ describe(
         expect(button('Délier la mesure 1')).toBeDefined();
         expect(button('Délier l’hypothèse 1')).toBeDefined();
       });
-
-      it.each([
-        ['Mesure existante', 'Abandonner la mesure 1', 'enums.noun-mitigation'],
-        [
-          'Hypothèse existante',
-          'Abandonner l’hypothèse 1',
-          'enums.noun-assumption',
-        ],
-      ] as const)(
-        'names an Existing picker "%s", opening with a capital, and Discard "%s", after the record with its article',
-        async (existing, discard, noun) => {
-          const user = userEvent.setup();
-          showThreatEditor({ threat: recordedThreat(secondThreat) });
-
-          expect(button(existing)).toBeDefined();
-          await user.click(
-            button(french('fields.add-record', { kind: french(noun) })),
-          );
-          expect(button(discard)).toBeDefined();
-        },
-      );
     });
 
     describe('in Swedish', () => {
@@ -526,20 +501,6 @@ describe(
           screen.getByRole('combobox', { name: 'Status för antagande 1' }),
         ).toBeDefined();
       });
-
-      it('words the Existing picker of an assumption, its Link and the reason Link waits in the neuter', () => {
-        showThreatEditor({ threat: recordedThreat(secondThreat) });
-
-        expect(
-          screen.getByRole('button', { name: 'Befintligt antagande' }),
-        ).toBeDefined();
-        expect(
-          screen.getByRole('button', {
-            name: 'Länka befintligt antagande',
-            description: /ett befintligt antagande/u,
-          }),
-        ).toBeDefined();
-      });
     });
 
     it('changes a status in place as one undo step that moves no threat status', async () => {
@@ -550,94 +511,6 @@ describe(
       expect(present().mitigations[0].status).toBe('verified');
       expect(present().threats).toBe(recordedModel.threats);
       expect(undoable()).toBe(1);
-    });
-
-    it('holds a refused draft in the empty row and keeps the row open', async () => {
-      const user = userEvent.setup();
-      const onRefusal = vi.fn<(refused: RefusedField | undefined) => void>();
-      showThreatEditor({
-        threat: recordedThreat(secondThreat),
-        onRefusal: onRefusal,
-      });
-
-      await user.click(button('Add assumption'));
-      await user.keyboard(`Pasted${softHyphen}prose`);
-      await user.click(button('Add mitigation'));
-
-      expect(present()).toBe(recordedModel);
-      expect(textbox('Assumption 1').getAttribute('aria-invalid')).toBe('true');
-      const reported = onRefusal.mock.lastCall?.[0];
-      expect(reported?.text).toBe(`Pasted${softHyphen}prose`);
-      expect(reported?.field.startsWith('new-assumption/prose/')).toBe(true);
-    });
-
-    it.each([
-      {
-        named: 'an assumption prose',
-        field: 'new-assumption/prose/assumption-drafted',
-        text: `Pasted${softHyphen}prose`,
-        row: 'Assumption 1',
-      },
-      {
-        named: 'a mitigation title',
-        field: 'new-mitigation/title/mitigation-drafted',
-        text: `Pasted${softHyphen}title`,
-        row: 'Mitigation 1 title',
-      },
-    ] as const)(
-      'puts a held draft of $named back in the empty row it was typed in',
-      ({ field, text, row }) => {
-        showThreatEditor({
-          threat: recordedThreat(secondThreat),
-          held: { field, text, said: () => 'A refusal' },
-        });
-
-        expect(screen.getByDisplayValue(text)).toBe(textbox(row));
-        expect(present()).toBe(recordedModel);
-      },
-    );
-
-    it('settles a refused draft typed in a new row once it is corrected, where another field kept the row meanwhile and its record was announced', async () => {
-      const user = userEvent.setup();
-      const onRefusal = vi.fn<(refused: RefusedField | undefined) => void>();
-      showThreatEditor({ threat: recordedThreat(secondThreat), onRefusal });
-      await user.click(button('Add mitigation'));
-      await user.keyboard(`Pasted${softHyphen}title`);
-      await user.tab();
-      await user.keyboard('Prose the model takes');
-      await user.tab();
-      expect(present().mitigations).toHaveLength(2);
-      expect(numbersIn(currentAnnouncement().message)).toEqual([1]);
-      expect(onRefusal.mock.lastCall?.[0]?.text).toBe(
-        `Pasted${softHyphen}title`,
-      );
-
-      await user.clear(textbox('Mitigation 1 title'));
-      await user.tab();
-
-      expect(onRefusal).toHaveBeenLastCalledWith(undefined);
-    });
-
-    it('opens the kept record on a refused draft typed in its empty row, where the threat is opened again', async () => {
-      const user = userEvent.setup();
-      const onRefusal = vi.fn<(refused: RefusedField | undefined) => void>();
-      showThreatEditor({ threat: recordedThreat(secondThreat), onRefusal });
-      await user.click(button('Add mitigation'));
-      await user.keyboard(`Pasted${softHyphen}title`);
-      await user.tab();
-      await user.keyboard('Prose the model takes');
-      await user.tab();
-      const held = onRefusal.mock.lastCall?.[0];
-
-      cleanup();
-      showThreatEditor({ threat: recordedThreat(secondThreat), held });
-
-      expect(screen.getByDisplayValue(`Pasted${softHyphen}title`)).toBe(
-        textbox('Mitigation 1 title'),
-      );
-      expect(textbox('Mitigation 1 title').getAttribute('aria-invalid')).toBe(
-        'true',
-      );
     });
 
     it('drops a refusal whose row another edit took away', async () => {
@@ -690,15 +563,10 @@ describe(
       });
     });
 
-    it('links an existing assumption and changes its status in place', async () => {
-      const user = userEvent.setup();
+    it('puts an existing assumption on the threat and changes its status in place', async () => {
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
-      await user.click(
-        screen.getByRole('button', { name: 'Existing assumption' }),
-      );
-      await user.click(existingOptions()[0]);
-      await user.click(button('Link existing assumption'));
+      await linkRecord('assumption', 'Every editor is signed in.');
       expect(present().assumptions[0].threats).toEqual([
         firstThreat,
         secondThreat,
@@ -712,14 +580,11 @@ describe(
     });
 
     it('keeps shown rows in place while a record is added, linked, undone, redone or edited in another tab, and mounts again in model order', async () => {
-      const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
-      await user.click(button('Add assumption'));
-      await user.keyboard('Session tokens expire.');
-      await user.tab();
+      await writeRecord('assumption', 'Session tokens expire.');
       const added = present().assumptions.at(-1)?.id;
-      await linkFirstOffered('assumption');
+      await linkRecord('assumption', 'Every editor is signed in.');
 
       expect(assumptionRows()).toEqual([added, firstAssumption]);
       expect(document.activeElement).toBe(
@@ -765,10 +630,8 @@ describe(
     it('gives a row brought back by undoing its unlink its old slot', async () => {
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(secondThreat) });
-      await linkFirstOffered('assumption');
-      await user.click(button('Add assumption'));
-      await user.keyboard('Session tokens expire.');
-      await user.tab();
+      await linkRecord('assumption', 'Every editor is signed in.');
+      await writeRecord('assumption', 'Session tokens expire.');
       const added = present().assumptions.at(-1)?.id;
       expect(assumptionRows()).toEqual([firstAssumption, added]);
 
@@ -785,15 +648,13 @@ describe(
     it('gives a record linked again after its unlink its old slot', async () => {
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(secondThreat) });
-      await linkFirstOffered('assumption');
-      await user.click(button('Add assumption'));
-      await user.keyboard('Session tokens expire.');
-      await user.tab();
+      await linkRecord('assumption', 'Every editor is signed in.');
+      await writeRecord('assumption', 'Session tokens expire.');
       const added = present().assumptions.at(-1)?.id;
 
       await unfold();
       await user.click(button('Unlink assumption 1'));
-      await linkFirstOffered('assumption');
+      await linkRecord('assumption', 'Every editor is signed in.');
 
       expect(assumptionRows()).toEqual([firstAssumption, added]);
       expect(document.activeElement).toBe(
@@ -822,13 +683,9 @@ describe(
       expect(onRefusal).toHaveBeenLastCalledWith(undefined);
     });
 
-    it('keeps focus in the group when an undo takes the focused row away', async () => {
-      const user = userEvent.setup();
+    it('puts focus on the word that adds one when an undo takes the focused row away', async () => {
       showThreatEditor({ threat: recordedThreat(secondThreat) });
-
-      await user.click(button('Add mitigation'));
-      await user.keyboard('Sign every session token');
-      await user.tab();
+      await writeRecord('mitigation', 'Sign every session token');
       expect(document.activeElement).toBe(textbox('Mitigation 1 description'));
 
       act(() => {
@@ -837,69 +694,67 @@ describe(
 
       expect(document.activeElement).toBe(button('Add mitigation'));
     });
+  },
+  editorTimeout,
+);
 
-    it('starts a record on the status chosen in its empty row, and Discard leaves nothing', async () => {
+describe(
+  'a new row in a group that adds its own',
+  () => {
+    beforeEach(() => {
+      modelStore.setState(initialState(recordedModel), true);
+      resetAnnouncements();
+    });
+
+    it('takes focus, and leaves no record and no undo entry when it is left empty', async () => {
       const user = userEvent.setup();
-      showThreatEditor({ threat: recordedThreat(secondThreat) });
+      showGroup();
 
-      await user.click(button('Add mitigation'));
-      await chooseFrom('Mitigation 1 status', 'Implemented');
-      expect(present()).toBe(recordedModel);
-      await user.click(button('Discard mitigation 1'));
-
-      expect(
-        screen.queryByRole('textbox', { name: 'Mitigation 1 title' }),
-      ).toBeNull();
-      expect(document.activeElement).toBe(button('Add mitigation'));
-      expect(present()).toBe(recordedModel);
-
-      await user.click(button('Add mitigation'));
-      await chooseFrom('Mitigation 1 status', 'Implemented');
-      await user.click(textbox('Mitigation 1 title'));
-      await user.keyboard('Sign every session token');
+      await user.click(button('Add assumption'));
+      expect(document.activeElement).toBe(textbox('Assumption 1'));
       await user.tab();
 
-      expect(present().mitigations.at(-1)).toMatchObject({
-        title: 'Sign every session token',
-        status: 'implemented',
-      });
-      expect(undoable()).toBe(1);
-    });
-
-    it('discards typed text in a new row on a pointer press of Discard, with no record and no undo entry', async () => {
-      const user = userEvent.setup();
-      showThreatEditor({ threat: recordedThreat(secondThreat) });
-
-      await user.click(button('Add mitigation'));
-      await user.keyboard('Sign every session token');
-      await user.click(button('Discard mitigation 1'));
-
+      expect(
+        screen.queryByRole('textbox', { name: 'Assumption 1' }),
+      ).toBeNull();
       expect(present()).toBe(recordedModel);
       expect(undoable()).toBe(0);
-      expect(document.activeElement).toBe(button('Add mitigation'));
     });
 
-    it('holds the status picked in a new row with its refused draft, and restores both', async () => {
+    it('holds a refused draft and stays open, and Add sends focus back into it', async () => {
       const user = userEvent.setup();
-      const onRefusal = vi.fn<(refused: RefusedField | undefined) => void>();
-      showThreatEditor({
-        threat: recordedThreat(secondThreat),
-        onRefusal: onRefusal,
-      });
+      const onHeld = vi.fn<(refused: RefusedField | undefined) => void>();
+      showGroup(undefined, onHeld);
 
+      await user.click(button('Add assumption'));
+      await user.keyboard(`Pasted${softHyphen}prose`);
+      await user.click(button('Add assumption'));
+
+      expect(present()).toBe(recordedModel);
+      expect(document.activeElement).toBe(textbox('Assumption 1'));
+      expect(textbox('Assumption 1').getAttribute('aria-invalid')).toBe('true');
+      const reported = onHeld.mock.lastCall?.[0];
+      expect(reported?.text).toBe(`Pasted${softHyphen}prose`);
+      expect(reported?.field.startsWith('new-assumption/prose/')).toBe(true);
+    });
+
+    it('holds the status picked with its refused draft, and restores both', async () => {
+      const user = userEvent.setup();
+      const onHeld = vi.fn<(refused: RefusedField | undefined) => void>();
+      showGroup(undefined, onHeld);
       await user.click(button('Add assumption'));
       await user.keyboard(`Pasted${softHyphen}prose`);
       await user.tab();
       await chooseFrom('Assumption 1 status', 'Valid');
-
-      const reported = onRefusal.mock.lastCall?.[0];
+      const reported = onHeld.mock.lastCall?.[0];
       expect(reported?.status).toBe('valid');
-      cleanup();
-      showThreatEditor({
-        threat: recordedThreat(secondThreat),
-        held: reported,
-      });
 
+      cleanup();
+      showGroup(reported);
+
+      expect(screen.getByDisplayValue(`Pasted${softHyphen}prose`)).toBe(
+        textbox('Assumption 1'),
+      );
       expect(
         screen.getByRole('combobox', { name: 'Assumption 1 status' })
           .textContent,
@@ -907,34 +762,63 @@ describe(
       expect(present()).toBe(recordedModel);
     });
 
-    it('holds a picked status with every refused draft of a new row', async () => {
+    it('starts the record on the status chosen in it, and Discard leaves nothing', async () => {
       const user = userEvent.setup();
-      const onRefusal = vi.fn<(refused: RefusedField | undefined) => void>();
-      showThreatEditor({
-        threat: recordedThreat(secondThreat),
-        onRefusal: onRefusal,
-      });
-
-      await user.click(button('Add mitigation'));
-      await user.keyboard(`Pasted${softHyphen}title`);
-      await user.tab();
-      await user.keyboard(`Pasted${softHyphen}prose`);
-      await user.tab();
-      await chooseFrom('Mitigation 1 status', 'Implemented');
-
-      const reported = onRefusal.mock.lastCall?.[0];
-      expect(reported?.field.startsWith('new-mitigation/title/')).toBe(true);
-      expect(reported?.status).toBe('implemented');
-      cleanup();
-      showThreatEditor({
-        threat: recordedThreat(secondThreat),
-        held: reported,
-      });
+      showGroup();
+      await user.click(button('Add assumption'));
+      await user.keyboard('Session tokens expire.');
+      await user.click(button('Discard assumption 1'));
 
       expect(
-        screen.getByRole('combobox', { name: 'Mitigation 1 status' })
-          .textContent,
-      ).toContain('Implemented');
+        screen.queryByRole('textbox', { name: 'Assumption 1' }),
+      ).toBeNull();
+      expect(document.activeElement).toBe(button('Add assumption'));
+      expect(present()).toBe(recordedModel);
+
+      await user.click(button('Add assumption'));
+      await chooseFrom('Assumption 1 status', 'Valid');
+      await user.click(textbox('Assumption 1'));
+      await user.keyboard('Session tokens expire.');
+      await user.tab();
+
+      expect(present().assumptions.at(-1)).toMatchObject({
+        prose: 'Session tokens expire.',
+        status: 'valid',
+      });
+      expect(undoable()).toBe(1);
+    });
+
+    it('settles a refused draft once it is corrected, which keeps the record', async () => {
+      const user = userEvent.setup();
+      const onHeld = vi.fn<(refused: RefusedField | undefined) => void>();
+      showGroup(undefined, onHeld);
+      await user.click(button('Add assumption'));
+      await user.keyboard(`Pasted${softHyphen}prose`);
+      await user.tab();
+
+      await user.clear(textbox('Assumption 1'));
+      await user.keyboard('Pasted prose');
+      await user.tab();
+
+      expect(present().assumptions.at(-1)?.prose).toBe('Pasted prose');
+      expect(onHeld).toHaveBeenLastCalledWith(undefined);
+    });
+
+    it('links an existing assumption chosen from its picker, which waits until one is', async () => {
+      const user = userEvent.setup();
+      showGroup();
+      const link = button('Link existing assumption');
+      expect(link.getAttribute('aria-disabled')).toBe('true');
+      await user.click(link);
+      expect(present()).toBe(recordedModel);
+
+      await chooseExisting('Existing assumption', 'Every editor is signed in.');
+      await user.click(link);
+
+      expect(present().assumptions[0].elements).toEqual([processElement]);
+      expect(document.activeElement).toBe(
+        button('Assumption 1, Every editor is signed in.'),
+      );
     });
   },
   editorTimeout,

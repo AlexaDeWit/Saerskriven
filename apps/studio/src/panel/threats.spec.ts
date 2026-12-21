@@ -44,7 +44,6 @@ import { activeTranslator } from '../messages/locale.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import { sentences } from '../messages/said.js';
 import {
-  attachableElements,
   attachableThreats,
   attachedThreats,
   attachSaid,
@@ -56,6 +55,7 @@ import {
   panelSubject,
   threatAfterDeleting,
   threatAttachments,
+  threatPlaces,
   threatCommitter,
 } from './threats.js';
 
@@ -286,26 +286,11 @@ describe('the element lists of a threat', () => {
       {
         id: requestFlow,
         label: 'Flow from Reader to Studio',
-        detach: 'Detach the flow from Reader to Studio',
       },
     ]);
   });
 
-  it('detach a flow left unlabelled under the message each language words around its ends', () => {
-    expect(
-      threatAttachments(unlabelledCanvas, onFlow, french).map(
-        ({ detach }) => detach,
-      ),
-    ).toEqual([
-      french('fields.detach-element', {
-        element: french('panel.unlabelled-flow-phrase', {
-          ends: fromReaderToStudio(french),
-        }),
-      }),
-    ]);
-  });
-
-  it('detach a flow left unlabelled under its numbered label where only normalization tells it from a name', () => {
+  it('number a flow left unlabelled where only normalization tells it from a name', () => {
     const lookalike = Result.getOrThrow(
       renameElement(unlabelledCanvas, probeFlow, 'Flow from Reader to Studio '),
     );
@@ -314,22 +299,16 @@ describe('the element lists of a threat', () => {
         lookalike,
         { ...onFlow, elements: [requestFlow, probeFlow] },
         t,
-      ).map(({ detach }) => detach),
+      ).map(({ label }) => label),
     ).toEqual([
-      'Detach 1: Flow from Reader to Studio',
-      'Detach 2: Flow from Reader to Studio ',
+      '1: Flow from Reader to Studio',
+      '2: Flow from Reader to Studio ',
     ]);
-  });
-
-  it('detach a named element under its name', () => {
-    expect(
-      threatAttachments(canvasModel, onFlow, t).map(({ detach }) => detach),
-    ).toEqual(['Detach Opens a model']);
   });
 
   it('offer a flow left unlabelled by its ends', () => {
     expect(
-      attachableElements(unlabelledCanvas, sampleThreat, t).find(
+      threatPlaces(unlabelledCanvas, sampleThreat, true, t).find(
         ({ id }) => id === probeFlow,
       )?.text,
     ).toEqual({
@@ -352,7 +331,7 @@ describe('the element lists of a threat', () => {
       ),
     );
     expect(
-      attachableElements(twin, sampleThreat, t)
+      threatPlaces(twin, sampleThreat, true, t)
         .filter(({ id }) => id === requestFlow || id === probeFlow)
         .map(({ text }) => text.suffix),
     ).toEqual([`(${requestFlow})`, `(${probeFlow})`]);
@@ -361,10 +340,10 @@ describe('the element lists of a threat', () => {
         twin,
         { ...onFlow, elements: [requestFlow, probeFlow] },
         t,
-      ).map(({ detach }) => detach),
+      ).map(({ label }) => label),
     ).toEqual([
-      `Detach the flow from Reader to Studio (${requestFlow})`,
-      `Detach the flow from Reader to Studio (${probeFlow})`,
+      `Flow from Reader to Studio (${requestFlow})`,
+      `Flow from Reader to Studio (${probeFlow})`,
     ]);
   });
 });
@@ -373,11 +352,7 @@ describe('the element lists of a threat in a model sharing elements', () => {
   const onApi = sharedModel.threats[0];
 
   it('lists an element on several diagrams once, under the first diagram drawing it', () => {
-    const offered = attachableElements(
-      sharedModel,
-      { ...onApi, elements: [] },
-      t,
-    );
+    const offered = threatPlaces(sharedModel, onApi, true, t);
     const ids = offered.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(offered.find(({ id }) => id === 'payments-api')?.text).toMatchObject(
@@ -679,9 +654,10 @@ describe.each(locales)(
         ...diagram,
         title,
       }));
-      const choices = attachableElements(
+      const choices = threatPlaces(
         { ...sampleModel, diagrams },
         sampleThreat,
+        true,
         inLocale(locale),
       );
 

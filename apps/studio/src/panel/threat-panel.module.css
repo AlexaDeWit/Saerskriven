@@ -135,19 +135,12 @@
 }
 
 .instruction,
-.spread {
-  margin: 0;
-  color: var(--saer-colour-text-muted);
-}
-
 .add,
-.delete,
 .recordAction {
   padding: var(--saer-space-2) var(--saer-space-3);
 }
 
 .add,
-.delete,
 .recordAction,
 .drawerToggle {
   border: 1px solid var(--saer-colour-border);
@@ -177,7 +170,6 @@
 .actions:focus-visible,
 .close:focus-visible,
 .add:focus-visible,
-.delete:focus-visible,
 .recordAction:focus-visible,
 .disclosure:focus-visible {
   outline: var(--saer-focus-ring);
@@ -187,46 +179,145 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--saer-space-2);
 }
 
-.item {
+.item + .item {
+  border-block-start: 1px solid var(--saer-colour-border);
+}
+
+/* The open threat is a card among the rows, so it takes the place of the
+   rules on either side of it, and a little of the body's own inset. */
+.item[data-state='open'] {
+  margin-block: var(--saer-space-2);
+  margin-inline: calc(0px - var(--saer-space-2));
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
   background: var(--saer-colour-surface);
 }
 
+.item[data-state='open']:first-child {
+  margin-block-start: 0;
+}
+
+.item[data-state='open'] + .item {
+  border-block-start: 0;
+}
+
 .header {
   margin: 0;
   font-size: inherit;
+  font-weight: normal;
 }
 
-/* A sticky box stops at the scroller's padding edge, so the pinned summary
-   reaches up through the body's padding to sit flush with the top. */
+/* Open, the disclosure lies over the pinned facts, in the room they leave at
+   their end, and both stay while any of the card is in view. A sticky box
+   stops at the scroller's padding edge, so they reach up through the body's
+   padding to sit flush with the top. */
+.item[data-state='open'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.item[data-state='open'] > * {
+  grid-area: 1 / 1;
+}
+
 .item[data-state='open'] > .header {
   position: sticky;
   inset-block-start: calc(0px - var(--saer-space-3));
+  z-index: 2;
+  align-self: start;
+  justify-self: end;
+  padding-block-start: var(--saer-space-2);
+  padding-inline-end: var(--saer-space-1);
+}
+
+.pinned {
+  position: sticky;
+  inset-block-start: calc(0px - var(--saer-space-3));
   z-index: 1;
+  display: flex;
+  align-items: start;
+  gap: var(--saer-space-2);
+  padding: var(--saer-space-2);
+  padding-inline-end: calc(2rem + var(--saer-space-2));
   border-block-end: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius) var(--saer-radius) 0 0;
   background: var(--saer-colour-surface);
+}
+
+.pinned > .number {
+  padding-block: calc(var(--saer-space-1) + 1px);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.judged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--saer-space-1);
+  margin-inline-start: calc(0px - var(--saer-space-1) - 1px);
 }
 
 .disclosure {
   display: flex;
   align-items: baseline;
   gap: var(--saer-space-2);
-  width: 100%;
-  padding: var(--saer-space-2) var(--saer-space-3);
+  inline-size: 100%;
+  padding-block: var(--saer-space-3);
+  padding-inline: 0;
   border: 0;
   border-radius: var(--saer-radius);
   background: none;
   color: var(--saer-colour-text);
   font: inherit;
-  text-align: left;
+  text-align: start;
+}
+
+.disclosure:hover .title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.disclosure[data-state='open'] {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+}
+
+.disclosure[data-state='open']:hover {
+  background: var(--saer-colour-surface-raised);
+}
+
+/* What the pinned facts show is still what names the disclosure. */
+.disclosure[data-state='open'] > :not(.chevron) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.title {
+  font-weight: normal;
+}
+
+.item[data-live='true'] .title {
+  font-weight: 600;
 }
 
 .number {
+  flex: none;
+  min-inline-size: 2ch;
   color: var(--saer-colour-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -244,9 +335,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--saer-space-1) var(--saer-space-2);
+  gap: var(--saer-space-1) var(--saer-space-3);
   font-size: var(--saer-font-size);
-  font-weight: normal;
 }
 
 .severity,
@@ -255,19 +345,16 @@
   display: inline-flex;
   align-items: center;
   gap: var(--saer-space-1);
-  padding-inline: var(--saer-space-1);
-  border: 1px solid var(--saer-colour-border);
-  border-radius: var(--saer-radius);
 }
 
+.severity,
 .status {
-  border-color: transparent;
   color: var(--saer-colour-text-muted);
 }
 
 .status[data-status='open'] {
   padding-inline: var(--saer-space-2);
-  border-color: currentcolor;
+  border: 1px solid currentcolor;
   border-radius: 999px;
   background: var(--saer-colour-text);
   color: var(--saer-colour-surface-raised);
@@ -281,11 +368,12 @@
 
 .onElements {
   font-size: var(--saer-font-size);
-  font-weight: normal;
 }
 
 .flag {
-  border-color: currentcolor;
+  padding-inline: var(--saer-space-1);
+  border: 1px solid currentcolor;
+  border-radius: var(--saer-radius);
   font-weight: 600;
 }
 
@@ -301,79 +389,6 @@
   inline-size: 1em;
   block-size: 1em;
   flex: none;
-}
-
-.assessment {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--saer-space-3);
-}
-
-.statusColumn,
-.flags {
-  display: flex;
-  min-inline-size: 0;
-  gap: var(--saer-space-1);
-}
-
-.statusColumn {
-  flex-direction: column;
-}
-
-.flags {
-  flex-wrap: wrap;
-  font-size: var(--saer-font-size);
-}
-
-.flags:empty {
-  display: none;
-}
-
-.flags .flag {
-  padding-inline: 0;
-  border-color: transparent;
-}
-
-.attachments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--saer-space-1) var(--saer-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.attachment {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--saer-space-1);
-  min-inline-size: 0;
-}
-
-.attachmentName {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.detach {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  padding: var(--saer-space-1);
-  border: 1px solid transparent;
-  border-radius: var(--saer-radius);
-  background: none;
-  color: var(--saer-colour-text-muted);
-}
-
-.detach:hover {
-  color: var(--saer-colour-text);
-}
-
-.detach:focus-visible {
-  outline: var(--saer-focus-ring);
-  outline-offset: var(--saer-focus-ring-offset);
 }
 
 .spread {
@@ -409,11 +424,6 @@
   border: 0;
 }
 
-.record + .record {
-  padding-block-start: var(--saer-space-2);
-  border-block-start: 1px solid var(--saer-colour-border);
-}
-
 .recordHead {
   display: flex;
   flex-wrap: wrap;
@@ -421,9 +431,11 @@
   gap: var(--saer-space-2) var(--saer-space-1);
 }
 
-/* A folded row stays one line, and its headline's ellipsis takes the whole
-   squeeze, so a long headline never breaks the status value inside it. */
+/* A folded row keeps its status at the end of the line, and its headline
+   takes the whole squeeze over two lines at most, so a long one never breaks
+   the status value. */
 .recordHead[data-folded] {
+  align-items: start;
   flex-wrap: nowrap;
 }
 
@@ -465,10 +477,12 @@
 }
 
 .recordLine {
+  display: -webkit-box;
   min-inline-size: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .added {
@@ -494,7 +508,8 @@
 .recordHead [role='combobox'] {
   gap: var(--saer-space-1);
   min-inline-size: 0;
-  padding: var(--saer-space-1) var(--saer-space-2);
+  padding: var(--saer-space-1);
+  color: var(--saer-colour-text-muted);
 }
 
 .recordHead .unlink {
@@ -564,35 +579,63 @@
   -webkit-line-clamp: 1;
 }
 
-.content[hidden] {
-  display: none;
-}
-
-.disclosure[data-state='open'] .chevron {
-  transform: rotate(180deg);
-}
-
 .chevron {
+  flex: none;
+  align-self: center;
   color: var(--saer-colour-text-muted);
 }
 
-.item[data-state='open'] .summary > :first-child,
-.item[data-state='open'] .onElements {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.disclosure[data-state='open'] .chevron {
+  transform: rotate(-90deg);
 }
 
-.item[data-state='open'] .onElements {
-  -webkit-line-clamp: 1;
-}
-
-.content {
+/* What is read of an open threat starts under its title. */
+.read {
   display: flex;
   flex-direction: column;
   gap: var(--saer-space-3);
-  padding: var(--saer-space-3) var(--saer-space-2);
+  padding: var(--saer-space-2);
+  padding-inline-start: calc(var(--saer-space-2) * 2 + 2ch);
+}
+
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--saer-space-1);
+  margin-inline-start: calc(0px - var(--saer-space-1) - 1px);
+}
+
+.adds > :not(.addWord) {
+  flex-basis: 100%;
+  margin-inline-start: calc(var(--saer-space-1) + 1px);
+}
+
+.addWord {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--saer-space-1);
+  padding: var(--saer-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--saer-radius);
+  background: none;
+  color: var(--saer-colour-text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.addWord:hover,
+.addWord[aria-expanded='true'] {
+  border-color: var(--saer-colour-border);
+}
+
+.addWord:focus-visible {
+  outline: var(--saer-focus-ring);
+  outline-offset: var(--saer-focus-ring-offset);
+}
+
+.addWord > svg {
+  color: var(--saer-colour-text-muted);
 }
 
 /* At phone width the panel would take a full inset from the room the fields
@@ -600,6 +643,14 @@
 @media (max-width: 30rem) {
   .body {
     padding-inline: var(--saer-space-2);
+  }
+
+  .item[data-state='open'] {
+    margin-inline: calc(0px - var(--saer-space-1));
+  }
+
+  .read {
+    padding-inline-start: var(--saer-space-2);
   }
 }
 

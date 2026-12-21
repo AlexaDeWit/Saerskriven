@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from 'react';
 
 import { useTranslator } from '../messages/locale.js';
@@ -242,6 +243,8 @@ export function TextField({
 
 type ProseFieldProps = Omit<TextFieldProps, 'ref'> & {
   readonly compact?: boolean;
+  readonly look?: 'field' | 'text' | 'title';
+  readonly ref?: RefObject<HTMLTextAreaElement | null>;
 };
 
 /**
@@ -249,6 +252,9 @@ type ProseFieldProps = Omit<TextFieldProps, 'ref'> & {
  * labels and placeholder. The textarea starts at eight lines, grows with its
  * content to a bound and scrolls past it. A `compact` one starts at two lines
  * and grows with its content without a bound, so it never scrolls on its own.
+ * A `look` of `text` draws it as the text it holds until it has focus. One of
+ * `title` does so in bold and holds a single line that wraps: Enter commits
+ * it, and a line break pasted in becomes a space.
  */
 export function ProseField({
   label,
@@ -257,15 +263,19 @@ export function ProseField({
   value,
   held,
   compact = false,
+  look = 'field',
   onChange,
   onCommit,
   onRefused,
+  ref,
 }: ProseFieldProps) {
   const { t } = useTranslator();
   const named = label(t);
   const fieldId = useId();
   const refusalId = useId();
-  const field = useRef<HTMLTextAreaElement>(null);
+  const own = useRef<HTMLTextAreaElement>(null);
+  const field = ref ?? own;
+  const singleLine = look === 'title';
   const written = useRef<string | undefined>(undefined);
   const { text, refusal, change, commit } = useTextDraft(
     label,
@@ -291,15 +301,32 @@ export function ProseField({
     >
       <textarea
         {...controlProps(named, shownLabel, fieldId, refusalId, refusal)}
-        className={compact ? `${styles.prose} ${styles.compact}` : styles.prose}
+        className={[
+          styles.prose,
+          compact && styles.compact,
+          look !== 'field' && styles.quiet,
+          singleLine && styles.title,
+        ]
+          .filter((name) => name !== false)
+          .join(' ')}
         onBlur={commit}
         onChange={(event) => {
           onChange?.();
-          change(event.target.value);
+          change(
+            singleLine
+              ? event.target.value.replaceAll(/\r?\n/gu, ' ')
+              : event.target.value,
+          );
+        }}
+        onKeyDown={(event) => {
+          if (singleLine && event.key === 'Enter') {
+            event.preventDefault();
+            commit();
+          }
         }}
         placeholder={placeholder}
         ref={field}
-        rows={compact ? 2 : 8}
+        rows={singleLine ? 1 : compact ? 2 : 8}
         value={text}
       />
     </Labelled>

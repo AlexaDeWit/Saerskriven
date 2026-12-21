@@ -1,4 +1,10 @@
-import { useCallback, useId, useState, type RefObject } from 'react';
+import {
+  useCallback,
+  useId,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Select } from 'radix-ui';
 
 import { CappedList } from './capped-list.js';
@@ -70,10 +76,16 @@ type EnumFieldProps<Value extends string> = {
   readonly labelOf: (option: Value) => string | OptionText;
   readonly groupOf?: (option: Value) => string;
   readonly onCommit: (chosen: Value) => void;
+  readonly mark?: ReactNode;
+  readonly quiet?: boolean;
   readonly ref?: RefObject<HTMLButtonElement | null>;
 };
 
-/** Commits a labelled choice within the containing scroll box. An empty `shownLabel` hides the field label. */
+/**
+ * Commits a labelled choice within the containing scroll box. An empty
+ * `shownLabel` hides the field label. A `quiet` one draws its choice as text,
+ * after `mark` where one is given.
+ */
 export function EnumField<Value extends string>({
   label,
   shownLabel,
@@ -82,6 +94,8 @@ export function EnumField<Value extends string>({
   groupOf,
   labelOf,
   onCommit,
+  mark,
+  quiet = false,
   ref,
 }: EnumFieldProps<Value>) {
   const triggerId = useId();
@@ -121,10 +135,13 @@ export function EnumField<Value extends string>({
       >
         <Select.Trigger
           aria-label={shownLabel === undefined ? undefined : label}
-          className={styles.trigger}
+          className={
+            quiet ? `${styles.trigger} ${styles.quiet}` : styles.trigger
+          }
           id={triggerId}
           ref={bound}
         >
+          {mark}
           <Select.Value />
           <Select.Icon className={styles.icon}>▾</Select.Icon>
         </Select.Trigger>

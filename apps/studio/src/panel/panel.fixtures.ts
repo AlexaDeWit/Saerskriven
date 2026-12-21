@@ -137,11 +137,69 @@ export const showThreatEditor = (
   );
 };
 
+/** Opens the field the open threat's row of words adds a record with, and writes a new one. */
+export const writeRecord = async (
+  noun: 'mitigation' | 'assumption',
+  text: string,
+): Promise<void> => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: `Add ${noun}` }));
+  await user.keyboard(`${text}{Enter}`);
+};
+
+/** Opens the same field and picks a record the model holds by its exact visible label. */
+export const linkRecord = async (
+  noun: 'mitigation' | 'assumption',
+  label: string,
+): Promise<void> => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: `Add ${noun}` }));
+  await user.click(
+    within(foundRecords()).getByText(label, {
+      selector: '[data-option-label]',
+      exact: true,
+    }),
+  );
+};
+
+/** The records the open field finds in the model. */
+export const foundRecords = (): HTMLElement =>
+  screen.getByRole('list', { name: 'Already in this model' });
+
+/** Puts the open threat on something its list names, or takes it off. */
+export const toggleAttachment = async (place: string): Promise<void> => {
+  const user = userEvent.setup();
+  if (screen.queryByRole('dialog') === null) {
+    await user.click(attachments());
+  }
+  await user.click(
+    within(screen.getByRole('list', { name: 'Attached elements' })).getByText(
+      place,
+      { selector: '[data-option-label]', exact: true },
+    ),
+  );
+};
+
+/** The line that names what the open threat is on. */
+export const attachments = (): HTMLElement =>
+  screen.getByRole('button', { name: /^Attached elements/u });
+
+/** Chooses an item of the open threat's own menu. */
+export const chooseThreatAction = async (name: string): Promise<void> => {
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole('button', { name: /^Actions for threat \d+$/u }),
+  );
+  await user.click(await screen.findByRole('menuitem', { name }));
+};
+
 /** Chooses an item of the menu beside the panel's heading. */
 export const chooseAction = async (
   user: ReturnType<typeof userEvent.setup>,
   name: string,
 ): Promise<void> => {
-  await user.click(screen.getByRole('button', { name: /^Actions for/u }));
+  await user.click(
+    screen.getByRole('button', { name: /^Actions for (?!threat \d)/u }),
+  );
   await user.click(await screen.findByRole('menuitem', { name }));
 };

@@ -15,7 +15,6 @@ import {
   openShopperTakeover,
   openTwoDiagrams,
   panelField,
-  scrollPaneTo,
   selectByKeyboard,
   stepThroughOptions,
   storefront,
@@ -77,7 +76,6 @@ test('a list field draws the row under the keyboard or the pointer as a ringed t
 }) => {
   await openShopperTakeover(page);
   const field = panelField(page, 'combobox', 'Status');
-  expect(await scrollPaneTo(field, 'bottom')).toBe(true);
   await openByKeyboard(field);
   const options = page.getByRole('option');
   const chosen = page.locator('[role="option"][data-state="checked"]');
@@ -116,7 +114,7 @@ const pickers: readonly {
     name: 'an Existing picker with nothing chosen yet',
     open: async (page) => {
       await openShopperTakeover(page);
-      await openByKeyboard(existingField(page, 'Existing element'));
+      await openByKeyboard(existingField(page, 'Existing threat'));
       await expect(existingList(page)).toBeVisible();
       await expect(
         existingList(page).locator('[aria-current="true"]'),

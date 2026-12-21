@@ -23,6 +23,7 @@ import {
   recordedThreat,
   showThreatEditor,
 } from './panel.fixtures.js';
+import { ElementAssumptions } from './element-assumptions.js';
 import { ThreatPanel } from './threat-panel.js';
 import { threatCommitter } from './threats.js';
 
@@ -189,18 +190,32 @@ describe(
         threat: recordedThreat(firstThreat),
         onCommit: commit,
       });
-      await typeLink('Ticket', 'http://tracker.example.com/12');
+      const user = userEvent.setup();
+      await user.click(button('Add link'));
+      expect(document.activeElement).toBe(textbox('Label'));
+      await user.keyboard('Ticket');
+      await user.type(
+        textbox('Web address'),
+        'http://tracker.example.com/12{Enter}',
+      );
 
       expect(
         present().threats.find(({ id }) => id === firstThreat)?.links,
       ).toEqual([{ label: 'Ticket', url: 'http://tracker.example.com/12' }]);
       expect(undoable()).toBe(1);
+      expect(document.activeElement).toBe(button('Add link'));
     });
 
     it('holds the place of the group in a new record row with Add link disabled', async () => {
       const user = userEvent.setup();
-      showThreatEditor({ threat: recordedThreat(firstThreat) });
-      await user.click(button('Add mitigation'));
+      render(
+        <ElementAssumptions
+          elementId={processElement}
+          held={undefined}
+          onHeld={noop}
+        />,
+      );
+      await user.click(button('Add assumption'));
 
       expect(
         within(linksGroup())

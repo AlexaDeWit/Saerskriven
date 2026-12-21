@@ -396,7 +396,7 @@ test(
       await page.keyboard.press('Escape');
     }
     const actions = modelPanel(page).getByRole('button', {
-      name: /^Actions for /u,
+      name: /^Actions for (?!threat \d)/u,
     });
     if (await actions.isVisible()) {
       await runFromPanel(page, 'Widen pane', modelPanel(page));

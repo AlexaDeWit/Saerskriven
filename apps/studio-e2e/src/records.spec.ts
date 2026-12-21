@@ -9,17 +9,17 @@ import {
 } from './canvas.fixtures.js';
 import {
   addRecord,
-  chooseExisting,
   chooseInPanel,
-  existingField,
   editAnnouncement,
   expandThreat,
   nodeNamed,
-  offeredToLink,
+  linkRecord,
   openShopperTakeover,
   openTwoDiagrams,
   panelControl,
   panelField,
+  recordFinder,
+  recordFound,
   recordRow,
   runFromMenu,
   scrollPaneTo,
@@ -57,7 +57,7 @@ const openRecord = async (page: Page, name: string): Promise<void> => {
 };
 
 const mitigationOffered = (page: Page, label: string): Promise<boolean> =>
-  offeredToLink(page, existingField(page, 'Existing mitigation'), label);
+  recordFound(page, 'mitigation', label);
 
 test(
   'a record shared with another threat starts folded and says so, takes a status folded, and stays open until its threat closes',
@@ -115,9 +115,7 @@ test('a kept record keeps its toggle, Added mark, status and Unlink on one name 
   page,
 }) => {
   await openShopperTakeover(page);
-  await panelControl(page, 'Add mitigation').click();
-  await page.keyboard.type('Strip caller tokens at the edge');
-  await page.keyboard.press('Enter');
+  await addRecord(page, 'mitigation', 'Strip caller tokens at the edge');
 
   const record = recordRow(
     page,
@@ -138,7 +136,7 @@ test('a kept record keeps its toggle, Added mark, status and Unlink on one name 
 });
 
 test(
-  'a mitigation added from the empty row is one undo step, and its status changes in place',
+  'a mitigation written from the row of words is one undo step, and its status changes in place',
   { tag: '@phone' },
   async ({ page }) => {
     await openTwoDiagrams(page);
@@ -152,11 +150,13 @@ test(
     await onScreen(add);
     await add.click();
 
-    const title = panelField(page, 'textbox', 'Mitigation 2 title');
-    await expect(title).toBeFocused();
-    await onScreen(title);
+    const written = recordFinder(page).getByRole('textbox');
+    await expect(written).toBeFocused();
+    await onScreen(written);
     await page.keyboard.type('Sign every ledger entry');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    const title = panelField(page, 'textbox', 'Mitigation 2 title');
+    await expect(title).toHaveValue('Sign every ledger entry');
     await expect(
       panelField(page, 'textbox', 'Mitigation 2 description'),
     ).toBeFocused();
@@ -182,16 +182,12 @@ test(
   },
 );
 
-test('Tab out of a new record keeps it and reaches Add, and undoing the record from its status keeps focus in its group', async ({
+test('undoing a record from its status puts focus on the word that adds one', async ({
   page,
 }) => {
   await openShopperTakeover(page);
 
-  await panelControl(page, 'Add assumption').click();
-  await page.keyboard.type('Callers rotate their tokens.');
-  await page.keyboard.press('Tab');
-
-  await expect(panelControl(page, 'Add assumption')).toBeFocused();
+  await addRecord(page, 'assumption', 'Callers rotate their tokens.');
   const status = panelField(page, 'combobox', 'Assumption 1 status');
   await status.focus();
 
@@ -201,78 +197,41 @@ test('Tab out of a new record keeps it and reaches Add, and undoing the record f
   await expect(panelControl(page, 'Add assumption')).toBeFocused();
 });
 
-test('a click on Add right after typing in a new row keeps the record and opens the next row', async ({
-  page,
-}) => {
-  await openShopperTakeover(page);
-
-  const add = panelControl(page, 'Add mitigation');
-  await add.click();
-  await page.keyboard.type('Strip caller tokens at the edge');
-  await add.click();
-
-  await expect(panelField(page, 'textbox', 'Mitigation 2 title')).toHaveValue(
-    'Strip caller tokens at the edge',
-  );
-  await expect(panelField(page, 'textbox', 'Mitigation 3 title')).toBeFocused();
-});
-
-test('Shift+Tab from Existing reaches Add after a new row became a record', async ({
-  page,
-}) => {
-  await openShopperTakeover(page);
-  await panelControl(page, 'Add mitigation').click();
-  await page.keyboard.type('Bound every upstream response');
-  await page.keyboard.press('Tab');
-
-  await selectByKeyboard(page, storefront.webShop);
-  await expandPane(page);
-  await expandThreat(page, storefront.basketPrice);
-  await panelControl(page, 'Add mitigation').click();
-  await page.keyboard.type('Price the basket on the server');
-  const existing = existingField(page, 'Existing mitigation');
-  await existing.focus();
-  await expect(panelField(page, 'textbox', 'Mitigation 3 title')).toHaveValue(
-    'Price the basket on the server',
-  );
-  await page.keyboard.press('Shift+Tab');
-
-  await expect(panelControl(page, 'Add mitigation')).toBeFocused();
-});
-
 test(
-  'Discard on a new row with typed text leaves no record and nothing to undo',
+  'pressing the word again puts its field away, text and all, with nothing to undo',
   { tag: '@phone' },
   async ({ page, isMobile }) => {
     await openShopperTakeover(page);
 
     const add = panelControl(page, 'Add mitigation');
     await add.click();
-    await page.keyboard.type('Strip caller tokens at the edge');
-    const discard = panelControl(page, 'Discard mitigation 2');
-    await (isMobile ? discard.tap() : discard.click());
+    await expect(add).toHaveAttribute('aria-expanded', 'true');
+    await (isMobile ? add.tap() : add.click());
+    await expect(recordFinder(page)).toHaveCount(0);
 
-    await expect(panelField(page, 'textbox', 'Mitigation 2 title')).toHaveCount(
-      0,
-    );
-    await expect(add).toBeFocused();
+    await add.click();
+    await page.keyboard.type('Strip caller tokens at the edge');
+    await (isMobile ? add.tap() : add.click());
+
+    await expect(recordFinder(page)).toHaveCount(0);
+    await expect(add).toHaveAttribute('aria-expanded', 'false');
     expect(await undoOffered(page)).toBe(false);
   },
 );
 
-test('leaving the empty row leaves no record and nothing to undo', async ({
+test('Escape puts the field away and leaves the panel open, with nothing to undo', async ({
   page,
 }) => {
   await openShopperTakeover(page);
 
   const add = panelControl(page, 'Add assumption');
   await add.click();
-  const prose = panelField(page, 'textbox', 'Assumption 1');
-  await expect(prose).toBeFocused();
-  await page.keyboard.press('Tab');
+  await page.keyboard.type('Callers');
+  await page.keyboard.press('Escape');
 
+  await expect(recordFinder(page)).toHaveCount(0);
   await expect(add).toBeFocused();
-  await expect(prose).toHaveCount(0);
+  await expect(threatPanel(page)).toBeVisible();
   expect(await undoOffered(page)).toBe(false);
 });
 
@@ -282,9 +241,7 @@ test('a linked record names the other threats that hold it by number, and unlink
   await openShopperTakeover(page);
 
   const bound = 'Bound every upstream response';
-  await panelControl(page, 'Add mitigation').click();
-  await page.keyboard.type(bound);
-  await page.keyboard.press('Tab');
+  await addRecord(page, 'mitigation', bound);
   await expect(
     panelField(page, 'textbox', 'Mitigation 2 description'),
   ).toBeFocused();
@@ -294,8 +251,7 @@ test('a linked record names the other threats that hold it by number, and unlink
   await expandPane(page);
   await expandThreat(page, storefront.basketPrice);
   expect(await mitigationOffered(page, bound)).toBe(true);
-  await chooseExisting(page, 'Existing mitigation', bound);
-  await panelControl(page, 'Link existing mitigation').click();
+  await linkRecord(page, 'mitigation', bound);
 
   const linked = panelControl(page, `Mitigation 3, ${bound}`);
   await expect(linked).toBeFocused();
@@ -338,11 +294,11 @@ test(
   { tag: '@phone' },
   async ({ page }) => {
     await openShopperTakeover(page);
-    await panelControl(page, 'Add mitigation').click();
-    await page.keyboard.insertText(
+    await addRecord(
+      page,
+      'mitigation',
       'The shop signs every basket token with a key that it rotates each day, and it refuses a basket whose token was signed with a key it has retired.',
     );
-    await page.keyboard.press('Tab');
     const unlink = panelControl(page, 'Unlink mitigation 2');
     await onScreen(unlink);
     await unlink.click();
@@ -357,7 +313,9 @@ test(
       await panelControl(page, 'Expand pane').click();
     } else {
       await onScreen(
-        threatPanel(page).getByRole('button', { name: /^Actions for /u }),
+        threatPanel(page).getByRole('button', {
+          name: /^Actions for (?!threat \d)/u,
+        }),
       );
       await runFromPanel(page, 'Widen pane');
       await openPanelActions(page);
@@ -378,9 +336,7 @@ test(
   { tag: '@phone' },
   async ({ page }) => {
     await openShopperTakeover(page);
-    await panelControl(page, 'Add mitigation').click();
-    await page.keyboard.type('Strip caller tokens at the edge');
-    await page.keyboard.press('Tab');
+    await addRecord(page, 'mitigation', 'Strip caller tokens at the edge');
     const description = panelField(page, 'textbox', 'Mitigation 2 description');
     await expect(description).toBeFocused();
 
@@ -504,12 +460,21 @@ test('a record arriving from another tab above the rows in view leaves those row
   await selectNode(page, storefront.shopper);
   await expandPane(page);
   await expandThreat(page, storefront.takeover);
-  await addRecord(page, 'assumption', 'Callers rotate their tokens.');
-  await addRecord(page, 'assumption', 'The edge strips unknown headers.');
-  await addRecord(page, 'assumption', 'Upstream logs never hold tokens.');
-  const addMitigation = panelControl(page, 'Add mitigation');
-  expect(await scrollPaneTo(addMitigation, 'top')).toBe(true);
-  const drawn = await settledBox(addMitigation);
+  for (const assumed of [
+    'Callers rotate their tokens.',
+    'The edge strips unknown headers.',
+    'Upstream logs never hold tokens.',
+    'The throttle counts each account.',
+    'Support staff never read a password.',
+  ]) {
+    await addRecord(page, 'assumption', assumed);
+  }
+  const inView = panelControl(
+    page,
+    'Assumption 1, Callers rotate their tokens.',
+  );
+  expect(await scrollPaneTo(inView, 'top')).toBe(true);
+  const drawn = await settledBox(inView);
 
   await selectNode(other, storefront.shopper);
   await expandThreat(other, storefront.takeover);
@@ -518,7 +483,7 @@ test('a record arriving from another tab above the rows in view leaves those row
   await expect(
     panelControl(page, 'Mitigation 2, Strip caller tokens at the edge'),
   ).toBeVisible();
-  expect(await settledBox(addMitigation)).toEqual(drawn);
+  expect(await settledBox(inView)).toEqual(drawn);
 });
 
 test(
@@ -555,9 +520,7 @@ test('a record edit in one tab reaches another, which keeps its own selection', 
   await selectNode(page, storefront.shopper);
   await expandPane(page);
   await expandThreat(page, storefront.takeover);
-  await panelControl(page, 'Add mitigation').click();
-  await page.keyboard.type('Strip caller tokens at the edge');
-  await page.keyboard.press('Tab');
+  await addRecord(page, 'mitigation', 'Strip caller tokens at the edge');
   await expect(
     panelField(page, 'combobox', 'Mitigation 2 status'),
   ).toBeVisible();
@@ -593,7 +556,9 @@ test(
     });
     await expect(details).toHaveText('Details');
 
-    await addRecord(page, 'assumption', 'The shopper signs in with a passkey.');
+    await panelControl(page, 'Add assumption').click();
+    await page.keyboard.type('The shopper signs in with a passkey.');
+    await page.keyboard.press('Tab');
 
     await expect(panelControl(page, 'Add assumption')).toBeFocused();
     await expect(details).toHaveAccessibleName(

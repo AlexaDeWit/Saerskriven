@@ -2,12 +2,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 import { onScreen, screenBoxOf } from './canvas.fixtures.js';
 import {
+  addRecord,
   allowClipboard,
+  attachments,
   canvasSurface,
-  chooseByKeyboard,
   chooseExisting,
   chooseInPanel,
   existingField,
+  existingList,
   editAnnouncement,
   expandThreat,
   nodeNamed,
@@ -25,6 +27,7 @@ import {
   storefront,
   threatPanel,
   threatSummary,
+  toggleAttachment,
   undoOffered,
   runFromPanel,
   openPanelActions,
@@ -68,16 +71,20 @@ const forgedCallback = /Forged payment callback/u;
 
 const paymentGateway = /^Payment\s*gateway, process/u;
 
-const wholeModelField = 'Applies to the whole model';
+const wholeModel = 'The whole model';
 
-const wholeModel = (page: Page): Locator =>
-  modelField(page, 'combobox', wholeModelField);
+const attachedTo = (page: Page): Locator => attachments(page, modelPanel(page));
 
-const attachedElements = (page: Page): Locator =>
-  modelPanel(page).getByRole('group', {
-    name: 'Attached elements',
-    exact: true,
-  });
+/** Takes the open threat off the one element its list says it is on. */
+const takeOffElement = async (page: Page): Promise<void> => {
+  if ((await existingList(page).count()) === 0) {
+    await attachedTo(page).click();
+  }
+  await existingList(page)
+    .locator('[aria-pressed="true"]')
+    .filter({ hasNotText: wholeModel })
+    .click();
+};
 
 const replaceText = async (field: Locator, text: string): Promise<void> => {
   await field.fill(text);
@@ -151,9 +158,7 @@ test("detaching a threat's last element from the model's list removes the threat
   const callback = modelThreat(page, forgedCallback);
   await expect(callback).toHaveAttribute('aria-expanded', 'true');
 
-  await attachedElements(page)
-    .getByRole('button', { name: /^Detach /u })
-    .click();
+  await takeOffElement(page);
 
   await expect(callback).toHaveCount(0);
   await expect(threatsTab(page)).toHaveText(/1/u);
@@ -178,10 +183,9 @@ test('Add a threat on the model panel adds a threat that applies to the whole mo
   await expect(
     modelPanel(page).getByRole('button', { name: /^12 /u, expanded: true }),
   ).toHaveAccessibleName(/Applies to the whole model$/u);
-  await expect(wholeModel(page)).toContainText('Yes');
-  await expect(
-    attachedElements(page).getByRole('button', { name: /^Detach /u }),
-  ).toHaveCount(0);
+  await expect(attachedTo(page)).toHaveText(
+    new RegExp(`^Attached elements ${wholeModel}`, 'u'),
+  );
 
   await runFromMenu(page, 'Undo');
   await expect(threatsTab(page)).toHaveText(/1/u);
@@ -195,22 +199,19 @@ test('a threat applied to the whole model stays when its last element is detache
   await openModelPanel(page, forgedCallback);
   const callback = modelThreat(page, forgedCallback);
   await expect(callback).toHaveAttribute('aria-expanded', 'true');
-  await expect(wholeModel(page)).toContainText('No');
+  await expect(attachedTo(page)).not.toContainText(wholeModel);
 
-  await chooseInPanel(page, wholeModelField, 'Yes', modelPanel(page));
+  await toggleAttachment(page, wholeModel, modelPanel(page));
   await expect(callback).toHaveAccessibleName(
     /Applies to the whole model On /u,
   );
-  await attachedElements(page)
-    .getByRole('button', { name: /^Detach /u })
-    .click();
+  await takeOffElement(page);
 
   await expect(callback).toHaveAccessibleName(/Applies to the whole model$/u);
   await expect(threatsTab(page)).toHaveText(/2/u);
-  await expect(wholeModel(page)).toBeFocused();
   await expect(editAnnouncement(page)).toContainText('7');
 
-  await chooseByKeyboard(page, 'ArrowDown');
+  await toggleAttachment(page, wholeModel);
   await expect(callback).toHaveCount(0);
   await expect(threatsTab(page)).toHaveText(/1/u);
   await expect(editAnnouncement(page)).toContainText('7');
@@ -237,12 +238,13 @@ test('a threat applied to the whole model in one tab reads so in another, and an
 
   await openModelPanel(page, forgedCallback);
   const here = modelThreat(page, forgedCallback);
-  await chooseInPanel(page, wholeModelField, 'Yes', modelPanel(page));
+  await toggleAttachment(page, wholeModel, modelPanel(page));
+  await page.keyboard.press('Escape');
 
   await expect(there).toHaveAccessibleName(/Applies to the whole model On /u);
   await runFromMenu(other, 'Undo');
   await expect(here).not.toHaveAccessibleName(/Applies to the whole model/u);
-  await expect(wholeModel(page)).toContainText('No');
+  await expect(attachedTo(page)).not.toContainText(wholeModel);
 });
 
 test('cutting an element of a threat that applies to the whole model and pasting it leaves one threat under its number', async ({
@@ -396,7 +398,7 @@ test(
 );
 
 test(
-  'a folded assumption keeps its status on one line beside a first line too long for the row',
+  'a folded assumption keeps its status on one line beside a text too long for the row',
   { tag: '@phone' },
   async ({ page }) => {
     await openTwoDiagrams(page);
@@ -407,8 +409,8 @@ test(
     expect(
       await headline
         .locator('span')
-        .evaluate((line) => line.scrollWidth > line.clientWidth),
-      'the first line is too long for its row',
+        .evaluate((line) => line.scrollHeight > line.clientHeight),
+      'the text is too long for its row',
     ).toBe(true);
 
     const lines = await modelField(page, 'combobox', 'Assumption 1 status')
@@ -433,10 +435,7 @@ test("applying a threat's assumption to the model keeps its threat link, and eac
     'Status',
   ).textContent();
   const rotate = 'Callers rotate their tokens.';
-  await panelControl(page, 'Add assumption').click();
-  await page.keyboard.type(rotate);
-  await page.keyboard.press('Tab');
-  await expect(panelControl(page, 'Add assumption')).toBeFocused();
+  await addRecord(page, 'assumption', rotate);
 
   await openModelPanel(page);
   await showDetails(page, modelPanel(page));
@@ -499,10 +498,7 @@ test('an older assumption linked after an added one lands after it, and leaves a
   const older = 'Callers rotate their tokens.';
   const added = 'The model is kept true by hand.';
   await openShopperTakeover(page);
-  await panelControl(page, 'Add assumption').click();
-  await page.keyboard.type(older);
-  await page.keyboard.press('Tab');
-  await expect(panelControl(page, 'Add assumption')).toBeFocused();
+  await addRecord(page, 'assumption', older);
 
   await openModelPanel(page);
   await showDetails(page, modelPanel(page));
@@ -606,7 +602,7 @@ test(
     expect((await said.textContent())?.length ?? 0).toBeLessThan(160);
 
     const actions = modelPanel(page).getByRole('button', {
-      name: /^Actions for /u,
+      name: /^Actions for (?!threat \d)/u,
     });
     if (await actions.isVisible()) {
       await onScreen(actions);

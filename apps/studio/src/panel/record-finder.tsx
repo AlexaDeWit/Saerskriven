@@ -1,0 +1,175 @@
+import { PlusIcon } from '@radix-ui/react-icons';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { announce } from '../canvas/announcements.js';
+import { useTranslator } from '../messages/locale.js';
+import type { Choice } from '../ui/choice-field.js';
+import {
+  enterList,
+  filteredList,
+  moveInList,
+  typeInFilter,
+} from '../ui/filtered-list.js';
+import { closestFirst } from '../ui/fuzzy-search.js';
+import { OptionDetail, OptionLabel, optionName } from '../ui/option-text.js';
+import { refusedText } from '../ui/text-field.js';
+import styles from './record-finder.module.css';
+
+type RecordFinderProps<Id extends string> = {
+  readonly noun: 'mitigation' | 'assumption';
+  readonly choices: readonly Choice<Id>[];
+  readonly onPick: (id: Id) => void;
+  readonly onWrite: (text: string) => void;
+  readonly onClose: () => void;
+};
+
+const keyed = (event: KeyboardEvent<HTMLElement>): void => {
+  moveInList(event);
+  typeInFilter(event);
+};
+
+/**
+ * One field that finds a record the model already holds, or writes a new one.
+ * What matches is listed under it, the closest first, and the new record
+ * last. Enter in the field writes the text as a new record. Escape closes it,
+ * and so does leaving it empty, except for a word that opens such a field,
+ * which closes it itself. Text the model refuses stays, with the reason
+ * under it.
+ */
+export function RecordFinder<Id extends string>({
+  noun,
+  choices,
+  onPick,
+  onWrite,
+  onClose,
+}: RecordFinderProps<Id>) {
+  const { t } = useTranslator();
+  const fieldId = useId();
+  const refusalId = useId();
+  const field = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState('');
+  const [tried, setTried] = useState(false);
+  const label = t(`fields.find-or-write-${noun}`);
+  const refusal = tried ? refusedText(() => label, text) : undefined;
+  const found = closestFirst(choices, text, (choice) => ({
+    name: optionName(choice.text),
+    detail: choice.text.detail,
+  }));
+  const written = text.trim();
+
+  useEffect(() => {
+    field.current?.focus();
+    field.current
+      ?.closest('[data-record-finder]')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, []);
+
+  const write = (): void => {
+    if (written === '') {
+      return;
+    }
+    const refused = refusedText(() => label, written);
+    if (refused === undefined) {
+      onWrite(written);
+      return;
+    }
+    setTried(true);
+    announce(refused.said);
+    field.current?.focus();
+  };
+
+  return (
+    <div
+      {...filteredList.root}
+      className={styles.finder}
+      data-record-finder={noun}
+      role="presentation"
+      onBlur={(event) => {
+        if (
+          text === '' &&
+          event.relatedTarget !== null &&
+          event.relatedTarget.closest('[data-add]') === null &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          onClose();
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <label className={styles.label} htmlFor={fieldId}>
+        {label}
+      </label>
+      <input
+        {...filteredList.filter}
+        aria-describedby={refusal === undefined ? undefined : refusalId}
+        aria-invalid={refusal !== undefined}
+        autoComplete="off"
+        className={styles.input}
+        id={fieldId}
+        onChange={(event) => {
+          setText(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          enterList(event);
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            write();
+          }
+        }}
+        ref={field}
+        type="text"
+        value={text}
+      />
+      {refusal !== undefined && (
+        <p className={styles.refusal} id={refusalId}>
+          {refusal.shown(t)}
+        </p>
+      )}
+      {(found.length > 0 || written !== '') && (
+        <div className={styles.found}>
+          {found.length > 0 && (
+            <ul
+              aria-label={t('panel.already-in-model')}
+              className={styles.list}
+            >
+              {found.map(({ id, text: option }) => (
+                <li key={id}>
+                  <button
+                    {...filteredList.item}
+                    className={styles.option}
+                    onClick={() => {
+                      onPick(id);
+                    }}
+                    onKeyDown={keyed}
+                    type="button"
+                  >
+                    <OptionLabel text={option} />
+                    <OptionDetail text={option} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {written !== '' && (
+            <button
+              {...filteredList.item}
+              className={`${styles.option} ${styles.fresh}`}
+              data-write-record=""
+              onClick={write}
+              onKeyDown={keyed}
+              type="button"
+            >
+              <PlusIcon aria-hidden="true" />
+              <span>{t(`panel.new-${noun}`, { text: written })}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
