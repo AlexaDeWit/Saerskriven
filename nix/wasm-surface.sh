@@ -7,8 +7,9 @@
 #
 #   bash ${./wasm-surface.sh} "$out/lib/module.wasm" memory compress ...
 #
-# rustc's wasm32-unknown-unknown target always exports the linker globals
-# __data_end and __heap_base, so a module's list names them too.
+# Up to the rustc of nixos-26.05, the wasm32-unknown-unknown target also
+# exported the linker globals __data_end and __heap_base. The rustc of
+# nixos-26.11 (1.99) exports neither, so the list no longer names them.
 
 set -euo pipefail
 

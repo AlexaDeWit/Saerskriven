@@ -80,7 +80,7 @@ stdenv.mkDerivation {
   installCheckPhase = ''
     runHook preInstallCheck
     bash ${./wasm-surface.sh} "$out"/lib/${lib.escapeShellArg file} \
-      memory ${lib.escapeShellArgs module.exports} __data_end __heap_base
+      memory ${lib.escapeShellArgs module.exports}
     runHook postInstallCheck
   '';
 

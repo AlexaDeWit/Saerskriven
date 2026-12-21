@@ -258,9 +258,8 @@ The builder runs two scripts on every module:
     Cargo configuration on Cargo's search path caps lints, forces a warning or
     wraps rustc
 - [`nix/wasm-surface.sh`](nix/wasm-surface.sh) runs on the built module and
-  refuses it unless it imports nothing and exports exactly `memory`, the calls
-  its module file names, and the linker globals `__data_end` and
-  `__heap_base`.
+  refuses it unless it imports nothing and exports exactly `memory` and the
+  calls its module file names.
 
 A manifest's own lint levels are not checked: `cargo metadata` does not report
 them, and the forbid at the crate root is the rule rustc enforces.
