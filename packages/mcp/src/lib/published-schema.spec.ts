@@ -54,6 +54,19 @@ describe('a schema as tools/list advertises it', () => {
     });
   });
 
+  it('leaves a literal value as it is, whatever keys it holds', () => {
+    const literal = { description: 'Text.', maximum: geometryLimits.bound };
+    expect(
+      compacted({
+        description: 'Text.',
+        properties: { one: { default: literal, description: 'Text.' } },
+      }),
+    ).toEqual({
+      description: 'Text.',
+      properties: { one: { default: literal } },
+    });
+  });
+
   it('still refuses a coordinate past the bound it no longer lists', async () => {
     const outcome = await published(schema)['~standard'].validate({
       first: { at: { x: geometryLimits.bound + 1, y: 0 }, tags: [] },

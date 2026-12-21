@@ -3,6 +3,8 @@ import { geometryLimits } from '@saerskriven/model';
 
 type JsonSchema = Record<string, unknown>;
 
+const literalKeys = new Set(['const', 'default', 'enum', 'examples']);
+
 /**
  * A tool schema as `tools/list` advertises it, every word of which a host
  * may put in an agent's context: validation is the schema's own, unchanged,
@@ -30,34 +32,37 @@ export function published<Input, Output>(
 
 /** A JSON Schema with {@link published}'s restatements left out. */
 export function compacted(schema: JsonSchema): JsonSchema {
-  const described = new Set<string>();
-  return Object.fromEntries(
-    Object.entries(schema)
-      .filter(([key]) => key !== '$schema')
-      .map(([key, value]) => [key, compactedNode(value, described)]),
+  return compactedObject(
+    Object.fromEntries(
+      Object.entries(schema).filter(([key]) => key !== '$schema'),
+    ),
+    new Set<string>(),
   );
 }
 
-function compactedNode(node: unknown, described: Set<string>): unknown {
-  if (Array.isArray(node)) {
-    return node.map((item) => compactedNode(item, described));
-  }
-  if (typeof node !== 'object' || node === null) {
-    return node;
-  }
+function compactedObject(node: object, described: Set<string>): JsonSchema {
   const entries: [string, unknown][] = [];
   for (const [key, value] of Object.entries(node)) {
-    if (key === 'description' && typeof value === 'string') {
+    if (literalKeys.has(key)) {
+      entries.push([key, value]);
+    } else if (key === 'description' && typeof value === 'string') {
       if (described.has(value)) continue;
       described.add(value);
       entries.push([key, value]);
-    } else if (isGeometryBound(key, value)) {
-      continue;
-    } else {
-      entries.push([key, compactedNode(value, described)]);
+    } else if (!isGeometryBound(key, value)) {
+      entries.push([key, compactedValue(value, described)]);
     }
   }
   return Object.fromEntries(entries);
+}
+
+function compactedValue(value: unknown, described: Set<string>): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => compactedValue(item, described));
+  }
+  return typeof value === 'object' && value !== null
+    ? compactedObject(value, described)
+    : value;
 }
 
 function isGeometryBound(key: string, value: unknown): boolean {
