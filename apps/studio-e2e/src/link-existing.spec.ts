@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { nextFrame } from './frame-time.fixtures.js';
 import {
   expandThreat,
   focusedOption,
@@ -6,6 +7,7 @@ import {
   panelControl,
   panelField,
   runFromMenu,
+  scrollCue,
   selectByKeyboard,
   storefront,
   threatPanel,
@@ -37,6 +39,7 @@ const openPicker = async (page: Page) => {
   const trigger = panelField(page, 'combobox', 'Existing mitigation');
   await trigger.scrollIntoViewIfNeeded();
   await expect(trigger).toBeInViewport({ ratio: 1 });
+  await page.mouse.move(0, 0);
   return trigger;
 };
 
@@ -87,6 +90,52 @@ test('the keyboard links the last mitigation offered', async ({ page }) => {
   await expect(
     panelField(page, 'textbox', 'Mitigation 2 description'),
   ).toHaveValue(offered.last.description);
+});
+
+const scrollOf = async (
+  option: Locator,
+  toEnd: boolean,
+): Promise<{ readonly top: number; readonly end: number }> =>
+  option.evaluate((row, scroll) => {
+    let box = row.parentElement;
+    while (box !== null && box.scrollHeight <= box.clientHeight) {
+      box = box.parentElement;
+    }
+    if (box === null) {
+      return { top: Number.NaN, end: Number.NaN };
+    }
+    if (scroll) {
+      box.scrollTop = box.scrollHeight;
+    }
+    return { top: box.scrollTop, end: box.scrollHeight - box.clientHeight };
+  }, toEnd);
+
+test('a list scrolled to its end from the first mitigation offered stays at its end, and the last mitigation links from there', async ({
+  page,
+}) => {
+  const trigger = await openPicker(page);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const listbox = page.getByRole('listbox');
+  await expect(focusedOption(page)).toHaveAccessibleName(offered.first.name);
+  const last = listbox.getByRole('option', { name: offered.last.name });
+  await expect(scrollCue(page, 'later')).toBeVisible();
+  await expect(last).not.toBeInViewport({ ratio: 1 });
+
+  const { end } = await scrollOf(last, true);
+  expect(end).toBeGreaterThan(0);
+  await expect(scrollCue(page, 'earlier')).toBeVisible();
+  await nextFrame(page);
+  await nextFrame(page);
+  expect(Math.ceil((await scrollOf(last, false)).top)).toBeGreaterThanOrEqual(
+    Math.floor(end),
+  );
+  await expect(last).toBeInViewport({ ratio: 1 });
+
+  await last.click();
+  await expect(listbox).toHaveCount(0);
+  await panelControl(page, 'Link existing mitigation').click();
+  await expect(linkedToggle(page)).toHaveAccessibleName(offered.last.toggle);
 });
 
 const suffixShownIn = async (holder: Locator): Promise<string> => {

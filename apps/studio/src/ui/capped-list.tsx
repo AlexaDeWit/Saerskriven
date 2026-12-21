@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode, UIEvent } from 'react';
 import { Select } from 'radix-ui';
 
 import styles from './capped-list.module.css';
@@ -20,7 +20,12 @@ type CappedListProps = {
  * `Select.Root`, which supplies the select's state and portals the overlay.
  * It cancels the default of an Enter keydown, so the key press ends with the
  * choice: Radix commits as the key goes down, and the keypress that follows
- * would go to whatever control the choice moved focus to.
+ * would go to whatever control the choice moved focus to. Radix scrolls the
+ * row holding the keyboard cursor back into view when a cue appears, which
+ * happens on the first scroll off either end. A swipe or a wheel turn that
+ * leaves that row out of view would be undone at once, so the row gives
+ * the cursor back to the list then, as a row the pointer leaves does.
+ * A keyboard move keeps its row in view and is unaffected.
  */
 export function CappedList({
   contentClassName,
@@ -41,7 +46,10 @@ export function CappedList({
       >
         <ChevronUpIcon aria-hidden="true" />
       </Select.ScrollUpButton>
-      <Select.Viewport className={`${styles.viewport} ${viewportClassName}`}>
+      <Select.Viewport
+        className={`${styles.viewport} ${viewportClassName}`}
+        onScroll={releaseRowScrolledAway}
+      >
         {children}
       </Select.Viewport>
       <Select.ScrollDownButton
@@ -52,6 +60,45 @@ export function CappedList({
       </Select.ScrollDownButton>
     </Select.Content>
   );
+}
+
+const scrolledTo = new WeakMap<Element, number>();
+
+function releaseRowScrolledAway(event: UIEvent<HTMLDivElement>): void {
+  const viewport = event.currentTarget;
+  const was = scrolledTo.get(viewport) ?? 0;
+  const now = viewport.scrollTop;
+  scrolledTo.set(viewport, now);
+  const furthest = viewport.scrollHeight - viewport.clientHeight;
+  const cueAppears =
+    (was <= 0 && now > 0) ||
+    (Math.ceil(was) >= furthest && Math.ceil(now) < furthest);
+  const row = document.activeElement;
+  if (
+    !cueAppears ||
+    !(row instanceof HTMLElement) ||
+    row.getAttribute('role') !== 'option' ||
+    !viewport.contains(row)
+  ) {
+    return;
+  }
+  const style = getComputedStyle(viewport);
+  const box = viewport.getBoundingClientRect();
+  const edges = row.getBoundingClientRect();
+  const inView =
+    (now <= 0 || edges.top >= box.top + lengthOf(style.scrollPaddingTop) - 1) &&
+    (Math.ceil(now) >= furthest ||
+      edges.bottom <= box.bottom - lengthOf(style.scrollPaddingBottom) + 1);
+  if (!inView) {
+    row
+      .closest<HTMLElement>('[role="listbox"]')
+      ?.focus({ preventScroll: true });
+  }
+}
+
+function lengthOf(css: string): number {
+  const length = Number.parseFloat(css);
+  return Number.isFinite(length) ? length : 0;
 }
 
 function endPressWithChoice(event: KeyboardEvent): void {
