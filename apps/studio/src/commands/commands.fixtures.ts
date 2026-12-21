@@ -22,6 +22,7 @@ export function recordingSurface(): RecordingSurface {
         open: note('open'),
         save: note('save'),
         saveAs: note('saveAs'),
+        convert: note('convert'),
         exportDiagram: note('exportDiagram'),
         exportRegister: note('exportRegister'),
         exportCompleteMarkdown: note('exportCompleteMarkdown'),

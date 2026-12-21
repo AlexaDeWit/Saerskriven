@@ -125,4 +125,5 @@ export const panelSv = catalogue(panelMessages)('sv')({
     one: '{count} hot visas.',
     other: '{count} hot visas.',
   },
+  'not-kept': 'Behålls inte i en {format}-fil: {features}.',
 });

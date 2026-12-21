@@ -110,7 +110,9 @@ export function fileOwnership<Handle>(
  * File operations defer handle adoption until settlement. Exports never
  * change the association. `keepsRecent` says whether the platform keeps a
  * reference to a file that a later visit can reopen. Where it keeps none, the
- * recent list is empty.
+ * recent list is empty. `saveAs` given `beside` starts its picker in the
+ * folder of the file held, and lets go of that file unless it writes another,
+ * so a Save after a dismissed picker writes to neither.
  */
 export type FileBridge = {
   open(maxBytes: number): Promise<FileResult<OpenOutcome>>;
@@ -127,6 +129,7 @@ export type FileBridge = {
     name: string,
     types: readonly SaveFileType[],
     text: SaveText,
+    beside?: boolean,
   ): Promise<FileResult<SaveOutcome>>;
   exportFile(
     name: string,

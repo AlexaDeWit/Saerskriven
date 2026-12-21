@@ -26,6 +26,7 @@ import { nameOf } from '../store/state.js';
 import { useModelStore } from '../store/store.js';
 import { useCloseFocus } from '../ui/close-focus.js';
 import type { ColourMode } from '../theme-preference.js';
+import { notKeptIn } from './capabilities.js';
 import { DiagramSwitcher } from './diagram-switcher.js';
 import {
   MenuCommand,
@@ -301,6 +302,7 @@ function FileMenu({
     (state) => activeDiagram(state) === undefined,
   );
   const format = formatOf(file);
+  const convertible = notKeptIn(file).size > 0;
   const askingOpen = opening && unsaved;
   const askingClose = closing && unsaved;
 
@@ -359,6 +361,7 @@ function FileMenu({
               })}
             </MenuItem>
           ))}
+      {convertible && <MenuCommand command="convert" />}
       <ExportMenu />
       <UnsavedChangesCommand
         asking={askingLink}

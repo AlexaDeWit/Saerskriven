@@ -137,4 +137,10 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
     'La description du modèle contient un caractère que le modèle n’accepte pas.',
   'op-contributor-character':
     'L’entrée {entry} des contributeurs contient un caractère que le modèle n’accepte pas.',
+  'accent-not-kept':
+    'Aucun accent donné : un fichier {format} ne garde pas ceci : {features}. Convertissez en modèle Saerskriven pour donner des accents.',
+  'merge-not-kept':
+    'Rien n’a été fusionné : un fichier {format} ne garde pas ceci : {features}. Convertissez en modèle Saerskriven pour les fusionner.',
+  'paste-not-kept':
+    'Rien n’a été collé : un fichier {format} ne garde pas ceci : {features}. Convertissez en modèle Saerskriven pour le coller.',
 });

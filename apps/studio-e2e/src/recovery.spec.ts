@@ -14,6 +14,7 @@ import {
   savedFile,
   withFailingFirstDraw,
   withRecoverySnapshot,
+  dismissConvertOffer,
 } from './studio.fixtures.js';
 
 const handleWriteKey = 'saerskrivenRecoveryTestHandleWrite';
@@ -48,6 +49,7 @@ test('reload restores the last completed edit', async ({ page }) => {
   await openPlaceholder(page);
   await runFromMenu(page, 'Open');
   await expect(nodeNamed(page, /^Booking service, process/u)).toBeVisible();
+  await dismissConvertOffer(page);
   await canvasSettled(page);
 
   await nodeNamed(page, /^Booking service, process/u).dblclick();

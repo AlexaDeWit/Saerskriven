@@ -8,6 +8,8 @@ import {
   type ElementId,
   type ElementProperties,
   type Model,
+  linksOf,
+  tagsOf,
 } from '@saerskriven/model';
 import { Collapsible } from 'radix-ui';
 import { useEffect, useState } from 'react';
@@ -16,6 +18,8 @@ import {
   announceRefusal,
   resetAnnouncements,
 } from '../canvas/announcements.js';
+import { useKeeps, useStaysShown } from '../files/capabilities.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import type { StudioTranslator } from '../messages/catalogues.js';
@@ -58,7 +62,10 @@ export type ElementPropertyDrafts = Map<ElementId, Map<string, PropertyDraft>>;
  * Edits the selected element's description and scope, and for every kind but
  * a note its security facts, through the model store's history and
  * validation. The security facts sit in a disclosure that stays open while
- * one of them holds a refused draft.
+ * one of them holds a refused draft. While the open file's format keeps no
+ * relationship to an element of another diagram, a relationship list offers
+ * only the elements of the diagram on screen, and one line names what the
+ * format leaves off, with Convert beside it.
  */
 export function ElementPropertiesEditor({
   elementId,
@@ -70,9 +77,20 @@ export function ElementPropertiesEditor({
   const { t } = useTranslator();
   const model = useModelStore(useShallow(elementsAndDiagrams));
   const onScreen = useModelStore(activeDiagram);
+  const keepsElsewhere = useKeeps('cross-diagram-relationships');
   const [diagram] = diagramsOf(model, elementId);
   const element = model.elements.find(
     (candidate) => candidate.id === elementId,
+  );
+  const keepsLinks = useKeeps('links');
+  const keepsTags = useKeeps('tags');
+  const linksShown = useStaysShown(
+    keepsLinks || (element !== undefined && linksOf(element).length > 0),
+    elementId,
+  );
+  const tagsShown = useStaysShown(
+    keepsTags || (element !== undefined && tagsOf(element).length > 0),
+    elementId,
   );
   const [refusals, setRefusals] = useState(
     () => drafts?.get(elementId) ?? new Map<string, PropertyDraft>(),
@@ -144,6 +162,13 @@ export function ElementPropertiesEditor({
         held={assumptionHeld(current.get(assumptionDraft))}
         onHeld={heldAssumption}
       />
+      <NotKept
+        features={leftOff(element).filter(
+          (feature) =>
+            !(feature === 'links' && linksShown) &&
+            !(feature === 'tags' && tagsShown),
+        )}
+      />
       {element.kind !== 'text' && (
         <Collapsible.Root
           className={styles.properties}
@@ -169,6 +194,11 @@ export function ElementPropertiesEditor({
               <PropertyFields
                 element={element}
                 elements={model.elements}
+                offered={
+                  keepsElsewhere
+                    ? model.elements
+                    : drawnOn(model.elements, onScreen)
+                }
                 elsewhere={elsewhereOf(model, onScreen, t)}
                 commit={commit}
                 refused={refused}
@@ -180,6 +210,29 @@ export function ElementPropertiesEditor({
       )}
     </>
   );
+}
+
+const leftOffEverywhere = ['links', 'tags'] as const;
+
+function leftOff(element: Element) {
+  return [
+    ...leftOffEverywhere,
+    ...(element.kind === 'text' || element.kind === 'trust-boundary'
+      ? (['note-names-and-scope'] as const)
+      : []),
+    ...(element.kind === 'flow' || element.kind === 'trust-boundary'
+      ? (['cross-diagram-relationships'] as const)
+      : []),
+  ];
+}
+
+function drawnOn(
+  elements: readonly Element[],
+  diagram: Diagram | undefined,
+): readonly Element[] {
+  const here =
+    diagram === undefined ? new Set<string>() : elementIdsIn(diagram);
+  return elements.filter(({ id }) => here.has(id));
 }
 
 function elsewhereOf(
@@ -242,6 +295,7 @@ function propertyValue(
 function PropertyFields({
   element,
   elements,
+  offered,
   elsewhere,
   commit,
   refused,
@@ -249,6 +303,7 @@ function PropertyFields({
 }: {
   readonly element: Exclude<Element, { kind: 'text' }>;
   readonly elements: readonly Element[];
+  readonly offered: readonly Element[];
   readonly elsewhere: ReadonlyMap<ElementId, string>;
   readonly commit: (properties: ElementProperties) => void;
   readonly refused: (
@@ -377,7 +432,7 @@ function PropertyFields({
         <RelationshipProperty
           relationship="crossed-trust-boundaries"
           value={element.trustBoundaryIds}
-          choices={elements.filter(
+          choices={offered.filter(
             (candidate) => candidate.kind === 'trust-boundary',
           )}
           elements={elements}
@@ -394,7 +449,7 @@ function PropertyFields({
       <RelationshipProperty
         relationship="contained-elements"
         value={element.containedElements}
-        choices={elements.filter((candidate) => candidate.id !== element.id)}
+        choices={offered.filter((candidate) => candidate.id !== element.id)}
         elements={elements}
         elsewhere={elsewhere}
         onCommit={(value) => {
@@ -404,7 +459,7 @@ function PropertyFields({
       <RelationshipProperty
         relationship="crossing-flows"
         value={element.crossingFlows}
-        choices={elements.filter((candidate) => candidate.kind === 'flow')}
+        choices={offered.filter((candidate) => candidate.kind === 'flow')}
         elements={elements}
         elsewhere={elsewhere}
         onCommit={(value) => {

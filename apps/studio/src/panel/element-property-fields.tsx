@@ -126,7 +126,11 @@ export function TextProperty({
  * duplicates until explicitly removed. `elements` is the model's, which name
  * a flow left unlabelled by its ends, and `elsewhere` gives the title of a
  * diagram drawing each target the diagram on screen does not, which its
- * option shows beside it, as the attach list does.
+ * option shows beside it, as the attach list does. A target the list holds
+ * that `choices` leaves out, as an element of another diagram is while the
+ * open file's format keeps no such relationship, shows under its own name in
+ * its row, which offers it and `choices` alone, so it can be kept, replaced
+ * or removed and no other such target added.
  */
 export function RelationshipProperty({
   relationship,
@@ -148,8 +152,14 @@ export function RelationshipProperty({
   const addition =
     chosen !== undefined && options.includes(chosen) ? chosen : options[0];
   const known = elementsById(elements);
+  const heldElsewhere = [...new Set(value ?? [])].flatMap((id) => {
+    const element = options.includes(id) ? undefined : known.get(id);
+    return element === undefined ? [] : [element];
+  });
   const labelled = distinctLabels(
-    choices.map((element) => labelledElement(element, known, t)),
+    [...choices, ...heldElsewhere].map((element) =>
+      labelledElement(element, known, t),
+    ),
   );
   const labelOf = (id: ElementId): OptionText => {
     const text = labelled.get(id) ?? { label: id };
@@ -181,7 +191,7 @@ export function RelationshipProperty({
                   number: index + 1,
                 })}
                 value={id}
-                options={options}
+                options={options.includes(id) ? options : [id, ...options]}
                 labelOf={labelOf}
                 onCommit={(replacement) => {
                   onCommit(

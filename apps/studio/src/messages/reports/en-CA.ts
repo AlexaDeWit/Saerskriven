@@ -8,6 +8,12 @@ export const reportsEnCA = catalogue(reportMessages)('en-CA')({
   'opened-read-only':
     '{format} opens as a new model. Saerskriven does not write {format}, so Save makes a Saerskriven file. The opened file stays as it is.',
   saved: 'Not kept by this save:',
+  'convert-region': 'Conversion offer',
+  'convert-offer':
+    '{format} files cannot keep everything a Saerskriven model holds, so the studio leaves these off while this file is open: {features}.',
+  'convert-offer-save':
+    'Convert makes it a Saerskriven model and asks where to save it, beside this file, which stays as it is.',
+  'dismiss-convert': 'Dismiss conversion offer',
   'dismiss-report': 'Dismiss report',
   'dismiss-export': 'Dismiss export report',
   'write-refused': 'Saerskriven could not write the export.',

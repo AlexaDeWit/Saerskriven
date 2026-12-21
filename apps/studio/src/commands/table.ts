@@ -8,6 +8,7 @@ import {
   pasteSelected,
 } from '../canvas/clipboard.js';
 import { openAddExisting } from '../canvas/add-existing.js';
+import { convertible } from '../files/capabilities.js';
 import { mergeable, openMergeInto } from '../canvas/merge-into.js';
 import { startFlow } from '../canvas/connecting.js';
 import {
@@ -195,6 +196,14 @@ export const commandTable = {
     when: 'commands.when-anywhere',
     inTextFields: true,
     operation: 'saveAs',
+  }),
+  convert: fileCommand({
+    id: 'convert',
+    label: 'commands.label-convert',
+    shortcuts: [],
+    when: 'commands.when-file-menu',
+    available: convertible,
+    operation: 'convert',
   }),
   'export-diagram': fileCommand({
     id: 'export-diagram',

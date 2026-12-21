@@ -135,4 +135,5 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
     many: '{count} de menaces affichées.',
     other: '{count} menaces affichées.',
   },
+  'not-kept': 'Non conservé dans un fichier {format} : {features}.',
 });

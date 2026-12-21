@@ -99,4 +99,5 @@ export const panelMessages = {
   'register-count-filtered': text({ shown: 'number', total: 'number' }),
   'register-no-tagged': text(),
   'register-filter-shown': plural('count'),
+  'not-kept': text({ format: 'text', features: 'list' }),
 } as const;

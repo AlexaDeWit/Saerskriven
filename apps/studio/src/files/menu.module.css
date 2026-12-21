@@ -235,6 +235,13 @@
   overflow-wrap: anywhere;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--saer-space-2);
+  margin-bottom: var(--saer-space-2);
+}
+
 .dismiss {
   padding: var(--saer-space-2) var(--saer-space-3);
   border: 1px solid var(--saer-colour-border);

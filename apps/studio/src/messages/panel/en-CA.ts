@@ -125,4 +125,5 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
     one: '{count} threat shown.',
     other: '{count} threats shown.',
   },
+  'not-kept': 'Not kept in a {format} file: {features}.',
 });

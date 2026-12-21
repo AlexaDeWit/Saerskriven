@@ -67,13 +67,87 @@ whatever its extension. What Save does next depends on the format:
 - OTM and TM-BOM: Saerskriven reads these and does not write them, so the file
   opens as a new, unsaved model under a notice saying so, and no Save ever
   writes to it. Save makes a Saerskriven YAML file under the file's stem, as
-  `example.yaml` for `example.json`: the save picker proposes that name, and a
-  browser without one downloads under it. What each format becomes is in
+  `example.yaml` for `example.json`, or `example.saerskriven.yaml` for
+  `example.yaml`, so the new file never takes the source's name: the save
+  picker proposes that name, and a browser without one downloads under it.
+  What each format becomes is in
   [OTM and TM-BOM](#otm-and-tm-bom).
 
 Saerskriven YAML alone keeps everything the model holds. A save in Threat
 Dragon is best effort, and its report, **Not kept by this save**, names what it
 loses ([what each format keeps](formats.md)).
+
+While a Threat Dragon file is open, the studio leaves off what a save to it
+would not keep as designed ([what each format keeps](formats.md)), so work
+the file would lose is not done in the first place. Opening one shows a
+notice naming what is left off, with **Convert to a Saerskriven model** and a
+Dismiss button; it stays until you press one of them. Convert stays in the
+File menu, and beside each line that says a control is left off, for as long
+as the file is open. It makes the model a Saerskriven model under the file's
+name with `.yaml`, as `model.yaml` for `model.json`, or with
+`.saerskriven.yaml` where the file already ends `.yaml`, as the MCP server's
+convert step does, and asks where to save it
+in the save picker, starting in the Threat Dragon file's folder; a browser
+without one downloads it under that name. The Threat Dragon file stays as it
+is, and no later Save writes to it, even when the picker is dismissed, which
+leaves the converted model unsaved. Everything is on again from then on.
+
+What a Threat Dragon file leaves off:
+
+- Links and tags: the Links group and the tag field of an element, a threat
+  and a mitigation.
+- Assumptions: adding or linking one, on a threat, on an element and on the
+  model.
+- Mitigations: a second mitigation on a threat, linking one from another
+  threat, a mitigation's title and its status, which Threat Dragon gives from
+  the threat's status. A new mitigation starts with that status, implemented
+  on a mitigated threat and proposed otherwise.
+- Threats on the whole model: Add threat in the model panel, and Applies to
+  the whole model on a threat.
+- Threats on a trust boundary or a text: Add threat with one selected, and
+  both kinds in a threat's attach picker.
+- PLOT4ai categories, which Threat Dragon reads back as custom ones.
+- Out of scope, and its reason, on a text and a trust boundary.
+- Accents: the accent bar.
+- An element on more than one diagram: Add existing element, whose key says
+  why, and in Merge an element into this one each element whose merge would
+  put the one kept on another diagram, with a line saying why.
+- Note names: a new note takes no name, since Threat Dragon keeps a note's
+  text alone; the studio has no control for a note's name, and an unnamed
+  note is spoken as a note.
+- A relationship to an element of another diagram: a relationship list offers
+  the elements of the diagram on screen.
+- A width or a height under 10: Position and size refuses one.
+- Paste, and a merge, where what it adds is something of the above; the
+  status line says what.
+
+A control is still shown where the model already holds what it edits, as a
+model saved as Threat Dragon JSON from Saerskriven YAML can, so nothing the
+model holds is hidden, and it keeps or clears that without adding more: the
+Links group and the tag field where they hold some, each link and tag with
+Remove alone, no Edit, Add link or field for a new tag, and the line saying
+why with Convert in their place, staying once emptied while the element or
+threat is selected; Out of scope on a text or a trust boundary that is out
+of scope, a mitigation's title where it has one, and Applies to the whole
+model on a threat that applies to it. A relationship to an element of
+another diagram shows under that element's name, its row offering it and
+the elements of the diagram on screen. The accent bar shows while the
+selection holds an accent, or focus is in it, with No accent alone and the
+line saying why; an accent command gives no accent, and the status line
+says why and that Convert keeps accents. A mitigation whose status is
+not the one Threat Dragon gives from its threat's shows its status, offering
+that status and the one Threat Dragon gives. An assumption's status stays
+off. A new diagram takes the next whole number as its id, which Threat
+Dragon keeps, and a position is rounded to a whole number on save as
+before.
+
+The notice offering to convert shows on opening a file, so a session
+restored after a reload, with a Threat Dragon file open, shows none; Convert
+stays in the File menu. Undo and redo follow the model's history, not the
+file's format: after a **Save as** Threat Dragon JSON, undo or redo can
+bring back what Threat Dragon does not keep, such as a tag removed before
+the save, and the next save reports it in **Not kept by this save**. The
+offer to convert goes once a save makes the file Saerskriven YAML.
 
 Where the browser offers the File System Access API, Save writes to the file
 that was opened or last saved as, without asking. With no such file, as for a
@@ -361,6 +435,9 @@ the list would be empty, and E then says so.
 
 The list holds no flows. A flow already on the diagram whose end was drawn
 away from an added element attaches to it.
+
+While a Threat Dragon file is open, Add existing element is unavailable and E
+says why: Threat Dragon draws an element on one diagram ([Files](#files)).
 
 An element on more than one diagram carries no mark on the canvas. Its
 accessible name ends by naming the others ([Accessibility](#accessibility)),
@@ -658,6 +735,9 @@ An accent draws attention to an element or a flow: one path through a diagram
 during a discussion, or the parts a copy of a diagram is kept to show. It
 means nothing to the model: no rule reads it and no threat depends on it. A
 set of accented Notes can serve as the diagram's legend.
+
+While a Threat Dragon file is open the accent bar is left off, since Threat
+Dragon keeps no accent ([Files](#files)).
 
 The card's third row is the accent bar: no accent, four strong accents and
 four light ones, each drawn as an element holding it. Select one or more

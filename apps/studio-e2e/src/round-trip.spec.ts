@@ -19,6 +19,7 @@ import {
   savedFile,
   selectByKeyboard,
   threatPanel,
+  dismissConvertOffer,
 } from './studio.fixtures.js';
 
 const addedTitle = 'Paper archive holds records nobody filed';
@@ -44,6 +45,7 @@ test('opens a Threat Dragon file, edits it on both surfaces, and saves a valid, 
   page,
 }) => {
   await openFile(page, featureCompleteFile);
+  await dismissConvertOffer(page);
 
   const booking = await selectByKeyboard(page, /^Booking service, process/u);
   const placed = await placeOf(booking);

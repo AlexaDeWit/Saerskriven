@@ -5,6 +5,7 @@ import {
   fragmentHeldThreats,
   fragmentRecordCounts,
   generateElementId,
+  insertFragment,
   remapFragment,
   selectionFragment,
   type Model,
@@ -20,6 +21,9 @@ import { FileLifecycle, type State } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { writeClipboard } from '../system-clipboard.js';
 import { describeOperation } from '../ui/failure-notice.js';
+import { featuresMadeBy } from '../files/capabilities.js';
+import { formatOf } from '../files/session.js';
+import { formatNames } from '../format-names.js';
 import { announce } from './announcements.js';
 import { commandDecimals } from './stored-decimals.js';
 import {
@@ -183,6 +187,19 @@ function insertCopy(fragment: Model, offset: Point, said: Said): boolean {
     remapped.success,
   );
   const attached = fragmentHeldThreats(state.present, remapped.success).length;
+  const inserted = insertFragment(state.present, diagramId, remapped.success);
+  const lost = Result.isSuccess(inserted)
+    ? featuresMadeBy(state, state.present, inserted.success)
+    : [];
+  if (lost.length > 0) {
+    announce((t) =>
+      t('notice.paste-not-kept', {
+        format: formatNames[formatOf(state.file)],
+        features: lost.map((feature) => t(`enums.feature-${feature}`)),
+      }),
+    );
+    return false;
+  }
   dispatch(Action.InsertFragment({ diagramId, fragment: remapped.success }));
   if (modelStore.getState().present === state.present) {
     return false;

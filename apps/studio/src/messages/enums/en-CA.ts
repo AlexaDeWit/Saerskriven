@@ -34,4 +34,30 @@ export const enumsEnCA = catalogue(enumMessages)('en-CA')({
   'side-right': 'Right',
   'side-bottom': 'Bottom',
   'side-left': 'Left',
+  'feature-elements-and-flows': 'elements and flows',
+  'feature-security-facts': 'security facts',
+  'feature-note-names-and-scope':
+    'the name of a text, and the scope of a text or a trust boundary',
+  'feature-diagrams': 'diagram ids that are not whole numbers',
+  'feature-positions': 'positions',
+  'feature-waypoints': 'bends',
+  'feature-small-sizes': 'sizes under 10',
+  'feature-pinned-sides': 'pinned sides of flow ends',
+  'feature-shared-elements': 'elements on several diagrams',
+  'feature-away-ends': 'flow ends drawn away from their element',
+  'feature-cross-diagram-relationships':
+    'relationships to other diagrams’ elements',
+  'feature-accents': 'accents',
+  'feature-threats': 'PLOT4ai categories',
+  'feature-threats-on-boundaries-and-notes':
+    'threats on trust boundaries and texts',
+  'feature-model-wide-threats': 'threats on the whole model',
+  'feature-mitigation-records':
+    'mitigation titles and statuses, more than one mitigation on a threat, and one mitigation on several threats',
+  'feature-assumptions': 'assumptions',
+  'feature-links': 'links',
+  'feature-tags': 'tags',
+  'feature-model-metadata': 'model details',
+  'feature-undeclared-keys': 'keys this release does not declare',
+  'feature-foreign-fields': 'the format’s own fields',
 });

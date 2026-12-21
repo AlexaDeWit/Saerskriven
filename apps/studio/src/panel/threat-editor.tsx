@@ -6,6 +6,8 @@ import {
 } from '@saerskriven/model';
 import { Accordion } from 'radix-ui';
 import { useEffect, useId, useRef, type RefObject } from 'react';
+import { useKeeps, useStaysShown } from '../files/capabilities.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { CategoryField } from '../ui/category-field.js';
 import { SeverityField } from '../ui/severity-field.js';
@@ -42,7 +44,11 @@ export type ThreatEditorProps = {
 
 /**
  * An expandable threat with one commit per field.
- * Refusal notes unmount with the fields when the threat collapses.
+ * Refusal notes unmount with the fields when the threat collapses. While the
+ * open file's format keeps no links or tags, those groups are left off unless
+ * the threat holds some, and one line under the description names what is
+ * left off, with Convert beside it. A group the threat holds some of only
+ * removes, says why itself, and stays while the threat is open.
  */
 export function ThreatEditor({
   threat,
@@ -105,6 +111,13 @@ function ThreatFields({
   const { t } = useTranslator();
   const { refusals, note, refused } = useRefusals(onRefusal);
   const spread = threat.elements.length;
+  const keepsLinks = useKeeps('links');
+  const keepsTags = useKeeps('tags');
+  const keepsPlot4ai = useKeeps('threats');
+  const links = linksOf(threat);
+  const tags = tagsOf(threat);
+  const linksShown = useStaysShown(keepsLinks || links.length > 0, threat.id);
+  const tagsShown = useStaysShown(keepsTags || tags.length > 0, threat.id);
 
   return (
     <>
@@ -123,6 +136,7 @@ function ThreatFields({
         onCommit={(category) => {
           onCommit({ category });
         }}
+        plot4ai={keepsPlot4ai}
         value={threat.category}
       />
       <ProseField
@@ -136,18 +150,34 @@ function ThreatFields({
         onRefused={refused('Description')}
         value={threat.description}
       />
-      <LinksGroup
-        links={linksOf(threat)}
-        onCommit={(links) => {
-          onCommit({ links: links.length === 0 ? undefined : [...links] });
-        }}
+      <NotKept
+        features={[
+          ...(linksShown ? [] : (['links'] as const)),
+          ...(tagsShown ? [] : (['tags'] as const)),
+          'threats',
+          'model-wide-threats',
+        ]}
       />
-      <TagsField
-        onCommit={(tags) => {
-          onCommit({ tags: tags.length === 0 ? undefined : [...tags] });
-        }}
-        tags={tagsOf(threat)}
-      />
+      {linksShown && (
+        <LinksGroup
+          adds={keepsLinks}
+          links={links}
+          onCommit={(changed) => {
+            onCommit({
+              links: changed.length === 0 ? undefined : [...changed],
+            });
+          }}
+        />
+      )}
+      {tagsShown && (
+        <TagsField
+          adds={keepsTags}
+          onCommit={(changed) => {
+            onCommit({ tags: changed.length === 0 ? undefined : [...changed] });
+          }}
+          tags={tags}
+        />
+      )}
       <RecordGroup
         held={held}
         kind={mitigationKind}

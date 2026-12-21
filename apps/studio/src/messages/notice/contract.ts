@@ -103,4 +103,7 @@ export const noticeMessages = {
   'op-model-owner-character': text(),
   'op-model-description-character': text(),
   'op-contributor-character': text({ entry: 'number' }),
+  'paste-not-kept': text({ format: 'text', features: 'list' }),
+  'merge-not-kept': text({ format: 'text', features: 'list' }),
+  'accent-not-kept': text({ format: 'text', features: 'list' }),
 } as const;

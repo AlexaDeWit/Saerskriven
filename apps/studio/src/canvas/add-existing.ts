@@ -14,6 +14,7 @@ import {
   type Point,
   type Size,
 } from '@saerskriven/model';
+import { keeps, notKeptSaid } from '../files/capabilities.js';
 import { diagramTitle } from '../messages/diagram-title.js';
 import { Action } from '../store/actions.js';
 import { activeDiagram } from '../store/selectors.js';
@@ -67,6 +68,10 @@ export function openAddExisting(): void {
   const state = modelStore.getState();
   const diagram = activeDiagram(state);
   if (diagram === undefined) {
+    return;
+  }
+  if (!keeps(state, 'shared-elements')) {
+    announce(notKeptSaid(state, 'shared-elements'));
     return;
   }
   if (!offersExisting(state)) {
@@ -137,12 +142,19 @@ export function focusAddExisting(): boolean {
   return control !== null;
 }
 
-/** Whether {@link existingEntries} lists anything for the diagram on screen. */
+/**
+ * Whether {@link existingEntries} lists anything for the diagram on screen,
+ * and the open file's format keeps an element on several diagrams.
+ */
 export function offersExisting(
-  state: Pick<State, 'present' | 'activeDiagram'>,
+  state: Pick<State, 'present' | 'activeDiagram' | 'file'>,
 ): boolean {
   const diagram = activeDiagram(state);
-  return diagram !== undefined && state.present.elements.some(leftOff(diagram));
+  return (
+    diagram !== undefined &&
+    keeps(state, 'shared-elements') &&
+    state.present.elements.some(leftOff(diagram))
+  );
 }
 
 /** The elements, flows aside, that `diagramId` does not place, in the model's order, each with the diagrams that do. */

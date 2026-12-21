@@ -10,6 +10,7 @@ import {
 } from '@saerskriven/model';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { announce } from '../canvas/announcements.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import styles from './links-group.module.css';
@@ -22,6 +23,7 @@ type Draft = { readonly label: string; readonly url: string };
 type Focus =
   | { readonly kind: 'add' }
   | { readonly kind: 'edit'; readonly index: number }
+  | { readonly kind: 'removed'; readonly index: number }
   | { readonly kind: 'field'; readonly field: 'label' | 'url' };
 
 /**
@@ -33,15 +35,21 @@ type Focus =
  * step. A link the model refuses stays in its fields with the reason under
  * them. A `waiting` group, in a new record row, holds its place with Add
  * link disabled until the record is kept, so keeping it moves nothing under
- * the pointer. Nothing here fetches a link.
+ * the pointer. A group that `adds` nothing, while the open file's format
+ * keeps no links, shows the links held with Remove alone, and in place of
+ * Add link the line saying why with Convert beside it, so it can clear what
+ * the file does not keep and make no more; a removal hands focus to the
+ * next Remove, or the one before, or Convert. Nothing here fetches a link.
  */
 export function LinksGroup({
   links,
   waiting = false,
+  adds = true,
   onCommit,
 }: {
   readonly links: readonly Link[];
   readonly waiting?: boolean;
+  readonly adds?: boolean;
   readonly onCommit: (links: readonly Link[]) => void;
 }) {
   const { t } = useTranslator();
@@ -77,7 +85,7 @@ export function LinksGroup({
   const remove = (index: number, link: Link): void => {
     onCommit(links.filter((_, kept) => kept !== index));
     announce((speak) => speak('panel.link-removed', { label: link.label }));
-    close({ kind: 'add' });
+    close(adds ? { kind: 'add' } : { kind: 'removed', index });
   };
 
   return (
@@ -111,18 +119,20 @@ export function LinksGroup({
               >
                 <LinkAnchor link={link} />
                 <span className={styles.actions}>
-                  <button
-                    aria-label={t('panel.edit-link', { label: link.label })}
-                    className={recordStyles.unlink}
-                    data-edit-link=""
-                    onClick={() => {
-                      focus.current = { kind: 'field', field: 'label' };
-                      setEditing(index);
-                    }}
-                    type="button"
-                  >
-                    {t('panel.edit')}
-                  </button>
+                  {adds && (
+                    <button
+                      aria-label={t('panel.edit-link', { label: link.label })}
+                      className={recordStyles.unlink}
+                      data-edit-link=""
+                      onClick={() => {
+                        focus.current = { kind: 'field', field: 'label' };
+                        setEditing(index);
+                      }}
+                      type="button"
+                    >
+                      {t('panel.edit')}
+                    </button>
+                  )}
                   <button
                     aria-label={t('panel.remove-link', { label: link.label })}
                     className={recordStyles.unlink}
@@ -140,7 +150,9 @@ export function LinksGroup({
           )}
         </ul>
       )}
-      {editing === 'new' ? (
+      {!adds ? (
+        <NotKept features={['links']} />
+      ) : editing === 'new' ? (
         <LinkForm
           held={undefined}
           onCancel={() => {
@@ -348,9 +360,32 @@ function focusIn(
       `[data-link-field="${request.field}"]`,
     );
   }
+  if (request.kind === 'removed') {
+    return nextRemove(group, '[data-remove-link]', request.index);
+  }
   return (
     group?.querySelector<HTMLElement>(
       `[data-link-row="${String(request.index)}"] [data-edit-link]`,
     ) ?? group?.querySelector<HTMLElement>('[data-add-link]')
+  );
+}
+
+/**
+ * Where focus goes once the entry at `index` is removed from a group that
+ * adds nothing: the Remove that took its place, else the one before it, else
+ * Convert.
+ */
+export function nextRemove(
+  group: HTMLElement | null,
+  removeSelector: string,
+  index: number,
+): HTMLElement | null | undefined {
+  const removes = [
+    ...(group?.querySelectorAll<HTMLElement>(removeSelector) ?? []),
+  ];
+  return (
+    removes.at(index) ??
+    (index > 0 ? removes.at(index - 1) : undefined) ??
+    group?.querySelector<HTMLElement>('[data-convert]')
   );
 }

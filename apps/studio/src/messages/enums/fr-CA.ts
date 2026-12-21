@@ -34,4 +34,31 @@ export const enumsFrCA = catalogue(enumMessages)('fr-CA')({
   'side-right': 'Droite',
   'side-bottom': 'Bas',
   'side-left': 'Gauche',
+  'feature-elements-and-flows': 'éléments et flux',
+  'feature-security-facts': 'faits de sécurité',
+  'feature-note-names-and-scope':
+    'le nom d’un texte, et le périmètre d’un texte ou d’une frontière de confiance',
+  'feature-diagrams':
+    'identifiants de diagramme qui ne sont pas des nombres entiers',
+  'feature-positions': 'positions',
+  'feature-waypoints': 'coudes',
+  'feature-small-sizes': 'tailles inférieures à 10',
+  'feature-pinned-sides': 'côtés épinglés des extrémités de flux',
+  'feature-shared-elements': 'éléments sur plusieurs diagrammes',
+  'feature-away-ends': 'extrémités de flux dessinées à l’écart de leur élément',
+  'feature-cross-diagram-relationships':
+    'relations avec les éléments d’autres diagrammes',
+  'feature-accents': 'accentuations',
+  'feature-threats': 'catégories PLOT4ai',
+  'feature-threats-on-boundaries-and-notes':
+    'menaces sur les frontières de confiance et les textes',
+  'feature-model-wide-threats': 'menaces sur le modèle entier',
+  'feature-mitigation-records':
+    'titres et états des mesures, plus d’une mesure par menace, et une mesure sur plusieurs menaces',
+  'feature-assumptions': 'hypothèses',
+  'feature-links': 'liens',
+  'feature-tags': 'étiquettes',
+  'feature-model-metadata': 'renseignements du modèle',
+  'feature-undeclared-keys': 'clés que cette version ne déclare pas',
+  'feature-foreign-fields': 'champs propres au format',
 });

@@ -5,6 +5,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'label-open': 'Öppna',
   'label-save': 'Spara',
   'label-save-as': 'Spara som',
+  'label-convert': 'Konvertera till en Saerskriven-modell',
   'label-export-diagram': 'Diagram som SVG',
   'label-export-register': 'Hot som Markdown',
   'label-export-markdown-complete': 'Modell som Markdown',

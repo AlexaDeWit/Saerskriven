@@ -298,6 +298,18 @@ describe('naming', () => {
     );
   });
 
+  it('names the Saerskriven YAML beside a file already named .yaml, as the MCP server does', () => {
+    expect(proposedName('model.yaml', 'saerskriven-yaml', untitledFile)).toBe(
+      'model.saerskriven.yaml',
+    );
+    expect(proposedName('Model.YAML', 'saerskriven-yaml', untitledFile)).toBe(
+      'Model.saerskriven.yaml',
+    );
+    expect(proposedName('model.yml', 'saerskriven-yaml', untitledFile)).toBe(
+      'model.yaml',
+    );
+  });
+
   it('names a file that would otherwise be all extension', () => {
     expect(proposedName('.yaml', 'saerskriven-yaml', untitledFile)).toBe(
       'threat-model.yaml',

@@ -75,12 +75,13 @@ const press = (
 });
 
 describe('the command registry', () => {
-  it('leaves the export, share, merge, diagram-switcher and accent commands without shortcuts', () => {
+  it('leaves the convert, export, share, merge, diagram-switcher and accent commands without shortcuts', () => {
     expect(
       commands
         .filter((command) => command.shortcuts.length === 0)
         .map((command) => command.id),
     ).toEqual([
+      'convert',
       'export-diagram',
       'export-register',
       'export-markdown-complete',

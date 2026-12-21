@@ -39,7 +39,8 @@ import type { SyncedState } from './sync.js';
  * accent carries `diagramId`, the diagram on screen it was made on. An edit
  * that writes geometry carries `decimals`, the count its model operation
  * stores at, and says `undefined` where it means the operation to store what
- * it computes.
+ * it computes. `Converted` makes the open file, in a format that leaves
+ * something off, a Saerskriven model under `name` with nothing saved yet.
  */
 export type Action = Data.TaggedEnum<{
   SetElementProperties: {
@@ -215,6 +216,7 @@ export type Action = Data.TaggedEnum<{
   };
   LinkOpened: { readonly model: Model; readonly name: string };
   Saved: { readonly name: string; readonly source: RetainedSource };
+  Converted: { readonly name: string };
   Closed: {};
   Followed: { readonly state: SyncedState };
   ReadFailed: {

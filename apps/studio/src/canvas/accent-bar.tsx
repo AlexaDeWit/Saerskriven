@@ -1,8 +1,11 @@
 import { accentParts, accentSchema, type Accent } from '@saerskriven/model';
 import { IconCommandButton } from '../commands/command-button.js';
 import { accentCommands } from '../commands/registry.js';
+import { useState } from 'react';
+import { useKeeps } from '../files/capabilities.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
-import { selectionAccent } from '../store/selectors.js';
+import { selectedElementRecords, selectionAccent } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
 import { useToolbarRow } from '../ui/toolbar-row.js';
 import { focusSelectedOrCanvas } from './edits.js';
@@ -37,15 +40,32 @@ const glyph = (accent: Accent | undefined) => (
  * each drawn as an element holding it. A press gives the key to every
  * selected element. The pressed swatch is the one they all hold, none is
  * pressed where they differ, and the row is disabled while nothing is
- * selected. The row is one toolbar and one Tab stop.
+ * selected. The row is one toolbar and one Tab stop. While the open file's
+ * format keeps no accent, it offers no accent alone, with the line saying
+ * why and Convert, and only while the selection holds an accent or focus is
+ * in it, so an accent the model already holds can be cleared and none added.
  */
 export function AccentBar() {
   const shown = useModelStore(selectionAccent);
+  const holds = useModelStore((state) =>
+    selectedElementRecords(state).some(
+      (element) => element.accent !== undefined,
+    ),
+  );
+  const kept = useKeeps('accents');
+  const [within, setWithin] = useState(false);
   const { t } = useTranslator();
   const inactive = shown === 'inactive';
   const row = useToolbarRow(focusSelectedOrCanvas);
+  if (kept && within) {
+    setWithin(false);
+  }
 
-  return (
+  if (!kept && !holds && !within) {
+    return null;
+  }
+
+  const bar = (
     <div
       aria-label={t('commands.group-accent')}
       className={styles.row}
@@ -62,22 +82,45 @@ export function AccentBar() {
       >
         {glyph(undefined)}
       </IconCommandButton>
-      {strengths.map((accents) => (
-        <span className={styles.strength} key={accents.join(' ')}>
-          {accents.map((accent) => (
-            <IconCommandButton
-              className={styles.swatch}
-              command={accentCommands[accent]}
-              disabled={inactive}
-              key={accent}
-              pressed={shown === accent}
-              side="bottom"
-            >
-              {glyph(accent)}
-            </IconCommandButton>
-          ))}
-        </span>
-      ))}
+      {kept &&
+        strengths.map((accents) => (
+          <span className={styles.strength} key={accents.join(' ')}>
+            {accents.map((accent) => (
+              <IconCommandButton
+                className={styles.swatch}
+                command={accentCommands[accent]}
+                disabled={inactive}
+                key={accent}
+                pressed={shown === accent}
+                side="bottom"
+              >
+                {glyph(accent)}
+              </IconCommandButton>
+            ))}
+          </span>
+        ))}
+    </div>
+  );
+
+  if (kept) {
+    return bar;
+  }
+
+  return (
+    <div
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setWithin(false);
+        }
+      }}
+      onFocus={() => {
+        setWithin(true);
+      }}
+    >
+      {bar}
+      <div className={styles.notKept}>
+        <NotKept features={['accents']} />
+      </div>
     </div>
   );
 }

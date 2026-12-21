@@ -1,11 +1,13 @@
 import { Cross2Icon, PlusIcon } from '@radix-ui/react-icons';
 import { tagLimits, tagRefusal, type TagRefusal } from '@saerskriven/model';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { announce } from '../canvas/announcements.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import { useModelStore } from '../store/store.js';
+import { nextRemove } from './links-group.js';
 import styles from './tags-field.module.css';
 import recordStyles from './threat-panel.module.css';
 import { usedTags } from './threats.js';
@@ -16,13 +18,19 @@ import { usedTags } from './threats.js';
  * the model already uses that the record does not carry. A tag is trimmed
  * as it is added, one the record carries already is not added twice, and one
  * the model refuses stays in the field with the reason under it. Each add
- * and removal commits the whole list once, so each is one undo step.
+ * and removal commits the whole list once, so each is one undo step. A
+ * field that `adds` nothing, while the open file's format keeps no tags,
+ * shows the tags held with Remove alone, and in place of the field that adds
+ * one the line saying why with Convert beside it; a removal hands focus to
+ * the next Remove, or the one before, or Convert.
  */
 export function TagsField({
   tags,
+  adds = true,
   onCommit,
 }: {
   readonly tags: readonly string[];
+  readonly adds?: boolean;
   readonly onCommit: (tags: readonly string[]) => void;
 }) {
   const { t } = useTranslator();
@@ -30,10 +38,20 @@ export function TagsField({
   const listId = useId();
   const refusalId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const group = useRef<HTMLFieldSetElement>(null);
+  const removed = useRef<number | undefined>(undefined);
   const [draft, setDraft] = useState('');
   const [refusal, setRefusal] = useState<TagRefusal | undefined>(undefined);
   const used = useModelStore(useShallow(usedTags));
   const offered = used.filter((tag) => !tags.includes(tag));
+
+  useEffect(() => {
+    const index = removed.current;
+    removed.current = undefined;
+    if (index !== undefined) {
+      nextRemove(group.current, '[data-remove-tag]', index)?.focus();
+    }
+  });
 
   const add = (): void => {
     const tag = draft.trim();
@@ -55,7 +73,11 @@ export function TagsField({
   const remove = (tag: string): void => {
     onCommit(tags.filter((held) => held !== tag));
     announce((speak) => speak('panel.tag-removed', { tag }));
-    input.current?.focus();
+    if (adds) {
+      input.current?.focus();
+    } else {
+      removed.current = tags.indexOf(tag);
+    }
   };
   const keyed = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Enter') {
@@ -65,7 +87,7 @@ export function TagsField({
   };
 
   return (
-    <fieldset className={recordStyles.records} data-tags-group="">
+    <fieldset className={recordStyles.records} data-tags-group="" ref={group}>
       <legend>
         {t('panel.tags')}{' '}
         {tags.length > 0 && (
@@ -92,47 +114,50 @@ export function TagsField({
           ))}
         </ul>
       )}
-      <div className={styles.add}>
-        <label className={styles.field} htmlFor={inputId}>
-          <span className={styles.fieldName}>{t('panel.new-tag')}</span>
-          <input
-            aria-describedby={refusal === undefined ? undefined : refusalId}
-            aria-invalid={refusal !== undefined}
-            autoComplete="off"
-            className={styles.input}
-            data-tag-input=""
-            id={inputId}
-            list={offered.length === 0 ? undefined : listId}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setRefusal(undefined);
-            }}
-            onKeyDown={keyed}
-            ref={input}
-            type="text"
-            value={draft}
-          />
-        </label>
-        {offered.length > 0 && (
-          <datalist id={listId}>
-            {offered.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
-            ))}
-          </datalist>
-        )}
-        <button
-          className={recordStyles.recordAction}
-          data-add-tag=""
-          onClick={add}
-          type="button"
-        >
-          <PlusIcon aria-hidden="true" />
-          {t('panel.add-tag')}
-        </button>
-      </div>
-      {refusal !== undefined && (
+      {!adds && <NotKept features={['tags']} />}
+      {adds && (
+        <div className={styles.add}>
+          <label className={styles.field} htmlFor={inputId}>
+            <span className={styles.fieldName}>{t('panel.new-tag')}</span>
+            <input
+              aria-describedby={refusal === undefined ? undefined : refusalId}
+              aria-invalid={refusal !== undefined}
+              autoComplete="off"
+              className={styles.input}
+              data-tag-input=""
+              id={inputId}
+              list={offered.length === 0 ? undefined : listId}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setRefusal(undefined);
+              }}
+              onKeyDown={keyed}
+              ref={input}
+              type="text"
+              value={draft}
+            />
+          </label>
+          {offered.length > 0 && (
+            <datalist id={listId}>
+              {offered.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </datalist>
+          )}
+          <button
+            className={recordStyles.recordAction}
+            data-add-tag=""
+            onClick={add}
+            type="button"
+          >
+            <PlusIcon aria-hidden="true" />
+            {t('panel.add-tag')}
+          </button>
+        </div>
+      )}
+      {adds && refusal !== undefined && (
         <p className={styles.refusal} id={refusalId}>
           {refusalText(t, refusal)}
         </p>
