@@ -33,6 +33,11 @@ The projects run in order:
   own whatever the rest of the suite did. Other browser work must not compete
   with this measurement.
 
+`src/panel-looks.spec.ts` opens the studio's menus and panels and attaches a
+picture of each to the run's report, at both widths. CI keeps the report as the
+`playwright-blob-shard-n` artifacts, so a change to a menu or a panel can be
+looked at without a local browser.
+
 That order is what a plain local run follows. CI splits the suite across two
 gating jobs that run beside each other, each passing `--no-deps` so a job runs
 the projects it names and no others. `Playwright smoke (n/4)` is a four-way

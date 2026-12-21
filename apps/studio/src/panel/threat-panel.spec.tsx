@@ -851,13 +851,14 @@ describe(
         showPanel(actorElement, { onClose });
         await user.click(readerThreat());
         await user.click(button(`Add ${what}`));
-        expect(document.activeElement).toBe(
-          screen.getByLabelText(name, { selector: 'input' }),
-        );
+        const field = document.activeElement;
+        expect(
+          field instanceof HTMLInputElement && field.labels?.[0]?.textContent,
+        ).toBe(name);
 
         await user.keyboard('{Escape}');
 
-        expect(screen.queryByLabelText(name, { selector: 'input' })).toBeNull();
+        expect(field?.isConnected).toBe(false);
         expect(document.activeElement).toBe(button(`Add ${what}`));
         expect(onClose).not.toHaveBeenCalled();
       },
