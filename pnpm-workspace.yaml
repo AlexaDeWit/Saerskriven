@@ -6,11 +6,11 @@ packages:
 # `packageManager` out of package.json, fetch that version from the registry
 # and hand off to it, which puts a package manager outside the flake closure
 # on every invocation. `error` refuses instead and stops when the running pnpm
-# is not the pinned one, so `packageManager` and `pkgs.pnpm` are one pair that
-# moves together in a reviewed change, the way `@playwright/test` and the
-# nixpkgs playwright-driver do. Renovate holds pnpm for Dependency Dashboard
-# approval (renovate.json5). `pmOnFail` is pnpm 11's replacement for the
-# removed `managePackageManagerVersions`.
+# is not the pinned one, so `packageManager` and the flake's pnpm (today
+# `pkgs.pnpm_11`) are one pair that moves together in a reviewed change, the
+# way `@playwright/test` and the nixpkgs playwright-driver do. Renovate holds
+# pnpm for Dependency Dashboard approval (renovate.json5). `pmOnFail` is pnpm
+# 11's replacement for the removed `managePackageManagerVersions`.
 pmOnFail: error
 
 # Postinstall scripts are opt-in per package. Only these run, and each does so
@@ -52,7 +52,7 @@ catalog:
   # Development only: verify the Markdown export against Mermaid 12 grammar,
   # which GitHub's viewer rendered with on 2026-10-09. The checks do not cover
   # Mermaid 11, which GitLab still defaulted to on that date.
-  mermaid: 12.2.0
+  mermaid: 12.4.1
   # axe-core driven through Playwright: the runtime half of the studio's
   # accessibility gate, catching contrast, focus order and computed roles
   # that static analysis cannot see.
@@ -80,18 +80,18 @@ catalog:
   # PDF's bytes, so a bump is a reviewed change. 0.7.0 carries Typst 0.14.2,
   # which the PDF's own Creator field records.
   '@myriaddreamin/typst-ts-web-compiler': 0.7.0
-  '@nx/esbuild': 23.3.3
-  '@nx/eslint-plugin': 23.3.3
-  '@nx/js': 23.3.3
-  '@nx/playwright': 23.3.3
-  '@nx/vite': 23.3.3
-  '@nx/vitest': 23.3.3
+  '@nx/esbuild': 24.1.1
+  '@nx/eslint-plugin': 24.1.1
+  '@nx/js': 24.1.1
+  '@nx/playwright': 24.1.1
+  '@nx/vite': 24.1.1
+  '@nx/vitest': 24.1.1
   # Pinned exactly to the nixpkgs playwright-driver version: the browsers come
   # from the flake, and a driver of one version cannot run browsers installed
   # for another. The version-equality test in apps/studio-e2e reds a mismatch,
   # and Renovate holds playwright bumps for Dependency Dashboard approval so
   # the pair moves together (renovate.json5).
-  '@playwright/test': 1.59.1
+  '@playwright/test': 1.65.2
   '@radix-ui/react-icons': ^1.3.2
   '@swc-node/register': 1.12.1
   '@swc/core': 1.16.30
@@ -115,11 +115,11 @@ catalog:
   # API, the rule reads syntax alone. The parser still depends on the
   # typescript package (typescript-estree consumes the compiler's parser)
   # and 8.x declares a ceiling of typescript <6.1.0, so bump it in the
-  # same Renovate wave as the typescript pin when TS 7.1 lands (#57).
+  # same wave as the typescript pin once a release admits 7.x (#57, #972).
   '@typescript-eslint/parser': ^8.0.0
   '@vitejs/plugin-react': ^6.0.0
-  '@vitest/coverage-v8': ~5.0.0
-  '@vitest/ui': ~5.0.0
+  '@vitest/coverage-v8': ~5.1.0
+  '@vitest/ui': ~5.1.0
   # React Flow, the interactive canvas M4 mounts. The floor is 12.11.5: the
   # 12.11.6 released on 2026-09-01 was younger than minimumReleaseAge when
   # the canvas primitives adopted it, so the caret resolves to the newest
@@ -140,7 +140,7 @@ catalog:
   fast-check: ^4.0.0
   jiti: 2.7.0
   jsdom: ^30.0.0
-  nx: 23.3.3
+  nx: 24.1.1
   # Pinned exactly: a pre-1.0 oxfmt bump may reformat the tree, so it happens
   # only in a reviewed PR. Renovate proposes the bumps.
   oxfmt: 0.72.0
@@ -171,30 +171,19 @@ catalog:
   smol-toml: ^1.9.0
   tslib: ^2.3.0
   # TypeScript stays on 6.x: nx's @nx/js/typescript plugin drives the compiler
-  # through the programmatic API, which the Go-native 7.0 line does not ship
-  # until 7.1 (`ts.readConfigFile is not a function` under 7.0.2). Type-aware
-  # lint speed comes from oxlint's tsgolint, which carries its own Go checker.
-  # Revisit at 7.1.
+  # through the programmatic API, which the Go-native 7.0 line did not ship
+  # (`ts.readConfigFile is not a function` under 7.0.2). 7.1 ships it, but Nx
+  # 24.1 declares a typescript peer of ^5.8 || ^6 and @typescript-eslint/parser
+  # 8.x one of <6.1.0, so the move waits on both ranges (#972). Type-aware lint
+  # speed comes from oxlint's tsgolint, which carries its own Go checker.
   typescript: ~6.0.3
   unified: ^11.0.5
   unist-util-visit: ^5.1.0
   vite: ^8.0.0
-  vitest: ~5.0.0
+  vitest: ~5.1.0
   yaml: ^2.9.0
   zod: ^4.6.7
   # The studio's state host, ruled on issue #35: one store, one dispatch over
   # a pure reducer. React Flow carries a zustand 4 copy of its own for its
   # internal store, which is its business and no version this workspace uses.
   zustand: ^5.0.15
-
-minimumReleaseAgeExclude:
-  # Security fixes require the patched runner and its matching UI and coverage packages.
-  - vitest@5.0.5
-  - '@vitest/ui@5.0.5'
-  - '@vitest/coverage-v8@5.0.5'
-
-# Read report ZIPs from memory: the bundled fd-slicer stops before EOF on
-# Node 26 (microsoft/playwright#40724). This holds one archive in memory.
-# Remove when the paired Playwright/browser upgrade includes #40747 (1.60+).
-patchedDependencies:
-  playwright-core@1.59.1: patches/playwright-core@1.59.1.patch

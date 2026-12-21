@@ -23,7 +23,7 @@ project's nixpkgs for both its shells and the CLI:
 ```nix
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     saerskriven.url = "github:AlexaDeWit/Saerskriven";
     saerskriven.inputs.nixpkgs.follows = "nixpkgs";
   };

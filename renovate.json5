@@ -46,7 +46,7 @@
     minimumReleaseAge: null,
   },
 
-  // The flake input tracks a branch (nixos-26.05) with no version to bump,
+  // The flake input tracks a branch (nixos-26.11) with no version to bump,
   // so a scheduled lock refresh is the only freshness lever for the
   // toolchain closure. Covers pnpm-lock.yaml drift too.
   lockFileMaintenance: {
@@ -87,21 +87,22 @@
       groupName: 'mcp sdk',
     },
 
-    // pnpm must not move independently of `pkgs.pnpm`, which Renovate cannot
-    // bump in step: nixpkgs tracks a branch, so the flake's pnpm arrives
+    // pnpm must not move independently of the flake's pnpm (`pkgs.pnpm_11`),
+    // which Renovate cannot bump in step: nixpkgs tracks a branch, so it arrives
     // through the lock refresh above rather than as a version this proposes.
     // Every update type waits for Dependency Dashboard approval, so the
     // `packageManager` field moves in a reviewed change that pairs it with the
     // flake, and `pmOnFail: error` in pnpm-workspace.yaml reds a mismatch.
-    // pnpm 12 is a flake change as well: nixos-26.05 carries it as
-    // `pkgs.pnpm_12`, and `pkgs.pnpm`, which the flake names, stays on 11.
+    // pnpm 12 is a flake change as well: nixos-26.11's `pkgs.pnpm` is pnpm
+    // 12, so the flake names `pkgs.pnpm_11` until the pair moves together.
     {
       matchPackageNames: ['pnpm'],
       dependencyDashboardApproval: true,
     },
 
-    // The catalog pins typescript ~6.0.3: nx breaks on TS 7 before 7.1. A
-    // major waits for Dependency Dashboard approval; #57 owns the adoption.
+    // The catalog pins typescript ~6.0.3 until nx and typescript-eslint admit
+    // 7.x (#972). A major waits for Dependency Dashboard approval; #57 owns the
+    // adoption.
     {
       matchPackageNames: ['typescript'],
       matchUpdateTypes: ['major'],

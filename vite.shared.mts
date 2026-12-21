@@ -1,6 +1,7 @@
 /// <reference types="vitest" />
 import { defineConfig, type Plugin, type PluginOption } from 'vite';
 import react from '@vitejs/plugin-react';
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 import { createHash } from 'node:crypto';
 import { cacheDir, sharedTest } from './vitest.shared.mts';
 
@@ -187,6 +188,7 @@ export const reactApp = (
     cacheDir: cacheDirectory ?? cacheDir(projectRoot),
     plugins: [
       react(),
+      nxReadySignal(),
       ...plugins,
       ...(siteUrl === undefined ? [] : [siteFiles(siteUrl, socialImage)]),
       contentSecurityPolicy(),

@@ -12,7 +12,6 @@ import {
   editAnnouncement,
   openFallback,
   placeholder,
-  requiresClipboardApiRead,
   savedModel,
   selectByKeyboard,
 } from './studio.fixtures.js';
@@ -21,7 +20,6 @@ test('paste centres a copied graph after pan and zoom and keeps its relative geo
   page,
   context,
 }) => {
-  requiresClipboardApiRead(context);
   await allowClipboard(context);
   await openFallback(page);
   await selectByKeyboard(page, placeholder.records);

@@ -1,3 +1,4 @@
+import { cpus } from 'node:os';
 import { expect, test } from '@playwright/test';
 import type {
   DrawnElement,
@@ -180,7 +181,12 @@ test('a drag of an element with flows at both ends drops no frames, after a warm
   const long = gaps.filter((gap) => gap > longEnough).length;
   const share = gaps.length === 0 ? 1 : long / gaps.length;
   const longest = gaps.reduce((most, gap) => Math.max(most, gap), 0);
-  const reading = `${gaps.length} frame gaps, ${long} over ${longGapPeriods} display periods (${(share * 100).toFixed(1)} percent), longest ${longest.toFixed(2)} ms, display period ${period.toFixed(2)} ms`;
+  // The host's processor goes with the reading: on GitHub-hosted runners the
+  // late share follows the machine a job lands on far more than the commit
+  // under test, so a reading is only comparable beside its hardware.
+  const processors = cpus();
+  const host = `${processors[0]?.model ?? 'unknown processor'}, ${String(processors.length)} cores`;
+  const reading = `${gaps.length} frame gaps, ${long} over ${longGapPeriods} display periods (${(share * 100).toFixed(1)} percent), longest ${longest.toFixed(2)} ms, display period ${period.toFixed(2)} ms, on ${host}`;
   console.log(reading);
 
   expect(

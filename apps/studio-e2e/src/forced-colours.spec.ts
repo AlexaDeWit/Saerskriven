@@ -322,7 +322,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await beforeCanvas(page).focus();
       await expectPaint(arrow, colours.Highlight, { arrowFill: true });
       const line = flow.locator(`path.${canvasClassNames.flow}`);
-      const at = await line.evaluate<Point, SVGPathElement>((path) => {
+      const at = await line.evaluate((path: SVGPathElement): Point => {
         const point = path.getPointAtLength(path.getTotalLength() * 0.2);
         const screen = new DOMPoint(point.x, point.y).matrixTransform(
           path.getScreenCTM() ?? new DOMMatrix(),
