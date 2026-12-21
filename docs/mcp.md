@@ -458,8 +458,11 @@ named.
 ### Writing
 
 `saer_edit` applies a batch of edits to one model and saves the file in the
-format it is already in. A Saerskriven YAML file is written as version 2 while
-version 2 holds the model, and as version 3 once it does not ([which version a
+format it is already in. Saerskriven YAML alone keeps everything the model
+holds, and a Threat Dragon file is written best effort, naming what it loses in
+the result's divergences ([what each format keeps](formats.md)). A Saerskriven
+YAML file is written as version 2 while version 2 holds the model, and as
+version 3 once it does not ([which version a
 save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
 moves a file read as version 1 or 2 to version 3 says so in the result under
 `movedToVersion3` and in a line of its text, since a release that reads only
@@ -515,7 +518,7 @@ file is refused on the same terms for a key, and it holds no accent.
 
 What the format cannot hold comes back in the result's divergences rather than
 as a refusal,
-[a rounded coordinate aside](../packages/formats/README.md#divergences). A
+[a rounded coordinate and a mitigation's id aside](formats.md). A
 Threat Dragon file keeps no assumption and one mitigation text
 per threat, so a write to one reports every assumption, and every mitigation
 status, title, merge of several records into one text, mitigation with neither

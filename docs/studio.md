@@ -71,6 +71,10 @@ whatever its extension. What Save does next depends on the format:
   browser without one downloads under it. What each format becomes is in
   [OTM and TM-BOM](#otm-and-tm-bom).
 
+Saerskriven YAML alone keeps everything the model holds. A save in Threat
+Dragon is best effort, and its report, **Not kept by this save**, names what it
+loses ([what each format keeps](formats.md)).
+
 Where the browser offers the File System Access API, Save writes to the file
 that was opened or last saved as, without asking. With no such file, as for a
 new model or an OTM or TM-BOM file, Save asks where in the browser's save
