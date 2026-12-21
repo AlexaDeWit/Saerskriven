@@ -8,7 +8,6 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { defaultedFileSentence } from './path-arguments.js';
 import {
   readNamed,
   readingSchema,
@@ -93,15 +92,6 @@ export const searchRecordsResultSchema = readingSchema.extend({
 });
 
 export type SearchRecordsResult = z.infer<typeof searchRecordsResultSchema>;
-
-export const searchRecordsDescription = [
-  'Find mitigations and assumptions, including unlinked records. Returns kind, id, status, linked threat ids, the element ids of an assumption, mitigation title or assumption prose, model applicability and derived `unlinked`.',
-  defaultedFileSentence,
-  'Order: mitigations, then assumptions, each in register order. An assumption linked to the model is not unlinked. Removing the last link through an edit deletes the record.',
-  'Use record ids for edits, saer_get_threat for one threat and its records, or saer_inspect for model-wide assumptions.',
-  'Filters combine: `kind`, `id`, `status`, `threat`, `element` and `unlinked`. `query` searches record titles and prose.',
-  '`concise` omits mitigation prose and counts links in `linkCount`. `detailed` adds the prose and the links. Read-only.',
-].join(' ');
 
 /** Apply all filters together, including unlinked records. */
 export function searchRecords(

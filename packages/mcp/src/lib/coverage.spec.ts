@@ -167,7 +167,7 @@ describe('saer_coverage of a model of many systems', () => {
     expect(next.counts.offset).toBe(all.counts.returned);
     expect(next.perElement[0]?.id).not.toBe(all.perElement[0]?.id);
     expect(renderCoverage(all).at(-1)).toBe(
-      `rows: ${String(all.counts.returned)} of ${String(all.counts.matched)}, from offset 0. Call saer_coverage with \`offset\` ${String(all.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
+      `rows: ${String(all.counts.returned)} of ${String(all.counts.matched)}, from offset 0. Call saer_report \`coverage\` with \`offset\` ${String(all.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
     );
   });
 });

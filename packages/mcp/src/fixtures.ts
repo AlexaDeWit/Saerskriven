@@ -16,12 +16,10 @@ import {
   renderDiagramResultSchema,
 } from './lib/render-diagram.js';
 
-export { getThreatResultSchema } from './lib/get-threat.js';
+export { findResultSchema } from './lib/find.js';
+export { getResultSchema } from './lib/get.js';
 export { dataNotInstructions } from './lib/preface.js';
 export { renderDiagramResultSchema };
-export { searchElementsResultSchema } from './lib/search-elements.js';
-export { searchThreatsResultSchema } from './lib/search-threats.js';
-export { shareLinkResultSchema } from './lib/share-link.js';
 export {
   pastBoundYaml,
   referencingYaml,
@@ -36,24 +34,17 @@ export const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
 /**
  * The tools a release registers, in registration order: the reads, the
- * queries, the drawing, the share link, then the writes.
+ * drawing, then the writes.
  */
 export const registeredTools: readonly string[] = [
-  'saer_inspect',
-  'saer_validate',
-  'saer_compare',
-  'saer_coverage',
-  'saer_register',
-  'saer_search_elements',
-  'saer_search_threats',
-  'saer_search_records',
-  'saer_get_threat',
-  'saer_get_element',
-  'saer_render_diagram',
-  'saer_share_link',
-  'saer_edit',
-  'saer_create',
-  'saer_import',
+  'saer_overview',
+  'saer_find',
+  'saer_get',
+  'saer_report',
+  'saer_draw',
+  'saer_change',
+  'saer_change_help',
+  'saer_new',
 ];
 
 /** The prompts a release registers, in the order the server registers them. */
@@ -133,28 +124,6 @@ export type ResultProse = {
   readonly links: readonly string[];
   readonly unread: readonly string[];
 };
-
-/**
- * The link a `saer_share_link` result carries: the last line of its last
- * block, or empty text where that block is not text.
- */
-export function shareLinkOf(result: CallToolResult): string {
-  const block = result.content.at(-1);
-  return block?.type === 'text' ? (block.text.split('\n').at(-1) ?? '') : '';
-}
-
-/**
- * How many times `text` occurs in everything a tool result carries, its
- * content blocks and its structured content, serialized as a client receives
- * them.
- */
-export function occurrencesIn(result: CallToolResult, text: string): number {
-  const serialized = JSON.stringify({
-    content: result.content,
-    structuredContent: result.structuredContent,
-  });
-  return serialized.split(text).length - 1;
-}
 
 /**
  * Every string a tool result would put in front of a model. A block type the
@@ -242,7 +211,7 @@ export function structuredOf<Schema extends z.ZodType>(
   return schema.parse(result.structuredContent);
 }
 
-/** What `saer_inspect` reported, read back through the schema it advertises. */
+/** What `saer_overview` reported, read back through the schema it advertises. */
 export function inspectionOf(result: CallToolResult): InspectResult {
   return structuredOf(result, inspectResultSchema);
 }
@@ -310,7 +279,7 @@ export function readingOf(
 }
 
 /**
- * What `saer_edit` reported, read back through the schema the tool
+ * What `saer_change` reported, read back through the schema the tool
  * advertises, so a spec reasons about typed data as it does for a reading.
  */
 export function editOf(result: CallToolResult): EditResult {

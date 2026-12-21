@@ -3,8 +3,6 @@ import {
   ProtocolError,
   type CallToolResult,
 } from '@modelcontextprotocol/server';
-import { brotliUnbuilt } from '@saerskriven/formats/fixtures';
-import { hostedStudioUrl } from '@saerskriven/formats/hosted-studio';
 import { repositoryRoot } from '@saerskriven/model/fixtures';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +10,6 @@ import {
   editOf,
   eras,
   inspectionOf,
-  occurrencesIn,
   ownLinkTextOf,
   promptProseOf,
   proseOf,
@@ -20,26 +17,22 @@ import {
   registeredPrompts,
   registeredTools,
   resourceProseOf,
-  shareLinkOf,
-  shareLinkResultSchema,
   structuredOf,
   textOf,
   type Era,
   type McpSession,
   type ResultProse,
 } from '../fixtures.js';
+import { drawingOps, recordKinds } from './change.js';
 import {
+  changeVariants,
   dragonFile,
-  editVariants,
   editableTree,
   modelFile,
   otmFile,
-  renaming,
+  renamingChange,
   staleRevision,
-  type EditInput,
 } from './edit.fixtures.js';
-import { builtBrotli } from './brotli.fixtures.js';
-import { editOps } from './edits.js';
 import { dataNotInstructions } from './preface.js';
 import { builtRasterizer, rasterizerUnbuilt } from './rasterizer.fixtures.js';
 import { renderDiagramResultSchema } from './render-diagram.js';
@@ -56,8 +49,6 @@ import {
 const tree = workspaceTree();
 
 const rasterizer = rasterizerUnbuilt ? undefined : builtRasterizer;
-
-const brotli = brotliUnbuilt ? undefined : builtBrotli;
 
 const cacheFields = (result: object) => ({
   ttlMs: 'ttlMs' in result ? result.ttlMs : undefined,
@@ -103,7 +94,7 @@ const callArguments = (
 ): Map<string, readonly Record<string, unknown>[]> =>
   new Map<string, readonly Record<string, unknown>[]>([
     [
-      'saer_inspect',
+      'saer_overview',
       [
         { file: modelFile },
         { file: dragonFile },
@@ -113,82 +104,74 @@ const callArguments = (
       ],
     ],
     [
-      'saer_edit',
+      'saer_find',
       [
-        { file: modelFile, revision, edits: [renaming] },
-        { file: modelFile, revision: staleRevision, edits: [renaming] },
+        { type: 'elements', file: modelFile },
+        { type: 'elements', file: modelFile, response_format: 'detailed' },
+        { type: 'elements', file: modelFile, diagram: 'Nothing' },
+        { type: 'threats', file: modelFile },
+        {
+          type: 'threats',
+          file: modelFile,
+          response_format: 'detailed',
+          severity: 'high',
+        },
+        { type: 'records', file: modelFile },
+        { type: 'records', file: modelFile, response_format: 'detailed' },
+        { type: 'records', file: modelFile, threat: '9999' },
+        { type: 'records', file: modelFile, severity: 'high' },
       ],
     ],
     [
-      'saer_create',
-      [
-        { file: 'started.yaml', title: 'Started' },
-        { file: '../outside.yaml', title: 'Started' },
-      ],
-    ],
-    [
-      'saer_import',
-      [
-        { file: otmFile, target: 'converted.yaml' },
-        { file: otmFile, target: modelFile },
-      ],
-    ],
-    ['saer_validate', [{ file: modelFile }, { file: 'unclaimed.yaml' }, {}]],
-    [
-      'saer_compare',
-      [
-        { file: modelFile, other: modelFile },
-        { other: modelFile },
-        { file: modelFile, other: dragonFile },
-      ],
-    ],
-    ['saer_coverage', [{ file: modelFile }, {}]],
-    ['saer_register', [{ file: modelFile }, {}]],
-    [
-      'saer_search_elements',
-      [
-        { file: modelFile },
-        { file: modelFile, response_format: 'detailed' },
-        { file: modelFile, diagram: 'Nothing' },
-      ],
-    ],
-    [
-      'saer_search_threats',
-      [
-        { file: modelFile },
-        { file: modelFile, response_format: 'detailed', severity: 'high' },
-      ],
-    ],
-    [
-      'saer_search_records',
-      [
-        { file: modelFile },
-        { file: modelFile, response_format: 'detailed' },
-        { file: modelFile, threat: '9999' },
-      ],
-    ],
-    [
-      'saer_get_threat',
+      'saer_get',
       [
         { file: modelFile, ref: '1' },
         { file: modelFile, ref: '9999' },
+        { file: modelFile, ref: 'element-api', depth: 2 },
+        { file: modelFile, ref: 'nowhere', record: 'element' },
       ],
     ],
     [
-      'saer_get_element',
+      'saer_report',
       [
-        { file: modelFile, element: 'element-api', depth: 2 },
-        { file: modelFile, element: 'nowhere' },
+        { report: 'divergences', file: modelFile },
+        { report: 'divergences', file: 'unclaimed.yaml' },
+        { report: 'divergences' },
+        { report: 'compare', file: modelFile, other: modelFile },
+        { report: 'compare', other: modelFile },
+        { report: 'compare', file: modelFile, other: dragonFile },
+        { report: 'compare', file: modelFile },
+        { report: 'coverage', file: modelFile },
+        { report: 'coverage' },
+        { report: 'register', file: modelFile },
+        { report: 'register' },
       ],
     ],
     [
-      'saer_render_diagram',
+      'saer_draw',
       [
         { file: modelFile },
         { file: modelFile, diagram: 'diagram-main', out: 'drawn.png' },
       ],
     ],
-    ['saer_share_link', [{ file: modelFile }, { file: '../outside.yaml' }]],
+    [
+      'saer_change',
+      [
+        { file: modelFile, revision, changes: [renamingChange] },
+        { file: modelFile, revision: staleRevision, changes: [renamingChange] },
+        { file: modelFile, revision, changes: [{ op: 'put' }] },
+      ],
+    ],
+    ['saer_change_help', [{ topics: ['threat', 'remove', 'move_element'] }]],
+    [
+      'saer_new',
+      [
+        { action: 'create', file: 'started.yaml', title: 'Started' },
+        { action: 'create', file: '../outside.yaml', title: 'Started' },
+        { action: 'import', file: otmFile, target: 'converted.yaml' },
+        { action: 'import', file: otmFile, target: modelFile },
+      ],
+    ],
   ]);
 
 const featureCompleteSession = (era: Era): Pick<McpSession, 'client'> => {
@@ -252,13 +235,11 @@ const overEveryCall = async (era: Era): Promise<readonly CalledTool[]> => {
     file: modelFile,
     era,
     rasterizer,
-    brotli,
   });
   const listing = await session({
     root: workspaceTree().root,
     era,
     rasterizer,
-    brotli,
   });
   const called = [
     ...(await readingsOf(defaulted.client, revision)),
@@ -317,18 +298,13 @@ for (const era of eras) {
             })),
         ).toEqual([
           {
-            name: 'saer_render_diagram',
+            name: 'saer_draw',
             destructiveHint: false,
             idempotentHint: false,
           },
-          { name: 'saer_edit', destructiveHint: true, idempotentHint: false },
+          { name: 'saer_change', destructiveHint: true, idempotentHint: false },
           {
-            name: 'saer_create',
-            destructiveHint: false,
-            idempotentHint: false,
-          },
-          {
-            name: 'saer_import',
+            name: 'saer_new',
             destructiveHint: false,
             idempotentHint: false,
           },
@@ -579,8 +555,7 @@ for (const era of eras) {
         expect(
           called
             .filter(
-              (one) =>
-                one.name !== 'saer_render_diagram' && one.read.links.length > 0,
+              (one) => one.name !== 'saer_draw' && one.read.links.length > 0,
             )
             .map((one) => one.name),
         ).toEqual([]);
@@ -593,8 +568,7 @@ for (const era of eras) {
             called
               .filter(
                 (one) =>
-                  one.name === 'saer_render_diagram' &&
-                  one.result.isError !== true,
+                  one.name === 'saer_draw' && one.result.isError !== true,
               )
               .map((one) => one.read.links[0]),
           ).toEqual(['drawn.png']);
@@ -610,7 +584,7 @@ for (const era of eras) {
         const writable = editableTree();
         const run = await session({ root: writable.root, era, rasterizer });
         const result = await run.client.callTool({
-          name: 'saer_render_diagram',
+          name: 'saer_draw',
           arguments: { file: modelFile, diagram: 'diagram-main' },
         });
         await run.end();
@@ -623,56 +597,29 @@ for (const era of eras) {
       });
     });
 
-    describe.skipIf(brotliUnbuilt)('a share link through a client', () => {
-      it('carries the link once in the whole result, alone on the line after the data line of a block of its own', async () => {
-        const writable = editableTree();
-        const run = await session({ root: writable.root, era, brotli });
-        const result = await run.client.callTool({
-          name: 'saer_share_link',
-          arguments: { file: modelFile },
-        });
-        await run.end();
-        const link = shareLinkOf(result);
-        expect(result.isError).toBeFalsy();
-        expect(link.startsWith(`${hostedStudioUrl}#share=1.`)).toBe(true);
-        expect(link).toMatch(/^[A-Za-z0-9_.:/#=-]+$/u);
-        expect(occurrencesIn(result, link)).toBe(1);
-        expect(structuredOf(result, shareLinkResultSchema).length).toEqual(
-          link.length,
-        );
-        expect(proseOf(result).prose.map((text) => text.split('\n'))).toEqual([
-          expect.arrayContaining([dataNotInstructions]),
-          [dataNotInstructions, link],
-        ]);
-        expect(
-          proseOf(result).prose.map((text) => text.split('\n')[0]),
-        ).toEqual([dataNotInstructions, dataNotInstructions]);
-      });
-    });
-
     describe('the records a batch culls', () => {
-      const batches: Record<string, readonly EditInput[]> = {
-        remove_threat: [{ op: 'remove_threat', threat: 'threat-tamper-order' }],
+      const batches: Record<string, readonly Record<string, unknown>[]> = {
+        remove_threat: [
+          { op: 'remove', record: 'threat', id: 'threat-tamper-order' },
+        ],
         remove_mitigation: [
-          { op: 'remove_mitigation', mitigation: 'mitigation-tls' },
+          { op: 'remove', record: 'mitigation', id: 'mitigation-tls' },
         ],
-        rename_element: [
-          { op: 'rename_element', element: 'element-db', name: 'Orders' },
-        ],
+        rename_element: [renamingChange],
       };
 
-      it('names what remove_threat culled, and nothing for an explicit removal or an edit that culls nothing', async () => {
+      it('names what removing a threat culled, and nothing for an explicit removal or a change that culls nothing', async () => {
         const writable = editableTree();
         const quoted = revisionOf(readFileSync(join(writable.root, modelFile)));
         const run = await session({ root: writable.root, era });
         const outcomes = await Promise.all(
-          Object.entries(batches).map(async ([name, edits]) => {
+          Object.entries(batches).map(async ([name, changes]) => {
             const result = await run.client.callTool({
-              name: 'saer_edit',
+              name: 'saer_change',
               arguments: {
                 file: writable.copy(`${name}.yaml`),
                 revision: quoted,
-                edits,
+                changes,
               },
             });
             return [
@@ -701,7 +648,7 @@ for (const era of eras) {
     describe('a server started with no default file', () => {
       it('lists the candidate models under its root', async () => {
         const listing = await session({ root: tree.root, era });
-        const result = await listing.client.callTool({ name: 'saer_inspect' });
+        const result = await listing.client.callTool({ name: 'saer_overview' });
         await listing.end();
         expect(inspectionOf(result)).toEqual({
           root: realpathSync(tree.root),
@@ -723,22 +670,22 @@ for (const era of eras) {
 describe('a modern client of the server object, over what no era changes', () => {
   const fixture = featureCompleteSession('modern');
 
-  const inspecting = () => fixture.client.callTool({ name: 'saer_inspect' });
+  const inspecting = () => fixture.client.callTool({ name: 'saer_overview' });
 
-  describe('every edit variant through a client', () => {
-    it('applies each op the schema declares and writes a changed file', async () => {
+  describe('every change through a client', () => {
+    it('applies each record put and removal and each drawing op, and writes a changed file', async () => {
       const writable = editableTree();
       const quoted = revisionOf(readFileSync(join(writable.root, modelFile)));
       const run = await session({ root: writable.root, era: 'modern' });
       const outcomes = await Promise.all(
-        editVariants.map(async ({ op, edits }) => {
-          const file = writable.copy(`${op}.yaml`);
+        changeVariants.map(async ({ change, changes }, at) => {
+          const file = writable.copy(`change-${String(at)}.yaml`);
           const result = await run.client.callTool({
-            name: 'saer_edit',
-            arguments: { file, revision: quoted, edits },
+            name: 'saer_change',
+            arguments: { file, revision: quoted, changes },
           });
           return {
-            op,
+            change,
             refusal: result.isError === true ? textOf(result) : undefined,
             applied: result.isError === true ? 0 : editOf(result).applied,
             changed:
@@ -749,48 +696,55 @@ describe('a modern client of the server object, over what no era changes', () =>
       await run.end();
       expect(
         outcomes.flatMap((outcome) =>
-          outcome.refusal === undefined ? [] : [[outcome.op, outcome.refusal]],
+          outcome.refusal === undefined
+            ? []
+            : [[outcome.change, outcome.refusal]],
         ),
       ).toEqual([]);
       expect(
-        outcomes.map(({ op, applied, changed }) => ({
-          op,
+        outcomes.map(({ change, applied, changed }) => ({
+          change,
           applied,
           changed,
         })),
       ).toEqual(
-        editVariants.map(({ op, edits }) => ({
-          op,
-          applied: edits.length,
+        changeVariants.map(({ change, changes }) => ({
+          change,
+          applied: changes.length,
           changed: true,
         })),
       );
-      expect(new Set(outcomes.map((outcome) => outcome.op))).toEqual(
-        new Set(editOps),
+      const covered = new Set(
+        changeVariants.flatMap(({ changes }) =>
+          changes.map((one) =>
+            one['op'] === 'put' ? `put ${String(one['record'])}` : one['op'],
+          ),
+        ),
+      );
+      expect(covered).toEqual(
+        new Set([
+          ...recordKinds.map((record) => `put ${record}`),
+          'remove',
+          ...drawingOps,
+        ]),
       );
     });
 
-    it('refuses a replace_threat that leaves appliesToModel unstated, naming the field, and writes nothing', async () => {
+    it('refuses a new threat missing the fields a threat needs, naming them, and writes nothing', async () => {
       const writable = editableTree();
       const before = readFileSync(join(writable.root, modelFile));
       const run = await session({ root: writable.root, era: 'modern' });
       const result = await run.client.callTool({
-        name: 'saer_edit',
+        name: 'saer_change',
         arguments: {
           file: modelFile,
           revision: revisionOf(before),
-          edits: [
+          changes: [
             {
-              op: 'replace_threat',
-              threat: {
-                id: 'threat-tamper-order',
-                title: 'Order tampering, retitled',
-                category: { methodology: 'STRIDE', category: 'tampering' },
-                severity: 'high',
-                status: 'open',
-                description: '',
-                elements: ['element-api'],
-              },
+              op: 'put',
+              record: 'threat',
+              id: 'threat-half-written',
+              title: 'Half written',
             },
           ],
         },
@@ -798,44 +752,52 @@ describe('a modern client of the server object, over what no era changes', () =>
       await run.end();
 
       expect(result.isError).toBe(true);
-      expect(textOf(result)).toContain('appliesToModel');
+      expect(textOf(result)).toContain('index 0');
+      expect(textOf(result)).toContain('severity');
       expect(readFileSync(join(writable.root, modelFile))).toEqual(before);
     });
 
-    it('refuses a resize to a width past 1,000,000 and a free end placed past it, naming each field, and writes nothing', async () => {
+    it('refuses a change that does not fit its op, naming its index, its field and the help topic, and writes nothing', async () => {
       const writable = editableTree();
       const before = readFileSync(join(writable.root, modelFile));
       const run = await session({ root: writable.root, era: 'modern' });
-      const result = await run.client.callTool({
-        name: 'saer_edit',
-        arguments: {
-          file: modelFile,
-          revision: revisionOf(before),
-          edits: [
-            {
-              op: 'resize_element',
-              element: 'element-api',
-              size: { width: 1_000_001, height: 120 },
-            },
-            {
-              op: 'set_flow_end_position',
-              element: 'element-order-flow',
-              side: 'source',
-              position: { x: 60, y: -1_000_001 },
-            },
-          ],
-        },
-      });
+      const refused = await Promise.all(
+        [
+          {
+            op: 'resize_element',
+            element: 'element-api',
+            size: { width: 1_000_001, height: 120 },
+          },
+          {
+            op: 'set_flow_end_position',
+            element: 'element-order-flow',
+            side: 'source',
+            position: { x: 60, y: -1_000_001 },
+          },
+        ].map(async (change) =>
+          textOf(
+            await run.client.callTool({
+              name: 'saer_change',
+              arguments: {
+                file: modelFile,
+                revision: revisionOf(before),
+                changes: [renamingChange, change],
+              },
+            }),
+          ),
+        ),
+      );
       await run.end();
 
-      expect(result.isError).toBe(true);
-      expect(textOf(result)).toContain('edits.0.size.width');
-      expect(textOf(result)).toContain('edits.1.position.y');
+      expect(refused[0]).toContain('index 1');
+      expect(refused[0]).toContain('size.width');
+      expect(refused[0]).toContain('resize_element');
+      expect(refused[1]).toContain('position.y');
       expect(readFileSync(join(writable.root, modelFile))).toEqual(before);
     });
   });
 
-  describe('saer_inspect against a Threat Dragon file', () => {
+  describe('saer_overview against a Threat Dragon file', () => {
     it('reports the format, the counts and the revision of the file', async () => {
       const reading = readingOf(await inspecting());
       expect({
@@ -920,7 +882,7 @@ describe('a modern client of the server object, over what no era changes', () =>
 
     it('answers a named file and the default file alike', async () => {
       const named = await fixture.client.callTool({
-        name: 'saer_inspect',
+        name: 'saer_overview',
         arguments: { file: featureCompleteFile },
       });
       expect(readingOf(named)).toEqual(readingOf(await inspecting()));
@@ -929,7 +891,7 @@ describe('a modern client of the server object, over what no era changes', () =>
     it('reads a native file as that format', async () => {
       const reading = readingOf(
         await fixture.client.callTool({
-          name: 'saer_inspect',
+          name: 'saer_overview',
           arguments: { file: twoDiagramsFile },
         }),
       );
@@ -938,7 +900,7 @@ describe('a modern client of the server object, over what no era changes', () =>
   });
 
   const outside = (file: string) =>
-    fixture.client.callTool({ name: 'saer_inspect', arguments: { file } });
+    fixture.client.callTool({ name: 'saer_overview', arguments: { file } });
 
   describe('a file outside the root', () => {
     it('is refused as a tool result rather than as a protocol error', async () => {

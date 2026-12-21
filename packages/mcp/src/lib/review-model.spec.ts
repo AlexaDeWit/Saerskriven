@@ -78,7 +78,7 @@ describe('what review_model renders', () => {
   it('stays within the read budget where the coverage of many diagrams alone would fill it', () => {
     const one = answerOf(readNamed(twoDiagramsWorkspace(), undefined)).model;
     const prose = proseOfReview(reviewModel(largeModelWorkspace(150, one), {}));
-    expect(prose[0]).toContain('Call saer_coverage with `offset`');
+    expect(prose[0]).toContain('Call saer_report `coverage` with `offset`');
     expect(
       new TextEncoder().encode(prose.join('\n')).length,
     ).toBeLessThanOrEqual(readBudget);

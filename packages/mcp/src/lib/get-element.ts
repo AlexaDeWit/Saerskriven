@@ -32,7 +32,7 @@ import {
   flowsOf,
   namedElement,
 } from './neighbourhood.js';
-import { defaultedFileSentence, fileArgumentSchema } from './path-arguments.js';
+import { fileArgumentSchema } from './path-arguments.js';
 import {
   readNamed,
   readingSchema,
@@ -67,14 +67,12 @@ export const getElementArgumentsSchema = fileArgumentSchema.extend({
   diagram: z
     .string()
     .optional()
-    .describe(
-      'Keep the neighbourhood to this diagram, named by its id or its exact title: the flows and trust boundaries drawn there, and only what the file lists that it draws. Left out, every diagram counts, with everything the file lists.',
-    ),
+    .describe('Keep the neighbourhood to this diagram, by id or exact title.'),
   depth: z
     .union([z.literal(1), z.literal(2)])
     .optional()
     .describe(
-      "1, the default, reads the element and what touches it. 2 adds the ids and names of its neighbours' neighbours, at most 50.",
+      "2 adds the element's neighbours' neighbours, at most 50; default 1.",
     ),
   offset: listOffsetSchema('Links of the neighbourhood'),
 });
@@ -144,13 +142,13 @@ export const getElementResultSchema = readingSchema.extend({
   ),
   threats: z.array(threatDetailSchema),
   threatCounts: searchCountsSchema.describe(
-    'Where `threats` stands among the threats on the element. saer_search_threats with `element` reads on.',
+    'Where `threats` stands among the threats on the element. saer_find `threats` with `element` reads on.',
   ),
   assumptions: z
     .array(assumptionSchema)
     .describe('The assumptions linking the element, in model order.'),
   assumptionCounts: searchCountsSchema.describe(
-    'Where `assumptions` stands among the assumptions linking the element. saer_search_records with `element` reads on.',
+    'Where `assumptions` stands among the assumptions linking the element. saer_find `records` with `element` reads on.',
   ),
   beyond: z
     .array(nameSchema)
@@ -166,15 +164,6 @@ export const getElementResultSchema = readingSchema.extend({
 });
 
 export type GetElementResult = z.infer<typeof getElementResultSchema>;
-
-export const getElementDescription = [
-  'Read one element of a Saerskriven threat model with its neighbourhood: its whole record with any links to pages outside the model and its tags, the trust boundaries that hold it, what touches it, the threats on it and the assumptions linking it.',
-  "For an actor, process, store or note, each flow in or out with its direction, the other end's id, name and kind, its protocol and encryption and the boundaries it crosses. For a flow, its two ends and the boundaries it crosses. For a trust boundary, what it holds and the flows that cross it.",
-  '`depth` 2 adds the ids and names of the neighbours of its neighbours, at most 50. `diagram` keeps the neighbourhood to one diagram. Links are paged with `offset`.',
-  'Use this once you know which element you mean, after saer_inspect or saer_search_elements. It answers in one call what paging detailed searches answers in many.',
-  defaultedFileSentence,
-  'This tool never writes.',
-].join(' ');
 
 /** One element and its neighbourhood, or the lines saying why there is none. */
 export function getElement(
@@ -208,7 +197,7 @@ export function renderElementRecord(
     ...readOnLines(
       result.counts,
       'links',
-      `Call saer_get_element with \`offset\` ${String(result.counts.nextOffset)} for the rest.`,
+      `Call saer_get with \`offset\` ${String(result.counts.nextOffset)} for the rest.`,
     ),
     ...(result.threats.length === 0
       ? ['threats: none']
@@ -216,7 +205,7 @@ export function renderElementRecord(
     ...readOnLines(
       result.threatCounts,
       'threats',
-      `Call saer_search_threats with \`element\` ${quotedForTerminal(result.element.id)} and \`offset\` ${String(result.threatCounts.nextOffset)} for the rest.`,
+      `Call saer_find \`threats\` with \`element\` ${quotedForTerminal(result.element.id)} and \`offset\` ${String(result.threatCounts.nextOffset)} for the rest.`,
     ),
     ...(result.assumptions.length === 0
       ? ['assumptions: none']
@@ -229,7 +218,7 @@ export function renderElementRecord(
     ...readOnLines(
       result.assumptionCounts,
       'assumptions',
-      `Call saer_search_records with \`element\` ${quotedForTerminal(result.element.id)} and \`offset\` ${String(result.assumptionCounts.nextOffset)} for the rest.`,
+      `Call saer_find \`records\` with \`element\` ${quotedForTerminal(result.element.id)} and \`offset\` ${String(result.assumptionCounts.nextOffset)} for the rest.`,
     ),
     ...(result.beyond === undefined
       ? []
@@ -238,7 +227,7 @@ export function renderElementRecord(
           ...(result.beyondCount !== undefined &&
           result.beyondCount > result.beyond.length
             ? [
-                `beyond: ${String(result.beyond.length)} of ${String(result.beyondCount)}. Read one of them with saer_get_element for more.`,
+                `beyond: ${String(result.beyond.length)} of ${String(result.beyondCount)}. Read one of them with saer_get for more.`,
               ]
             : []),
         ]),
@@ -256,11 +245,11 @@ function unnamed(
   return why === 'none'
     ? [
         `The model holds no element${where} with the id or the name ${quotedForTerminal(args.element)}.`,
-        'Find one with saer_search_elements.',
+        'Find one with saer_find.',
       ]
     : [
         `More than one element${where} is named ${quotedForTerminal(args.element)}.`,
-        'Name one by its id, which saer_search_elements gives.',
+        'Name one by its id, which saer_find gives.',
       ];
 }
 

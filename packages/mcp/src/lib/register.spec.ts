@@ -73,7 +73,7 @@ describe('the register of a model of many systems', () => {
       ),
     );
     expect(renderRegisterResult(first)).toContain(
-      "Narrow it with saer_register's `diagram`, `element`, `status`, `severity` or `tag`, or read one threat in full with saer_get_threat.",
+      'Narrow it with `diagram`, `element`, `status`, `severity` or `tag`, or read one threat in full with saer_get.',
     );
   });
 

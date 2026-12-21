@@ -339,6 +339,15 @@ export type AppliedBatch = {
 };
 
 /**
+ * One step of a batch: the edits it makes, worked out from the model as the
+ * steps before it left it, so a step can patch a record an earlier step
+ * added. A refusal is the step's own.
+ */
+export type EditStep = (
+  model: Model,
+) => Result.Result<readonly ModelEdit[], OperationFailure | EditFailure>;
+
+/**
  * Applies a batch in order and returns its first refusal. An edit may store
  * an id that names something a later edit of the batch adds: whether each
  * stored id names something is checked once the last edit has run, and a
@@ -355,38 +364,44 @@ export function applyEdits(
   model: Model,
   edits: readonly ModelEdit[],
 ): Result.Result<AppliedBatch, RefusedEdit> {
+  return applySteps(
+    model,
+    edits.map((edit) => () => Result.succeed([edit])),
+  );
+}
+
+/**
+ * {@link applyEdits} over steps, each expanded against the model the steps
+ * before it produced. A refusal names the step's index, whichever of its
+ * edits was refused.
+ */
+export function applySteps(
+  model: Model,
+  steps: readonly EditStep[],
+): Result.Result<AppliedBatch, RefusedEdit> {
   const heldRecords = new Set([
     ...model.mitigations.map(({ id }) => recordKey({ kind: 'mitigation', id })),
     ...model.assumptions.map(({ id }) => recordKey({ kind: 'assumption', id })),
   ]);
   const heldThreats = new Set<string>(model.threats.map(({ id }) => id));
   return Result.flatMap(
-    edits.reduce<Result.Result<RunningBatch, RefusedEdit>>(
-      (carried, edit, index) =>
+    steps.reduce<Result.Result<RunningBatch, RefusedEdit>>(
+      (carried, step, index) =>
         Result.flatMap(carried, (batch) =>
-          Result.mapBoth(applyEdit(batch.model, edit), {
-            onFailure: (failure) => ({ index, failure }),
-            onSuccess: (next) => ({
-              model: next,
-              culled: [
-                ...batch.culled,
-                ...(isRecordRemoval(edit)
-                  ? []
-                  : droppedRecords(batch.model, next)),
-              ],
-              culledThreats: [
-                ...batch.culledThreats,
-                ...(edit.op === 'remove_threat'
-                  ? []
-                  : droppedThreats(batch.model, next)),
-              ],
-              merged:
-                edit.op === 'merge_elements'
-                  ? [...batch.merged, mergeReport(batch.model, edit)]
-                  : batch.merged,
-              stored: storedBy(batch.stored, next, index),
-            }),
-          }),
+          Result.flatMap(
+            Result.mapError(step(batch.model), (failure) => ({
+              index,
+              failure,
+            })),
+            (edits) =>
+              edits.reduce<Result.Result<RunningBatch, RefusedEdit>>(
+                (within, edit) =>
+                  Result.flatMap(within, (running) =>
+                    appliedTo(running, edit, index),
+                  ),
+                Result.succeed(batch),
+              ),
+          ),
         ),
       Result.succeed({
         model,
@@ -412,6 +427,34 @@ export function applyEdits(
         : Result.fail(unresolved);
     },
   );
+}
+
+function appliedTo(
+  batch: RunningBatch,
+  edit: ModelEdit,
+  index: number,
+): Result.Result<RunningBatch, RefusedEdit> {
+  return Result.mapBoth(applyEdit(batch.model, edit), {
+    onFailure: (failure) => ({ index, failure }),
+    onSuccess: (next) => ({
+      model: next,
+      culled: [
+        ...batch.culled,
+        ...(isRecordRemoval(edit) ? [] : droppedRecords(batch.model, next)),
+      ],
+      culledThreats: [
+        ...batch.culledThreats,
+        ...(edit.op === 'remove_threat'
+          ? []
+          : droppedThreats(batch.model, next)),
+      ],
+      merged:
+        edit.op === 'merge_elements'
+          ? [...batch.merged, mergeReport(batch.model, edit)]
+          : batch.merged,
+      stored: storedBy(batch.stored, next, index),
+    }),
+  });
 }
 
 type RunningBatch = AppliedBatch & {
@@ -477,9 +520,12 @@ function referenceHolder(model: Model, issue: ParseIssue): ReferenceHolder {
 }
 
 /** Which edit was refused and what was said of it, as lines for a result. */
-export function renderRefusedEdit(refused: RefusedEdit): readonly string[] {
+export function renderRefusedEdit(
+  refused: RefusedEdit,
+  noun: 'edit' | 'change' = 'edit',
+): readonly string[] {
   return [
-    `The edit at index ${String(refused.index)} was refused, so none of the batch was applied and the file is as it was.`,
+    `The ${noun} at index ${String(refused.index)} was refused, so none of the batch was applied and the file is as it was.`,
     describeEditRefusal(refused.failure),
   ];
 }

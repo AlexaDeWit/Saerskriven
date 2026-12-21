@@ -24,7 +24,7 @@ import {
 import {
   modelFile,
   otmFile,
-  renaming,
+  renamingChange,
   staleRevision,
 } from './edit.fixtures.js';
 import {
@@ -252,12 +252,14 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       era,
       roots: host.roots,
     });
-    const read = readingOf(await calling(open, 'saer_inspect', { file: path }));
+    const read = readingOf(
+      await calling(open, 'saer_overview', { file: path }),
+    );
     const edited = editOf(
-      await calling(open, 'saer_edit', {
+      await calling(open, 'saer_change', {
         file: read.file,
         revision: read.revision,
-        edits: [renaming],
+        changes: [renamingChange],
       }),
     );
     const negotiated = open.client.getProtocolEra();
@@ -291,7 +293,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       join(tree.listed, modelFile),
       join(tree.listed, modelFile),
     ]) {
-      await calling(open, 'saer_inspect', { file });
+      await calling(open, 'saer_overview', { file });
       asked.push(host.asked());
     }
     await open.end();
@@ -307,43 +309,66 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       string,
       Record<string, unknown>,
     ])[] = [
-      ['file', 'saer_inspect', { file: outside }],
-      ['file', 'saer_validate', { file: outside }],
-      ['file', 'saer_compare', { file: outside, other: insideFile }],
-      ['other', 'saer_compare', { file: insideFile, other: outside }],
-      ['file', 'saer_coverage', { file: outside }],
-      ['file', 'saer_register', { file: outside }],
-      ['file', 'saer_search_elements', { file: outside }],
-      ['file', 'saer_search_threats', { file: outside }],
-      ['file', 'saer_search_records', { file: outside }],
-      ['file', 'saer_get_threat', { file: outside, ref: '1' }],
-      ['file', 'saer_get_element', { file: outside, element: 'nowhere' }],
-      ['file', 'saer_render_diagram', { file: outside }],
+      ['file', 'saer_overview', { file: outside }],
+      ['file', 'saer_report', { report: 'divergences', file: outside }],
+      [
+        'file',
+        'saer_report',
+        { report: 'compare', file: outside, other: insideFile },
+      ],
+      [
+        'other',
+        'saer_report',
+        { report: 'compare', file: insideFile, other: outside },
+      ],
+      ['file', 'saer_report', { report: 'coverage', file: outside }],
+      ['file', 'saer_report', { report: 'register', file: outside }],
+      ['file', 'saer_find', { type: 'elements', file: outside }],
+      ['file', 'saer_find', { type: 'threats', file: outside }],
+      ['file', 'saer_find', { type: 'records', file: outside }],
+      ['file', 'saer_get', { record: 'threat', file: outside, ref: '1' }],
+      [
+        'file',
+        'saer_get',
+        { record: 'element', file: outside, ref: 'nowhere' },
+      ],
+      ['file', 'saer_draw', { file: outside }],
       [
         'out',
-        'saer_render_diagram',
+        'saer_draw',
         { file: insideFile, out: join(tree.listed, 'drawn.png') },
       ],
-      ['file', 'saer_share_link', { file: outside }],
       [
         'file',
-        'saer_edit',
-        { file: outside, revision: staleRevision, edits: [renaming] },
+        'saer_change',
+        { file: outside, revision: staleRevision, changes: [renamingChange] },
       ],
       [
         'file',
-        'saer_create',
-        { file: join(tree.listed, 'started.yaml'), title: 'Started' },
+        'saer_new',
+        {
+          action: 'create',
+          file: join(tree.listed, 'started.yaml'),
+          title: 'Started',
+        },
       ],
       [
         'file',
-        'saer_import',
-        { file: join(tree.listed, otmFile), target: 'from-outside.yaml' },
+        'saer_new',
+        {
+          action: 'import',
+          file: join(tree.listed, otmFile),
+          target: 'from-outside.yaml',
+        },
       ],
       [
         'target',
-        'saer_import',
-        { file: otmFile, target: join(tree.listed, 'converted.yaml') },
+        'saer_new',
+        {
+          action: 'import',
+          file: otmFile,
+          target: join(tree.listed, 'converted.yaml'),
+        },
       ],
     ];
     let open: McpSession;
@@ -359,9 +384,9 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
 
     afterAll(() => open.end());
 
-    it('has a row for every tool the server offers', () => {
+    it('has a row for every tool the server offers that names a path', () => {
       expect(new Set(rows.map(([, name]) => name))).toEqual(
-        new Set(registeredTools),
+        new Set(registeredTools.filter((name) => name !== 'saer_change_help')),
       );
     });
 
@@ -385,7 +410,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       era,
       roots: host.roots,
     });
-    const result = await calling(open, 'saer_inspect', { file: requested });
+    const result = await calling(open, 'saer_overview', { file: requested });
     await open.end();
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain(
@@ -408,14 +433,15 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       era,
       roots: host.roots,
     });
-    const taken = await calling(open, 'saer_create', {
+    const taken = await calling(open, 'saer_new', {
+      action: 'create',
       file: path,
       title: 'Taken',
     });
-    const stale = await calling(open, 'saer_edit', {
+    const stale = await calling(open, 'saer_change', {
       file: path,
       revision: staleRevision,
-      edits: [renaming],
+      changes: [renamingChange],
     });
     await open.end();
     expect(textOf(taken)).toContain(
@@ -443,7 +469,8 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       era,
       roots: host.roots,
     });
-    const result = await calling(open, 'saer_create', {
+    const result = await calling(open, 'saer_new', {
+      action: 'create',
       file: path,
       title: 'Started',
     });
@@ -470,7 +497,8 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       era,
       roots: host.roots,
     });
-    const result = await calling(open, 'saer_create', {
+    const result = await calling(open, 'saer_new', {
+      action: 'create',
       file: path,
       title: 'Started',
     });
@@ -501,7 +529,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
     });
     rmSync(join(tree.launch, insideFile));
     symlinkSync(join(tree.listed, modelFile), join(tree.launch, insideFile));
-    const result = await calling(open, 'saer_render_diagram', { out });
+    const result = await calling(open, 'saer_draw', { out });
     await open.end();
     expect(textOf(result)).toContain(
       renderWorkspaceFailure(
@@ -531,8 +559,8 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
     });
     const result = await callingWithAnswer(
       open,
-      'saer_create',
-      { file: path, title: 'Started' },
+      'saer_new',
+      { action: 'create', file: path, title: 'Started' },
       { [rootsRequestKey]: { roots: uriOf(tree.listed) } },
     );
     await open.end();
@@ -550,7 +578,10 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
     const path = join(tree.listed, 'started.yaml');
     const open = await session({ root: tree.launch, reach: 'host', era });
     const result = await open.client.callTool(
-      { name: 'saer_create', arguments: { file: path, title: 'Started' } },
+      {
+        name: 'saer_new',
+        arguments: { action: 'create', file: path, title: 'Started' },
+      },
       { allowInputRequired: true },
     );
     await open.end();
@@ -565,7 +596,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
     const tree = hostTree();
     const host = listingHost(tree.listed);
     const path = join(tree.listed, 'started.yaml');
-    const args = { file: path, title: 'Started' };
+    const args = { action: 'create', file: path, title: 'Started' };
     const open = await session({
       root: tree.launch,
       reach: 'pinned',
@@ -573,10 +604,10 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       roots: host.roots,
     });
     const results = [
-      await calling(open, 'saer_create', args),
+      await calling(open, 'saer_new', args),
       await callingWithAnswer(
         open,
-        'saer_create',
+        'saer_new',
         args,
         answering(uriOf(tree.listed)),
       ),
@@ -653,7 +684,10 @@ describe('the first answer to a 2026-07-28 call that leaves the root', () => {
       roots: host.roots,
     });
     const first = await open.client.callTool(
-      { name: 'saer_create', arguments: { file: path, title: 'Started' } },
+      {
+        name: 'saer_new',
+        arguments: { action: 'create', file: path, title: 'Started' },
+      },
       { allowInputRequired: true },
     );
     await open.end();
@@ -683,7 +717,8 @@ describe('a 2025-era host, whose round the SDK holds open', () => {
           return new Promise(() => undefined);
         },
       });
-      const pending = calling(open, 'saer_create', {
+      const pending = calling(open, 'saer_new', {
+        action: 'create',
         file: path,
         title: 'Started',
       });
@@ -714,7 +749,8 @@ describe('a 2025-era host, whose round the SDK holds open', () => {
         ],
       }),
     });
-    const called = await calling(open, 'saer_create', {
+    const called = await calling(open, 'saer_new', {
+      action: 'create',
       file: path,
       title: 'Started',
     });

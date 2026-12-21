@@ -6,7 +6,7 @@ import {
 import type { Result } from 'effect';
 import { z } from 'zod';
 import { pathReach } from './path-arguments.js';
-import { createdModel, readBoundPhrase, type WriteReport } from './write.js';
+import { createdModel, type WriteReport } from './write.js';
 import type { ModelWorkspace } from './workspace.js';
 
 const metadata = modelMetadataSchema.shape;
@@ -21,7 +21,7 @@ export const createArgumentsSchema = z.object({
   owner: metadata.owner
     .optional()
     .describe(
-      'Who answers for the model. Left out, the field is written empty, and saer_edit sets it later with set_model_metadata.',
+      'Who answers for the model. Left out, the field is written empty, and saer_change sets it later with a `put` of the metadata.',
     ),
   description: metadata.description
     .optional()
@@ -36,14 +36,6 @@ export const createArgumentsSchema = z.object({
 export type CreateArguments = z.infer<typeof createArgumentsSchema>;
 
 export type CreateResult = WriteReport;
-
-export const createDescription = [
-  'Create an empty native YAML version 2 model with title and optional owner, description and contributors. No diagrams or analysis exist yet.',
-  '`file` must not exist. Use saer_edit to change an existing model.',
-  'The result revision can go directly to saer_edit without another read.',
-  `A model past ${readBoundPhrase}, is refused and not written, since the server could not open it again.`,
-  'Populate with saer_edit: diagrams, then elements, then attached threats. Record ops add mitigations and assumptions to threats or model-wide assumptions. set_model_metadata changes title, owner, description and contributors.',
-].join(' ');
 
 /** Create an empty model without replacing an existing file. */
 export function createModel(

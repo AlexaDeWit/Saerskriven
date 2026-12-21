@@ -120,7 +120,7 @@ export function strideBrief(kind: AnalyzedKind): readonly string[] {
     `Run a STRIDE pass over the ${kind} in the data above, using its flows, the stores they reach and the threats already recorded against it.`,
     'Answer each question for this element:',
     ...strideByKind[kind].map((category) => `- ${questions[category]}`),
-    'Where the recorded threats do not already answer a question, propose a threat with its STRIDE category, a severity and the ids of the elements it attaches to. Record one with saer_edit only once the user agrees, quoting the revision in the data above.',
+    'Where the recorded threats do not already answer a question, propose a threat with its STRIDE category, a severity and the ids of the elements it attaches to. Record one with saer_change only once the user agrees, quoting the revision in the data above.',
     briefDataReminder,
   ];
 }

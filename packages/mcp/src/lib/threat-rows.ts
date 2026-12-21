@@ -100,7 +100,7 @@ export function threatDetail(threat: Threat, model: Model): ThreatDetail {
  * `STRIDE/tampering`. The names are the model's own values rather than the
  * display labels the markdown register writes, and a custom category is
  * named by its own methodology name. The `category` filter of
- * `saer_search_threats` compares against this, without case.
+ * `saer_find` compares a threat's category against this, without case.
  */
 export function categoryName(category: ThreatCategory): string {
   return category.methodology === 'custom'
@@ -128,7 +128,7 @@ export function threatNamed(
   return found === undefined
     ? Result.fail([
         `The model holds no threat ${quotedForTerminal(ref)}, by number or by id.`,
-        `It holds ${String(model.threats.length)} threats. Call saer_search_threats for their numbers.`,
+        `It holds ${String(model.threats.length)} threats. Call saer_find for their numbers.`,
       ])
     : Result.succeed(found);
 }

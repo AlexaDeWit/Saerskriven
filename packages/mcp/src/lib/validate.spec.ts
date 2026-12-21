@@ -79,7 +79,7 @@ describe('what saer_validate reports', () => {
     const refused = refusalOf(validate(unnamed, {}));
     expect(refused).toHaveLength(2);
     expect(refused[0]).toContain(unnamed.root);
-    expect(refused[1]).toContain('saer_inspect');
+    expect(refused[1]).toContain('saer_overview');
   });
 });
 

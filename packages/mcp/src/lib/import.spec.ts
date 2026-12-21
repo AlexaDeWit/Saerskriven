@@ -178,7 +178,7 @@ describe('converting a Threat Dragon file', () => {
   it('refuses a Saerskriven YAML file, which needs no conversion', () => {
     const tree = editableTree();
     expect(linesOf(converted(tree.root, modelFile, 'again.yaml'))).toContain(
-      'It is a Saerskriven YAML file already, which needs no conversion: edit it with saer_edit.',
+      'It is a Saerskriven YAML file already, which needs no conversion: change it with saer_change.',
     );
   });
 });

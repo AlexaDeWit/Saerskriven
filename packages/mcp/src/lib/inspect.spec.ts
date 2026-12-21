@@ -179,7 +179,7 @@ describe('the outline an inspection gives of a large model', () => {
     expect(read?.openThreats).toBeLessThanOrEqual(read?.threats ?? 0);
     expect(first.boundaries).toBeUndefined();
     expect(renderInspection({ root: '', result: first })).toContain(
-      `diagrams: ${String(shown)} of 52, from offset 0. Call saer_inspect with \`offset\` ${String(shown)} for the rest, or name a \`diagram\` for its trust boundaries.`,
+      `diagrams: ${String(shown)} of 52, from offset 0. Call saer_overview with \`offset\` ${String(shown)} for the rest, or name a \`diagram\` for its trust boundaries.`,
     );
   });
 
@@ -268,7 +268,7 @@ describe('an inspection of a file whose format does not keep every feature', () 
     );
     expect(lines.slice(2, 4)).toEqual([
       expect.stringMatching(/^revision: /u),
-      `not kept as designed: ${notKept.join(', ')} (saer_edit refuses a batch that adds one; saer_import converts the file to Saerskriven YAML, which keeps all)`,
+      `not kept as designed: ${notKept.join(', ')} (saer_change refuses a batch that adds one; saer_new \`import\` converts the file to Saerskriven YAML, which keeps all)`,
     ]);
   });
 

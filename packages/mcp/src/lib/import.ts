@@ -15,7 +15,6 @@ import { pathReach } from './path-arguments.js';
 import {
   createdModel,
   movedToVersion3Lines,
-  readBoundPhrase,
   renderWriteReport,
   writeReportSchema,
 } from './write.js';
@@ -59,17 +58,6 @@ export const importOutputSchema = importResultSchema.extend({
 });
 
 export type ImportResult = z.infer<typeof importResultSchema>;
-
-export const importDescription = [
-  'Convert Open Threat Model (OTM), TM-BOM or Threat Dragon into a new native YAML model.',
-  '`file` is the source, `target` must not exist and defaults to the source beside itself as .yaml (model.json to model.yaml, model.yaml to model.saerskriven.yaml). Conversion is one-way: edit the new model, never the source.',
-  'Convert a Threat Dragon file before an edit it cannot keep: saer_edit refuses one, such as a link, a tag, an assumption, an accent or an element on two diagrams. A Threat Dragon conversion keeps the model as read, and reports what the file held beyond it.',
-  'Every TM-BOM assumption applies to the model. TM-BOM threats without affected components also apply to the model. OTM threats without component or dataflow references attach to no element and do not apply to the model. Mitigations without threat links become model description prose.',
-  'Writes YAML version 2 when possible, otherwise version 3, for example for shared elements. Older readers supporting only versions 1 and 2 refuse version 3. `movedToVersion3` reports a version 3 write.',
-  'Review result divergences before relying on the conversion: undeclared keys, reduced values, mitigations kept as description prose and generated geometry.',
-  `A converted model past ${readBoundPhrase}, is refused and not written, since the server could not open it again.`,
-  'Saerskriven files need no conversion.',
-].join(' ');
 
 /**
  * Convert into a new model without replacing an existing target, which
@@ -140,7 +128,7 @@ function converted(text: string): Result.Result<Converted, readonly string[]> {
             divergences: read.divergences,
           })
         : Result.fail([
-            'It is a Saerskriven YAML file already, which needs no conversion: edit it with saer_edit.',
+            'It is a Saerskriven YAML file already, which needs no conversion: change it with saer_change.',
           ]);
     },
   );

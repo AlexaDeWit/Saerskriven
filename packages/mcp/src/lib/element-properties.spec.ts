@@ -9,6 +9,7 @@ import {
   drawnFixture,
   securityModelFixture,
 } from '@saerskriven/model/fixtures';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import { Result } from 'effect';
 import {
   mkdtempSync,
@@ -20,12 +21,20 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { editOf, readingOf, structuredOf, textOf } from '../fixtures.js';
-import { getThreatResultSchema } from './get-threat.js';
-import { searchElementsResultSchema } from './search-elements.js';
+import { findResultSchema } from './find.js';
+import { getResultSchema } from './get.js';
 import type { McpSession } from '../fixtures.js';
 import { session } from './server.fixtures.js';
 
 const model = drawnFixture(securityModelFixture);
+
+const elementsFound = (result: CallToolResult) => {
+  const found = structuredOf(result, findResultSchema).elements;
+  if (found === undefined) {
+    throw new Error('the call found no elements');
+  }
+  return found;
+};
 const elements = drawnAcross(model);
 const cases = elements.map((element) => ({
   element,
@@ -44,20 +53,24 @@ for (const { format, codec } of [
     const bytes = () => readFileSync(join(root, file));
     const readDisk = () =>
       Result.getOrThrow(readAnyFormat(bytes().toString('utf8'))).model;
-    const edit = async (edits: readonly unknown[]) => {
+    const change = async (changes: readonly unknown[]) => {
       const result = await connected.client.callTool({
-        name: 'saer_edit',
-        arguments: { revision, edits },
+        name: 'saer_change',
+        arguments: { revision, changes },
       });
       if (!result.isError) revision = editOf(result).revision;
       return result;
     };
     const detail = async (id: string) => {
       const result = await connected.client.callTool({
-        name: 'saer_search_elements',
-        arguments: { element: id, response_format: 'detailed' },
+        name: 'saer_find',
+        arguments: {
+          type: 'elements',
+          element: id,
+          response_format: 'detailed',
+        },
       });
-      const found = structuredOf(result, searchElementsResultSchema);
+      const found = elementsFound(result);
       expect(found.counts.matched).toBe(1);
       return { row: found.elements[0], text: textOf(result) };
     };
@@ -69,7 +82,7 @@ for (const { format, codec } of [
       writeFileSync(join(root, file), codec.write(model).output);
       connected = await session({ root, file, era: 'legacy' });
       revision = readingOf(
-        await connected.client.callTool({ name: 'saer_inspect' }),
+        await connected.client.callTool({ name: 'saer_overview' }),
       ).revision;
     });
 
@@ -95,15 +108,25 @@ for (const { format, codec } of [
       'creates $element.kind with its recorded properties',
       async ({ element, properties }) => {
         const id = `added-${element.id}`;
+        const {
+          position: _position,
+          size: _size,
+          ...fields
+        } = {
+          position: undefined,
+          size: undefined,
+          ...element,
+        };
         const input =
           'position' in element
-            ? { ...element, id, placement: 'auto' }
-            : { ...element, id };
-        const result = await edit([
+            ? { ...fields, id, placement: 'auto' }
+            : { ...fields, id };
+        const result = await change([
           {
-            op: 'add_element',
+            ...input,
+            op: 'put',
+            record: 'element',
             diagram: readDisk().diagrams[0].id,
-            element: input,
           },
         ]);
         expect(result.isError).toBeFalsy();
@@ -134,33 +157,24 @@ for (const { format, codec } of [
         );
         expect(
           (
-            await edit([
-              {
-                op: 'set_element_properties',
-                element: element.id,
-                properties: changed,
-              },
+            await change([
+              { ...changed, op: 'put', record: 'element', id: element.id },
             ])
           ).isError,
         ).toBeFalsy();
         expect((await detail(element.id)).row).toMatchObject(changed);
         expect(
           (
-            await edit([
-              { op: 'rename_element', element: element.id, name: 'Renamed' },
+            await change([
+              { op: 'put', record: 'element', id: element.id, name: 'Renamed' },
             ])
           ).isError,
         ).toBeFalsy();
         expect((await detail(element.id)).row).toMatchObject(changed);
         expect(
           (
-            await edit([
-              {
-                op: 'set_element_properties',
-                element: element.id,
-                properties: { kind: element.kind },
-                unset: fields,
-              },
+            await change([
+              { op: 'put', record: 'element', id: element.id, unset: fields },
             ])
           ).isError,
         ).toBeFalsy();
@@ -183,11 +197,12 @@ for (const { format, codec } of [
     it('keeps omitted properties and exposes direction alongside security facts', async () => {
       expect(
         (
-          await edit([
+          await change([
             {
-              op: 'set_element_properties',
-              element: 'element-order-flow',
-              properties: { kind: 'flow', isEncrypted: false },
+              op: 'put',
+              record: 'element',
+              id: 'element-order-flow',
+              isEncrypted: false,
             },
           ])
         ).isError,
@@ -204,37 +219,47 @@ for (const { format, codec } of [
 
     it('finds protocol text and returns one exact id even when relationships name it', async () => {
       const result = await connected.client.callTool({
-        name: 'saer_search_elements',
-        arguments: { query: 'https', response_format: 'detailed' },
+        name: 'saer_find',
+        arguments: {
+          type: 'elements',
+          query: 'https',
+          response_format: 'detailed',
+        },
       });
-      expect(
-        structuredOf(result, searchElementsResultSchema).elements,
-      ).toMatchObject([{ id: 'element-order-flow', protocol: 'HTTPS' }]);
+      expect(elementsFound(result).elements).toMatchObject([
+        { id: 'element-order-flow', protocol: 'HTTPS' },
+      ]);
       expect((await detail('element-api')).row).toMatchObject({
         privilegeLevel: '',
       });
       const concise = await connected.client.callTool({
-        name: 'saer_search_elements',
-        arguments: { element: 'element-api' },
+        name: 'saer_find',
+        arguments: { type: 'elements', element: 'element-api' },
       });
-      expect(
-        structuredOf(concise, searchElementsResultSchema).elements[0],
-      ).not.toHaveProperty('privilegeLevel');
+      expect(elementsFound(concise).elements[0]).not.toHaveProperty(
+        'privilegeLevel',
+      );
     });
 
-    it('includes full elements when retrieving an attached threat', async () => {
+    it('lists the elements of a threat as rows, which saer_get reads in full', async () => {
       const threat = model.threats[0];
       const result = await connected.client.callTool({
-        name: 'saer_get_threat',
-        arguments: { ref: threat.id },
+        name: 'saer_get',
+        arguments: { ref: threat.id, record: 'threat' },
       });
-      const read = structuredOf(result, getThreatResultSchema);
+      const read = structuredOf(result, getResultSchema).threat;
       const attached = elements.filter((element) =>
         threat.elements.includes(element.id),
       );
-      expect(read.elements).toHaveLength(attached.length);
+      expect(read?.elements).toHaveLength(attached.length);
       for (const element of attached)
-        expect(read.elements).toContainEqual(expect.objectContaining(element));
+        expect(read?.elements).toContainEqual(
+          expect.objectContaining({
+            id: element.id,
+            kind: element.kind,
+            name: element.name,
+          }),
+        );
     });
 
     it('escapes line breaks in identities and property values', async () => {
@@ -242,18 +267,17 @@ for (const { format, codec } of [
       const privilegeLevel = 'operator\nisEncrypted: true';
       expect(
         (
-          await edit([
+          await change([
             {
-              op: 'add_element',
+              op: 'put',
+              record: 'element',
               diagram: readDisk().diagrams[0].id,
-              element: {
-                kind: 'process',
-                id,
-                name: 'Identity',
-                placement: 'auto',
-                privilegeLevel,
-                isWebApplication: false,
-              },
+              kind: 'process',
+              id,
+              name: 'Identity',
+              placement: 'auto',
+              privilegeLevel,
+              isWebApplication: false,
             },
           ])
         ).isError,
@@ -273,19 +297,22 @@ for (const { format, codec } of [
         unset: ['isEncrypted'],
       },
     ])(
-      'refuses invalid property edits without writing any of a batch: %j',
-      async (input) => {
+      'refuses invalid property changes without writing any of a batch: %j',
+      async ({ properties, unset }) => {
         const before = bytes();
-        const result = await edit([
+        const result = await change([
           {
-            op: 'rename_element',
-            element: 'element-api',
+            op: 'put',
+            record: 'element',
+            id: 'element-api',
             name: 'Must not persist',
           },
           {
-            op: 'set_element_properties',
-            element: 'element-order-flow',
-            ...input,
+            ...properties,
+            ...(unset === undefined ? {} : { unset }),
+            op: 'put',
+            record: 'element',
+            id: 'element-order-flow',
           },
         ]);
         expect(result.isError).toBe(true);
@@ -297,25 +324,26 @@ for (const { format, codec } of [
       const stale = revision;
       expect(
         (
-          await edit([
+          await change([
             {
-              op: 'set_element_properties',
-              element: 'element-order-flow',
-              properties: { kind: 'flow', protocol: '' },
+              op: 'put',
+              record: 'element',
+              id: 'element-order-flow',
+              protocol: '',
             },
           ])
         ).isError,
       ).toBeFalsy();
       const before = bytes();
       const refused = await connected.client.callTool({
-        name: 'saer_edit',
+        name: 'saer_change',
         arguments: {
           revision: stale,
-          edits: [
+          changes: [
             {
-              op: 'set_element_properties',
-              element: 'element-order-flow',
-              properties: { kind: 'flow' },
+              op: 'put',
+              record: 'element',
+              id: 'element-order-flow',
               unset: ['isEncrypted'],
             },
           ],
@@ -324,8 +352,11 @@ for (const { format, codec } of [
       expect(refused.isError).toBe(true);
       expect(bytes()).toEqual(before);
       expect(
-        (await edit([{ op: 'remove_element', element: 'element-order-flow' }]))
-          .isError,
+        (
+          await change([
+            { op: 'remove', record: 'element', id: 'element-order-flow' },
+          ])
+        ).isError,
       ).toBeFalsy();
       expect((await detail('element-perimeter')).row).toMatchObject({
         crossingFlows: [],

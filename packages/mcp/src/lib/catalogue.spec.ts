@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { session } from './server.fixtures.js';
 
-const catalogueBytes = 190_000;
-const agentContextBytes = 87_000;
+const catalogueBytes = 110_000;
+const agentContextBytes = 12_000;
 
 const byteLength = (value: unknown): number =>
   new TextEncoder().encode(JSON.stringify(value)).length;

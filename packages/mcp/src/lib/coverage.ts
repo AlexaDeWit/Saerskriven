@@ -25,7 +25,7 @@ import {
   type ElementRow,
 } from './element-rows.js';
 import { readBudget } from './budget.js';
-import { defaultedFileSentence, fileArgumentSchema } from './path-arguments.js';
+import { fileArgumentSchema } from './path-arguments.js';
 import {
   readNamed,
   readingSchema,
@@ -120,7 +120,7 @@ export const coverageResultSchema = readingSchema.extend({
       'Every element with its threat count, in the `perElement` section.',
     ),
   drawing: drawingChecksSchema.describe(
-    'What makes a diagram hard to read, as the studio lays it out, checking each element by its bounding box, in the `drawing` section. A drawing problem is not an error: the file is valid, and saer_validate does not report these.',
+    'What makes a diagram hard to read, as the studio lays it out, checking each element by its bounding box, in the `drawing` section. A drawing problem is not an error: the file is valid, and the divergences report does not list these.',
   ),
   counts: searchCountsSchema.describe(
     'Where the listed rows stand in the whole list: the diagrams in the summary, or the rows of the section. A list that would pass the size limit stops early and carries `nextOffset`.',
@@ -128,14 +128,6 @@ export const coverageResultSchema = readingSchema.extend({
 });
 
 export type CoverageResult = z.infer<typeof coverageResultSchema>;
-
-export const coverageDescription = [
-  'Report what one Saerskriven threat model has analyzed and what it has not. Without `section` the result is a summary: how many drawn elements no threat references, the open threats counted by severity, the number of drawing problems, and the same counts for each diagram.',
-  '`section` lists one part, paged with `offset`: `unanalyzed`, the elements no threat references; `perElement`, the number of threats recorded against every drawn element; `drawing`, what makes a diagram hard to read, so a drawing laid out by coordinates can be checked without rendering it: two actors, processes, stores or notes whose boxes overlap, a flow whose drawn route runs through the box of one that is not one of its ends, an element a box boundary lists under containedElements but the same diagram draws outside the box, two flows whose routes cross, and a flow label over another label or over a box not at its ends. Touching edges are no overlap and no run through a box, and a curve boundary is not checked.',
-  '`diagram` narrows every part to one diagram. Call this to decide where to work next, and to answer whether a model is analyzed at all. Use saer_search_elements where you want to look up particular elements, and saer_search_threats with `status` `open` where you want the open threats themselves rather than their counts.',
-  defaultedFileSentence,
-  'The unanalyzed list means no threat references the element. It may still hold security properties. The count does not say that no data is recorded or that an element is safe. Scope is reported separately. Counts cover recorded threats, and the open counts only outstanding threats. This tool never writes.',
-].join(' ');
 
 /** Reports threat coverage using the model's queries, independently of recorded security properties. */
 export function coverage(
@@ -163,7 +155,7 @@ export function renderCoverage(result: CoverageResult): readonly string[] {
     ...readOnLines(
       result.counts,
       result.section === undefined ? 'diagrams' : 'rows',
-      `Call saer_coverage with \`offset\` ${String(result.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
+      `Call saer_report \`coverage\` with \`offset\` ${String(result.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
     ),
   ];
 }
@@ -191,7 +183,7 @@ function sectionLines(result: CoverageResult): readonly string[] {
       (one) =>
         `  ${quotedForTerminal(one.id)}: ${escapedForTerminal(one.title)} (${String(one.elements)}, ${String(one.unanalyzed)}, ${String(one.open)}, ${String(one.drawingProblems)})`,
     ),
-    'saer_coverage lists one part with `section`: unanalyzed, perElement or drawing.',
+    'saer_report `coverage` lists one part with `section`: unanalyzed, perElement or drawing.',
   ];
 }
 

@@ -11,7 +11,6 @@ import {
 import { Result } from 'effect';
 import { z } from 'zod';
 import { reachOfBoundary } from './boundary-reach.js';
-import { defaultedFileSentence } from './path-arguments.js';
 import {
   readNamed,
   readingSchema,
@@ -31,7 +30,6 @@ import {
 } from './search.js';
 import {
   categoryName,
-  flagsDescription,
   renderThreat,
   threatDetail,
   threatDetailSchema,
@@ -66,7 +64,7 @@ export const searchThreatsArgumentsSchema = searchArgumentsSchema.extend({
     .string()
     .optional()
     .describe(
-      'Keep only threats that reference this element id. Find an id with saer_search_elements. An id no element carries matches nothing rather than being refused.',
+      'Keep only threats that reference this element id. Find an id with saer_find. An id no element carries matches nothing rather than being refused.',
     ),
   elements: z
     .array(elementIdSchema)
@@ -98,16 +96,6 @@ export const searchThreatsResultSchema = readingSchema.extend({
 });
 
 export type SearchThreatsResult = z.infer<typeof searchThreatsResultSchema>;
-
-export const searchThreatsDescription = [
-  'Find recorded threats in register order: number, id, title, status, severity, category, element ids, model-wide applicability and flags.',
-  defaultedFileSentence,
-  flagsDescription,
-  'Use saer_get_threat for a complete threat with linked records, or saer_coverage for analysis gaps.',
-  'Filters combine: `status`, `severity`, `category`, `diagram`, `element`, `elements`, `tag`, kept where the threat or an element it references carries it, and `within`, a trust boundary whose held elements the threats reference. `query` searches threat title and description plus linked mitigation titles and prose, as a substring.',
-  'Rows list tags. `concise` omits record prose and counts links in `linkCount`. `detailed` adds threat descriptions, links and linked mitigations and assumptions. Filter before requesting details.',
-  'Read-only. Threat numbers remain unique and stable while their threats exist.',
-].join(' ');
 
 /** Apply all filters together without changing register order. */
 export function searchThreats(

@@ -15,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { drawingOps } from './change.js';
 import type { modelEditSchema } from './edits.js';
 import { unclaimedFile, unclaimedYaml } from '../fixtures.js';
 
@@ -30,6 +31,14 @@ export const renaming: EditInput = {
   element: 'element-db',
   name: 'Order store',
 };
+
+/** {@link renaming} as a `saer_change` change. */
+export const renamingChange = {
+  op: 'put',
+  record: 'element',
+  id: 'element-db',
+  name: 'Order store',
+} as const;
 
 /** The native model a tree holds, named by the spec that edits it. */
 export const modelFile = 'model.yaml';
@@ -785,4 +794,144 @@ export const editVariants: readonly {
       },
     ],
   },
+];
+
+/**
+ * One batch per op and record a `saer_change` takes, each against {@link
+ * editableModel} and each changing the model: a `put` of each record kind,
+ * new and held, a `remove` of each, and the drawing ops of
+ * {@link editVariants}.
+ */
+export const changeVariants: readonly {
+  readonly change: string;
+  readonly changes: readonly Record<string, unknown>[];
+}[] = [
+  {
+    change: 'put element, new',
+    changes: [
+      {
+        op: 'put',
+        record: 'element',
+        id: 'element-auditor',
+        kind: 'actor',
+        name: 'Auditor',
+        diagram: 'diagram-main',
+        placement: 'auto',
+      },
+    ],
+  },
+  {
+    change: 'put element, held',
+    changes: [
+      {
+        op: 'put',
+        record: 'element',
+        id: 'element-db',
+        name: 'Orders',
+        description: 'Where orders rest.',
+        isEncrypted: true,
+        accent: 's2',
+      },
+    ],
+  },
+  {
+    change: 'put threat, new',
+    changes: [
+      {
+        op: 'put',
+        record: 'threat',
+        id: 'threat-replayed-order',
+        title: 'Replayed order',
+        category: 'STRIDE/spoofing',
+        severity: 'medium',
+        status: 'open',
+        description: 'An order is sent twice.',
+        elements: ['element-api'],
+      },
+    ],
+  },
+  {
+    change: 'put threat, held',
+    changes: [
+      {
+        op: 'put',
+        record: 'threat',
+        id: 'threat-tamper-order',
+        status: 'mitigated',
+        category: 'CIA/integrity',
+      },
+    ],
+  },
+  {
+    change: 'put mitigation, new',
+    changes: [
+      {
+        op: 'put',
+        record: 'mitigation',
+        id: 'mitigation-audit-log',
+        title: 'Audit log',
+        prose: 'Every order is logged.',
+        status: 'proposed',
+        threats: ['threat-tamper-order'],
+      },
+    ],
+  },
+  {
+    change: 'put mitigation, held',
+    changes: [
+      {
+        op: 'put',
+        record: 'mitigation',
+        id: 'mitigation-tls',
+        status: 'verified',
+      },
+    ],
+  },
+  {
+    change: 'put assumption, new',
+    changes: [
+      {
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-backups',
+        prose: 'Backups are taken nightly.',
+        elements: ['element-db'],
+      },
+    ],
+  },
+  {
+    change: 'put assumption, held',
+    changes: [
+      {
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        prose: 'The database is managed by the platform team.',
+      },
+    ],
+  },
+  {
+    change: 'put diagram',
+    changes: [
+      { op: 'put', record: 'diagram', id: 'diagram-payments', title: 'Pay' },
+      { op: 'put', record: 'diagram', id: 'diagram-main', title: 'Main' },
+    ],
+  },
+  {
+    change: 'put metadata',
+    changes: [{ op: 'put', record: 'metadata', owner: 'Security team' }],
+  },
+  {
+    change: 'remove',
+    changes: [
+      { op: 'remove', record: 'mitigation', id: 'mitigation-tls' },
+      { op: 'remove', record: 'assumption', id: 'assumption-managed-db' },
+      { op: 'remove', record: 'threat', id: 'threat-tamper-order' },
+      { op: 'remove', record: 'element', id: 'element-note' },
+      { op: 'remove', record: 'diagram', id: 'diagram-empty' },
+    ],
+  },
+  ...editVariants
+    .filter(({ op }) => (drawingOps as readonly string[]).includes(op))
+    .map(({ op, edits }) => ({ change: op, changes: edits })),
 ];

@@ -136,13 +136,13 @@ describe('one element read with its neighbourhood', () => {
       ),
     ).toEqual([
       'The model holds no element on diagram "read-and-render-s0" with the id or the name "el-main-s0".',
-      'Find one with saer_search_elements.',
+      'Find one with saer_find.',
     ]);
   });
 
   it('refuses a name no element carries', () => {
     expect(refusalOf(getElement(own, { element: 'nowhere' }))).toContain(
-      'Find one with saer_search_elements.',
+      'Find one with saer_find.',
     );
   });
 
@@ -338,7 +338,7 @@ describe('a boundary and a shared name read with their neighbourhood', () => {
       ),
     ).toEqual([
       'More than one element is named "Electron main".',
-      'Name one by its id, which saer_search_elements gives.',
+      'Name one by its id, which saer_find gives.',
     ]);
   });
 });
@@ -390,7 +390,7 @@ describe('the assumptions linking an element', () => {
     expect(withinBudget(lines)).toBe(true);
     expect(answer.assumptionCounts.truncated).toBe(true);
     expect(lines.join('\n')).toContain(
-      'Call saer_search_records with `element`',
+      'Call saer_find `records` with `element`',
     );
   });
 });
