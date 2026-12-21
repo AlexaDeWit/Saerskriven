@@ -214,7 +214,11 @@ export function ShortcutReference({
               </Tabs.Trigger>
             ))}
           </Tabs.List>
-          <Tabs.Content className={styles.shown} value={situation}>
+          <Tabs.Content
+            className={styles.shown}
+            key={situation}
+            value={situation}
+          >
             <Entries
               entries={listed.filter((entry) => entry.situation === situation)}
               platform={platform}

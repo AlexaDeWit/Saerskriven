@@ -103,6 +103,15 @@ describe('ShortcutReference', () => {
     expect(idsOf('data-command-id')).toContain('select-tool');
   });
 
+  it('starts each situation at its first shortcut', () => {
+    render(<ShortcutReference onClose={() => undefined} />);
+    screen.getByRole('tabpanel').scrollTop = 40;
+
+    fireEvent.mouseDown(situationTab('Tools'), { button: 0 });
+
+    expect(screen.getByRole('tabpanel').scrollTop).toBe(0);
+  });
+
   it('finds a command by its words or its key, and says what to select first', () => {
     render(<ShortcutReference onClose={() => undefined} platform="other" />);
 
