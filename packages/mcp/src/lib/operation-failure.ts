@@ -55,7 +55,7 @@ export function describeEditRefusal(
     return `After the last edit of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this edit stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
   }
   if (EditFailure.$is('RefusedChange')(failure)) {
-    return `The change does not apply: ${failure.reason}.`;
+    return `The change does not apply: ${failure.reason.replace(/\.$/u, '')}.`;
   }
   return describeOperationFailure(failure);
 }

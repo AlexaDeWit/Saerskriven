@@ -20,7 +20,12 @@ import {
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
 import { divergenceOutputSchema } from './divergence-output.js';
-import { advertisedChangeSchema, changeSteps, readChanges } from './change.js';
+import {
+  advertisedChangeSchema,
+  changeSteps,
+  describedOp,
+  readChanges,
+} from './change.js';
 import {
   applySteps,
   mergeReportSchema,
@@ -145,7 +150,10 @@ export function changeModel(
   args: ChangeArguments,
 ): Result.Result<EditResult, readonly string[]> {
   return Result.flatMap(readChanges(args.changes), (changes) =>
-    writtenBatch(workspace, args, changeSteps(changes), 'change'),
+    writtenBatch(workspace, args, changeSteps(changes), 'change', (index) => {
+      const item = args.changes[index];
+      return item === undefined ? 'change' : describedOp(item);
+    }),
   );
 }
 
@@ -158,6 +166,7 @@ function writtenBatch(
   },
   steps: readonly EditStep[],
   noun: 'edit' | 'change',
+  opAt?: (index: number) => string,
 ): Result.Result<EditResult, readonly string[]> {
   return pipe(
     namedFile(workspace, args.file),
@@ -182,7 +191,7 @@ function writtenBatch(
     ),
     Result.flatMap(({ read, dropped }) =>
       Result.mapBoth(applySteps(read.read.model, steps), {
-        onFailure: (refused) => renderRefusedEdit(refused, noun),
+        onFailure: (refused) => renderRefusedEdit(refused, noun, opAt),
         onSuccess: (batch) => ({ read, batch, dropped }),
       }),
     ),

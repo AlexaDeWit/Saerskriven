@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const pathReach =
-  'Relative to the server root, or absolute in a host-listed directory.';
+  'Relative to the server root, or absolute (outside it, in a host-listed directory).';
 
 export const fileArgumentSchema = z.object({
   file: z

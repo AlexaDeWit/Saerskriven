@@ -455,7 +455,7 @@ where they use it at all, to check a result. So the input side is what an
 agent pays for in tokens, and the output schemas cost only bytes on the wire.
 
 Grouping the fifteen tools of the previous release into eight took the names,
-descriptions and input schemas from 86,208 bytes to 11,721, about 3,000
+descriptions and input schemas from 86,208 bytes to 11,720, about 3,000
 tokens. `saer_change` advertises a change as its `op` and, for a `put` or a
 `remove`, its `record`, and nothing more. The call reads each change by the
 full schema of its op, and `saer_change_help` gives an agent that schema and
@@ -539,7 +539,8 @@ once each, what the file held before the batch that the batch culled, and
 leave out what a `remove` deleted and what the batch added.
 
 A reference may name an element or a threat that a later change of the same
-batch adds, so two records that name each other go in one batch in either
+batch adds (a flow's end is not such a reference: it attaches only to an
+element its diagram draws when the change runs), so two records that name each other go in one batch in either
 order: a trust boundary listing a flow among its `crossingFlows` and the flow
 listing the boundary among its `trustBoundaryIds`, say. The ids in a
 boundary's or a flow's relationship lists, a threat's or an assumption's
@@ -637,13 +638,17 @@ or one relationship list (`place_element`, `unplace_element`,
 `set_flow_end_position`, `reverse_flow`, `route_flows`, `lay_out_diagram`,
 `add_relationship` and `remove_relationship`). A field the op does not take
 is refused, naming it, rather than dropped, so a misspelt field never reads
-as a change that did nothing. The refusal of a change that does not fit its
-fields names the `saer_change_help` topic that gives them.
+as a change that did nothing, and so is a field of an element of another kind,
+such as `isEncrypted` on a process. A refusal names the change's index and its
+op, and the refusal of a change that does not fit its fields names the
+`saer_change_help` topic that gives them.
 
 `saer_change_help` takes `topics`, any of the six records a `put` writes
 (`element`, `threat`, `mitigation`, `assumption`, `diagram` and `metadata`),
 `remove`, and the sixteen drawing ops, and answers with each topic's rules in
-a few sentences and its fields as a JSON Schema. It reads no file. The
+a few sentences and its fields as a JSON Schema. It reads no file, and it
+refuses topics whose answer would pass the read budget, naming the first of
+them that fit in one ([how long a result is](#how-long-a-result-is)). The
 description of `saer_change` tells an agent to call it before its first
 change of a kind ([what the catalogue costs](#what-the-catalogue-costs-an-agent)).
 
@@ -1058,7 +1063,9 @@ section of the `coverage` report counts what is left.
 A `put` of a diagram takes its `id` and `title`. An id no diagram has adds an
 empty diagram with that title, after the diagrams the model holds, and the id
 of a diagram the model holds changes its title. Both refuse a title with
-nothing in it but white space. A diagram's put names it by its id alone. A
+nothing in it but white space. A diagram's put names it by its id alone, and
+an id that is another diagram's title is refused rather than read as a new
+diagram. A
 `remove` of a diagram removes only a diagram with no elements left, so empty
 it first, in the same batch or an earlier one: its refusal points to
 `unplace_element` for an element also on another diagram, and to removing the
@@ -1076,12 +1083,13 @@ A `put` of a threat the model does not hold creates it, and takes `title`,
 `category`, `severity` (`low`, `medium`, `high`, `critical` or `undecided`),
 `status` (`open`, `mitigated`, `transferred`, `avoided`, `accepted-risk`,
 `eliminated` or `not-applicable`), `description` and `elements`, the ids of
-the elements it attaches to, every one of which has to be an element the
-model holds, and optionally `appliesToModel`, `links` and `tags`. It starts a
+the elements it attaches to, each an element the model holds or a later
+change of the batch adds, and optionally `appliesToModel`, `links` and `tags`. It starts a
 threat not applying to the model where `appliesToModel` is left out.
 `category` is one string, the methodology and the category joined by a slash
-as a result names them, such as `STRIDE/tampering`, and a methodology
-Saerskriven does not know is kept as a custom one, as in
+as a result names them, such as `STRIDE/tampering`. A methodology Saerskriven
+knows is read in any case, so `stride/tampering` is STRIDE, and one it does
+not know is kept as a custom one, as in
 `OWASP LLM Top 10/Prompt injection`. A category the methodology does not have
 is refused.
 

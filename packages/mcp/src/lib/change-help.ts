@@ -1,5 +1,6 @@
 import { Result } from 'effect';
 import { z } from 'zod';
+import { withinBudget } from './budget.js';
 import {
   helpTopics,
   recordKinds,
@@ -10,7 +11,7 @@ import {
 export const changeDescription = [
   'Apply an ordered, all-or-nothing batch of changes to one model file, saved in its own format.',
   '`put` with `record` and `id` creates the record or patches only the fields given. `remove` deletes one, culling what it was the last reference of. The other ops change a drawing.',
-  'Before your first change of a kind, call saer_change_help with its topic for the fields and rules. Ids may name what a later change adds. A refused change names its index and reason, and nothing is written.',
+  'Before your first change of a kind, call saer_change_help with its topic for the fields and rules. Links between records may name what a later change adds. A refusal names the change and writes nothing.',
 ].join(' ');
 
 export const changeHelpArgumentsSchema = z.object({
@@ -137,13 +138,20 @@ const rules: Record<HelpTopic, string> = {
 export function changeHelp(
   args: ChangeHelpArguments,
 ): Result.Result<ChangeHelpResult, readonly string[]> {
-  return Result.succeed({
-    topics: [...new Set(args.topics)].map((topic) => ({
-      topic,
-      rules: rules[topic],
-      fields: topicJsonSchema(topic),
-    })),
-  });
+  const topics = [...new Set(args.topics)].map((topic) => ({
+    topic,
+    rules: rules[topic],
+    fields: topicJsonSchema(topic),
+  }));
+  if (withinBudget(renderChangeHelp({ topics }))) {
+    return Result.succeed({ topics });
+  }
+  const first = topics.filter((_, at) =>
+    withinBudget(renderChangeHelp({ topics: topics.slice(0, at + 1) })),
+  );
+  return Result.fail([
+    `The fields and rules of ${String(topics.length)} topics come to more than one result holds, so ask for fewer at a time: ${first.map(({ topic }) => topic).join(', ')} fit in one.`,
+  ]);
 }
 
 /** The help as the lines its text result carries. */

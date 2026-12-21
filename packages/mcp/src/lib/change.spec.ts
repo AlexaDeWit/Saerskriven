@@ -191,6 +191,61 @@ describe('a put', () => {
     ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
   });
 
+  it('refuses a field of another kind on a held element, naming it', () => {
+    expect(
+      applied([
+        {
+          op: 'put',
+          record: 'element',
+          id: 'element-api',
+          name: 'API',
+          isEncrypted: true,
+          containedElements: [],
+        },
+      ]),
+    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
+  });
+
+  it('refuses a field of another kind on a new element', () => {
+    expect(
+      applied([
+        {
+          op: 'put',
+          record: 'element',
+          id: 'element-auditor',
+          kind: 'actor',
+          name: 'Auditor',
+          diagram: 'diagram-main',
+          placement: 'auto',
+          bidirectional: true,
+        },
+      ]),
+    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
+  });
+
+  it('reads a known methodology in any case as that methodology', () => {
+    const after = modelAfter([
+      {
+        op: 'put',
+        record: 'threat',
+        id: 'threat-tamper-order',
+        category: 'stride/repudiation',
+      },
+    ]).threats[0];
+    expect(after?.category).toEqual({
+      methodology: 'STRIDE',
+      category: 'repudiation',
+    });
+  });
+
+  it('refuses a diagram put naming a diagram by its title', () => {
+    expect(
+      applied([
+        { op: 'put', record: 'diagram', id: 'Main data flow', title: 'Orders' },
+      ]),
+    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
+  });
+
   it('refuses a new element that names no diagram', () => {
     expect(
       applied([

@@ -752,7 +752,7 @@ describe('a modern client of the server object, over what no era changes', () =>
       await run.end();
 
       expect(result.isError).toBe(true);
-      expect(textOf(result)).toContain('index 0');
+      expect(textOf(result)).toContain('index 0 (put threat)');
       expect(textOf(result)).toContain('severity');
       expect(readFileSync(join(writable.root, modelFile))).toEqual(before);
     });

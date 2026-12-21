@@ -81,7 +81,11 @@ export const categoryTextSchema = z
   )
   .transform((text, ctx): ThreatCategory => {
     const slash = text.indexOf('/');
-    const methodology = slash < 0 ? '' : text.slice(0, slash).trim();
+    const written = slash < 0 ? '' : text.slice(0, slash).trim();
+    const methodology =
+      methodologies.find(
+        (name) => name.toLowerCase() === written.toLowerCase(),
+      ) ?? written;
     const category = slash < 0 ? '' : text.slice(slash + 1).trim();
     const read = threatCategorySchema.safeParse(
       methodologies.includes(methodology)
@@ -166,7 +170,7 @@ const elementFields: Record<string, z.ZodType> = Object.fromEntries(
     .map(([name, schema]) => [name, patchField(schema)]),
 );
 
-const putElementKeys = {
+const putElementBaseSchema = z.object({
   op: z.literal('put'),
   record: z.literal('element'),
   id: elementIdSchema,
@@ -183,14 +187,23 @@ const putElementKeys = {
     .describe(
       "A held element's security facts or relationship lists to clear back to not recorded.",
     ),
-};
+});
+
+const putElementKeys = putElementBaseSchema.shape;
+
+/** The fields each element kind takes, beside those every put of an element takes. */
+const kindFields: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  addedElementSchema.options.map((option) => [
+    option.shape.kind.value,
+    new Set(Object.keys(option.shape)),
+  ]),
+);
 
 /**
  * An element put as the call reads it: the fields every element kind takes,
  * each optional, which the model edit it expands to checks against the kind.
  */
-const putElementFieldsSchema = z
-  .object(putElementKeys)
+const putElementFieldsSchema = putElementBaseSchema
   .extend(elementFields)
   .extend(putElementKeys);
 
@@ -395,7 +408,10 @@ function topicOf(
   return item.op === 'put' ? item.record : item.op;
 }
 
-function describedOp(item: z.infer<typeof advertisedChangeSchema>): string {
+/** A change's op as a refusal names it, with the record a `put` writes. */
+export function describedOp(
+  item: z.infer<typeof advertisedChangeSchema>,
+): string {
   return item.op === 'put' && item.record !== undefined
     ? `put ${item.record}`
     : item.op;
@@ -432,6 +448,15 @@ function putEdits(
     case 'element':
       return elementPut(model, change);
     case 'diagram':
+      if (
+        !model.diagrams.some(({ id }) => id === change.id) &&
+        model.diagrams.some(({ title }) => title === change.id)
+      ) {
+        return refused(
+          change,
+          `${quotedForTerminal(change.id)} is a diagram's title, and a put names a diagram by its id`,
+        );
+      }
       return Result.succeed([
         model.diagrams.some(({ id }) => id === change.id)
           ? { op: 'rename_diagram', diagram: change.id, title: change.title }
@@ -538,6 +563,25 @@ function elementPut(model: Model, change: PutElement): Expanded {
     ...definedOnly(given),
     id: change.id,
   };
+  const kind = held?.kind ?? change.kind;
+  const takes = kind === undefined ? undefined : kindFields.get(kind);
+  const foreign =
+    takes === undefined
+      ? []
+      : Object.keys(fields).filter(
+          (name) => !(name in putElementKeys) && !takes.has(name),
+        );
+  if (
+    foreign.length > 0 &&
+    (held === undefined ||
+      change.kind === undefined ||
+      change.kind === held.kind)
+  ) {
+    return refused(
+      change,
+      `a ${String(kind)} takes no ${foreign.map((name) => `\`${name}\``).join(', ')}`,
+    );
+  }
   if (held === undefined) {
     const { diagram, unset, ...element } = fields;
     if (diagram === undefined || unset !== undefined) {
@@ -641,7 +685,8 @@ function elementPatches(
         EditFailure.RefusedChange({
           reason: read.error.issues
             .map(
-              (issue) => `${issue.path.slice(1).join('.')}: ${issue.message}`,
+              (issue) =>
+                `${issue.path.slice(1).join('.') || 'element'}: ${issue.message}`,
             )
             .join('; '),
         }),

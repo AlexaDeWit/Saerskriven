@@ -523,9 +523,11 @@ function referenceHolder(model: Model, issue: ParseIssue): ReferenceHolder {
 export function renderRefusedEdit(
   refused: RefusedEdit,
   noun: 'edit' | 'change' = 'edit',
+  opAt?: (index: number) => string,
 ): readonly string[] {
+  const op = opAt === undefined ? '' : ` (${opAt(refused.index)})`;
   return [
-    `The ${noun} at index ${String(refused.index)} was refused, so none of the batch was applied and the file is as it was.`,
+    `The ${noun} at index ${String(refused.index)}${op} was refused, so none of the batch was applied and the file is as it was.`,
     describeEditRefusal(refused.failure),
   ];
 }

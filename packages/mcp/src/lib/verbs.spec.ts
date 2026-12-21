@@ -1,4 +1,5 @@
 import { Result } from 'effect';
+import { withinBudget } from './budget.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { helpTopics } from './change.js';
@@ -197,13 +198,25 @@ describe('saer_new', () => {
 });
 
 describe('saer_change_help', () => {
-  it('gives rules and fields for every topic, each once', () => {
-    const help = answerOf(changeHelp({ topics: [...helpTopics, 'threat'] }));
-    expect(help.topics.map(({ topic }) => topic)).toEqual([...helpTopics]);
-    for (const { rules, fields } of help.topics) {
-      expect(rules.length).toBeGreaterThan(0);
-      expect(fields).toHaveProperty('properties');
+  it('gives rules and fields for every topic, within the read budget', () => {
+    for (const topic of helpTopics) {
+      const lines = renderChangeHelp(answerOf(changeHelp({ topics: [topic] })));
+      expect(lines[1]?.length).toBeGreaterThan(0);
+      expect(withinBudget(lines)).toBe(true);
     }
+  });
+
+  it('names a topic once, however often it is asked for', () => {
+    expect(
+      answerOf(changeHelp({ topics: ['threat', 'threat'] })).topics,
+    ).toHaveLength(1);
+  });
+
+  it('refuses topics that would not fit one result, naming those that would', () => {
+    const [refused] = refusalOf(changeHelp({ topics: [...helpTopics] }));
+    expect(refused).toMatch(
+      /^The fields and rules of 23 topics come to more than one result holds, so ask for fewer at a time: element, threat/u,
+    );
   });
 
   it('reads as one block per topic', () => {

@@ -59,7 +59,7 @@ export type GetResult = z.infer<typeof getResultSchema>;
 export const getDescription = [
   'Read one record in full with what surrounds it, by id (an element also by exact name, a threat by number).',
   'An element comes with the trust boundaries holding it, the flows touching it with their far ends and the boundaries they cross, and its threats and assumptions as rows.',
-  'A threat comes with its flags, its elements as rows, and its mitigations and assumptions. A flag marks where a threat and its records disagree, for you to act on; it never changes a status.',
+  'A threat comes with its elements as rows, its mitigations and assumptions, and flags where they disagree.',
 ].join(' ');
 
 /** The record `ref` names, read with the reader for its kind. */

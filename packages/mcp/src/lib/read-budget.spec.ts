@@ -23,10 +23,7 @@ const systems = 32;
 const bytesOf = (texts: readonly string[]): number =>
   new TextEncoder().encode(texts.join('\n')).length;
 
-const outsideTheBudget: Readonly<Record<string, string>> = {
-  saer_change_help:
-    'it reads no model, and its answer is the fields of the topics named, which no model grows',
-};
+const outsideTheBudget: Readonly<Record<string, string>> = {};
 
 const toolCalls: readonly (readonly [string, Record<string, unknown>])[] = [
   ['saer_overview', {}],
@@ -49,6 +46,7 @@ const toolCalls: readonly (readonly [string, Record<string, unknown>])[] = [
   ['saer_get', { ref: 'tb-saerskriven-s0' }],
   ['saer_get', { ref: 'fl-open-s0' }],
   ['saer_get', { ref: 'mit-read-limits-s0' }],
+  ['saer_change_help', { topics: ['element', 'threat', 'place_element'] }],
 ];
 
 const model = largeModel(systems);

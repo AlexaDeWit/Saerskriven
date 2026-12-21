@@ -132,7 +132,7 @@ export type DrawnDiagram = WithBlocks<RenderDiagramResult>;
 
 export const renderDiagramDescription = [
   'Draw one diagram as a PNG image block, to see its shape: what a trust boundary encloses and where flows run. Do not call it to list elements or threats; saer_find does that in a fraction of the context.',
-  'The result names any flow left out because an end is drawn as no box. Writes nothing unless `out` names a free path, and never writes a model.',
+  'The result names any flow left out because an end is drawn as no box. Writes only to a free `out` path.',
 ].join(' ');
 
 /** One diagram as a picture, or the lines saying why there is none. */
