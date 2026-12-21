@@ -115,7 +115,7 @@ catalog:
   # API, the rule reads syntax alone. The parser still depends on the
   # typescript package (typescript-estree consumes the compiler's parser)
   # and 8.x declares a ceiling of typescript <6.1.0, so bump it in the
-  # same Renovate wave as the typescript pin when TS 7.1 lands (#57).
+  # same wave as the typescript pin once a release admits 7.x (#57, #972).
   '@typescript-eslint/parser': ^8.0.0
   '@vitejs/plugin-react': ^6.0.0
   '@vitest/coverage-v8': ~5.1.0
@@ -171,10 +171,11 @@ catalog:
   smol-toml: ^1.9.0
   tslib: ^2.3.0
   # TypeScript stays on 6.x: nx's @nx/js/typescript plugin drives the compiler
-  # through the programmatic API, which the Go-native 7.0 line does not ship
-  # until 7.1 (`ts.readConfigFile is not a function` under 7.0.2). Type-aware
-  # lint speed comes from oxlint's tsgolint, which carries its own Go checker.
-  # Revisit at 7.1.
+  # through the programmatic API, which the Go-native 7.0 line did not ship
+  # (`ts.readConfigFile is not a function` under 7.0.2). 7.1 ships it, but Nx
+  # 24.1 declares a typescript peer of ^5.8 || ^6 and @typescript-eslint/parser
+  # 8.x one of <6.1.0, so the move waits on both ranges (#972). Type-aware lint
+  # speed comes from oxlint's tsgolint, which carries its own Go checker.
   typescript: ~6.0.3
   unified: ^11.0.5
   unist-util-visit: ^5.1.0

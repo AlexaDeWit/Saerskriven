@@ -100,8 +100,9 @@
       dependencyDashboardApproval: true,
     },
 
-    // The catalog pins typescript ~6.0.3: nx breaks on TS 7 before 7.1. A
-    // major waits for Dependency Dashboard approval; #57 owns the adoption.
+    // The catalog pins typescript ~6.0.3 until nx and typescript-eslint admit
+    // 7.x (#972). A major waits for Dependency Dashboard approval; #57 owns the
+    // adoption.
     {
       matchPackageNames: ['typescript'],
       matchUpdateTypes: ['major'],
