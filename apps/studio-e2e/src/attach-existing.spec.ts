@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  chooseInPanel,
+  chooseExisting,
+  existingField,
+  existingList,
+  existingOptions,
   expandThreat,
   openTwoDiagrams,
   panelControl,
-  panelField,
   runFromMenu,
   selectNode,
   storefront,
@@ -24,15 +26,15 @@ test('the threat attached to nothing is offered first, and attaching it is one u
   page,
 }) => {
   await onCatalogue(page);
-  const trigger = panelField(page, 'combobox', 'Existing threat');
+  const trigger = existingField(page, 'Existing threat');
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
-  await expect(page.getByRole('option').first()).toHaveAccessibleName(
+  await expect(existingOptions(page).first()).toHaveAccessibleName(
     `${unattached} threat 11, Severity: Low, Status: Open, attached to no element`,
   );
 
-  await page.getByRole('option').first().click();
-  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await existingOptions(page).first().click();
+  await expect(existingList(page)).toHaveCount(0);
   await panelControl(page, 'Attach existing threat').click();
   await expect(threatSummary(page, /Refund policy abused/u)).toBeVisible();
 
@@ -49,7 +51,7 @@ test('an element attached from the threat editor can be detached again', async (
   const attached = panelControl(page, 'Detach Order ledger');
   await expect(attached).toHaveCount(0);
 
-  await chooseInPanel(page, 'Existing element', 'Order ledger');
+  await chooseExisting(page, 'Existing element', 'Order ledger');
   await panelControl(page, 'Attach existing element').click();
   await expect(attached).toBeVisible();
 

@@ -387,7 +387,10 @@ changing one of its facts or threats changes it on every diagram.
 under the card of the elements the diagram on screen does not draw, each a box
 with the diagrams it is already on. Focus moves to the first of them. A click
 anywhere on a box, or Space or Enter on it, picks it, and the same again puts
-it back. Press Add: the picks arrive at the centre of the view as one undo
+it back. The list is one Tab stop: Up and Down move between its boxes, and Home
+and End go to the first and last. A [filter](#finding-an-item-in-a-list) heads
+it. What is picked stays picked while the filter changes, listed after what
+matches, so several elements can be found one after another. Press Add: the picks arrive at the centre of the view as one undo
 step, selected, each at the size it has on the first diagram that draws it,
 and without that diagram's accent. Picks from one diagram keep their layout
 there, and the picks of each diagram stand side by side. Escape or Cancel adds
@@ -416,7 +419,7 @@ is unavailable unless one element is selected and the model holds another of
 its kind. The list under the card offers every other element of that kind,
 each a box with the diagrams it is on, and focus moves to the first. Pick one
 with a click anywhere on its box, Space, Enter or the arrow keys, then press
-Merge. Escape or Cancel merges nothing, and showing another diagram puts the
+Merge. The same [filter](#finding-an-item-in-a-list) heads the list. Escape or Cancel merges nothing, and showing another diagram puts the
 list away.
 
 The element kept keeps its id, name, details and security properties, and the
@@ -436,6 +439,24 @@ the same ends on every diagram. To merge two copies of a flow, merge the
 elements at its ends first. A merge that leaves an element on a second diagram
 moves the file to
 [version 3](saerskriven-yaml.md#which-version-a-save-writes).
+
+## Finding an item in a list
+
+Add existing element, Merge an element into this one, Link existing and Attach
+existing offer everything of a kind in the model, so each list has a **Filter**
+field above it. Type while focus is anywhere in the list and the text goes to
+the filter. Down moves from the filter to the list. An open Link existing or
+Attach existing list closes on Escape with nothing chosen, and Enter, Space or
+a click chooses an option.
+
+The filter reads the two lines an item shows. An item is listed when it matches
+every word typed, in any order, whatever the case or the accents. The closest
+match comes first: a whole word of the name, the start of one, letters inside
+one, then the line under the name, such as a kind, a diagram, a status or a
+threat number. Last come loose matches of the name, which forgive a letter left
+out, wrong, added or swapped with the next, and read three letters or more as
+the initials of words in a row (`mst` finds "Message store token"). A loose
+match needs the first letter right and at least three letters typed.
 
 ## Selecting
 
@@ -861,7 +882,8 @@ closed for that element until the selection moves or Focus threats runs again.
 
 **Attach existing threat** sits beside Add a threat and lists every threat in
 the register that this element does not already name, the ones attached to no
-element first. Choose one, then Attach. The threat opens expanded unless
+element first, under a [filter](#finding-an-item-in-a-list). Choose one, then
+Attach. The threat opens expanded unless
 another threat is holding a refused draft, which keeps the open one where it
 is, and an undo takes the attachment back.
 
@@ -936,8 +958,9 @@ threat's status.
   reader hears it was added. Leaving a row with every field empty, or Discard,
   drops it. From the keyboard, Tab out of typed text commits it, so clear the
   text to discard it.
-- **Link existing** lists the records of that kind not on this threat. Choose
-  one, then Link, and the record joins folded.
+- **Link existing** lists the records of that kind not on this threat, under a
+  [filter](#finding-an-item-in-a-list). Choose one, then Link, and the record
+  joins folded.
 - **Unlink** takes the record off this threat. A record left with no threat,
   and for an assumption no model link either, is removed, and Undo brings it
   back.
@@ -1091,13 +1114,23 @@ and a new threat joins the end. A threat that applies to the whole model
 leads its elements with "The whole model", and a threat on neither reads "No
 element".
 
-Where the model's elements or threats carry a [tag](#tags), a **Tag** filter
-sits in the register's header, offering every tag the model uses and All
-threats. A tag chosen keeps the rows of the threats that carry it and of those
-attached to an element that carries it, in the same order, the count beside
-the heading reads how many of all it keeps ("2 of 11"), and the status line
-says how many are shown. The filter is the register's alone: it dims nothing
-on the canvas, and it goes when the register closes. There is no search.
+The register's header narrows the rows, and a row shows when it matches every
+part that is set:
+
+- **Find** reads what a row shows: the threat's number, its title and its
+  elements. It matches words as [the filter of a list](#finding-an-item-in-a-list)
+  does, but keeps the rows in the register's order, so loose matches show only
+  where nothing closer does.
+- **Status** and **Severity** each keep one value.
+- **Tag** is there where the model's elements or threats carry a
+  [tag](#tags). It keeps the threats that carry the tag chosen and those
+  attached to an element that carries it.
+
+The count beside the heading then reads how many of all are shown ("2 of 11"),
+and the status line says so too. Where no threat is left, **Clear the filters**
+brings every row back. A threat edited until it no longer matches leaves the
+rows. The filters are the register's alone: they dim nothing on the canvas, and
+they go when the register closes.
 
 The Register is the global threat index. Choosing a row by its title opens
 that threat alone on the panel's Threats tab, landed at the top, and shows
@@ -1183,7 +1216,9 @@ Enter on a focused element selects it, and a second Enter edits its name.
 
 In the tools row and the accent bar, Left and Right move to the next or
 previous button and Home and End to the first or last, so each row is one Tab
-stop ([Accessibility](#accessibility)).
+stop ([Accessibility](#accessibility)). In the list of Add existing element,
+Link existing and Attach existing, Up, Down, Home and End do the same
+([Finding an item in a list](#finding-an-item-in-a-list)).
 
 ## Accessibility
 
@@ -1274,10 +1309,9 @@ navigation keys do not.
   threats, and an assumption through its threats or the model panel's Details.
   The model's explicit record removal has no control.
 - In Safari, record rows in view move when another tab adds a record above them.
-- Link existing, Attach existing, Add existing element and Merge an element
-  into this one have no search or filter. The threat list has no filter, and
-  neither it nor the threat register has a search or an order but the one
-  above. The register's one filter is by [tag](#tags).
+- The panel's threat list has no filter or search, and neither it nor the
+  threat register has an order but the one above. The lists of a relationship
+  under Security properties have no filter.
 - A flow cannot be added to another diagram in the studio. The MCP server's
   `place_element` places one ([shared elements](mcp.md#shared-elements)).
 - A threat's id and number cannot be edited.

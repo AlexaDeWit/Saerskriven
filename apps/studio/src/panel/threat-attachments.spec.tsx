@@ -12,7 +12,12 @@ import {
 } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
 import { button, noop } from '../ui/ui.fixtures.js';
-import { chooseFrom, editorTimeout } from './panel.fixtures.js';
+import {
+  chooseExisting,
+  chooseFrom,
+  editorTimeout,
+  existingOptions,
+} from './panel.fixtures.js';
 import { AttachmentGroup } from './threat-attachments.js';
 
 const detaches = () => vi.fn<(elementId: ElementId) => void>();
@@ -76,17 +81,17 @@ describe(
       showAttachments([actorElement, processElement], { onAttach });
 
       await user.click(
-        screen.getByRole('combobox', { name: 'Existing element' }),
+        screen.getByRole('button', { name: 'Existing element' }),
       );
-      expect(screen.getAllByRole('option')).toHaveLength(1);
+      expect(existingOptions()).toHaveLength(1);
       await user.keyboard('{Escape}');
 
       expect(
         button('Detach Studio').compareDocumentPosition(
-          screen.getByRole('combobox', { name: 'Existing element' }),
+          screen.getByRole('button', { name: 'Existing element' }),
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).not.toBe(0);
-      await chooseFrom('Existing element', 'Models');
+      await chooseExisting('Existing element', 'Models');
       await user.click(button('Attach existing element'));
 
       expect(onAttach).toHaveBeenCalledWith(storeElement);
@@ -96,7 +101,7 @@ describe(
       showAttachments([actorElement, processElement, storeElement]);
 
       expect(
-        screen.queryByRole('combobox', { name: 'Existing element' }),
+        screen.queryByRole('button', { name: 'Existing element' }),
       ).toBeNull();
     });
 

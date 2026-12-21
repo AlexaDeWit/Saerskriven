@@ -60,6 +60,8 @@ const allReferenced = new Set([
 const readFromElsewhere = new Set([
   '--radix-dropdown-menu-content-available-height',
   '--radix-dropdown-menu-content-available-width',
+  '--radix-popover-content-available-height',
+  '--radix-popover-content-available-width',
   '--radix-select-content-available-height',
   '--radix-select-content-available-width',
 ]);

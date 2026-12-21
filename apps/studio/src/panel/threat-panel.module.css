@@ -558,11 +558,7 @@
   min-inline-size: 0;
 }
 
-.existing [role='combobox'] {
-  inline-size: 100%;
-}
-
-.existing [role='combobox'] [data-option-label] {
+.existing > :first-child [data-option-label] {
   -webkit-line-clamp: 1;
 }
 

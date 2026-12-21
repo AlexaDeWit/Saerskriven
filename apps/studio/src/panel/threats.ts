@@ -30,8 +30,9 @@ import {
   selectedElementRecord,
 } from '../store/selectors.js';
 import type { State } from '../store/state.js';
-import { distinctTexts, optionName } from './distinct-labels.js';
-import type { Choice } from './pick-existing.js';
+import type { Choice } from '../ui/choice-field.js';
+import { optionName } from '../ui/option-text.js';
+import { distinctTexts } from './distinct-labels.js';
 
 const threatFields = threatSchema.keyof().options;
 

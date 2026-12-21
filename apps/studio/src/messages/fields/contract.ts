@@ -1,4 +1,4 @@
-import { text } from '@saerskriven/i18n';
+import { plural, text } from '@saerskriven/i18n';
 
 const named = { name: 'text' } as const;
 
@@ -93,4 +93,7 @@ export const fieldMessages = {
   'add-to-crossed-trust-boundaries': text(),
   'add-to-contained-elements': text(),
   'add-to-crossing-flows': text(),
+  filter: text(),
+  'no-match': text(),
+  'matches-shown': plural('count'),
 } as const;

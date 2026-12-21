@@ -150,6 +150,8 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-close-threat-register': 'Stäng hotregistret',
   'key-close-add-existing': 'Stäng objektväljaren',
   'key-close-shortcut-reference': 'Stäng genvägslistan',
+  'key-move-in-list': 'Gå till nästa eller föregående rad',
+  'key-list-ends': 'Gå till första eller sista raden',
   'key-move-in-toolbar': 'Gå till nästa eller föregående knapp',
   'key-toolbar-ends': 'Gå till första eller sista knappen',
   'key-when-choosing-segment': 'Lägg till knäckpunkt väljer ett segment',
@@ -189,6 +191,8 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-when-inside-register': 'Fokus ligger i hotregistret',
   'key-when-inside-add-existing': 'Fokus ligger i objektväljaren',
   'key-when-inside-reference': 'Fokus ligger i genvägslistan',
+  'key-when-inside-list':
+    'Fokus ligger i en lista med befintliga objekt, hot, åtgärder eller antaganden',
   'key-when-inside-toolbar': 'Fokus ligger i verktygen eller accentfältet',
   'reference-close': 'Stäng tangentbordsgenvägarna',
   'reference-introduction':

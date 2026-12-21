@@ -9,6 +9,8 @@ import { registeredChords } from './chords.fixtures.js';
 import {
   arrowTo,
   diagramSwitcher,
+  existingField,
+  existingList,
   menuButton,
   openShopperTakeover,
   openTwoDiagrams,
@@ -114,10 +116,10 @@ const pickers: readonly {
     name: 'an Existing picker with nothing chosen yet',
     open: async (page) => {
       await openShopperTakeover(page);
-      await openByKeyboard(panelField(page, 'combobox', 'Existing element'));
-      await expect(page.getByRole('listbox')).toBeVisible();
+      await openByKeyboard(existingField(page, 'Existing element'));
+      await expect(existingList(page)).toBeVisible();
       await expect(
-        page.locator('[role="option"][data-state="checked"]'),
+        existingList(page).locator('[aria-current="true"]'),
       ).toHaveCount(0);
     },
   },

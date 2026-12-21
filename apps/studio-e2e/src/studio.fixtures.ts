@@ -748,7 +748,41 @@ export const chooseInPanel = async (
   await expect(page.getByRole('listbox')).toHaveCount(0);
 };
 
-/** Checks an exact visible record label, then dismisses the listbox. A missing combobox offers nothing. */
+/** The button that opens an Existing list, named by its label and then by what is chosen. */
+export const existingField = (
+  page: Page,
+  name: string,
+  region: Locator = threatPanel(page),
+): Locator =>
+  region.getByRole('button', { name: new RegExp(`^${name}(?: |$)`, 'u') });
+
+/** The list an Existing field has open. */
+export const existingList = (page: Page): Locator =>
+  page.getByRole('dialog').getByRole('list');
+
+/** What the open Existing list offers. */
+export const existingOptions = (page: Page): Locator =>
+  existingList(page).getByRole('button');
+
+/** The option of the open Existing list that holds focus. */
+export const focusedExisting = (page: Page): Locator =>
+  page.locator('[data-list-item]:focus');
+
+/** Chooses an exact visible label from the list an Existing field opens. */
+export const chooseExisting = async (
+  page: Page,
+  field: string,
+  option: string | RegExp,
+  region: Locator = threatPanel(page),
+): Promise<void> => {
+  await existingField(page, field, region).click();
+  await existingOptions(page)
+    .filter({ has: page.getByText(option, { exact: true }) })
+    .click();
+  await expect(existingList(page)).toHaveCount(0);
+};
+
+/** Checks an exact visible record label, then dismisses the list. A missing field offers nothing. */
 export const offeredToLink = async (
   page: Page,
   existing: Locator,
@@ -758,13 +792,12 @@ export const offeredToLink = async (
     return false;
   }
   await existing.click();
-  await expect(page.getByRole('listbox')).toBeVisible();
-  const found = await page
-    .getByRole('option')
+  await expect(existingList(page)).toBeVisible();
+  const found = await existingOptions(page)
     .filter({ has: page.getByText(label, { exact: true }) })
     .count();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(existingList(page)).toHaveCount(0);
   return found > 0;
 };
 

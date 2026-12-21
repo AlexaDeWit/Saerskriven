@@ -24,8 +24,10 @@ import { activeTranslator } from '../messages/locale.js';
 import { ModelPanel } from './model-panel.js';
 import { openInModelPanel } from './panel-focus.js';
 import {
+  chooseExisting,
   chooseFrom,
   editorTimeout,
+  existingOptions,
   listedThreats,
   refusedDraft,
   refusedProse,
@@ -232,7 +234,7 @@ describe(
       showPanel();
 
       expect(
-        screen.queryByRole('combobox', { name: 'Existing threat' }),
+        screen.queryByRole('button', { name: 'Existing threat' }),
       ).toBeNull();
       await user.click(button('Add a threat'));
 
@@ -373,7 +375,7 @@ describe(
       showPanel({ threatId: looseThreat });
       const shown = listed();
 
-      await chooseFrom('Existing element', 'Studio');
+      await chooseExisting('Existing element', 'Studio');
       await user.click(button('Attach existing element'));
 
       expect(
@@ -617,17 +619,17 @@ describe(
       await showDetails(user);
 
       await user.click(
-        screen.getByRole('combobox', { name: 'Existing assumption' }),
+        screen.getByRole('button', { name: 'Existing assumption' }),
       );
-      expect(screen.getAllByRole('option')).toHaveLength(1);
-      await user.click(screen.getByRole('option'));
+      expect(existingOptions()).toHaveLength(1);
+      await user.click(existingOptions()[0]);
       await user.click(button('Link existing assumption'));
 
       expect(present().assumptions).toMatchObject([
         { id: firstAssumption, threats: [firstThreat], appliesToModel: true },
       ]);
       expect(
-        screen.queryByRole('combobox', { name: 'Existing assumption' }),
+        screen.queryByRole('button', { name: 'Existing assumption' }),
       ).toBeNull();
       expect(describedNumbers(foldedAssumption())).toEqual([1]);
       expect(screen.queryByRole('textbox', { name: 'Assumption 1' })).toBe(

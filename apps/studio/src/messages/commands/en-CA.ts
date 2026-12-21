@@ -146,6 +146,8 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'key-close-threat-register': 'Close the threat register',
   'key-close-add-existing': 'Close the element picker',
   'key-close-shortcut-reference': 'Close the shortcut reference',
+  'key-move-in-list': 'Move to the next or previous item',
+  'key-list-ends': 'Move to the first or last item',
   'key-move-in-toolbar': 'Move to the next or previous button',
   'key-toolbar-ends': 'Move to the first or last button',
   'key-when-choosing-segment': 'Add bend is choosing a segment',
@@ -182,6 +184,8 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'key-when-inside-register': 'Focus is inside the threat register',
   'key-when-inside-add-existing': 'Focus is inside the element picker',
   'key-when-inside-reference': 'Focus is inside the shortcut reference',
+  'key-when-inside-list':
+    'Focus is in a list of existing elements, threats, mitigations or assumptions',
   'key-when-inside-toolbar': 'Focus is inside the tools row or the accent bar',
   'reference-close': 'Close keyboard shortcuts',
   'reference-introduction':

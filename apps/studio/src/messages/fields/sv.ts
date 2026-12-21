@@ -91,4 +91,10 @@ export const fieldsSv = catalogue(fieldMessages)('sv')({
   'add-to-crossed-trust-boundaries': 'Lägg till i korsade förtroendegränser',
   'add-to-contained-elements': 'Lägg till i innehållna objekt',
   'add-to-crossing-flows': 'Lägg till i korsande flöden',
+  filter: 'Filter',
+  'no-match': 'Inga träffar.',
+  'matches-shown': {
+    one: '{count} träff.',
+    other: '{count} träffar.',
+  },
 });

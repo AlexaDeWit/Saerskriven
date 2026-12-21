@@ -1,7 +1,8 @@
 import { elementsById, type Element, type ElementId } from '@saerskriven/model';
 import { useRef, useState, type RefObject } from 'react';
 import { useTranslator } from '../messages/locale.js';
-import { EnumField, type OptionText } from '../ui/enum-field.js';
+import { EnumField } from '../ui/enum-field.js';
+import type { OptionText } from '../ui/option-text.js';
 import { TextField, type RefusedDraft } from '../ui/text-field.js';
 import { distinctLabels } from './distinct-labels.js';
 import styles from './element-properties.module.css';

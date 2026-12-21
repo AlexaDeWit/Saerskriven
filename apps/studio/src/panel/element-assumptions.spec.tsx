@@ -22,7 +22,11 @@ import {
   noop,
   textbox,
 } from '../ui/ui.fixtures.js';
-import { chooseFrom, editorTimeout } from './panel.fixtures.js';
+import {
+  chooseFrom,
+  editorTimeout,
+  existingOptions,
+} from './panel.fixtures.js';
 import { ThreatPanel } from './threat-panel.js';
 
 const showPanel = (selection: ElementId): void => {
@@ -114,9 +118,9 @@ describe(
       await showDetails(user);
 
       await user.click(
-        screen.getByRole('combobox', { name: 'Existing assumption' }),
+        screen.getByRole('button', { name: 'Existing assumption' }),
       );
-      await user.click(screen.getByRole('option'));
+      await user.click(existingOptions()[0]);
       await user.click(button('Link existing assumption'));
 
       expect(present().assumptions).toMatchObject([

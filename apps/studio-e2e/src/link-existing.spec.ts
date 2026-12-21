@@ -2,12 +2,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { nextFrame } from './frame-time.fixtures.js';
 import {
   expandThreat,
-  focusedOption,
+  existingField,
+  existingList,
+  existingOptions,
+  focusedExisting,
   openShopperTakeover,
   panelControl,
   panelField,
   runFromMenu,
-  scrollCue,
   selectByKeyboard,
   storefront,
   threatPanel,
@@ -36,7 +38,7 @@ const linkedToggle = (page: Page): Locator =>
 
 const openPicker = async (page: Page) => {
   await openShopperTakeover(page);
-  const trigger = panelField(page, 'combobox', 'Existing mitigation');
+  const trigger = existingField(page, 'Existing mitigation');
   await trigger.scrollIntoViewIfNeeded();
   await expect(trigger).toBeInViewport({ ratio: 1 });
   await page.mouse.move(0, 0);
@@ -54,11 +56,11 @@ test(
       await test.step(place, async () => {
         await trigger.scrollIntoViewIfNeeded();
         await trigger.click();
-        const listbox = page.getByRole('listbox');
-        await expect(listbox).toBeInViewport({ ratio: 1 });
+        const list = existingList(page);
+        await expect(list).toBeInViewport({ ratio: 1 });
 
-        await listbox.getByRole('option', { name }).click();
-        await expect(listbox).toHaveCount(0);
+        await list.getByRole('button', { name }).click();
+        await expect(list).toHaveCount(0);
         await panelControl(page, 'Link existing mitigation').click();
 
         await expect(linked).toHaveAccessibleName(toggle);
@@ -75,11 +77,11 @@ test('the keyboard links the last mitigation offered', async ({ page }) => {
   const trigger = await openPicker(page);
   await trigger.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(existingList(page)).toBeVisible();
   await page.keyboard.press('End');
-  await expect(focusedOption(page)).toHaveAccessibleName(offered.last.name);
+  await expect(focusedExisting(page)).toHaveAccessibleName(offered.last.name);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(existingList(page)).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
@@ -90,6 +92,57 @@ test('the keyboard links the last mitigation offered', async ({ page }) => {
   await expect(
     panelField(page, 'textbox', 'Mitigation 2 description'),
   ).toHaveValue(offered.last.description);
+});
+
+const filterField = (page: Page): Locator =>
+  page.getByRole('dialog').getByRole('textbox', { name: 'Filter' });
+
+test(
+  'an opened list takes no text focus until something is typed, finds a mitigation through a slip in the middle of its title, and links it',
+  { tag: '@phone' },
+  async ({ page }) => {
+    const trigger = await openPicker(page);
+    await trigger.click();
+    await expect(focusedExisting(page)).toHaveAccessibleName(
+      offered.first.name,
+    );
+
+    await page.keyboard.type('expirt');
+    await expect(filterField(page)).toBeFocused();
+    await expect(filterField(page)).toHaveValue('expirt');
+    await expect(existingOptions(page)).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await expect(focusedExisting(page)).toHaveAccessibleName(offered.last.name);
+    await page.keyboard.press('Backspace');
+    await expect(filterField(page)).toBeFocused();
+    await expect(filterField(page)).toHaveValue('expir');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+
+    await expect(existingList(page)).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await panelControl(page, 'Link existing mitigation').click();
+    await expect(linkedToggle(page)).toHaveAccessibleName(offered.last.toggle);
+  },
+);
+
+test('a list opened again scrolls to the option chosen, and Escape leaves the panel open', async ({
+  page,
+}) => {
+  const trigger = await openPicker(page);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+
+  await expect(focusedExisting(page)).toHaveAccessibleName(offered.last.name);
+  await expect(focusedExisting(page)).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+
+  await expect(existingList(page)).toHaveCount(0);
+  await expect(threatPanel(page)).toBeVisible();
+  await expect(trigger).toBeFocused();
 });
 
 const scrollOf = async (
@@ -116,15 +169,13 @@ test('a list scrolled to its end from the first mitigation offered stays at its 
   const trigger = await openPicker(page);
   await trigger.focus();
   await page.keyboard.press('Enter');
-  const listbox = page.getByRole('listbox');
-  await expect(focusedOption(page)).toHaveAccessibleName(offered.first.name);
-  const last = listbox.getByRole('option', { name: offered.last.name });
-  await expect(scrollCue(page, 'later')).toBeVisible();
+  const list = existingList(page);
+  await expect(focusedExisting(page)).toHaveAccessibleName(offered.first.name);
+  const last = list.getByRole('button', { name: offered.last.name });
   await expect(last).not.toBeInViewport({ ratio: 1 });
 
   const { end } = await scrollOf(last, true);
   expect(end).toBeGreaterThan(0);
-  await expect(scrollCue(page, 'earlier')).toBeVisible();
   await nextFrame(page);
   await nextFrame(page);
   expect(Math.ceil((await scrollOf(last, false)).top)).toBeGreaterThanOrEqual(
@@ -133,7 +184,7 @@ test('a list scrolled to its end from the first mitigation offered stays at its 
   await expect(last).toBeInViewport({ ratio: 1 });
 
   await last.click();
-  await expect(listbox).toHaveCount(0);
+  await expect(list).toHaveCount(0);
   await panelControl(page, 'Link existing mitigation').click();
   await expect(linkedToggle(page)).toHaveAccessibleName(offered.last.toggle);
 });
@@ -158,7 +209,7 @@ const suffixShownIn = async (holder: Locator): Promise<string> => {
   return (await suffix.textContent()) ?? '';
 };
 
-test('two mitigations whose first lines match past the cut stay told apart in the listbox and the trigger', async ({
+test('two mitigations whose first lines match past the cut stay told apart in the list and the trigger', async ({
   page,
 }) => {
   const shared =
@@ -175,10 +226,10 @@ test('two mitigations whose first lines match past the cut stay told apart in th
 
   await selectByKeyboard(page, storefront.webShop);
   await expandThreat(page, storefront.basketPrice);
-  const trigger = panelField(page, 'combobox', 'Existing mitigation');
+  const trigger = existingField(page, 'Existing mitigation');
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
-  const alike = page.getByRole('option', { name: shared });
+  const alike = existingOptions(page).filter({ hasText: shared });
   await expect(alike).toHaveCount(2);
   const suffixes = [];
   for (const option of await alike.all()) {
@@ -188,6 +239,6 @@ test('two mitigations whose first lines match past the cut stay told apart in th
   expect(new Set(suffixes).size).toBe(2);
 
   await alike.last().click();
-  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(existingList(page)).toHaveCount(0);
   expect(await suffixShownIn(trigger)).toBe(suffixes[1]);
 });

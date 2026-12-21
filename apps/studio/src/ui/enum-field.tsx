@@ -1,16 +1,11 @@
-import { useCallback, useId, useState, type RefObject } from 'react';
+import { useCallback, useId, type RefObject } from 'react';
 import { Select } from 'radix-ui';
 
 import { CappedList } from './capped-list.js';
 import cursor from './cursor-row.module.css';
 import styles from './enum-field.module.css';
-
-/** The visible label, suffix and detail form the option's accessible name. */
-export type OptionText = {
-  readonly label: string;
-  readonly suffix?: string;
-  readonly detail?: string;
-};
+import { OptionDetail, OptionLabel, type OptionText } from './option-text.js';
+import { useScrollBoundary } from './scroll-boundary.js';
 
 /** Narrows a primitive choice to the declared options before committing. */
 export function enumCommitter<Value extends string>(
@@ -23,13 +18,6 @@ export function enumCommitter<Value extends string>(
       onCommit(named);
     }
   };
-}
-
-function scrollBox(element: Element | null): Element | null {
-  const parent = element?.parentElement ?? null;
-  return parent === null || getComputedStyle(parent).overflowY !== 'visible'
-    ? parent
-    : scrollBox(parent);
 }
 
 function Listed({
@@ -51,26 +39,9 @@ function Listed({
     >
       <span className={styles.body} id={textId}>
         <Select.ItemText>
-          <span className={styles.text} data-option-label>
-            {text.label}
-          </span>
-          {text.suffix !== undefined && (
-            <>
-              {' '}
-              <span className={styles.suffix} data-option-suffix>
-                {text.suffix}
-              </span>
-            </>
-          )}
+          <OptionLabel text={text} />
         </Select.ItemText>
-        {text.detail !== undefined && (
-          <>
-            {' '}
-            <span className={styles.detail} data-option-detail>
-              {text.detail}
-            </span>
-          </>
-        )}
+        <OptionDetail text={text} />
       </span>
       <Select.ItemIndicator className={styles.indicator}>
         ✓
@@ -94,8 +65,7 @@ function grouped<Value extends string>(
 type EnumFieldProps<Value extends string> = {
   readonly label: string;
   readonly shownLabel?: string;
-  readonly value: Value | undefined;
-  readonly placeholder?: string;
+  readonly value: Value;
   readonly options: readonly Value[];
   readonly labelOf: (option: Value) => string | OptionText;
   readonly groupOf?: (option: Value) => string;
@@ -108,7 +78,6 @@ export function EnumField<Value extends string>({
   label,
   shownLabel,
   value,
-  placeholder,
   options,
   groupOf,
   labelOf,
@@ -116,23 +85,22 @@ export function EnumField<Value extends string>({
   ref,
 }: EnumFieldProps<Value>) {
   const triggerId = useId();
-  const [boundary, setBoundary] = useState<Element[]>([]);
+  const [boundary, boundTo] = useScrollBoundary();
   const bound = useCallback(
     (trigger: HTMLButtonElement | null) => {
-      const box = scrollBox(trigger);
-      setBoundary(box === null ? [] : [box]);
+      boundTo(trigger);
       if (ref !== undefined) {
         ref.current = trigger;
       }
     },
-    [ref],
+    [boundTo, ref],
   );
   const item = (option: Value) => {
     const text = labelOf(option);
     return (
       <Listed
         key={option}
-        tabStop={option === (value ?? options.at(0))}
+        tabStop={option === value}
         text={typeof text === 'string' ? { label: text } : text}
         value={option}
       />
@@ -148,7 +116,7 @@ export function EnumField<Value extends string>({
       )}
       <Select.Root
         onValueChange={enumCommitter(options, onCommit)}
-        value={value ?? ''}
+        value={value}
       >
         <Select.Trigger
           aria-label={shownLabel === undefined ? undefined : label}
@@ -156,7 +124,7 @@ export function EnumField<Value extends string>({
           id={triggerId}
           ref={bound}
         >
-          <Select.Value placeholder={placeholder} />
+          <Select.Value />
           <Select.Icon className={styles.icon}>▾</Select.Icon>
         </Select.Trigger>
         <CappedList

@@ -9,7 +9,9 @@ import {
 } from './canvas.fixtures.js';
 import {
   addRecord,
+  chooseExisting,
   chooseInPanel,
+  existingField,
   editAnnouncement,
   expandThreat,
   nodeNamed,
@@ -51,11 +53,7 @@ const openRecord = async (page: Page, name: string): Promise<void> => {
 };
 
 const mitigationOffered = (page: Page, label: string): Promise<boolean> =>
-  offeredToLink(
-    page,
-    panelField(page, 'combobox', 'Existing mitigation'),
-    label,
-  );
+  offeredToLink(page, existingField(page, 'Existing mitigation'), label);
 
 test(
   'a record shared with another threat starts folded and says so, takes a status folded, and stays open until its threat closes',
@@ -228,7 +226,7 @@ test('Shift+Tab from Existing reaches Add after a new row became a record', asyn
   await expandThreat(page, storefront.basketPrice);
   await panelControl(page, 'Add mitigation').click();
   await page.keyboard.type('Price the basket on the server');
-  const existing = panelField(page, 'combobox', 'Existing mitigation');
+  const existing = existingField(page, 'Existing mitigation');
   await existing.focus();
   await expect(panelField(page, 'textbox', 'Mitigation 3 title')).toHaveValue(
     'Price the basket on the server',
@@ -292,7 +290,7 @@ test('a linked record names the other threats that hold it by number, and unlink
   await expandPane(page);
   await expandThreat(page, storefront.basketPrice);
   expect(await mitigationOffered(page, bound)).toBe(true);
-  await chooseInPanel(page, 'Existing mitigation', bound);
+  await chooseExisting(page, 'Existing mitigation', bound);
   await panelControl(page, 'Link existing mitigation').click();
 
   const linked = panelControl(page, `Mitigation 3, ${bound}`);

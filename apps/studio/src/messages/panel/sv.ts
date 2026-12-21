@@ -117,10 +117,11 @@ export const panelSv = catalogue(panelMessages)('sv')({
   'tag-character-refused':
     'Taggen innehåller ett tecken som modellen inte godtar.',
   'register-tag-filter': 'Tagg',
-  'register-all-tags': 'Alla hot',
+  'register-all-threats': 'Alla',
   'register-count-filtered': '{shown} av {total}',
-  'register-no-tagged':
-    'Inget hot bär den här taggen eller hör till ett objekt som bär den.',
+  'register-find': 'Sök',
+  'register-no-match': 'Inget hot matchar filtren.',
+  'register-clear-filters': 'Rensa filtren',
   'register-filter-shown': {
     one: '{count} hot visas.',
     other: '{count} hot visas.',

@@ -21,7 +21,7 @@ import {
   unconfirmedOn,
 } from './records.js';
 import { activeTranslator } from '../messages/locale.js';
-import { optionName } from './distinct-labels.js';
+import { optionName } from '../ui/option-text.js';
 import { numbersIn } from '../ui/ui.fixtures.js';
 
 const translator = activeTranslator();

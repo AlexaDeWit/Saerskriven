@@ -22,7 +22,7 @@ import {
 } from '../messages/enum-labels.js';
 import { sentences } from '../messages/said.js';
 import { Action } from '../store/actions.js';
-import type { OptionText } from '../ui/enum-field.js';
+import type { OptionText } from '../ui/option-text.js';
 import { distinctTexts } from './distinct-labels.js';
 
 const recordParts = ['title', 'prose'] as const;

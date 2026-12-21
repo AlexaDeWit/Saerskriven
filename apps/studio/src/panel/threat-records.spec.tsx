@@ -21,8 +21,10 @@ import { inLocale } from '../messages/messages.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { present, undoable } from '../store/store.fixtures.js';
 import {
+  chooseExisting,
   chooseFrom,
   editorTimeout,
+  existingOptions,
   recordedThreat,
   recordRow,
   showThreatEditor,
@@ -38,8 +40,8 @@ import {
 
 const linkFirstOffered = async (noun: string): Promise<void> => {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('combobox', { name: `Existing ${noun}` }));
-  await user.click(screen.getAllByRole('option')[0]);
+  await user.click(screen.getByRole('button', { name: `Existing ${noun}` }));
+  await user.click(existingOptions()[0]);
   await user.click(button(`Link existing ${noun}`));
 };
 
@@ -273,11 +275,11 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(
-        screen.getByRole('combobox', { name: 'Existing mitigation' }),
+        screen.getByRole('button', { name: 'Existing mitigation' }),
       );
-      expect(
-        screen.getAllByRole('option').map((option) => option.textContent),
-      ).toEqual([expect.stringContaining('Read-only reader access')]);
+      expect(existingOptions().map((option) => option.textContent)).toEqual([
+        expect.stringContaining('Read-only reader access'),
+      ]);
       await user.keyboard('{Escape}');
       const link = button('Link existing mitigation');
       expect(link.getAttribute('aria-disabled')).toBe('true');
@@ -285,9 +287,9 @@ describe(
       expect(present()).toBe(recordedModel);
 
       await user.click(
-        screen.getByRole('combobox', { name: 'Existing mitigation' }),
+        screen.getByRole('button', { name: 'Existing mitigation' }),
       );
-      await user.click(screen.getByRole('option'));
+      await user.click(existingOptions()[0]);
       expect(link.getAttribute('aria-disabled')).toBe('false');
       await user.click(link);
 
@@ -307,7 +309,7 @@ describe(
       await user.click(linked);
       expect(describedNumbers(button('Unlink mitigation 1'))).toEqual([1]);
       expect(
-        screen.queryByRole('combobox', { name: 'Existing mitigation' }),
+        screen.queryByRole('button', { name: 'Existing mitigation' }),
       ).toBeNull();
     });
 
@@ -325,19 +327,19 @@ describe(
         );
       });
       showThreatEditor({ threat: recordedThreat(secondThreat) });
-      const existing = screen.getByRole('combobox', {
+      const existing = screen.getByRole('button', {
         name: 'Existing mitigation',
       });
       expect(existing.hasAttribute('data-placeholder')).toBe(true);
 
-      await chooseFrom('Existing mitigation', 'Rotate session tokens');
+      await chooseExisting('Existing mitigation', 'Rotate session tokens');
       expect(existing.hasAttribute('data-placeholder')).toBe(false);
       await user.click(button('Link existing mitigation'));
 
       expect(present().mitigations[1].threats).toContain(secondThreat);
       expect(
         screen
-          .getByRole('combobox', { name: 'Existing mitigation' })
+          .getByRole('button', { name: 'Existing mitigation' })
           .hasAttribute('data-placeholder'),
       ).toBe(true);
       const disabled = button('Link existing mitigation');
@@ -500,9 +502,7 @@ describe(
           const user = userEvent.setup();
           showThreatEditor({ threat: recordedThreat(secondThreat) });
 
-          expect(
-            screen.getByRole('combobox', { name: existing }),
-          ).toBeDefined();
+          expect(button(existing)).toBeDefined();
           await user.click(
             button(french('fields.add-record', { kind: french(noun) })),
           );
@@ -531,7 +531,7 @@ describe(
         showThreatEditor({ threat: recordedThreat(secondThreat) });
 
         expect(
-          screen.getByRole('combobox', { name: 'Befintligt antagande' }),
+          screen.getByRole('button', { name: 'Befintligt antagande' }),
         ).toBeDefined();
         expect(
           screen.getByRole('button', {
@@ -695,9 +695,9 @@ describe(
       showThreatEditor({ threat: recordedThreat(secondThreat) });
 
       await user.click(
-        screen.getByRole('combobox', { name: 'Existing assumption' }),
+        screen.getByRole('button', { name: 'Existing assumption' }),
       );
-      await user.click(screen.getByRole('option'));
+      await user.click(existingOptions()[0]);
       await user.click(button('Link existing assumption'));
       expect(present().assumptions[0].threats).toEqual([
         firstThreat,

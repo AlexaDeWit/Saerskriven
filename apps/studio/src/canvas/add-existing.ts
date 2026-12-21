@@ -133,11 +133,16 @@ export function usePickerMode(): PickerMode | undefined {
   return pickerStore.use();
 }
 
-/** Focuses the open picker's first control, and answers whether there was one. */
+/** Focuses the open picker's list where it was left, or else its first control, and answers whether there was one. */
 export function focusAddExisting(): boolean {
-  const control = document.querySelector<HTMLElement>(
-    '[data-add-existing] input, [data-add-existing] button',
-  );
+  const picker = document.querySelector('[data-add-existing]');
+  const control =
+    picker?.querySelector<HTMLElement>('[data-list-item]:checked') ??
+    picker?.querySelector<HTMLElement>(
+      '[data-list-item]:not([tabindex="-1"])',
+    ) ??
+    picker?.querySelector<HTMLElement>('input, button') ??
+    null;
   control?.focus();
   return control !== null;
 }

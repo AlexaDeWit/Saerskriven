@@ -1,0 +1,46 @@
+.shown {
+  min-inline-size: 0;
+}
+
+/* One width for the open list, so it holds still as the filter narrows it. */
+.content {
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: min(30rem, var(--radix-popover-content-available-width));
+  max-block-size: min(24rem, var(--radix-popover-content-available-height));
+  border: 1px solid var(--saer-colour-border);
+  border-radius: var(--saer-radius);
+  background: var(--saer-colour-surface);
+}
+
+.filter {
+  flex: none;
+  padding: var(--saer-space-2);
+}
+
+.list {
+  margin: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: var(--saer-space-1);
+  border-block-start: 1px solid var(--saer-colour-border);
+  overflow-y: auto;
+  scroll-padding-block: var(--saer-space-1);
+}
+
+.row {
+  flex: none;
+}
+
+.option {
+  box-sizing: border-box;
+  inline-size: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+}

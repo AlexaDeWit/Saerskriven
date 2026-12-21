@@ -10,23 +10,26 @@ stylesheet.
 
 ## Modules
 
-| Module                                                         | What it holds                                                                                           |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `enum-field.tsx`                                               | `EnumField`, the listbox control                                                                        |
-| `capped-list.tsx`                                              | `CappedList`, the select overlay with a height cap and a cue at each cut edge                           |
-| `cursor-row.module.css`                                        | The row under a list's or a menu's cursor, which every listbox and menu row takes beside its own class  |
-| `severity-field.tsx`, `status-field.tsx`, `category-field.tsx` | `EnumField` bound to a model schema                                                                     |
-| `text-field.tsx`, `grow-to-content.ts`                         | `TextField` and `ProseField` with their draft state, and textarea growth                                |
-| `live-region.tsx`, `failure-notice.tsx`, `detail-lines.tsx`    | Announcements, the refusal notice, and notice lines as a list, folded under a summary when one is given |
-| `error-boundary.tsx`                                           | The last stop for a throw                                                                               |
-| `control-tooltip.tsx`                                          | Pointer and keyboard tooltips shared by icon controls and export menu items                             |
-| `visually-hidden.tsx`                                          | Text for assistive technology that is not drawn                                                         |
-| `external-store.ts`                                            | The subscription helper every module-level store in the studio shares                                   |
-| `handler-slot.ts`                                              | The slot a module keeps for the one handler a mounted component lends it                                |
-| `close-focus.ts`, `measure.ts`                                 | Keeping a closed dropdown from taking focus back, and measuring an element                              |
-| `review-order.ts`                                              | The order threats are reviewed in: by status from the most risk left live, then by severity             |
-| `listed.ts`                                                    | A list in the locale's words, its items left in place for a caller that draws them as controls          |
-| `toolbar-row.ts`                                               | One Tab stop for a row of buttons, with the arrow keys, Home and End inside it                          |
+| Module                                                         | What it holds                                                                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `enum-field.tsx`                                               | `EnumField`, the listbox control                                                                           |
+| `choice-field.tsx`                                             | `ChoiceField`, a field that opens a list under a filter, for a choice among everything a model holds       |
+| `filter-field.tsx`, `filtered-list.ts`, `fuzzy-search.ts`      | The filter over a list, the keys between the two, and what a search matches and in what order              |
+| `option-text.tsx`, `scroll-boundary.ts`                        | An option's label, suffix and detail as every list draws them, and the box a field's list is placed within |
+| `capped-list.tsx`                                              | `CappedList`, the select overlay with a height cap and a cue at each cut edge                              |
+| `cursor-row.module.css`                                        | The row under a list's or a menu's cursor, which every listbox and menu row takes beside its own class     |
+| `severity-field.tsx`, `status-field.tsx`, `category-field.tsx` | `EnumField` bound to a model schema                                                                        |
+| `text-field.tsx`, `grow-to-content.ts`                         | `TextField` and `ProseField` with their draft state, and textarea growth                                   |
+| `live-region.tsx`, `failure-notice.tsx`, `detail-lines.tsx`    | Announcements, the refusal notice, and notice lines as a list, folded under a summary when one is given    |
+| `error-boundary.tsx`                                           | The last stop for a throw                                                                                  |
+| `control-tooltip.tsx`                                          | Pointer and keyboard tooltips shared by icon controls and export menu items                                |
+| `visually-hidden.tsx`                                          | Text for assistive technology that is not drawn                                                            |
+| `external-store.ts`                                            | The subscription helper every module-level store in the studio shares                                      |
+| `handler-slot.ts`                                              | The slot a module keeps for the one handler a mounted component lends it                                   |
+| `close-focus.ts`, `measure.ts`                                 | Keeping a closed dropdown from taking focus back, and measuring an element                                 |
+| `review-order.ts`                                              | The order threats are reviewed in: by status from the most risk left live, then by severity                |
+| `listed.ts`                                                    | A list in the locale's words, its items left in place for a caller that draws them as controls             |
+| `toolbar-row.ts`                                               | One Tab stop for a row of buttons, with the arrow keys, Home and End inside it                             |
 
 ## Tokens
 
@@ -107,14 +110,24 @@ stored value is never drawn as its own label. It can return an `OptionText`: a
 below cannot hide it, and a `detail` line under the option. The trigger and each
 option draw at most two lines of their label, so a long label cannot grow the trigger past the room its listbox
 needs, and a caller can cut the trigger shorter. The accessible name is still
-the whole label, its suffix and its detail, in visible order. A field with no
-`value` shows its `placeholder`, and its first option keeps the listbox's tab stop. The listbox is placed and
+the whole label, its suffix and its detail, in visible order. The listbox is placed and
 sized within the box the field scrolls in, the panel body, so it opens clear of
 the chrome card and the pane header. Radix hides the listbox's scrollbar, so
 where the options run past that room a chevron at the cut edge says the list
 goes on, and scrolls it while a pointer rests on it. The trigger and the options
 draw a label in the case it arrives in, the catalogue's or its author's, so a
 value reads in the field as it does in the threat summary.
+
+`ChoiceField` is for a list as long as the model is. Radix's select matches
+typing against the start of a label and has no room for a text field, so this
+is a Radix popover instead: a button, and a filter over a list of buttons, the
+shape the Add existing element picker has. The two share the filter and its
+keys, which find their parts by the attributes `filtered-list.ts` names. Focus
+opens on the list, and a character typed there moves focus to the filter as the
+key goes down, so it lands in the field and a touch screen raises no keyboard
+until the field is touched. `fuzzy-search.ts` ranks by how a word matched rather than
+by a score, so a loose match never stands above a sure one. The threat register
+keeps its own order, so it takes loose matches only where there is no other.
 
 `EnumField`, `TextField` and `ProseField` take a `shownLabel` that draws a
 shorter label, or none, where the surroundings already say what the field is.

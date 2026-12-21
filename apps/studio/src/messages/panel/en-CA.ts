@@ -117,10 +117,11 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
   'tag-character-refused':
     'The tag holds a character the model does not accept.',
   'register-tag-filter': 'Tag',
-  'register-all-tags': 'All threats',
+  'register-all-threats': 'All',
   'register-count-filtered': '{shown} of {total}',
-  'register-no-tagged':
-    'No threat carries this tag or is attached to an element that carries it.',
+  'register-find': 'Find',
+  'register-no-match': 'No threat matches the filters.',
+  'register-clear-filters': 'Clear the filters',
   'register-filter-shown': {
     one: '{count} threat shown.',
     other: '{count} threats shown.',

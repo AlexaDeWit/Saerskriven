@@ -1,14 +1,8 @@
 import { Link2Icon } from '@radix-ui/react-icons';
 import { useId, useState } from 'react';
-import { EnumField, type OptionText } from '../ui/enum-field.js';
+import { ChoiceField, type Choice } from '../ui/choice-field.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
 import styles from './threat-panel.module.css';
-
-/** One thing a picker offers: the id it hands back and how the option reads. */
-export type Choice<Id extends string> = {
-  readonly id: Id;
-  readonly text: OptionText;
-};
 
 type PickExistingProps<Id extends string> = {
   readonly choices: readonly Choice<Id>[];
@@ -20,7 +14,7 @@ type PickExistingProps<Id extends string> = {
 };
 
 /**
- * A listbox of what a group can take on, beside the control that takes it on.
+ * A filtered list of what a group can take on, beside the control that takes it on.
  * The control stays on the Tab path while nothing is chosen and is described
  * by `reason` there. The choice is cleared once it is handed back.
  */
@@ -38,15 +32,10 @@ export function PickExisting<Id extends string>({
 
   return (
     <div className={styles.existing}>
-      <EnumField
+      <ChoiceField
+        choices={choices}
         label={fieldLabel}
-        labelOf={(id) =>
-          choices.find((choice) => choice.id === id)?.text ?? { label: id }
-        }
         onCommit={setChosen}
-        options={choices.map((choice) => choice.id)}
-        placeholder={fieldLabel}
-        shownLabel=""
         value={offered?.id}
       />
       <button

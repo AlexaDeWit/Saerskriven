@@ -126,10 +126,11 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
   'tag-character-refused':
     'L’étiquette contient un caractère que le modèle n’accepte pas.',
   'register-tag-filter': 'Étiquette',
-  'register-all-tags': 'Toutes les menaces',
+  'register-all-threats': 'Toutes',
   'register-count-filtered': '{shown} sur {total}',
-  'register-no-tagged':
-    'Aucune menace ne porte cette étiquette ni n’est rattachée à un élément qui la porte.',
+  'register-find': 'Rechercher',
+  'register-no-match': 'Aucune menace ne correspond aux filtres.',
+  'register-clear-filters': 'Effacer les filtres',
   'register-filter-shown': {
     one: '{count} menace affichée.',
     many: '{count} de menaces affichées.',
