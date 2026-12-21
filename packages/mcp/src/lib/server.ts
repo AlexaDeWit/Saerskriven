@@ -134,6 +134,7 @@ import {
   stridePassArgumentsSchema,
   stridePassDescription,
 } from './stride-pass.js';
+import { published } from './published-schema.js';
 import { attachedToolResult, toolResult } from './tool-result.js';
 import {
   compare,
@@ -256,8 +257,8 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Inspect a threat model',
       description: inspectDescription,
-      inputSchema: inspectArgumentsSchema,
-      outputSchema: inspectOutputSchema,
+      inputSchema: published(inspectArgumentsSchema),
+      outputSchema: published(inspectOutputSchema),
       annotations: reads,
     },
     fileTool(within, inspect, renderInspection),
@@ -267,8 +268,8 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Check a threat model file',
       description: validateDescription,
-      inputSchema: validateArgumentsSchema,
-      outputSchema: validateOutputSchema,
+      inputSchema: published(validateArgumentsSchema),
+      outputSchema: published(validateOutputSchema),
       annotations: reads,
     },
     fileTool(within, validate, renderValidation),
@@ -278,8 +279,8 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Compare two threat models that share ids',
       description: compareDescription,
-      inputSchema: compareArgumentsSchema,
-      outputSchema: compareResultSchema,
+      inputSchema: published(compareArgumentsSchema),
+      outputSchema: published(compareResultSchema),
       annotations: reads,
     },
     (args, ctx) =>
@@ -292,8 +293,8 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Report what a threat model covers',
       description: coverageDescription,
-      inputSchema: coverageArgumentsSchema,
-      outputSchema: coverageResultSchema,
+      inputSchema: published(coverageArgumentsSchema),
+      outputSchema: published(coverageResultSchema),
       annotations: reads,
     },
     fileTool(within, coverage, renderCoverage),
@@ -303,8 +304,8 @@ function readTools(server: McpServer, within: Within): void {
     {
       title: 'Write the threat register',
       description: registerDescription,
-      inputSchema: registerArgumentsSchema,
-      outputSchema: registerResultSchema,
+      inputSchema: published(registerArgumentsSchema),
+      outputSchema: published(registerResultSchema),
       annotations: reads,
     },
     fileTool(within, register, renderRegisterResult),
@@ -317,8 +318,8 @@ function queryTools(server: McpServer, within: Within): void {
     {
       title: 'Find elements of a threat model',
       description: searchElementsDescription,
-      inputSchema: searchElementsArgumentsSchema,
-      outputSchema: searchElementsResultSchema,
+      inputSchema: published(searchElementsArgumentsSchema),
+      outputSchema: published(searchElementsResultSchema),
       annotations: reads,
     },
     fileTool(within, searchElements, renderElementSearch),
@@ -328,8 +329,8 @@ function queryTools(server: McpServer, within: Within): void {
     {
       title: 'Find threats of a threat model',
       description: searchThreatsDescription,
-      inputSchema: searchThreatsArgumentsSchema,
-      outputSchema: searchThreatsResultSchema,
+      inputSchema: published(searchThreatsArgumentsSchema),
+      outputSchema: published(searchThreatsResultSchema),
       annotations: reads,
     },
     fileTool(within, searchThreats, renderThreatSearch),
@@ -339,8 +340,8 @@ function queryTools(server: McpServer, within: Within): void {
     {
       title: 'Find mitigations and assumptions of a threat model',
       description: searchRecordsDescription,
-      inputSchema: searchRecordsArgumentsSchema,
-      outputSchema: searchRecordsResultSchema,
+      inputSchema: published(searchRecordsArgumentsSchema),
+      outputSchema: published(searchRecordsResultSchema),
       annotations: reads,
     },
     fileTool(within, searchRecords, renderRecordSearch),
@@ -350,8 +351,8 @@ function queryTools(server: McpServer, within: Within): void {
     {
       title: 'Read one threat in full',
       description: getThreatDescription,
-      inputSchema: getThreatArgumentsSchema,
-      outputSchema: getThreatResultSchema,
+      inputSchema: published(getThreatArgumentsSchema),
+      outputSchema: published(getThreatResultSchema),
       annotations: reads,
     },
     fileTool(within, getThreat, renderThreatRecord),
@@ -361,8 +362,8 @@ function queryTools(server: McpServer, within: Within): void {
     {
       title: 'Read one element and its neighbourhood',
       description: getElementDescription,
-      inputSchema: getElementArgumentsSchema,
-      outputSchema: getElementResultSchema,
+      inputSchema: published(getElementArgumentsSchema),
+      outputSchema: published(getElementResultSchema),
       annotations: reads,
     },
     fileTool(within, getElement, renderElementRecord),
@@ -379,8 +380,8 @@ function drawingTools(
     {
       title: 'Draw a diagram as a picture',
       description: renderDiagramDescription,
-      inputSchema: renderDiagramArgumentsSchema,
-      outputSchema: renderDiagramResultSchema,
+      inputSchema: published(renderDiagramArgumentsSchema),
+      outputSchema: published(renderDiagramResultSchema),
       annotations: { ...writes, destructiveHint: false },
     },
     (args, ctx) =>
@@ -403,8 +404,8 @@ function sharingTools(
     {
       title: 'Share a threat model as a link',
       description: shareLinkDescription,
-      inputSchema: shareLinkArgumentsSchema,
-      outputSchema: shareLinkOutputSchema,
+      inputSchema: published(shareLinkArgumentsSchema),
+      outputSchema: published(shareLinkOutputSchema),
       annotations: reads,
     },
     (args, ctx) =>
@@ -423,8 +424,8 @@ function writeTools(server: McpServer, within: Within): void {
     {
       title: 'Edit a threat model',
       description: editDescription,
-      inputSchema: editArgumentsSchema,
-      outputSchema: editOutputSchema,
+      inputSchema: published(editArgumentsSchema),
+      outputSchema: published(editOutputSchema),
       annotations: { ...writes, destructiveHint: true },
     },
     fileTool(within, editModel, renderEdit),
@@ -434,8 +435,8 @@ function writeTools(server: McpServer, within: Within): void {
     {
       title: 'Start a threat model',
       description: createDescription,
-      inputSchema: createArgumentsSchema,
-      outputSchema: writeReportOutputSchema,
+      inputSchema: published(createArgumentsSchema),
+      outputSchema: published(writeReportOutputSchema),
       annotations: { ...writes, destructiveHint: false },
     },
     fileTool(within, createModel, renderWriteReport),
@@ -445,8 +446,8 @@ function writeTools(server: McpServer, within: Within): void {
     {
       title: 'Convert a foreign threat model',
       description: importDescription,
-      inputSchema: importArgumentsSchema,
-      outputSchema: importOutputSchema,
+      inputSchema: published(importArgumentsSchema),
+      outputSchema: published(importOutputSchema),
       annotations: { ...writes, destructiveHint: false },
     },
     (args, ctx) =>
