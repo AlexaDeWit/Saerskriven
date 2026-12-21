@@ -26,8 +26,9 @@ type Match<Item> = {
  *
  * A loose match is a guess: the initials of words in a row, a word with
  * letters left out, or the start of one with a letter wrong, added or swapped
- * with the next. It needs three letters or more, the first of them right, so
- * that a person can see the reason of it. An item found by a guess on any word
+ * with the next. It needs three letters, four where one is wrong, added
+ * or swapped, and the first of them right, so that a person can see the reason
+ * of it. An item found by a guess on any word
  * comes after every item found without one.
  */
 export function closestFirst<Item>(

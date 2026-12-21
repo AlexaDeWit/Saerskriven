@@ -15,7 +15,7 @@ stylesheet.
 | `enum-field.tsx`                                               | `EnumField`, the listbox control                                                                           |
 | `choice-field.tsx`                                             | `ChoiceField`, a field that opens a list under a filter, for a choice among everything a model holds       |
 | `filter-field.tsx`, `filtered-list.ts`, `fuzzy-search.ts`      | The filter over a list, the keys between the two, and what a search matches and in what order              |
-| `option-text.tsx`, `scroll-boundary.ts`                        | An option's label, suffix and detail as every list draws them, and the box a field's list is placed within |
+| `option-text.tsx`, `scroll-box.ts`                             | An option's label, suffix and detail as every list draws them, and the box a field's list is placed within |
 | `capped-list.tsx`                                              | `CappedList`, the select overlay with a height cap and a cue at each cut edge                              |
 | `cursor-row.module.css`                                        | The row under a list's or a menu's cursor, which every listbox and menu row takes beside its own class     |
 | `severity-field.tsx`, `status-field.tsx`, `category-field.tsx` | `EnumField` bound to a model schema                                                                        |

@@ -2,7 +2,7 @@
   min-inline-size: 0;
 }
 
-/* One width for the open list, so it holds still as the filter narrows it. */
+/* One width for the open list, whatever the filter leaves in it. */
 .content {
   z-index: 3;
   display: flex;
@@ -13,6 +13,11 @@
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
   background: var(--saer-colour-surface);
+}
+
+.sized {
+  display: flex;
+  flex-direction: column;
 }
 
 .filter {
@@ -29,6 +34,7 @@
   padding: var(--saer-space-1);
   border-block-start: 1px solid var(--saer-colour-border);
   overflow-y: auto;
+  overscroll-behavior: contain;
   scroll-padding-block: var(--saer-space-1);
 }
 

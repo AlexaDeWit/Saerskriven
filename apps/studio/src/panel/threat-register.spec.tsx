@@ -1104,6 +1104,32 @@ describe(
       expect(document.activeElement).toBe(find);
     });
 
+    it('says the model has no threat, not that none matches, where the last one goes while a filter is set', async () => {
+      const user = userEvent.setup();
+      showStudio();
+      openRegister();
+      await user.selectOptions(
+        within(register()).getByRole('combobox', { name: 'Status' }),
+        'Mitigated',
+      );
+
+      act(() => {
+        modelStore.setState(
+          initialState({ ...registerModel, threats: [] }),
+          true,
+        );
+      });
+
+      expect(
+        within(register()).getByText(
+          activeTranslator().t('panel.no-model-threats'),
+        ),
+      ).toBeDefined();
+      expect(
+        within(register()).queryByRole('button', { name: 'Clear the filters' }),
+      ).toBeNull();
+    });
+
     it('offers no tag filter where the model uses no tag', () => {
       showStudio();
       openRegister();

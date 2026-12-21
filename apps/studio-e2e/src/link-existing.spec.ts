@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { screenBoxOf } from './canvas.fixtures.js';
 import { nextFrame } from './frame-time.fixtures.js';
 import {
   expandThreat,
@@ -107,10 +108,12 @@ test(
       offered.first.name,
     );
 
+    const { y } = await screenBoxOf(filterField(page));
     await page.keyboard.type('expirt');
     await expect(filterField(page)).toBeFocused();
     await expect(filterField(page)).toHaveValue('expirt');
     await expect(existingOptions(page)).toHaveCount(1);
+    expect((await screenBoxOf(filterField(page))).y).toBeCloseTo(y, 0);
     await page.keyboard.press('ArrowDown');
     await expect(focusedExisting(page)).toHaveAccessibleName(offered.last.name);
     await page.keyboard.press('Backspace');

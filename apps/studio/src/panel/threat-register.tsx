@@ -61,7 +61,7 @@ function Register({ cover }: { readonly cover: number }) {
     asked.tag === undefined || tags.includes(asked.tag)
       ? asked
       : { ...asked, tag: undefined };
-  const filtering = narrows(filter);
+  const filtering = threats.length > 0 && narrows(filter);
   const kept = filteredThreats(model, filter, t);
   const shown = useShownOrder(inReviewOrder(kept));
   const [chosen, setChosen] = useState(carriedChoice);

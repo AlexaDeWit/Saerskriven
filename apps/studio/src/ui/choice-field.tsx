@@ -1,5 +1,5 @@
 import { Popover } from 'radix-ui';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import styles from './choice-field.module.css';
 import cursor from './cursor-row.module.css';
 import field from './enum-field.module.css';
@@ -42,7 +42,9 @@ type ChoiceFieldProps<Id extends string> = {
  * goes to the filter, which lists the options that match it, the closest
  * first. The list keeps to the sides and the top of the box the button
  * scrolls in, and has the window's room below, since that box can be shorter
- * than one option. An option takes focus as the list is placed, before it has
+ * than one option. In a window with no room for an option that way, it may
+ * cover what is above the box. It never gets shorter while it is open, so the
+ * filter stays where it is as it is typed in. An option takes focus as the list is placed, before it has
  * its height, so it is scrolled to a frame later.
  */
 export function ChoiceField<Id extends string>({
@@ -61,6 +63,22 @@ export function ChoiceField<Id extends string>({
     setOpened({ typed, clear: clearanceOf(trigger.current) });
   };
 
+  const isOpen = opened !== undefined;
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+    const resized = (): void => {
+      setOpened(
+        (held) => held && { ...held, clear: clearanceOf(trigger.current) },
+      );
+    };
+    window.addEventListener('resize', resized);
+    return () => {
+      window.removeEventListener('resize', resized);
+    };
+  }, [isOpen]);
+
   return (
     <Popover.Root
       onOpenChange={(open) => {
@@ -70,7 +88,7 @@ export function ChoiceField<Id extends string>({
           setOpened(undefined);
         }
       }}
-      open={opened !== undefined}
+      open={isOpen}
     >
       <Popover.Trigger
         className={field.trigger}
@@ -135,10 +153,18 @@ type Clearance = {
 
 const edgeGap = 4;
 
+const filterAndOneOption = 128;
+
 function clearanceOf(trigger: HTMLElement | null): Clearance {
   const box = scrollBox(trigger)?.getBoundingClientRect();
+  const button = trigger?.getBoundingClientRect();
+  const top = box?.top ?? 0;
+  const roomiest = Math.max(
+    (button?.top ?? 0) - top,
+    window.innerHeight - (button?.bottom ?? 0),
+  );
   return {
-    top: (box?.top ?? 0) + edgeGap,
+    top: (roomiest < filterAndOneOption ? 0 : top) + edgeGap,
     right: window.innerWidth - (box?.right ?? window.innerWidth) + edgeGap,
     bottom: edgeGap,
     left: (box?.left ?? 0) + edgeGap,
@@ -179,6 +205,8 @@ function FilteredOptions<Id extends string>({
   const [query, setQuery] = useState(typed);
   const [reached, setReached] = useState(value);
   const [cursorOn, setCursorOn] = useState<Id | undefined>(undefined);
+  const [height, setHeight] = useState(0);
+  const sized = useRef<HTMLDivElement>(null);
   const shown = closestFirst(choices, query, ({ text }) => ({
     name: optionName(text),
     detail: text.detail,
@@ -188,11 +216,18 @@ function FilteredOptions<Id extends string>({
     : shown.at(0)?.id;
 
   return (
-    <>
+    <div
+      className={styles.sized}
+      ref={sized}
+      style={{
+        minBlockSize: `min(${String(height)}px, 24rem - 2px, var(--radix-popover-content-available-height) - 2px)`,
+      }}
+    >
       <div className={styles.filter}>
         <FilterField
           matches={shown.length}
           onChange={(next) => {
+            setHeight(Math.max(height, sized.current?.offsetHeight ?? 0));
             setQuery(next);
             setReached(undefined);
             setCursorOn(undefined);
@@ -226,7 +261,7 @@ function FilteredOptions<Id extends string>({
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
