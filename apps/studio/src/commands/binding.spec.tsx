@@ -68,10 +68,14 @@ describe('keyboardOwner', () => {
     );
   });
 
-  it('gives a closed listbox trigger its typeahead and nothing more', () => {
-    const holder = markup(
-      '<button aria-expanded="false" role="combobox">Severity</button>',
-    );
+  it.each([
+    ['a closed listbox trigger', 'aria-expanded="false" role="combobox"'],
+    [
+      'the button of a filtered list',
+      'aria-expanded="false" data-choice-field',
+    ],
+  ])('gives %s its typing and nothing more', (_field, attributes) => {
+    const holder = markup(`<button ${attributes}>Severity</button>`);
 
     expect(keyboardOwner(holder.firstElementChild)).toBe('typing');
   });

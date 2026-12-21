@@ -14,11 +14,14 @@ import type { StudioTranslator } from '../messages/catalogues.js';
 import { diagramTitle } from '../messages/diagram-title.js';
 import { kindMessages } from '../messages/enum-labels.js';
 import { useTranslator } from '../messages/locale.js';
-import { distinctTexts, optionName } from '../panel/distinct-labels.js';
+import { distinctTexts } from '../panel/distinct-labels.js';
 import { labelledElement } from '../panel/threats.js';
 import { activeDiagram, activeDiagramId } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
-import type { OptionText } from '../ui/enum-field.js';
+import { FilterField } from '../ui/filter-field.js';
+import { filteredList, moveInList, typeInFilter } from '../ui/filtered-list.js';
+import { closestFirst } from '../ui/fuzzy-search.js';
+import { optionName } from '../ui/option-text.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
 import {
   addExisting,
@@ -49,7 +52,10 @@ import styles from './add-existing-picker.module.css';
  * the merge is refused. While the open file's format does not keep an
  * element on several diagrams, Merge lists only the elements whose merge
  * keeps it on one, and one line names what is left out beside Convert.
- * Each list is a group the picker's heading names. It
+ * Each list is a group the picker's heading names, and one Tab stop, under a
+ * filter that lists the boxes matching what is typed, the closest first. The
+ * boxes picked when the filter last changed stay listed after those, so a pick
+ * is never out of the list, and one put back stays under the focus. The picker
  * goes away when another diagram is shown. Escape and Cancel put either away
  * and hand focus back.
  */
@@ -73,15 +79,20 @@ function AddPicker() {
   const flow = useReactFlow();
   const view = useStoreApi();
   const [picked, setPicked] = useState<ReadonlySet<ElementId>>(() => new Set());
+  const [reached, setReached] = useState<ElementId | undefined>(undefined);
   const headingId = useId();
   const { t } = useTranslator();
 
-  const entries =
-    diagram === undefined ? [] : existingEntries(model, diagram.id);
-  const elements = elementsById(model.elements);
-  const chosen = entries
-    .map(({ element }) => element.id)
-    .filter((id) => picked.has(id));
+  const entries = listedEntries(
+    diagram === undefined ? [] : existingEntries(model, diagram.id),
+    elementsById(model.elements),
+    t,
+  );
+  const chosen = entries.map(({ id }) => id).filter((id) => picked.has(id));
+  const { shown, field } = useEntryFilter(entries, picked);
+  const tabStop = shown.some(({ id }) => id === reached)
+    ? reached
+    : shown.at(0)?.id;
 
   const toggle = (id: ElementId): void => {
     setPicked((held) => {
@@ -126,20 +137,18 @@ function AddPicker() {
           })}
         </p>
       ) : (
-        <fieldset aria-labelledby={headingId} className={styles.group}>
-          <div className={styles.choices}>
-            {labelledEntries(entries, elements, t).map(([entry, text]) => (
-              <ToggleEntry
-                elements={elements}
-                entry={entry}
-                key={entry.element.id}
-                onToggle={toggle}
-                pressed={picked.has(entry.element.id)}
-                text={text}
-              />
-            ))}
-          </div>
-        </fieldset>
+        <EntryGroup filter={field} headingId={headingId}>
+          {shown.map((entry) => (
+            <ToggleEntry
+              entry={entry}
+              key={entry.id}
+              onReach={setReached}
+              onToggle={toggle}
+              pressed={picked.has(entry.id)}
+              reached={entry.id === tabStop}
+            />
+          ))}
+        </EntryGroup>
       )}
     </PickerFrame>
   );
@@ -164,10 +173,12 @@ function MergePicker({ into }: { readonly into: ElementId }) {
   const kept = model.elements.find(({ id }) => id === into);
   const entries = mergeEntries(model, into, sharing);
   const leftOut = mergeEntries(model, into).length > entries.length;
-  const elements = elementsById(model.elements);
-  const picked = entries.some(({ element }) => element.id === chosen)
-    ? chosen
-    : undefined;
+  const listed = listedEntries(entries, elementsById(model.elements), t);
+  const picked = listed.find(({ id }) => id === chosen)?.id;
+  const { shown: offered, field } = useEntryFilter(
+    listed,
+    new Set(picked === undefined ? [] : [picked]),
+  );
 
   const merge = (): void => {
     if (picked === undefined) {
@@ -196,21 +207,17 @@ function MergePicker({ into }: { readonly into: ElementId }) {
           <p className={styles.none}>{t('tools.nothing-to-merge')}</p>
         )
       ) : (
-        <fieldset aria-labelledby={headingId} className={styles.group}>
-          <div className={styles.choices}>
-            {labelledEntries(entries, elements, t).map(([entry, text]) => (
-              <RadioEntry
-                checked={entry.element.id === picked}
-                elements={elements}
-                entry={entry}
-                group={group}
-                key={entry.element.id}
-                onChoose={setChosen}
-                text={text}
-              />
-            ))}
-          </div>
-        </fieldset>
+        <EntryGroup filter={field} headingId={headingId}>
+          {offered.map((entry) => (
+            <RadioEntry
+              checked={entry.id === picked}
+              entry={entry}
+              group={group}
+              key={entry.id}
+              onChoose={setChosen}
+            />
+          ))}
+        </EntryGroup>
       )}
     </PickerFrame>
   );
@@ -274,49 +281,118 @@ function PickerFrame({
   );
 }
 
-function labelledEntries(
+type ListedEntry = {
+  readonly id: ElementId;
+  readonly name: string;
+  readonly detail: string;
+};
+
+function listedEntries(
   entries: readonly ExistingEntry[],
   elements: ReadonlyMap<ElementId, Element>,
   t: StudioTranslator['t'],
-): readonly (readonly [ExistingEntry, OptionText])[] {
+): readonly ListedEntry[] {
   return distinctTexts(
-    entries.map((entry) => ({
-      ...labelledElement(entry.element, elements, t),
-      entry,
+    entries.map(({ element, diagrams }) => ({
+      ...labelledElement(element, elements, t),
+      detail: t('tools.existing-detail', {
+        what:
+          element.kind === 'flow'
+            ? flowEndsText(flowEnds(element, elements), t)
+            : t(kindMessages[element.kind]),
+        diagrams: diagrams.map(({ title }) => diagramTitle(title, t)),
+      }),
     })),
-  ).map(([{ entry }, text]) => [entry, text]);
+  ).map(([{ id, detail }, text]) => ({ id, name: optionName(text), detail }));
 }
 
-type EntryProps = {
-  readonly elements: ReadonlyMap<ElementId, Element>;
-  readonly entry: ExistingEntry;
-  readonly text: OptionText;
-};
+function useEntryFilter(
+  entries: readonly ListedEntry[],
+  picked: ReadonlySet<ElementId>,
+): {
+  readonly shown: readonly ListedEntry[];
+  readonly field: ReactNode;
+} {
+  const [{ query, held }, setFilter] = useState<{
+    readonly query: string;
+    readonly held: ReadonlySet<ElementId>;
+  }>(() => ({ query: '', held: new Set() }));
+  const matches = closestFirst(entries, query, (entry) => entry);
+  const matching = new Set(matches.map(({ id }) => id));
+  return {
+    shown: [
+      ...matches,
+      ...entries.filter(({ id }) => held.has(id) && !matching.has(id)),
+    ],
+    field: (
+      <FilterField
+        matches={matches.length}
+        onChange={(next) => {
+          setFilter({ query: next, held: picked });
+        }}
+        query={query}
+      />
+    ),
+  };
+}
+
+function EntryGroup({
+  children,
+  filter,
+  headingId,
+}: {
+  readonly children: ReactNode;
+  readonly filter: ReactNode;
+  readonly headingId: string;
+}) {
+  return (
+    <div {...filteredList.root} className={styles.filtered}>
+      {filter}
+      <fieldset aria-labelledby={headingId} className={styles.group}>
+        <div className={styles.choices}>{children}</div>
+      </fieldset>
+    </div>
+  );
+}
 
 function ToggleEntry({
+  entry,
+  onReach,
   onToggle,
   pressed,
-  ...lines
-}: EntryProps & {
+  reached,
+}: {
+  readonly entry: ListedEntry;
+  readonly onReach: (id: ElementId) => void;
   readonly onToggle: (id: ElementId) => void;
   readonly pressed: boolean;
+  readonly reached: boolean;
 }) {
   const nameId = useId();
   const detailId = useId();
   return (
     <button
+      {...filteredList.item}
       aria-describedby={detailId}
       aria-labelledby={nameId}
       aria-pressed={pressed}
       className={styles.entry}
       onClick={() => {
-        onToggle(lines.entry.element.id);
+        onToggle(entry.id);
       }}
+      onFocus={() => {
+        onReach(entry.id);
+      }}
+      onKeyDown={(event) => {
+        moveInList(event);
+        typeInFilter(event);
+      }}
+      tabIndex={reached ? 0 : -1}
       type="button"
     >
       <EntryLines
-        {...lines}
         detailId={detailId}
+        entry={entry}
         nameId={nameId}
         picked={pressed}
       />
@@ -326,22 +402,24 @@ function ToggleEntry({
 
 function RadioEntry({
   checked,
+  entry,
   group,
   onChoose,
-  ...lines
-}: EntryProps & {
+}: {
   readonly checked: boolean;
+  readonly entry: ListedEntry;
   readonly group: string;
   readonly onChoose: (id: ElementId) => void;
 }) {
   const nameId = useId();
   const detailId = useId();
   const choose = (): void => {
-    onChoose(lines.entry.element.id);
+    onChoose(entry.id);
   };
   return (
     <label className={styles.entry}>
       <input
+        {...filteredList.item}
         aria-describedby={detailId}
         aria-labelledby={nameId}
         checked={checked}
@@ -352,12 +430,13 @@ function RadioEntry({
           if (event.key === 'Enter') {
             choose();
           }
+          typeInFilter(event);
         }}
         type="radio"
       />
       <EntryLines
-        {...lines}
         detailId={detailId}
+        entry={entry}
         nameId={nameId}
         picked={checked}
       />
@@ -367,33 +446,23 @@ function RadioEntry({
 
 function EntryLines({
   detailId,
-  elements,
   entry,
   nameId,
   picked,
-  text,
-}: EntryProps & {
+}: {
   readonly detailId: string;
+  readonly entry: ListedEntry;
   readonly nameId: string;
   readonly picked: boolean;
 }) {
-  const { t } = useTranslator();
-  const { element, diagrams } = entry;
-  const what =
-    element.kind === 'flow'
-      ? flowEndsText(flowEnds(element, elements), t)
-      : t(kindMessages[element.kind]);
   return (
     <>
       <span className={styles.title}>
-        <span id={nameId}>{optionName(text)}</span>
+        <span id={nameId}>{entry.name}</span>
         {picked && <CheckIcon aria-hidden="true" className={styles.check} />}
       </span>
       <span className={styles.detail} id={detailId}>
-        {t('tools.existing-detail', {
-          what,
-          diagrams: diagrams.map(({ title }) => diagramTitle(title, t)),
-        })}
+        {entry.detail}
       </span>
     </>
   );

@@ -119,8 +119,9 @@ wherever a person is. Three rules decide whether a press is the studio's:
 - **A press an open overlay owns is not.** A listbox or a menu is handling the
   same keys, Escape and every letter of its typeahead among them.
 - **A press typed into a control that takes characters is not**, unless the
-  command is exempt: a text field, and a closed listbox trigger, whose
-  typeahead is the same thing. Save, Save as, Undo and Redo are the exemptions,
+  command is exempt: a text field, a closed listbox trigger, whose typeahead is
+  the same thing, and the button of a filtered list, which opens on what is
+  typed. Save, Save as, Undo and Redo are the exemptions,
   so naming an element never deletes one and a save mid-sentence still saves.
   Escape is not among them: the threat panel takes it from inside a field,
   closes and hands focus back to the element, and the second Escape runs Select

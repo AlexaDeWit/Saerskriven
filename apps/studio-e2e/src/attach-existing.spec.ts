@@ -1,10 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
+import { sharedModelInput } from '@saerskriven/model/fixtures';
 import {
-  chooseInPanel,
+  chooseExisting,
+  existingField,
+  existingList,
+  existingOptions,
+  expandPane,
   expandThreat,
+  nodeNamed,
+  openModelDocument,
   openTwoDiagrams,
   panelControl,
-  panelField,
   runFromMenu,
   selectNode,
   storefront,
@@ -24,15 +30,15 @@ test('the threat attached to nothing is offered first, and attaching it is one u
   page,
 }) => {
   await onCatalogue(page);
-  const trigger = panelField(page, 'combobox', 'Existing threat');
+  const trigger = existingField(page, 'Existing threat');
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
-  await expect(page.getByRole('option').first()).toHaveAccessibleName(
+  await expect(existingOptions(page).first()).toHaveAccessibleName(
     `${unattached} threat 11, Severity: Low, Status: Open, attached to no element`,
   );
 
-  await page.getByRole('option').first().click();
-  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await existingOptions(page).first().click();
+  await expect(existingList(page)).toHaveCount(0);
   await panelControl(page, 'Attach existing threat').click();
   await expect(threatSummary(page, /Refund policy abused/u)).toBeVisible();
 
@@ -49,7 +55,7 @@ test('an element attached from the threat editor can be detached again', async (
   const attached = panelControl(page, 'Detach Order ledger');
   await expect(attached).toHaveCount(0);
 
-  await chooseInPanel(page, 'Existing element', 'Order ledger');
+  await chooseExisting(page, 'Existing element', 'Order ledger');
   await panelControl(page, 'Attach existing element').click();
   await expect(attached).toBeVisible();
 
@@ -75,3 +81,28 @@ test('detaching the last element removes the threat, and undo restores it', asyn
 
   await expect(threatSummary(page, listings)).toBeVisible();
 });
+
+test(
+  'an element with no threat shows its first options whole in the short panel, and Backspace on the closed field removes nothing',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openModelDocument(page, sharedModelInput);
+    const customer = /^Customer, actor/u;
+    await selectNode(page, customer);
+    await expandPane(page);
+    const field = existingField(page, 'Existing threat');
+    await field.focus();
+    await page.keyboard.press('Backspace');
+    await expect(nodeNamed(page, customer)).toHaveCount(1);
+
+    await field.click();
+
+    await expect(existingOptions(page).first()).toBeInViewport({ ratio: 1 });
+    const clipped = await existingList(page).evaluate(
+      (list) =>
+        list.clientHeight <
+        (list.firstElementChild?.getBoundingClientRect().height ?? Infinity),
+    );
+    expect(clipped).toBe(false);
+  },
+);

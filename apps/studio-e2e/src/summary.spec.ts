@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { lightPalette, rgbColour } from '@saerskriven/canvas';
 import {
   addRecord,
+  chooseExisting,
   chooseInPanel,
   expandThreat,
   openShopperTakeover,
@@ -82,7 +83,7 @@ test('the record groups of an expanded threat count what is added, linked and un
   await expect(recordGroup(page, 'Mitigations', 2)).toBeVisible();
   await expect(recordGroup(page, 'Assumptions', 1)).toBeVisible();
 
-  await chooseInPanel(page, 'Existing mitigation', serverPricing);
+  await chooseExisting(page, 'Existing mitigation', serverPricing);
   await panelControl(page, 'Link existing mitigation').click();
   await expect(recordGroup(page, 'Mitigations', 3)).toBeVisible();
   await threatPanel(page)

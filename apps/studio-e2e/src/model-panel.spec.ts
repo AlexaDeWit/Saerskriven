@@ -5,7 +5,9 @@ import {
   allowClipboard,
   canvasSurface,
   chooseByKeyboard,
+  chooseExisting,
   chooseInPanel,
+  existingField,
   editAnnouncement,
   expandThreat,
   nodeNamed,
@@ -52,7 +54,7 @@ const modelThreat = (page: Page, title: RegExp): Locator =>
   modelPanel(page).getByRole('button', { name: title });
 
 const existingAssumption = (page: Page): Locator =>
-  modelField(page, 'combobox', 'Existing assumption');
+  existingField(page, 'Existing assumption', modelPanel(page));
 
 const refundAbuse = /Refund policy abused/u;
 
@@ -434,7 +436,7 @@ test("applying a threat's assumption to the model keeps its threat link, and eac
 
   await openModelPanel(page);
   await showDetails(page, modelPanel(page));
-  await chooseInPanel(page, 'Existing assumption', rotate, modelPanel(page));
+  await chooseExisting(page, 'Existing assumption', rotate, modelPanel(page));
   await modelControl(page, 'Link existing assumption').click();
   await expect(foldedRecord(page, `Assumption 3, ${rotate}`)).toBeFocused();
   expect(await offeredToLink(page, existingAssumption(page), rotate)).toBe(
@@ -504,7 +506,7 @@ test('an older assumption linked after an added one lands after it, and leaves a
   await page.keyboard.type(added);
   await page.keyboard.press('Tab');
   await expect(modelControl(page, 'Add assumption')).toBeFocused();
-  await chooseInPanel(page, 'Existing assumption', older, modelPanel(page));
+  await chooseExisting(page, 'Existing assumption', older, modelPanel(page));
   await modelControl(page, 'Link existing assumption').click();
 
   const rows = modelPanel(page).locator('[data-record-row]');

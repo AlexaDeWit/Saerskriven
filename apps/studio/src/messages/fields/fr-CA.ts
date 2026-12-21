@@ -96,4 +96,11 @@ export const fieldsFrCA = catalogue(fieldMessages)('fr-CA')({
     'Ajouter aux frontières de confiance franchies',
   'add-to-contained-elements': 'Ajouter aux éléments contenus',
   'add-to-crossing-flows': 'Ajouter aux flux qui la franchissent',
+  filter: 'Filtre',
+  'no-match': 'Aucun résultat.',
+  'matches-shown': {
+    one: '{count} résultat.',
+    many: '{count} de résultats.',
+    other: '{count} résultats.',
+  },
 });

@@ -94,6 +94,74 @@ test('a click anywhere on a box of Add existing element picks it, and a second p
   await expect(vault).toHaveAttribute('aria-pressed', 'false');
 });
 
+const manyOffered: ModelInput = {
+  ...sharedModelInput,
+  elements: [
+    ...sharedModelInput.elements,
+    ...Array.from({ length: 24 }, (_, index) => ({
+      kind: 'process' as const,
+      id: `worker-${String(index + 1)}`,
+      name: `Queue worker ${String(index + 1)}`,
+      description: '',
+      outOfScope: false,
+      reasonOutOfScope: '',
+    })),
+  ],
+  diagrams: sharedModelInput.diagrams.map((diagram) =>
+    diagram.id === 'payments'
+      ? {
+          ...diagram,
+          placements: [
+            ...diagram.placements,
+            ...Array.from({ length: 24 }, (_, index) => ({
+              element: `worker-${String(index + 1)}`,
+              position: { x: 1000 + index * 200, y: 0 },
+              size: { width: 120, height: 120 },
+            })),
+          ],
+        }
+      : diagram,
+  ),
+};
+
+test(
+  'a long list is one Tab stop from Add, keeps the room around the text of its boxes, and finds two elements one after the other by typing',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openModelDocument(page, manyOffered);
+    await page.keyboard.press('e');
+    const vault = picker(page).getByRole('button', { name: 'Card vault' });
+    await expect(vault).toBeFocused();
+    const box = await screenBoxOf(vault);
+    const detail = await screenBoxOf(
+      vault.getByText('store, on Payments', { exact: true }),
+    );
+    expect(box.y + box.height - (detail.y + detail.height)).toBeGreaterThan(6);
+
+    await page.keyboard.press('Tab');
+    await expect(
+      picker(page).getByRole('button', { name: 'Add', exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.type('worker 17');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('valut');
+    await page.keyboard.press('ArrowDown');
+    await expect(vault).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(
+      picker(page).getByRole('button', { name: /^Queue worker/u }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await picker(page).getByRole('button', { name: 'Add 2' }).click();
+
+    await expect(nodeNamed(page, /^Queue worker 17, process/u)).toHaveCount(1);
+    await expect(nodeNamed(page, /^Card vault, store/u)).toHaveCount(1);
+  },
+);
+
 test('Escape puts the picker away with nothing added', async ({ page }) => {
   await openModelDocument(page, sharedModelInput);
   await runFromMenu(page, 'Add existing element');

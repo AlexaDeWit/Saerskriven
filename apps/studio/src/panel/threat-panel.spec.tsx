@@ -28,8 +28,9 @@ import {
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
-  chooseFrom,
+  chooseExisting,
   editorTimeout,
+  existingOptions,
   listedThreats,
   refusedDraft,
   refusedProse,
@@ -186,7 +187,7 @@ describe(
       const user = userEvent.setup();
       showPanel(processElement);
 
-      await chooseFrom('Existing threat', sampleThreat.title);
+      await chooseExisting('Existing threat', sampleThreat.title);
       await user.click(button('Attach existing threat'));
 
       expect(present().threats[0].elements).toEqual([
@@ -216,17 +217,15 @@ describe(
       );
       showPanel(processElement);
 
-      await user.click(
-        screen.getByRole('combobox', { name: 'Existing threat' }),
-      );
+      await user.click(screen.getByRole('button', { name: 'Existing threat' }));
 
-      expect(screen.getAllByRole('option')[0]).toBe(
+      expect(existingOptions()[0]).toBe(
         screen
           .getByText(loose.title, {
             selector: '[data-option-label]',
             exact: true,
           })
-          .closest('[role="option"]'),
+          .closest('button'),
       );
     });
 
@@ -235,7 +234,7 @@ describe(
       showPanel(actorElement);
       await user.click(readerThreat());
 
-      await chooseFrom('Existing element', 'Studio');
+      await chooseExisting('Existing element', 'Studio');
       await user.click(button('Attach existing element'));
 
       expect(present().threats[0].elements).toEqual([
@@ -653,7 +652,7 @@ describe(
       await addThreat(user);
       await typeRefusedProse(user);
 
-      await chooseFrom('Existing threat', sampleThreat.title);
+      await chooseExisting('Existing threat', sampleThreat.title);
       await user.click(button('Attach existing threat'));
 
       expect(present().threats[0].elements).toEqual([

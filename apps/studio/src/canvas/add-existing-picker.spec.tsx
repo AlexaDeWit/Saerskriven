@@ -43,6 +43,12 @@ const picker = () =>
 const entryBox = (name: string): HTMLElement =>
   screen.getByRole('button', { name });
 
+const filterField = (): HTMLInputElement =>
+  screen.getByRole<HTMLInputElement>('textbox', { name: 'Filter' });
+
+const entries = (): HTMLElement =>
+  screen.getByRole('group', { name: 'Add existing element' });
+
 const carriesCheck = (control: HTMLElement): boolean =>
   (control.closest('label') ?? control).querySelector(
     'svg[aria-hidden="true"]',
@@ -124,12 +130,16 @@ describe('the Add existing element picker', () => {
     act(openAddExisting);
     expect(document.activeElement).toBe(entryBox('Card vault'));
 
-    await user.keyboard('{Delete}{Shift>}{Delete}{/Shift}p');
+    await user.keyboard('{Delete}{Shift>}{Delete}{/Shift}');
 
     expect(modelStore.getState().present).toBe(sharedModel);
     expect(modelStore.getState().selection).toEqual([api]);
-    expect(currentTool().active).toBe('select');
     expect(document.activeElement).toBe(entryBox('Card vault'));
+
+    await user.keyboard('p');
+
+    expect(currentTool().active).toBe('select');
+    expect(document.activeElement).toBe(filterField());
   });
 
   it('opens on the command key, picks by Space and adds the picks as one undo step', async () => {
@@ -138,10 +148,12 @@ describe('the Add existing element picker', () => {
 
     await user.keyboard('e');
     expect(picker()).not.toBeNull();
-    await user.keyboard(' ');
+    await user.keyboard(' {ArrowDown} ');
     await user.tab();
-    await user.keyboard(' ');
-    await user.click(screen.getByRole('button', { name: 'Add 2' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Add 2' }),
+    );
+    await user.keyboard('{Enter}');
 
     expect(picker()).toBeNull();
     expect(placedOn(cardVault)).toEqual(['overview', 'payments']);
@@ -149,6 +161,84 @@ describe('the Add existing element picker', () => {
     expect(placedOn(score)).toEqual(['payments']);
     expect(modelStore.getState().past).toHaveLength(1);
     expect(modelStore.getState().selection).toEqual([cardVault, fraudCheck]);
+  });
+
+  it('is one Tab stop between the filter and Add, on the box the arrow keys, Home and End left it on', async () => {
+    const user = userEvent.setup();
+    mounted();
+    act(openAddExisting);
+    const [vault, fraud] = [entryBox('Card vault'), entryBox('Fraud check')];
+
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(vault);
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(document.activeElement).toBe(fraud);
+    await user.keyboard('{Home}');
+    expect(document.activeElement).toBe(vault);
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(fraud);
+
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Add' }),
+    );
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(fraud);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(filterField());
+  });
+
+  it('takes text typed on a box into the filter, which lists what matches by name or detail, and ArrowDown goes back', async () => {
+    const user = userEvent.setup();
+    mounted();
+    act(openAddExisting);
+
+    await user.keyboard('frd');
+
+    expect(document.activeElement).toBe(filterField());
+    expect(filterField().value).toBe('frd');
+    expect(namesIn(entries(), 'button')).toEqual(['Fraud check']);
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(entryBox('Fraud check'));
+    await user.keyboard('{Backspace}');
+    expect(document.activeElement).toBe(filterField());
+
+    await user.clear(filterField());
+    await user.keyboard('store');
+    expect(namesIn(entries(), 'button')).toEqual(['Card vault']);
+  });
+
+  it('keeps what is picked in view and in Add while the filter changes, after what matches', async () => {
+    const user = userEvent.setup();
+    mounted();
+    act(openAddExisting);
+
+    await user.keyboard('vault{ArrowDown} ');
+    await user.clear(filterField());
+    await user.keyboard('fraud');
+
+    expect(namesIn(entries(), 'button')).toEqual(['Fraud check', 'Card vault']);
+    await user.click(entryBox('Card vault'));
+    expect(document.activeElement).toBe(entryBox('Card vault'));
+    await user.click(entryBox('Card vault'));
+    await user.click(entryBox('Fraud check'));
+    await user.click(screen.getByRole('button', { name: 'Add 2' }));
+
+    expect(modelStore.getState().selection).toEqual([cardVault, fraudCheck]);
+  });
+
+  it('says so where nothing matches, and leaves the filter to be corrected', async () => {
+    const user = userEvent.setup();
+    mounted();
+    act(openAddExisting);
+
+    await user.keyboard('zzz');
+
+    expect(screen.getByTestId('filter-matches').textContent).not.toBe('');
+    expect(screen.queryByRole('button', { name: 'Card vault' })).toBeNull();
+    await user.keyboard('{Backspace>3/}');
+    expect(screen.getByTestId('filter-matches').textContent).toBe('');
+    expect(namesIn(entries(), 'button')).toEqual(['Card vault', 'Fraud check']);
   });
 
   it('leaves an element alone when Delete follows the undo that took it off the diagram on screen', async () => {
@@ -309,6 +399,27 @@ describe('the picker choosing the element to merge into the one selected', () =>
     expect(placedOn(elementId('orders-api-copy'))).toEqual([]);
     expect(modelStore.getState().past).toHaveLength(1);
     expect(modelStore.getState().selection).toEqual([api]);
+  });
+
+  it('filters the choices by text typed on one, and keeps the one picked after what matches', async () => {
+    const user = userEvent.setup();
+    mounted();
+    act(openMergeInto);
+    await user.click(screen.getByRole('radio', { name: 'Orders API' }));
+
+    await user.keyboard('web');
+
+    expect(document.activeElement).toBe(filterField());
+    expect(namesIn(mergeChoices(), 'radio')).toEqual([
+      'Web shop',
+      'Orders API',
+    ]);
+    await user.keyboard('{ArrowDown} ');
+    await user.keyboard('s');
+    expect(namesIn(mergeChoices(), 'radio')).toEqual(['Web shop']);
+    expect(
+      within(mergeChoices()).getByRole<HTMLInputElement>('radio').checked,
+    ).toBe(true);
   });
 
   it('merges nothing while nothing is picked, and keeps Merge on the Tab path saying why', async () => {

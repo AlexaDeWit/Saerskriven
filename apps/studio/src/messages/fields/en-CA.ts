@@ -90,4 +90,10 @@ export const fieldsEnCA = catalogue(fieldMessages)('en-CA')({
   'add-to-crossed-trust-boundaries': 'Add to crossed trust boundaries',
   'add-to-contained-elements': 'Add to contained elements',
   'add-to-crossing-flows': 'Add to crossing flows',
+  filter: 'Filter',
+  'no-match': 'No match.',
+  'matches-shown': {
+    one: '{count} match.',
+    other: '{count} matches.',
+  },
 });

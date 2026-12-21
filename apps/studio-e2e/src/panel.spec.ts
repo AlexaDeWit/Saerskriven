@@ -638,10 +638,10 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   for (const [group, role, control] of [
     ['Mitigations', 'button', 'Add link'],
     ['Mitigations', 'button', 'Add mitigation'],
-    ['Mitigations', 'combobox', 'Existing mitigation'],
+    ['Mitigations', 'button', 'Existing mitigation'],
     ['Mitigations', 'button', 'Link existing mitigation'],
     ['Assumptions', 'button', 'Add assumption'],
-    ['Assumptions', 'combobox', 'Existing assumption'],
+    ['Assumptions', 'button', 'Existing assumption'],
     ['Assumptions', 'button', 'Link existing assumption'],
   ] as const) {
     await page.keyboard.press('Tab');
@@ -665,7 +665,7 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   for (const [group, role, control] of [
     ['Attached elements', 'combobox', 'Applies to the whole model'],
     ['Attached elements', 'button', 'Detach Label printer'],
-    ['Attached elements', 'combobox', 'Existing element'],
+    ['Attached elements', 'button', 'Existing element'],
     ['Attached elements', 'button', 'Attach existing element'],
   ] as const) {
     await page.keyboard.press('Tab');

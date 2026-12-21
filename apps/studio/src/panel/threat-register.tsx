@@ -1,10 +1,5 @@
 import { Cross1Icon } from '@radix-ui/react-icons';
-import {
-  isEmptyName,
-  taggedThreats,
-  type ElementId,
-  type Threat,
-} from '@saerskriven/model';
+import { isEmptyName, type ElementId, type Threat } from '@saerskriven/model';
 import { Fragment, memo, useEffect, useId, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { announce } from '../canvas/announcements.js';
@@ -19,6 +14,15 @@ import { listed } from '../ui/listed.js';
 import { inReviewOrder } from '../ui/review-order.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
 import { marked, markedWithin } from './marked.js';
+import {
+  filteredThreats,
+  keepsAll,
+  narrows,
+  RegisterFilters,
+  threatPlaces,
+  threatTitle,
+  type RegisterFilter,
+} from './register-filters.js';
 import { useShownOrder } from './shown-order.js';
 import { SeverityChip, StatusMark } from './threat-marks.js';
 import {
@@ -31,13 +35,12 @@ import {
   useThreatRegisterOpen,
 } from './threat-register-state.js';
 import styles from './threat-register.module.css';
-import { registeredThreats, threatAttachments, usedTags } from './threats.js';
+import { usedTags } from './threats.js';
 
 /**
  * The global threat index, with rows opening individual editors and links
- * selecting diagram elements. Where the model uses tags, a Tag filter in its
- * header keeps the threats carrying the chosen tag or attached to an element
- * carrying it.
+ * selecting diagram elements. The filters in its header keep the threats that
+ * match every one of them, and go when it closes.
  */
 export const ThreatRegister = memo(function ThreatRegister({
   cover,
@@ -49,22 +52,24 @@ export const ThreatRegister = memo(function ThreatRegister({
 });
 
 function Register({ cover }: { readonly cover: number }) {
-  const threats = useModelStore(registeredThreats);
-  const elements = useModelStore((state) => state.present.elements);
+  const model = useModelStore((state) => state.present);
+  const { threats } = model;
   const tags = useModelStore(useShallow(usedTags));
-  const [filter, setFilter] = useState<string | undefined>(undefined);
-  const tag =
-    filter !== undefined && tags.includes(filter) ? filter : undefined;
-  const kept =
-    tag === undefined ? threats : taggedThreats(threats, elements, tag);
+  const { t } = useTranslator();
+  const [asked, setAsked] = useState(keepsAll);
+  const filter =
+    asked.tag === undefined || tags.includes(asked.tag)
+      ? asked
+      : { ...asked, tag: undefined };
+  const filtering = threats.length > 0 && narrows(filter);
+  const kept = filteredThreats(model, filter, t);
   const shown = useShownOrder(inReviewOrder(kept));
   const [chosen, setChosen] = useState(carriedChoice);
-  const filterId = useId();
   const body = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const find = useRef<HTMLInputElement>(null);
   const headingId = useId();
   const keyboardDescriptionId = useId();
-  const { t } = useTranslator();
 
   useEffect(
     () =>
@@ -93,6 +98,12 @@ function Register({ cover }: { readonly cover: number }) {
     });
   };
 
+  const applyFilter = (next: RegisterFilter): void => {
+    setAsked(next);
+    const count = filteredThreats(model, next, t).length;
+    announce((speak) => speak('panel.register-filter-shown', { count }));
+  };
+
   return (
     <section
       aria-describedby={keyboardDescriptionId}
@@ -115,12 +126,12 @@ function Register({ cover }: { readonly cover: number }) {
         <h2 className={styles.heading} id={headingId}>
           {t('commands.label-threat-register')}{' '}
           <span className={styles.count}>
-            {tag === undefined
-              ? threats.length
-              : t('panel.register-count-filtered', {
+            {filtering
+              ? t('panel.register-count-filtered', {
                   shown: kept.length,
                   total: threats.length,
-                })}
+                })
+              : threats.length}
           </span>
         </h2>
         <button
@@ -141,46 +152,36 @@ function Register({ cover }: { readonly cover: number }) {
         >
           <Cross1Icon aria-hidden="true" />
         </button>
-        {tags.length > 0 && (
-          <label className={styles.filter} htmlFor={filterId}>
-            <span className={styles.filterName}>
-              {t('panel.register-tag-filter')}
-            </span>
-            <select
-              className={styles.select}
-              data-tag-filter=""
-              id={filterId}
-              onChange={(event) => {
-                const next =
-                  event.target.value === '' ? undefined : event.target.value;
-                setFilter(next);
-                const count =
-                  next === undefined
-                    ? threats.length
-                    : taggedThreats(threats, elements, next).length;
-                announce((speak) =>
-                  speak('panel.register-filter-shown', { count }),
-                );
-              }}
-              value={tag ?? ''}
-            >
-              <option value="">{t('panel.register-all-tags')}</option>
-              {tags.map((held) => (
-                <option key={held} value={held}>
-                  {held}
-                </option>
-              ))}
-            </select>
-          </label>
+        {threats.length > 0 && (
+          <RegisterFilters
+            filter={filter}
+            find={find}
+            onChange={applyFilter}
+            tags={tags}
+          />
         )}
       </header>
       <div className={styles.body} ref={body}>
         {shown.length === 0 ? (
-          <p className={styles.empty}>
-            {tag === undefined
-              ? t('panel.no-model-threats')
-              : t('panel.register-no-tagged')}
-          </p>
+          <div className={styles.empty}>
+            <p>
+              {filtering
+                ? t('panel.register-no-match')
+                : t('panel.no-model-threats')}
+            </p>
+            {filtering && (
+              <button
+                className={styles.details}
+                onClick={() => {
+                  applyFilter(keepsAll);
+                  find.current?.focus();
+                }}
+                type="button"
+              >
+                {t('panel.register-clear-filters')}
+              </button>
+            )}
+          </div>
         ) : (
           <table aria-labelledby={headingId} className={styles.table}>
             <thead>
@@ -241,10 +242,7 @@ function RegisterRow({
 }) {
   const model = useModelStore(useShallow(elementsAndDiagrams));
   const { t, locale } = useTranslator();
-  const placed: readonly Attachment[] = [
-    ...(threat.appliesToModel ? [{ label: t('panel.whole-model') }] : []),
-    ...threatAttachments(model, threat, t),
-  ];
+  const placed = threatPlaces(model, threat, t);
 
   return (
     <tr
@@ -266,9 +264,7 @@ function RegisterRow({
           type="button"
         >
           {isEmptyName(threat.title) ? (
-            <span className={styles.untitled}>
-              {t('panel.untitled-threat', { number: threat.number })}
-            </span>
+            <span className={styles.untitled}>{threatTitle(threat, t)}</span>
           ) : (
             threat.title
           )}
@@ -307,5 +303,3 @@ function RegisterRow({
     </tr>
   );
 }
-
-type Attachment = { readonly label: string; readonly id?: ElementId };

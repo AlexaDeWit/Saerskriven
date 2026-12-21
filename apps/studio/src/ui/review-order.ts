@@ -1,5 +1,6 @@
 import {
   inNumberOrder,
+  severitySchema,
   threatStatusSchema,
   type Severity,
   type Threat,
@@ -33,6 +34,11 @@ export const statusesByLiveRisk: readonly ThreatStatus[] = byLiveRisk([
   ...threatStatusSchema.options,
 ]);
 
+/** Every severity from critical down to undecided, for the register's Severity filter. */
+export const severitiesByRank: readonly Severity[] = byRank([
+  ...severitySchema.options,
+]);
+
 /**
  * A copy of `threats` in the order a review reads them: by status as
  * {@link statusesByLiveRisk} orders it, then by severity from critical down
@@ -54,4 +60,9 @@ export function inReviewOrder<Reviewed extends Threat>(
 function byLiveRisk(statuses: ThreatStatus[]): ThreatStatus[] {
   statuses.sort((left, right) => liveRisk[left] - liveRisk[right]);
   return statuses;
+}
+
+function byRank(severities: Severity[]): Severity[] {
+  severities.sort((left, right) => severityRank[left] - severityRank[right]);
+  return severities;
 }

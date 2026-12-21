@@ -4,6 +4,8 @@ import { commandChord, registeredChords } from './chords.fixtures.js';
 import {
   chooseFile,
   chooseInPanel,
+  existingField,
+  existingList,
   closeMenu,
   diagramChoice,
   diagramSwitcher,
@@ -20,7 +22,6 @@ import {
   openShopperTakeover,
   openText,
   openTwoDiagrams,
-  panelField,
   placeByClick,
   placeholder,
   savedFromMenu,
@@ -200,17 +201,22 @@ test('the studio carries no violation with the menu open', async ({ page }) => {
   await audit(page, 'showing the menu asking before it opens a file');
 });
 
-test('the open Link existing listbox carries no violation with long record labels', async ({
+test('the open Link existing list carries no violation with long record labels', async ({
   page,
 }) => {
   await openShopperTakeover(page);
-  await panelField(page, 'combobox', 'Existing mitigation').click();
-  await expect(page.getByRole('listbox')).toBeVisible();
+  await existingField(page, 'Existing mitigation').click();
+  await expect(existingList(page)).toBeVisible();
+
+  await audit(page, 'showing the open Link existing list', '[role="dialog"]');
+
+  await page.keyboard.type('zzz');
+  await expect(existingList(page)).toHaveCount(0);
 
   await audit(
     page,
-    'showing the open Link existing listbox',
-    '[role="listbox"]',
+    'showing the Link existing filter with no match',
+    '[role="dialog"]',
   );
 });
 

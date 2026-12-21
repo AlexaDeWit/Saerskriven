@@ -150,6 +150,8 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-close-threat-register': 'Fermer le registre des menaces',
   'key-close-add-existing': 'Fermer le sélecteur d’éléments',
   'key-close-shortcut-reference': 'Fermer la liste des raccourcis',
+  'key-move-in-list': 'Passer à l’élément suivant ou précédent de la liste',
+  'key-list-ends': 'Passer au premier ou au dernier élément de la liste',
   'key-move-in-toolbar': 'Passer au bouton suivant ou précédent',
   'key-toolbar-ends': 'Passer au premier ou au dernier bouton',
   'key-when-choosing-segment':
@@ -195,6 +197,8 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-when-inside-register': 'Le focus est dans le registre des menaces',
   'key-when-inside-add-existing': 'Le focus est dans le sélecteur d’éléments',
   'key-when-inside-reference': 'Le focus est dans la liste des raccourcis',
+  'key-when-inside-list':
+    'Le focus est dans la liste d’Ajouter un élément existant ou dans celle d’un champ de menace, d’élément, de mesure ou d’hypothèse existante',
   'key-when-inside-toolbar':
     'Le focus est dans les outils ou dans la barre d’accentuation',
   'reference-close': 'Fermer les raccourcis clavier',

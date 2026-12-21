@@ -1,4 +1,5 @@
-import { distinctLabels, optionName } from './distinct-labels.js';
+import { optionName } from '../ui/option-text.js';
+import { distinctLabels } from './distinct-labels.js';
 
 describe('distinctLabels', () => {
   it('keeps a unique name as it is', () => {

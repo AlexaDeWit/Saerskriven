@@ -1,4 +1,4 @@
-import type { OptionText } from '../ui/enum-field.js';
+import { optionName, type OptionText } from '../ui/option-text.js';
 
 type LabelledChoice = {
   readonly id: string;
@@ -42,9 +42,4 @@ export function distinctLabels(
   choices: readonly LabelledChoice[],
 ): ReadonlyMap<string, OptionText> {
   return new Map(distinctTexts(choices).map(([{ id }, text]) => [id, text]));
-}
-
-/** The accessible name an option drawn from `text` carries. */
-export function optionName({ label, suffix }: OptionText): string {
-  return suffix === undefined ? label : `${label} ${suffix}`;
 }

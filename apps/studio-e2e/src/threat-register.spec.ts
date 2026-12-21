@@ -143,6 +143,14 @@ test("a flow's card under the register is off the Tab path, and Change flow sour
 
   await pressR(page);
   await expect(register(page)).toBeVisible();
+  for (const filter of [
+    register(page).getByRole('combobox', { name: 'Severity' }),
+    register(page).getByRole('combobox', { name: 'Status' }),
+    register(page).getByRole('textbox', { name: 'Find' }),
+  ]) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(filter).toBeFocused();
+  }
   await page.keyboard.press('Shift+Tab');
   await expect(
     register(page).getByRole('button', {
@@ -427,5 +435,40 @@ test(
 
     await filter.selectOption('');
     await expect(rows(page)).not.toHaveCount(1);
+  },
+);
+
+test(
+  'the register finds threats by a word of a row and by status, and offers every threat back where none is left',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await runFromMenu(page, 'Threat register');
+    const all = await rows(page).count();
+    const find = register(page).getByRole('textbox', { name: 'Find' });
+
+    await find.fill('stufing');
+    await expect(rows(page)).toHaveCount(1);
+    await expect(
+      chooser(page, 'Account takeover by credential stuffing'),
+    ).toBeVisible();
+    await find.fill('');
+    await register(page)
+      .getByRole('combobox', { name: 'Status' })
+      .selectOption('Open');
+    const open = await rows(page).count();
+    expect(open).toBeGreaterThan(0);
+    expect(open).toBeLessThan(all);
+
+    await find.fill('zzz');
+    await expect(rows(page)).toHaveCount(0);
+    const clear = register(page).getByRole('button', {
+      name: 'Clear the filters',
+    });
+    await expect(clear).toBeInViewport({ ratio: 1 });
+    await clear.click();
+
+    await expect(rows(page)).toHaveCount(all);
+    await expect(find).toBeFocused();
   },
 );

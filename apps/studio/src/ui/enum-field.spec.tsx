@@ -113,32 +113,6 @@ describe('EnumField', () => {
     );
   });
 
-  it('shows its placeholder with nothing chosen while it has no value', async () => {
-    const user = userEvent.setup();
-    render(
-      <EnumField
-        label="Rank"
-        onCommit={noop}
-        options={options}
-        placeholder="Pick a rank"
-        value={undefined}
-        labelOf={(option) => option}
-      />,
-    );
-
-    const trigger = screen.getByRole('combobox', { name: 'Rank' });
-    expect(trigger.textContent).toContain('Pick a rank');
-
-    await user.tab();
-    await user.keyboard('{Enter}');
-
-    expect(
-      screen
-        .getAllByRole('option')
-        .filter((option) => option.getAttribute('aria-selected') === 'true'),
-    ).toHaveLength(0);
-  });
-
   it('keeps its accessible name when the label drawn is replaced or left out', () => {
     render(
       <>

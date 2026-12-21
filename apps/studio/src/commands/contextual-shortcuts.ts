@@ -304,6 +304,20 @@ const table = {
     shortcuts: escapeKey,
     when: 'commands.key-when-inside-reference',
   },
+  'move-in-list': {
+    id: 'move-in-list',
+    label: 'commands.key-move-in-list',
+    group: 'commands.group-panels',
+    shortcuts: [bare('ArrowUp'), bare('ArrowDown')],
+    when: 'commands.key-when-inside-list',
+  },
+  'list-ends': {
+    id: 'list-ends',
+    label: 'commands.key-list-ends',
+    group: 'commands.group-panels',
+    shortcuts: [bare('Home'), bare('End')],
+    when: 'commands.key-when-inside-list',
+  },
   'move-in-toolbar': {
     id: 'move-in-toolbar',
     label: 'commands.key-move-in-toolbar',

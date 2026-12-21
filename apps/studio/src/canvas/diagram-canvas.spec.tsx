@@ -1305,9 +1305,7 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('combobox', {
-        name: 'Existing threat',
-      });
+      const existing = screen.getByRole('button', { name: 'Existing threat' });
 
       fireEvent.pointerDown(existing, press);
       fireEvent.click(existing, { detail: 2 });
@@ -1326,11 +1324,8 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('combobox', {
-        name: 'Existing threat',
-      });
-      fireEvent.pointerDown(existing, press);
-      expect(existing.getAttribute('aria-expanded')).toBe('false');
+      const existing = screen.getByRole('button', { name: 'Existing threat' });
+      expect(fireEvent.pointerDown(existing, press)).toBe(false);
 
       fireEvent.click(screen.getByRole('button', { name: 'Add a threat' }), {
         detail: 0,
@@ -1347,11 +1342,8 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('combobox', {
-        name: 'Existing threat',
-      });
-      fireEvent.pointerDown(existing, press);
-      expect(existing.getAttribute('aria-expanded')).toBe('false');
+      const existing = screen.getByRole('button', { name: 'Existing threat' });
+      expect(fireEvent.pointerDown(existing, press)).toBe(false);
       fireEvent.pointerCancel(existing, press);
 
       fireEvent.click(screen.getByRole('button', { name: 'Add a threat' }), {
@@ -1368,11 +1360,10 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('combobox', {
-        name: 'Existing threat',
-      });
+      const existing = screen.getByRole('button', { name: 'Existing threat' });
 
-      fireEvent.pointerDown(existing, press);
+      expect(fireEvent.pointerDown(existing, press)).toBe(true);
+      fireEvent.click(existing, { detail: 1 });
 
       expect(existing.getAttribute('aria-expanded')).toBe('true');
     });
@@ -1383,14 +1374,13 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('combobox', {
-        name: 'Existing threat',
-      });
+      const existing = screen.getByRole('button', { name: 'Existing threat' });
 
       fireEvent.pointerDown(existing, {
         ...press,
         clientX: press.clientX + placementClickDistance,
       });
+      fireEvent.click(existing, { detail: 1 });
 
       expect(existing.getAttribute('aria-expanded')).toBe('true');
       expect(modelStore.getState().inlineEditor).toBeUndefined();

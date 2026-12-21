@@ -31,6 +31,25 @@ export const chooseFrom = async (
   );
 };
 
+/** What the list an Existing field has open offers, in order. */
+export const existingOptions = (): HTMLElement[] =>
+  within(screen.getByRole('dialog')).getAllByRole('button');
+
+/** Chooses an exact visible label from the filtered list an Existing field opens. */
+export const chooseExisting = async (
+  field: string,
+  option: string,
+): Promise<void> => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: field }));
+  await user.click(
+    within(screen.getByRole('list', { name: field })).getByText(option, {
+      selector: '[data-option-label]',
+      exact: true,
+    }),
+  );
+};
+
 /** Text containing a character the model refuses. */
 export const refusedProse: string = `Pasted${softHyphen}prose`;
 

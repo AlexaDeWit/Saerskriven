@@ -1052,7 +1052,7 @@ describe(
         within(filter)
           .getAllByRole('option')
           .map((option) => option.textContent),
-      ).toEqual(['All threats', 'Team A', 'release-2']);
+      ).toEqual(['All', 'Team A', 'release-2']);
 
       await user.selectOptions(filter, 'release-2');
       expect(listedRows()).toEqual([looseThreat, mitigatedThreat]);
@@ -1064,8 +1064,70 @@ describe(
       await user.selectOptions(filter, 'Team A');
       expect(listedRows()).toEqual([looseThreat]);
 
-      await user.selectOptions(filter, 'All threats');
+      await user.selectOptions(filter, 'All');
       expect(listedRows()).toEqual(reviewed);
+    });
+
+    it('finds threats by what a row shows, in the register order, and combines Find with Status and Severity', async () => {
+      const user = userEvent.setup();
+      showStudio();
+      openRegister();
+      const shows = (control: string): HTMLElement =>
+        within(register()).getByRole('combobox', { name: control });
+      const find = within(register()).getByRole('textbox', { name: 'Find' });
+      const mitigated = registerModel.threats.find(
+        ({ id }) => id === mitigatedThreat,
+      );
+      assert.isDefined(mitigated);
+
+      await user.type(find, mitigated.title.slice(0, 6).toUpperCase());
+      expect(listedRows()).toContain(mitigatedThreat);
+      await user.clear(find);
+      await user.type(find, String(mitigated.number));
+      expect(listedRows()).toEqual([mitigatedThreat]);
+      expect(currentAnnouncement()?.message).toBe('1 threat shown.');
+      await user.clear(find);
+      expect(listedRows()).toEqual(reviewed);
+
+      await user.selectOptions(shows('Status'), 'Mitigated');
+      expect(listedRows()).toEqual([mitigatedThreat]);
+      await user.selectOptions(
+        shows('Severity'),
+        mitigated.severity === 'low' ? 'High' : 'Low',
+      );
+      expect(listedRows()).toEqual([]);
+
+      await user.click(
+        within(register()).getByRole('button', { name: 'Clear the filters' }),
+      );
+      expect(listedRows()).toEqual(reviewed);
+      expect(document.activeElement).toBe(find);
+    });
+
+    it('says the model has no threat, not that none matches, where the last one goes while a filter is set', async () => {
+      const user = userEvent.setup();
+      showStudio();
+      openRegister();
+      await user.selectOptions(
+        within(register()).getByRole('combobox', { name: 'Status' }),
+        'Mitigated',
+      );
+
+      act(() => {
+        modelStore.setState(
+          initialState({ ...registerModel, threats: [] }),
+          true,
+        );
+      });
+
+      expect(
+        within(register()).getByText(
+          activeTranslator().t('panel.no-model-threats'),
+        ),
+      ).toBeDefined();
+      expect(
+        within(register()).queryByRole('button', { name: 'Clear the filters' }),
+      ).toBeNull();
     });
 
     it('offers no tag filter where the model uses no tag', () => {
