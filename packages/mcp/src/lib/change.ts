@@ -498,6 +498,15 @@ function fieldsOf<Put extends { op: 'put'; record: string }>(
 function threatPut(model: Model, change: PutThreat): Expanded {
   const held = model.threats.find(({ id }) => id === change.id);
   const fields = definedOnly(fieldsOf(change));
+  const numbered = model.threats.find(
+    ({ number }) => String(number) === change.id,
+  );
+  if (held === undefined && numbered !== undefined) {
+    return refused(
+      change,
+      `${quotedForTerminal(change.id)} is the number of threat ${quotedForTerminal(numbered.id)}, and a put names a threat by its id`,
+    );
+  }
   if (held === undefined) {
     return asEdit(
       { op: 'add_threat', threat: fields },
@@ -592,6 +601,12 @@ function elementPut(model: Model, change: PutElement): Expanded {
           : 'a new element has nothing to `unset`',
       );
     }
+    if (element['accent'] === 'none') {
+      return refused(
+        change,
+        'a new element has no accent to clear: leave `accent` out',
+      );
+    }
     return asEdit(
       { op: 'add_element', diagram, element },
       change,
@@ -678,6 +693,24 @@ function elementPatches(
       accent: fields['accent'],
     });
   }
+  if (edits.length === 0) {
+    return Result.fail(
+      EditFailure.RefusedChange({
+        reason: `put element: it names no field of element ${quotedForTerminal(element)} to change`,
+      }),
+    );
+  }
+  if (
+    diagram !== undefined &&
+    !['shape', 'waypoints', 'accent'].some((name) => fields[name] !== undefined)
+  ) {
+    return Result.fail(
+      EditFailure.RefusedChange({
+        reason:
+          'put element: `diagram` on a held element names the drawing its `accent`, `shape` or `waypoints` change, and this put changes none',
+      }),
+    );
+  }
   const read = z.array(modelEditSchema).safeParse(edits);
   return read.success
     ? Result.succeed(read.data)
@@ -721,10 +754,12 @@ function asEdit(
     EditFailure.RefusedChange({
       reason: [
         ...(needs === '' ? [] : [needs]),
-        ...read.error.issues.map(
-          (issue) =>
-            `${issue.path.slice(1).join('.') || change.record}: ${issue.message}`,
-        ),
+        ...read.error.issues.map((issue) => {
+          const field = issue.path.slice(1).join('.') || change.record;
+          return field.endsWith('category')
+            ? `${field}: one string, the methodology and the category joined by a slash`
+            : `${field}: ${issue.message}`;
+        }),
       ].join('; '),
     }),
   );

@@ -44,7 +44,7 @@ const renderedKind = (
     answerOf(searchElements(tree, { kind, response_format: 'detailed' })),
   );
 
-describe('what saer_search_elements finds', () => {
+describe('what saer_find finds among elements', () => {
   it('matches every element of the fixture where nothing narrows it', () => {
     const found = search({ response_format: 'concise' });
     expect(found.counts.matched).toBe(25);

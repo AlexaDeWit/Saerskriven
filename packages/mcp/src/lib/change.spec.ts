@@ -246,6 +246,55 @@ describe('a put', () => {
     ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
   });
 
+  it('refuses a put of a held element that changes nothing', () => {
+    expect(
+      applied([{ op: 'put', record: 'element', id: 'element-db' }]),
+    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
+  });
+
+  it('refuses a diagram on a held element that no drawing field uses', () => {
+    expect(
+      applied([
+        {
+          op: 'put',
+          record: 'element',
+          id: 'element-db',
+          name: 'Orders',
+          diagram: 'diagram-main',
+        },
+      ]),
+    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
+  });
+
+  it('refuses a threat put naming a threat by its number', () => {
+    expect(
+      applied([{ op: 'put', record: 'threat', id: '12', severity: 'high' }], {
+        ...editableModel,
+        threats: editableModel.threats.map((threat) => ({
+          ...threat,
+          number: 12,
+        })),
+      }),
+    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
+  });
+
+  it('refuses an accent to clear on a new element', () => {
+    expect(
+      applied([
+        {
+          op: 'put',
+          record: 'element',
+          id: 'element-auditor',
+          kind: 'actor',
+          name: 'Auditor',
+          diagram: 'diagram-main',
+          placement: 'auto',
+          accent: 'none',
+        },
+      ]),
+    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
+  });
+
   it('refuses a new element that names no diagram', () => {
     expect(
       applied([

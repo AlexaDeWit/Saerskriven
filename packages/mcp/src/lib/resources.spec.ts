@@ -29,7 +29,7 @@ const drawable = drawableTree();
 const opening = (text: string | undefined) => text?.split('\n')[0];
 
 describe('the register resource', () => {
-  it('carries the text saer_register answers with', () => {
+  it('carries the text the register report answers with', () => {
     expect(Result.getOrThrow(readRegisterResource(drawable)).contents).toEqual([
       {
         uri: 'saer://register',

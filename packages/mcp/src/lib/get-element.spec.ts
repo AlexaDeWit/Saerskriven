@@ -368,7 +368,7 @@ describe('the assumptions linking an element', () => {
     ).toContain('assumptions: none');
   });
 
-  it('stops within the read budget, saying where saer_search_records reads on', () => {
+  it('stops within the read budget, saying where saer_find reads on', () => {
     const model = ownModel();
     const many: Model = {
       ...model,

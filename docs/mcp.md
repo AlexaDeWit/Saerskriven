@@ -540,9 +540,10 @@ leave out what a `remove` deleted and what the batch added.
 
 A reference may name an element or a threat that a later change of the same
 batch adds (a flow's end is not such a reference: it attaches only to an
-element its diagram draws when the change runs), so two records that name each other go in one batch in either
-order: a trust boundary listing a flow among its `crossingFlows` and the flow
-listing the boundary among its `trustBoundaryIds`, say. The ids in a
+element its diagram draws when the change runs), so two records that name
+each other go in one batch in either order: a trust boundary listing a flow
+among its `crossingFlows` and the flow listing the boundary among its
+`trustBoundaryIds`, say. The ids in a
 boundary's or a flow's relationship lists, a threat's or an assumption's
 elements, and a mitigation's or an assumption's threats are checked once the
 last change has run, and a reference that still names nothing, or names a
@@ -639,8 +640,9 @@ or one relationship list (`place_element`, `unplace_element`,
 `add_relationship` and `remove_relationship`). A field the op does not take
 is refused, naming it, rather than dropped, so a misspelt field never reads
 as a change that did nothing, and so is a field of an element of another kind,
-such as `isEncrypted` on a process. A refusal names the change's index and its
-op, and the refusal of a change that does not fit its fields names the
+such as `isEncrypted` on a process. A put of a held element that changes
+nothing is refused, as is a `diagram` on one that no `accent`, `shape` or
+`waypoints` of the put uses. A refusal names the change's index and its op, and the refusal of a change that does not fit its fields names the
 `saer_change_help` topic that gives them.
 
 `saer_change_help` takes `topics`, any of the six records a `put` writes
@@ -1093,7 +1095,9 @@ not know is kept as a custom one, as in
 `OWASP LLM Top 10/Prompt injection`. A category the methodology does not have
 is refused.
 
-A `put` of a threat the model holds changes the fields given and keeps the
+A threat's put names it by its id, and an id that is another threat's number
+is refused rather than read as a new threat. A `put` of a threat the model
+holds changes the fields given and keeps the
 rest, so one text, one status or one severity changes without a copy of the
 whole threat. `elements` replaces the list of elements it attaches to, so
 attaching one more element, or detaching one, gives the whole list as it

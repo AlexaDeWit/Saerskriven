@@ -13,7 +13,7 @@ import {
 
 const workspace = featureCompleteWorkspace();
 
-describe('what saer_get_threat reads', () => {
+describe('what saer_get reads of a threat', () => {
   it('reads one threat by its number', () => {
     const read = answerOf(getThreat(workspace, { ref: '1' }));
     expect(read.threat.number).toBe(1);

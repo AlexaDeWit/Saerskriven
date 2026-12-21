@@ -13,6 +13,7 @@ import {
   renderThreatRecord,
 } from './get-threat.js';
 import { fileArgumentSchema } from './path-arguments.js';
+import { flagsDescription } from './threat-rows.js';
 import { readNamed } from './reading.js';
 import {
   renderRecordSearch,
@@ -48,7 +49,7 @@ export type GetArguments = z.infer<typeof getArgumentsSchema>;
 export const getResultSchema = z.object({
   record: z.enum(getKinds),
   element: getElementResultSchema.optional(),
-  threat: getThreatResultSchema.optional(),
+  threat: getThreatResultSchema.optional().describe(flagsDescription),
   records: searchRecordsResultSchema
     .optional()
     .describe('A mitigation or an assumption, in full.'),

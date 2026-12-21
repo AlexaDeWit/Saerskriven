@@ -82,7 +82,11 @@ export type ReportArguments = z.infer<typeof reportArgumentsSchema>;
 export const reportResultSchema = z.object({
   report: z.enum(reports),
   register: registerResultSchema.optional(),
-  coverage: coverageResultSchema.optional(),
+  coverage: coverageResultSchema
+    .optional()
+    .describe(
+      'An element is unanalyzed where no threat references it. It may still hold security properties, and the count does not say that an element is safe.',
+    ),
   divergences: validateResultSchema.optional(),
   compare: compareResultSchema.optional(),
 });

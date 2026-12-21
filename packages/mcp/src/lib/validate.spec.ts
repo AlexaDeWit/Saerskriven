@@ -18,7 +18,7 @@ const workspace = featureCompleteWorkspace();
 
 const unreadable = unreadableTree();
 
-describe('what saer_validate reports', () => {
+describe('what the divergences report gives', () => {
   it('reads a Threat Dragon file as the format its content names, and says the read diverged', () => {
     const checked = answerOf(validate(workspace, {}));
     expect({
@@ -83,7 +83,7 @@ describe('what saer_validate reports', () => {
   });
 });
 
-describe('the divergences saer_validate lists', () => {
+describe('the divergences the report lists', () => {
   const all = answerOf(readNamed(workspace, undefined)).divergences;
 
   it('lists every one, with counts that say so, where they fit', () => {

@@ -42,7 +42,7 @@ const marked = (format: 'concise' | 'detailed') =>
     .records.filter(({ unlinked }) => unlinked)
     .map(({ kind, id }) => `${kind} ${id}`);
 
-describe('what saer_search_records finds', () => {
+describe('what saer_find finds among records', () => {
   it('matches every record, those linked to nothing included, mitigations first', () => {
     expect(idsOf({ response_format: 'concise' })).toEqual([
       'mitigation mitigation-tls',
