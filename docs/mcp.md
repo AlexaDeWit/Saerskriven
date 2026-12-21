@@ -130,7 +130,7 @@ the line back afterwards. That mode also asks before `saer_render_diagram`.
 
 ## Tools
 
-Fourteen tools are registered: nine that read a model, one that draws one, one
+Fifteen tools are registered: ten that read a model, one that draws one, one
 that writes one as a share link, and three that write one to a file. Every tool
 that reads, draws, shares or edits a model takes `file` as a path, relative to
 the root or absolute, or reads the `--file` default where a call names none.
@@ -371,12 +371,25 @@ crosses, what flows into an element, or several ids at once, with their exact
 filters. `saer_inspect`'s description says this to the agent, and tells it not
 to read the file whole.
 
-The tools these reads added are paid for in the catalogue a client lists: the
-output schemas no longer spell out each of the hundred divergence codes, which
-put the same 14 KB into every tool that reports divergences. A host is told a
-divergence's `code` and that its facts follow it, and the result's text words
-each one in full. A spec holds the catalogue within its size before these reads,
-250,256 bytes.
+### What the catalogue costs an agent
+
+A host puts each tool's name, description and input schema in the agent's
+context before the first call. Claude Code, Codex and VS Code, as their
+sources read in December 2026, leave the output schema out of it and use it, where they use it at all, to check a result. So
+the input side is what an agent pays for in tokens, and the output schemas
+cost only bytes on the wire.
+
+The schemas `tools/list` advertises leave out what they would restate:
+`$schema`, since 2020-12 is the protocol's default dialect, the bound of
+1,000,000 on every coordinate and size, which no drawing reaches, and a description repeated word
+for word within one tool's schema, kept where it first appears. The server
+still checks every argument against the whole schema, so a coordinate past the
+bound is refused, naming it. The output schemas do not spell out each of the
+hundred divergence codes: a host is told a divergence's `code` and that its
+facts follow it, and the result's text words each one in full.
+
+A spec holds the catalogue within 190,000 bytes, and the names, descriptions
+and input schemas within 87,000, about 22,000 tokens.
 
 ### How long a result is
 

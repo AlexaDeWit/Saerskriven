@@ -3,17 +3,38 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { session } from './server.fixtures.js';
 
-const catalogueBytesBeforeLargeModelReads = 250_256;
+const catalogueBytes = 190_000;
+const agentContextBytes = 87_000;
+
+const byteLength = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length;
 
 describe('the tool catalogue a client lists', () => {
-  it('stays within its size before the reads for large models', async () => {
+  it('stays within its size, output schemas included', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'saer-catalogue-'));
+    const fixture = await session({ root, era: 'modern' });
+    try {
+      const { tools } = await fixture.client.listTools();
+      expect(byteLength(tools)).toBeLessThanOrEqual(catalogueBytes);
+    } finally {
+      await fixture.end();
+    }
+  });
+
+  it('keeps what a host puts in an agent context, each name, description and input schema, within a smaller size', async () => {
     const root = mkdtempSync(join(tmpdir(), 'saer-catalogue-'));
     const fixture = await session({ root, era: 'modern' });
     try {
       const { tools } = await fixture.client.listTools();
       expect(
-        new TextEncoder().encode(JSON.stringify(tools)).length,
-      ).toBeLessThanOrEqual(catalogueBytesBeforeLargeModelReads);
+        byteLength(
+          tools.map(({ name, description, inputSchema }) => ({
+            name,
+            description,
+            inputSchema,
+          })),
+        ),
+      ).toBeLessThanOrEqual(agentContextBytes);
     } finally {
       await fixture.end();
     }
