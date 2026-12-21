@@ -12,11 +12,7 @@ export const panelSv = catalogue(panelMessages)('sv')({
   'expand-pane': 'Visa panelen',
   'collapse-pane': 'Fäll ihop panelen',
   'restore-pane-width': 'Återställ panelens bredd',
-  'several-selected': {
-    one: '{count} objekt är markerat. Markera ett av dem för att föra in ett hot på det.',
-    other:
-      '{count} objekt är markerade. Markera ett av dem för att föra in ett hot på det.',
-  },
+  'actions-for': 'Åtgärder för {name}',
   'add-threat': 'Lägg till ett hot',
   'no-threats': 'Inga hot är införda på det här objektet.',
   'no-model-threats': 'Inga hot är införda i den här modellen.',

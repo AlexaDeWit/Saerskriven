@@ -120,6 +120,11 @@
   pointer-events: none;
 }
 
+/* Over the zoom cluster while its menu is open, which reaches under it. */
+.routePanel:has([aria-expanded='true']) {
+  z-index: 6;
+}
+
 .routeToolbar {
   position: absolute;
   width: max-content;
@@ -131,6 +136,23 @@
 
 .routeToolbar button {
   border: 0;
+}
+
+.count {
+  padding-inline: var(--saer-space-2);
+}
+
+.buttons,
+.buttonGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--saer-space-1);
+}
+
+.buttonGroup {
+  padding-inline-end: var(--saer-space-1);
+  border-inline-end: 1px solid var(--saer-colour-border);
 }
 
 @media (pointer: coarse) {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { testDataPath } from '@saerskriven/model/fixtures';
 import { audit } from './accessibility.fixtures.js';
 import {
@@ -219,47 +219,32 @@ test('the complete shortcut reference opens by menu or key and returns focus', a
     level: 2,
     name: 'Keyboard shortcuts',
   });
+  const situation = (name: string): Locator =>
+    reference.getByRole('tab', { name, exact: true });
   await expect(reference).toBeVisible();
   await expect(heading).toBeFocused();
-  const categoryBoxes = async () =>
-    reference.locator('h3 > button').evaluateAll((buttons) =>
-      buttons.map((button) => {
-        const { x, width } = button.getBoundingClientRect();
-        return { x: Math.round(x), width: Math.round(width) };
-      }),
-    );
-  const initialCategoryBoxes = await categoryBoxes();
-  expect(new Set(initialCategoryBoxes.map(({ x }) => x)).size).toBe(1);
-  expect(new Set(initialCategoryBoxes.map(({ width }) => width)).size).toBe(1);
-  const fileCategory = reference.getByRole('button', {
-    name: 'File',
-    exact: true,
-  });
-  await expect(fileCategory).toHaveAttribute('aria-expanded', 'false');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(fileCategory).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(fileCategory).toHaveAttribute('aria-expanded', 'true');
+  await expect(situation('Anywhere')).toHaveAttribute('aria-selected', 'true');
   await expect(
     reference
       .locator('[data-command-id="save"]')
       .getByText((await commandKey(page)) === 'Meta' ? '⌘S' : 'Ctrl+S'),
   ).toBeVisible();
-  await reference
-    .getByRole('button', { name: 'Canvas navigation', exact: true })
-    .click();
-  await expect(
-    reference.locator('[data-contextual-id="edit-canvas-text"]'),
-  ).toBeVisible();
-  const categoryButtons = reference.locator('h3 > button');
-  for (let index = 0; index < (await categoryButtons.count()); index += 1) {
-    const category = categoryButtons.nth(index);
-    if ((await category.getAttribute('aria-expanded')) === 'false') {
-      await category.click();
-    }
-  }
-  expect(await categoryBoxes()).toEqual(initialCategoryBoxes);
+
+  const filter = reference.getByRole('textbox', { name: 'Filter' });
+  await page.keyboard.press('Tab');
+  await expect(filter).toBeFocused();
+  await page.keyboard.type('bend');
+  await expect(reference.locator('[data-command-id="add-bend"]')).toBeVisible();
+  await expect(reference.locator('[data-command-id="save"]')).toHaveCount(0);
+  await filter.fill('');
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(situation('Anywhere')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(situation('Tools')).toBeFocused();
+  await expect(situation('Tools')).toHaveAttribute('aria-selected', 'true');
+  await expect(reference.locator('[data-command-id="save"]')).toHaveCount(0);
 
   await audit(
     page,
@@ -276,9 +261,10 @@ test('the complete shortcut reference opens by menu or key and returns focus', a
   const narrowPanel = await reference.boundingBox();
   expect(narrowPanel?.height).toBeLessThanOrEqual(432);
   expect(narrowPanel?.y).toBeGreaterThan(250);
-  await reference
-    .getByRole('button', { name: 'Canvas navigation', exact: true })
-    .click();
+  await situation('On the diagram').click();
+  await expect(
+    reference.locator('[data-contextual-id="focus-canvas-item"]'),
+  ).toBeVisible();
   expect(
     await reference.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
@@ -292,28 +278,24 @@ test('shortcut alternatives stack without squeezing the action label', async ({
   await openPlaceholder(page);
   await page.keyboard.press('F1');
   const reference = page.getByRole('region', { name: 'Keyboard shortcuts' });
-  for (const name of [
-    'Canvas editing',
-    'Canvas navigation',
-    'Edit',
-    'Flow route',
-  ]) {
-    await reference.getByRole('button', { name, exact: true }).click();
-  }
+  const show = (name: string): Promise<void> =>
+    reference.getByRole('tab', { name, exact: true }).click();
 
   for (const width of [1280, 480, 320]) {
     await page.setViewportSize({ width, height: 720 });
+    await show('An element selected');
     const move = reference.locator('[data-contextual-id="move-selection"]');
     const row = await move.boundingBox();
     const label = await move.locator(':scope > span').first().boundingBox();
     expect(row).not.toBeNull();
     expect(label?.width).toBeGreaterThan((row?.width ?? 0) / 2);
 
-    for (const selector of [
-      '[data-contextual-id="select-canvas-item"]',
-      '[data-command-id="redo"]',
-      '[data-contextual-id="choose-bend-segment"]',
-    ]) {
+    for (const [name, selector] of [
+      ['On the diagram', '[data-contextual-id="select-canvas-item"]'],
+      ['Anywhere', '[data-command-id="redo"]'],
+      ['Placing and drawing', '[data-contextual-id="choose-bend-segment"]'],
+    ] as const) {
+      await show(name);
       const keys = reference.locator(selector).locator('kbd');
       await expect(keys).toHaveCount(
         selector === '[data-command-id="redo"]' &&
@@ -415,9 +397,12 @@ test('macOS uses Command shortcuts and Shift-Command-Z for redo', async ({
   await page.keyboard.press('Escape');
   await page.keyboard.press('?');
   const reference = page.getByRole('region', { name: 'Keyboard shortcuts' });
-  await reference.getByRole('button', { name: 'Edit', exact: true }).click();
+  await reference.getByRole('tab', { name: 'Anywhere', exact: true }).click();
   await expect(reference.locator('[data-command-id="redo"] kbd')).toHaveText(
     '⇧⌘Z',
   );
+  await reference
+    .getByRole('tab', { name: 'An element selected', exact: true })
+    .click();
   await expect(reference.locator('[data-command-id="delete"]')).toBeVisible();
 });

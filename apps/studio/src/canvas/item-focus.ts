@@ -57,11 +57,15 @@ function focusKeeper(
   if (target.closest(selectionWrapperSelector) !== null) {
     return focusCanvas;
   }
-  const selected = selectedElement(modelStore.getState());
-  return selected === undefined ||
-    target.closest(besideSelectionSelector) === null
-    ? undefined
-    : () => {
-        focusElement(selected);
-      };
+  if (target.closest(besideSelectionSelector) === null) {
+    return undefined;
+  }
+  const state = modelStore.getState();
+  const selected = selectedElement(state);
+  if (selected === undefined) {
+    return state.selection.length > 1 ? focusCanvas : undefined;
+  }
+  return () => {
+    focusElement(selected);
+  };
 }

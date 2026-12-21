@@ -30,6 +30,7 @@ import {
   selectByKeyboard,
   storefront,
   twoDiagramsFile,
+  runFromPanel,
 } from './studio.fixtures.js';
 
 for (const mode of ['select', 'hand', 'space'] as const) {
@@ -388,7 +389,7 @@ for (const command of ['fit-selection', 'fit-to-view'] as const) {
     await openPlaceholder(page);
     const actor = await selectByKeyboard(page, placeholder.store);
     const panel = page.getByTestId('threat-panel');
-    await panel.getByRole('button', { name: 'Widen pane' }).click();
+    await runFromPanel(page, 'Widen pane');
     await canvasSettled(page);
     await page.keyboard.press(
       await commandChord(page, registeredChords[command][0]),

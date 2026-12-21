@@ -217,12 +217,11 @@ describe.each(locales)('a %s reader', (locale) => {
     chooseLanguage(locale);
   });
 
-  it('names every command and the context it runs in', () => {
+  it('names every command', () => {
     const { t } = activeTranslator();
 
     for (const command of commands) {
       expect(shortcutLabelText(command.label, t)).not.toBe('');
-      expect(t(command.when)).not.toBe('');
     }
   });
 });

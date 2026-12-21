@@ -10,16 +10,17 @@ the in-app shortcut reference this directory renders.
 
 ## Modules
 
-| Module                    | What it holds                                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `table.ts`                | The command table and the entry builders that fill it                                                     |
-| `registry.ts`             | Reading that table: `commandById`, `commandFor`, `runCommand` and the diagram export                      |
-| `surface.ts`              | The command surface types: the file session, the reference and the viewport                               |
-| `shortcuts.ts`            | The chord type, its builders, the chords the platforms reserve, and how each platform writes a chord      |
-| `binding.tsx`             | The document-level key listener, who owns a key press, and the `CommandSurface` context                   |
-| `contextual-shortcuts.ts` | Keys that act only inside one control, such as bend and resize keys, with their matchers and descriptions |
-| `command-button.tsx`      | `CommandButton` and `IconCommandButton`                                                                   |
-| `shortcut-reference.tsx`  | The non-modal shortcut reference panel                                                                    |
+| Module                    | What it holds                                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `table.ts`                | The command table and the entry builders that fill it                                                            |
+| `registry.ts`             | Reading that table: `commandById`, `commandFor`, `runCommand` and the diagram export                             |
+| `surface.ts`              | The command surface types: the file session, the reference and the viewport                                      |
+| `shortcuts.ts`            | The chord type, its builders, the chords the platforms reserve, and how each platform writes a chord             |
+| `binding.tsx`             | The document-level key listener, who owns a key press, and the `CommandSurface` context                          |
+| `situations.ts`           | The situations the reference lists keys by, the one a selection puts a person in, and what to select for another |
+| `contextual-shortcuts.ts` | Keys that act only inside one control, such as bend and resize keys, with their matchers and descriptions        |
+| `command-button.tsx`      | `CommandButton` and `IconCommandButton`                                                                          |
+| `shortcut-reference.tsx`  | The non-modal shortcut reference panel                                                                           |
 
 ## What a command is
 
@@ -32,8 +33,10 @@ entry carries:
   ([the messages](../messages/README.md)). The table stores no text, so a
   label is never fixed in the language of module load. A label that names a
   distance or a diagram carries that value beside its id.
-- **The group and context**, message ids too, which place and explain it in
-  the shortcut reference.
+- **The situation**, where a person is when the chord works, which places it in
+  the shortcut reference. A contextual key carries **when** too, a message id
+  that explains it in the canvas's description, and in the reference for
+  placing and drawing, typing and lists.
 - **The shortcuts**, zero or more chords, in the order they are offered.
 - **`inTextFields`**, whether the chord still fires while a person is typing.
 - **`available`**, where given, the state in which the command is the studio's
@@ -140,13 +143,17 @@ model of one.
 
 ## The shortcut reference
 
-`shortcut-reference.tsx` renders every command from `registry.ts` and every
-contextual key from `contextual-shortcuts.ts`. Resize keys and distances come
-from the canvas package, where the resize controls use them. The panel is
-non-modal: opening it focuses its heading without trapping focus, and Escape
-closes it only while focus is inside, returning focus to the opener. Complete
-direction groups read as `Arrow keys` or `Shift+Arrow`, and groups that accept
-only some directions list those keys.
+`shortcut-reference.tsx` renders every command from `registry.ts` that has a
+chord and every contextual key from `contextual-shortcuts.ts`, one situation of
+`situations.ts` at a time. It opens on `situationOf` the selection, which it
+reads once, so a selection made meanwhile does not turn the page under a reader.
+Its filter searches every situation, and `neededFor` heads the ones the
+selection does not do for. Resize keys and distances come from the canvas
+package, where the resize controls use them. The panel is non-modal: opening it
+focuses its heading without trapping focus, and Escape closes it only while
+focus is inside, returning focus to the opener. Complete direction groups read
+as `Arrow keys` or `Shift+Arrow`, and groups that accept only some directions
+list those keys.
 
 ## Rules for changes
 

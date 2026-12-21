@@ -37,7 +37,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'label-delete-from-model': 'Ta bort ur modellen',
   'label-add-existing': 'Lägg till befintligt objekt',
   'label-merge-into': 'Slå samman ett objekt med det här',
-  'label-rename': 'Byt namn på markeringen',
+  'label-rename': 'Byt namn',
   'label-model-panel': 'Modell',
   'label-focus-threats': 'Gå till hoten',
   'label-threat-register': 'Hotregister',
@@ -66,57 +66,17 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'label-accent-strong': 'Stark accent {slot}',
   'label-accent-light': 'Lätt accent {slot}',
   'label-shortcut-reference': 'Tangentbordsgenvägar',
-  'when-selection-outside-fields-and-overlays':
-    'Med en markering på arbetsytan, utanför textfält och öppna menyer',
-  'when-outside-text-fields': 'Utanför textfält',
-  'when-anywhere': 'Var som helst i studion',
-  'when-file-menu': 'Från menyn Arkiv',
-  'when-view-menu': 'Från menyn Visa',
-  'when-merge-into':
-    'Från menyn Redigera, när ett enda objekt är markerat och modellen har ett annat av samma slag',
-  'when-selection-outside-fields':
-    'Med en markering på arbetsytan, utanför textfält',
   'when-selection-exists-outside-fields':
     'Det finns en markering på arbetsytan och fokus ligger utanför textfält',
-  'when-one-renameable-item':
-    'Ett enda objekt på arbetsytan som kan byta namn är markerat',
-  'when-model-panel':
-    'Fokus ligger utanför textfält och öppna menyer. Öppnar på fliken Hot med fokus på den och tömmer markeringen på arbetsytan, eller stänger om den redan visas',
-  'when-threat-register':
-    'Fokus ligger utanför textfält och öppna menyer. Öppnar registret över arbetsytan med fokus på dess första rad, eller flyttar tillbaka fokus dit om det redan är öppet',
   'when-one-item-outside-fields':
     'Ett enda objekt på arbetsytan är markerat och fokus ligger utanför textfält',
-  'when-outside-fields': 'Fokus ligger utanför textfält',
-  'when-one-flow-selected': 'Ett enda flöde är markerat',
-  'when-one-item-selected': 'Ett enda objekt på arbetsytan är markerat',
-  'when-several-diagrams':
-    'Modellen innehåller fler än ett diagram och fokus ligger utanför textfält',
-  'when-diagram-switcher': 'Från diagramväljaren',
-  'when-diagram-switcher-with-diagram':
-    'Från diagramväljaren, så länge modellen innehåller ett diagram',
   'when-select-tool':
     'Utanför textfält. Esc avbryter placeringen och tömmer markeringen',
   'when-hand-tool':
     'Håll ned blanksteg för ett tillfälligt handverktyg, utanför textfält',
-  'when-accent-bar':
-    'Från accentfältet, med ett objekt eller ett flöde markerat',
-  'when-outside-fields-and-menus':
-    'Fokus ligger utanför textfält och öppna menyer',
-  'group-file': 'Arkiv',
   'group-edit': 'Redigera',
-  'group-view': 'Visa',
-  'group-diagram': 'Diagram',
   'group-tools': 'Verktyg',
   'group-accent': 'Accent',
-  'group-help': 'Hjälp',
-  'group-canvas-navigation': 'Navigering på arbetsytan',
-  'group-canvas-editing': 'Redigering på arbetsytan',
-  'group-flow-route': 'Flödets sträckning',
-  'group-placement': 'Placering',
-  'group-connecting': 'Koppling',
-  'group-text-editing': 'Textredigering',
-  'group-panels': 'Paneler',
-  'group-toolbars': 'Verktygsfält',
   'key-choose-bend-segment': 'Välj ett segment för den nya knäckpunkten',
   'key-commit-bend': 'Starta eller avsluta placeringen av knäckpunkten',
   'key-cancel-bend': 'Avbryt ändringen av knäckpunkten',
@@ -193,11 +153,22 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-when-inside-reference': 'Fokus ligger i genvägslistan',
   'key-when-inside-list':
     'Fokus ligger i listan i Lägg till befintligt objekt eller i ett fält för befintliga objekt, hot, åtgärder eller antaganden',
-  'key-when-inside-toolbar': 'Fokus ligger i verktygen eller accentfältet',
+  'key-when-inside-toolbar':
+    'Fokus ligger i verktygen, i accentfältet eller i markeringens verktygsfält',
+  'situation-element': 'Ett objekt markerat',
+  'situation-anywhere': 'Var som helst',
+  'situation-tools': 'Verktyg',
+  'situation-diagram': 'I diagrammet',
+  'situation-several': 'Flera objekt markerade',
+  'situation-flow': 'Ett flöde markerat',
+  'situation-drawing': 'Placera och rita',
+  'situation-typing': 'Skriva text',
+  'situation-lists': 'Paneler, listor och verktygsfält',
+  'select-element-first': 'Markera först ett objekt',
+  'select-several-first': 'Markera först flera objekt',
+  'select-flow-first': 'Markera först ett flöde',
   'reference-close': 'Stäng tangentbordsgenvägarna',
-  'reference-introduction':
-    'Genvägarna fungerar bara i de sammanhang som visas. En kommandotangent som skrivs i ett textfält stannar hos fältet, om inte sammanhanget säger något annat.',
-  'no-shortcut': 'Ingen genväg',
+  'reference-situations': 'Situationer',
   'arrow-keys': 'Piltangenter',
   'shift-arrow': 'Skift+Pil',
   'key-name-control': 'Ctrl',

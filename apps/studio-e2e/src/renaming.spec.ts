@@ -26,6 +26,7 @@ import {
   selectByKeyboard,
   selectNode,
   threatPanel,
+  runFromPanel,
 } from './studio.fixtures.js';
 
 const drawnName = (element: Locator, run: string): Locator =>
@@ -88,13 +89,13 @@ test('escape leaves the name the model holds', async ({ page }) => {
   await expect(reader).toBeFocused();
 });
 
-test('the menu opens the name of the selection in a field', async ({
+test('the menu of a panel opens the name of its element in a field', async ({
   page,
 }) => {
   await openPlaceholder(page);
   await selectNode(page, placeholder.store);
 
-  await runFromMenu(page, 'Rename selection');
+  await runFromPanel(page, 'Rename');
 
   await expect(nameField(page, 'Store')).toBeFocused();
   await nameField(page, 'Store').fill('Ledger');

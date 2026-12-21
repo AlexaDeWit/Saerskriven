@@ -19,6 +19,7 @@ import {
   showDetails,
   storefront,
   threatPanel,
+  runFromPanel,
 } from './studio.fixtures.js';
 
 const register = (page: Page): Locator =>
@@ -384,7 +385,6 @@ test(
     await openTwoDiagrams(page);
     await pressR(page);
     await openMenu(page);
-    await expect(menuItem(page, 'Model')).toHaveCount(0);
     const item = menuItem(page, 'Threat register');
     await expect(item).toBeVisible();
     await onScreen(item);
@@ -395,12 +395,11 @@ test(
     if (await register(page).isVisible()) {
       await page.keyboard.press('Escape');
     }
-    const widen = modelPanel(page).getByRole('button', {
-      name: 'Widen pane',
-      exact: true,
+    const actions = modelPanel(page).getByRole('button', {
+      name: /^Actions for /u,
     });
-    if (await widen.isVisible()) {
-      await widen.click();
+    if (await actions.isVisible()) {
+      await runFromPanel(page, 'Widen pane', modelPanel(page));
     }
     await openMenu(page);
     await onScreen(item);

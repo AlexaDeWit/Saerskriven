@@ -1,8 +1,10 @@
 import { elementsById } from '@saerskriven/model';
 import { useEffect, useRef, useState } from 'react';
+import { MenuCommand } from '../files/menu-items.js';
 import { useTranslator } from '../messages/locale.js';
 import { useModelStore } from '../store/store.js';
 import { AlsoOn } from './also-on.js';
+import { ElementActions } from './element-actions.js';
 import {
   ElementPropertiesEditor,
   type ElementPropertyDrafts,
@@ -11,7 +13,6 @@ import { PanelFrame } from './panel-frame.js';
 import { PanelTabContent, type PanelTab } from './panel-tabs.js';
 import { unconfirmedOn } from './records.js';
 import { ThreatList, type HeldDrafts } from './threat-list.js';
-import styles from './threat-panel.module.css';
 import {
   attachedThreats,
   elementHeading,
@@ -20,7 +21,7 @@ import {
 
 /** The selected subject, retained drafts, focus, and pane controls. */
 export type ThreatPanelProps = {
-  readonly subject: Exclude<PanelSubject, { readonly kind: 'model' }>;
+  readonly subject: Extract<PanelSubject, { readonly kind: 'element' }>;
   readonly drafts: HeldDrafts;
   readonly propertyDrafts?: ElementPropertyDrafts;
   readonly focusing: boolean;
@@ -32,9 +33,8 @@ export type ThreatPanelProps = {
 };
 
 /**
- * The panel for a selection, headed by the element's name: its threats on
- * one tab, which every selection opens on, and its own fields on Details.
- * Several selected elements get a count and no tabs.
+ * The panel for the selected element, headed by its name: its threats on one
+ * tab, which every selection opens on, and its own fields on Details.
  */
 export function ThreatPanel({
   subject,
@@ -49,9 +49,7 @@ export function ThreatPanel({
 }: ThreatPanelProps) {
   const threatCount = useModelStore((state) => attachedThreats(state).length);
   const unconfirmedCount = useModelStore((state) =>
-    subject.kind === 'several'
-      ? 0
-      : unconfirmedOn(state.present, subject.element.id),
+    unconfirmedOn(state.present, subject.element.id),
   );
   const elements = useModelStore((state) => state.present.elements);
   const [tab, setTab] = useState<PanelTab>('threats');
@@ -89,20 +87,19 @@ export function ThreatPanel({
     wide,
   } as const;
 
-  if (subject.kind === 'several') {
-    return (
-      <PanelFrame {...frame} heading={t('panel.threats')}>
-        <p className={styles.instruction}>
-          {t('panel.several-selected', { count: subject.count })}
-        </p>
-      </PanelFrame>
-    );
-  }
-
   const { element } = subject;
   return (
     <PanelFrame
       {...frame}
+      actions={
+        <ElementActions
+          element={element}
+          onOpen={() => {
+            setCollapsed(true);
+          }}
+        />
+      }
+      lastActions={<MenuCommand command="delete-from-model" />}
       heading={elementHeading(element, elementsById(elements), t)}
       subheading={<AlsoOn elementId={element.id} />}
       tabs={{ tab, onTab: setTab, threatCount, unconfirmedCount }}

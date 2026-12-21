@@ -52,6 +52,10 @@ export const toolsEnCA = catalogue(toolMessages)('en-CA')({
   automatic: 'Automatic',
   'free-position': 'Free point',
   'flow-route': 'Flow route',
+  'selected-count': {
+    one: '{count} selected',
+    other: '{count} selected',
+  },
   'bend-actions': 'Bend actions',
   'flow-end-actions': 'Flow end actions',
   'bend-numbered': 'Bend {number}',

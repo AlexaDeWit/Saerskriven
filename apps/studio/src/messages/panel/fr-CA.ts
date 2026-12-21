@@ -12,12 +12,7 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
   'expand-pane': 'Déployer le volet',
   'collapse-pane': 'Replier le volet',
   'restore-pane-width': 'Rétablir la largeur du volet',
-  'several-selected': {
-    one: '{count} élément sélectionné. Sélectionnez-en un seul pour y consigner une menace.',
-    many: '{count} d’éléments sélectionnés. Sélectionnez-en un seul pour y consigner une menace.',
-    other:
-      '{count} éléments sélectionnés. Sélectionnez-en un seul pour y consigner une menace.',
-  },
+  'actions-for': 'Actions pour {name}',
   'add-threat': 'Ajouter une menace',
   'no-threats': 'Aucune menace n’est consignée sur cet élément.',
   'no-model-threats': 'Aucune menace n’est consignée dans ce modèle.',

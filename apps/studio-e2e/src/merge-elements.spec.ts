@@ -7,6 +7,7 @@ import {
   runFromMenu,
   selectNode,
   tabTo,
+  runFromPanel,
 } from './studio.fixtures.js';
 
 const picker = (page: Page) =>
@@ -20,7 +21,7 @@ test('Merge an element into this one picks one box at a time, by click or keyboa
   await openModelDocument(page, copiesModelInput);
   await selectNode(page, /^Orders API, process/u);
 
-  await runFromMenu(page, 'Merge an element into this one');
+  await runFromPanel(page, 'Merge an element into this one');
   const webShop = picker(page).getByRole('radio', { name: 'Web shop' });
   const copy = picker(page).getByRole('radio', { name: 'Orders API' });
   await expect(webShop).toBeFocused();
@@ -50,7 +51,7 @@ test('a merge of two elements a flow joins is refused, naming the flow, merges n
   await openModelDocument(page, copiesModelInput);
   await selectNode(page, /^Orders API, process/u);
 
-  await runFromMenu(page, 'Merge an element into this one');
+  await runFromPanel(page, 'Merge an element into this one');
   await page.keyboard.press('Space');
   await picker(page).getByRole('button', { name: 'Merge' }).click();
 

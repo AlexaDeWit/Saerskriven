@@ -1,5 +1,6 @@
 import { DropdownMenu } from 'radix-ui';
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { focusAddExisting, offersExisting } from '../canvas/add-existing.js';
 import { announceRefusal, announceUndrawn } from '../canvas/announcements.js';
 import {
   endRenamingDiagram,
@@ -34,7 +35,8 @@ export function DiagramSwitcher() {
   const editing = active !== undefined && renaming === active.id;
   const wasEditing = useRef(false);
   const blurred = useRef(false);
-  const closeFocus = useCloseFocus();
+  const closeFocus = useCloseFocus(focusAddExisting);
+  const addable = useModelStore(offersExisting);
   const { t } = useTranslator();
 
   useEffect(() => {
@@ -100,8 +102,13 @@ export function DiagramSwitcher() {
             <DropdownMenu.Separator className={styles.rule} />
           </>
         )}
+        {active !== undefined && (
+          <>
+            <MenuCommand command="add-existing" disabled={!addable} />
+            <MenuCommand command="rename-diagram" />
+          </>
+        )}
         <MenuCommand command="new-diagram" />
-        {active !== undefined && <MenuCommand command="rename-diagram" />}
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   );

@@ -127,12 +127,6 @@
   background: var(--saer-colour-surface-raised);
 }
 
-.heading {
-  padding: var(--saer-space-2) var(--saer-space-3) var(--saer-space-1);
-  color: var(--saer-colour-text-muted);
-  font-weight: 600;
-}
-
 /* A row too narrow for its label and its chord wraps the chord under the
    label, at the end edge, and a chord still too wide breaks between its
    alternatives, never inside one, so neither is clipped. The project link is
@@ -192,6 +186,17 @@
 
 .about {
   padding: var(--saer-space-2) var(--saer-space-3);
+}
+
+.actionsPanel {
+  z-index: 2;
+  background: var(--saer-colour-surface-raised);
+}
+
+.fileName {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* Whether the model is in a file is said in words, never by a colour or a

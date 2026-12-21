@@ -1,17 +1,16 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ElementId } from '@saerskriven/model';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../app/app.js';
 import { appTimeout } from '../app/app.fixtures.js';
 import { resetTools } from '../canvas/tools.js';
-import { initialState, placeholderModel } from '../store/state.js';
-import { modelStore } from '../store/store.js';
-import {
-  contextualGroups,
-  contextualShortcuts,
-} from './contextual-shortcuts.js';
-import { activeTranslator } from '../messages/locale.js';
+import { canvasModel, requestFlow } from '../canvas/canvas.fixtures.js';
+import { Action } from '../store/actions.js';
+import { initialState } from '../store/state.js';
+import { actorElement, processElement } from '../store/store.fixtures.js';
+import { dispatch, modelStore } from '../store/store.js';
+import { contextualShortcuts } from './contextual-shortcuts.js';
 import { commands } from './registry.js';
-import { commandGroups } from './table.js';
 import { ShortcutReference } from './shortcut-reference.js';
 import { platforms } from './shortcuts.js';
 
@@ -29,79 +28,115 @@ const contextualRow = (id: string): HTMLElement =>
 const keysIn = (row: HTMLElement): readonly string[] =>
   [...row.querySelectorAll('kbd')].map((key) => key.textContent ?? '');
 
+const situationTab = (name: string | RegExp): HTMLElement =>
+  screen.getByRole('tab', { name });
+
+const chosen = (): string | null =>
+  screen.getByRole('tab', { selected: true }).textContent;
+
+const select = (elementIds: readonly ElementId[]): void => {
+  dispatch(Action.Select({ elementIds }));
+};
+
+const find = (text: string): void => {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Filter' }), {
+    target: { value: text },
+  });
+};
+
+const opensOn = (elementIds: readonly ElementId[]): string | null => {
+  select(elementIds);
+  const { unmount } = render(<ShortcutReference onClose={() => undefined} />);
+  const name = chosen();
+  unmount();
+  return name;
+};
+
 describe('ShortcutReference', () => {
   beforeEach(() => {
-    modelStore.setState(initialState(placeholderModel), true);
+    modelStore.setState(initialState(canvasModel), true);
     resetTools();
   });
 
-  it('renders every metadata entry exactly once with platform spelling', () => {
-    render(<ShortcutReference onClose={() => undefined} platform="apple" />);
-
-    const { t } = activeTranslator();
-    const triggers = [...commandGroups, ...contextualGroups].map((group) =>
-      screen.getByRole('button', { name: t(group) }),
+  it('opens on what the selection makes useful, naming the element', () => {
+    expect(opensOn([])).toBe('Anywhere');
+    expect(opensOn([actorElement])).toBe(
+      canvasModel.elements.find(({ id }) => id === actorElement)?.name,
     );
-    for (const trigger of triggers) {
-      expect(trigger.getAttribute('aria-expanded')).toBe('false');
-      fireEvent.click(trigger);
-      expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    }
-
-    const commandIds = idsOf('data-command-id');
-    const contextualIds = idsOf('data-contextual-id');
-    expect(commandIds).toHaveLength(commands.length);
-    expect(new Set(commandIds)).toEqual(
-      new Set(commands.map((command) => command.id)),
-    );
-    expect(contextualIds).toHaveLength(contextualShortcuts.length);
-    expect(new Set(contextualIds)).toEqual(
-      new Set(contextualShortcuts.map((entry) => entry.id)),
-    );
-    expect(within(commandRow('save')).getByText('⌘S')).toBeTruthy();
-    expect(keysIn(commandRow('shortcut-reference'))).toEqual(['?', 'F1']);
-    expect(keysIn(commandRow('model-panel'))).toEqual(['M']);
-    expect(keysIn(commandRow('threat-register'))).toEqual(['R']);
-    expect(
-      within(commandRow('export-pdf')).getByText('No shortcut'),
-    ).toBeTruthy();
-    expect(keysIn(contextualRow('select-canvas-item'))).toEqual([
-      'Enter',
-      'Spacebar',
-    ]);
-    expect(within(commandRow('add-bend')).getByText('+')).toBeTruthy();
-    expect(keysIn(contextualRow('choose-bend-segment'))).toEqual([
-      'Left arrow',
-      'Right arrow',
-    ]);
-    expect(keysIn(contextualRow('remove-bend'))).toEqual([
-      'Delete',
-      'Backspace',
-    ]);
+    expect(opensOn([requestFlow])).toBe('A flow selected');
+    expect(opensOn([actorElement, processElement])).toBe('Several selected');
   });
 
-  it('lists one Open among the file commands, and no Import', () => {
+  it('lists every command and key that has a shortcut in one situation, and none without', () => {
+    render(<ShortcutReference onClose={() => undefined} platform="apple" />);
+
+    const commandIds: string[] = [];
+    const contextualIds: string[] = [];
+    for (const tab of screen.getAllByRole('tab')) {
+      fireEvent.mouseDown(tab, { button: 0 });
+      commandIds.push(...idsOf('data-command-id'));
+      contextualIds.push(...idsOf('data-contextual-id'));
+    }
+
+    const withShortcut = commands
+      .filter(({ shortcuts }) => shortcuts.length > 0)
+      .map(({ id }) => id);
+    expect(new Set(commandIds)).toEqual(new Set(withShortcut));
+    expect(commandIds).toHaveLength(withShortcut.length);
+    expect(new Set(contextualIds)).toEqual(
+      new Set(contextualShortcuts.map(({ id }) => id)),
+    );
+    expect(contextualIds).toHaveLength(contextualShortcuts.length);
+    expect(commandIds).not.toContain('export-pdf');
+  });
+
+  it('moves between situations by arrow key', async () => {
+    const user = userEvent.setup();
+    render(<ShortcutReference onClose={() => undefined} />);
+
+    act(() => {
+      situationTab('Anywhere').focus();
+    });
+    await user.keyboard('{ArrowDown}');
+
+    expect(chosen()).toBe('Tools');
+    expect(idsOf('data-command-id')).toContain('select-tool');
+  });
+
+  it('starts each situation at its first shortcut', () => {
+    render(<ShortcutReference onClose={() => undefined} />);
+    screen.getByRole('tabpanel').scrollTop = 40;
+
+    fireEvent.mouseDown(situationTab('Tools'), { button: 0 });
+
+    expect(screen.getByRole('tabpanel').scrollTop).toBe(0);
+  });
+
+  it('finds a command by its words or its key, and says what to select first', () => {
     render(<ShortcutReference onClose={() => undefined} platform="other" />);
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: activeTranslator().t('commands.group-file'),
-      }),
-    );
+    find('reverse');
+    expect(idsOf('data-command-id')).toEqual(['reverse-flow']);
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Select a flow first' }),
+    ).toBeTruthy();
 
-    expect(idsOf('data-command-id')).toEqual([
-      'open',
-      'save',
-      'save-as',
-      'convert',
-      'export-diagram',
-      'export-register',
-      'export-markdown-complete',
-      'export-typst',
-      'export-pdf',
-      'export-png',
-      'close-file',
-    ]);
+    act(() => {
+      select([requestFlow]);
+    });
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'A flow selected' }),
+    ).toBeTruthy();
+
+    find('ctrl d');
+    expect(idsOf('data-command-id')).toContain('duplicate');
+
+    find('zzzz');
+    expect(idsOf('data-command-id')).toEqual([]);
+    expect(screen.queryByRole('tab')).toBeNull();
+
+    find('');
+    expect(screen.getAllByRole('tab').length).toBeGreaterThan(0);
   });
 
   it.each(platforms)(
@@ -110,47 +145,20 @@ describe('ShortcutReference', () => {
       render(
         <ShortcutReference onClose={() => undefined} platform={platform} />,
       );
-      for (const name of ['Canvas editing', 'Flow route', 'Edit', 'View']) {
-        fireEvent.click(screen.getByRole('button', { name }));
-      }
+      expect(keysIn(commandRow('redo'))).toEqual(
+        platform === 'apple' ? ['⇧⌘Z'] : ['Ctrl+Shift+Z', 'Ctrl+Y'],
+      );
+      expect(keysIn(commandRow('shortcut-reference'))).toEqual(['?', 'F1']);
+
+      find('units');
       for (const id of ['move-selection', 'resize-selection', 'move-bend']) {
         expect(keysIn(contextualRow(id))).toEqual(['Arrow keys']);
         expect(keysIn(contextualRow(`${id}-far`))).toEqual(['Shift+Arrow']);
       }
-      expect(keysIn(commandRow('redo'))).toEqual(
-        platform === 'apple' ? ['⇧⌘Z'] : ['Ctrl+Shift+Z', 'Ctrl+Y'],
-      );
-      for (const [id, key] of [
-        ['copy', 'C'],
-        ['cut', 'X'],
-        ['paste', 'V'],
-        ['reset-zoom', '1'],
-      ]) {
-        expect(keysIn(commandRow(id))).toEqual([
-          `${platform === 'apple' ? '⌘' : 'Ctrl+'}${key}`,
-        ]);
-      }
-    },
-  );
-
-  it.each(platforms)(
-    'writes the selection cards’ Shift chords as %s writes them',
-    (platform) => {
-      render(
-        <ShortcutReference onClose={() => undefined} platform={platform} />,
-      );
-      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-      const shifted = platform === 'apple' ? '⇧' : 'Shift+';
-      for (const [id, key] of [
-        ['edit-geometry', 'P'],
-        ['reconnect-source', 'S'],
-        ['reconnect-target', 'T'],
-        ['toggle-flow-direction', 'D'],
-        ['reverse-flow', 'R'],
-        ['toggle-boundary-shape', 'B'],
-      ]) {
-        expect(keysIn(commandRow(id))).toEqual([`${shifted}${key}`]);
-      }
+      find('position');
+      expect(keysIn(commandRow('edit-geometry'))).toEqual([
+        platform === 'apple' ? '⇧P' : 'Shift+P',
+      ]);
     },
   );
 

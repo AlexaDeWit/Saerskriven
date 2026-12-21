@@ -17,6 +17,7 @@ person sees, and what an OTM or TM-BOM file becomes, is in
 | `capabilities.ts`, `not-kept.tsx`                                | What the open file's format keeps, the line that names what a control leaves off, and the Convert button                   |
 | `menu.tsx`, `menu-items.tsx`, `submenu.tsx`, `radio-choices.tsx` | The burger menu, the items it and the switcher share, the second level, and a one-of-several group                         |
 | `recent-store.ts`, `recent-files.ts`, `recent-menu.tsx`          | The recent list: the handles IndexedDB keeps, the list and the reopen question a session holds, and the submenu            |
+| `actions-menu.tsx`                                               | The menu behind an icon beside one thing's name, for the panel and the selection's toolbar                                 |
 | `settings-menu.tsx`                                              | The appearance and language submenus                                                                                       |
 | `diagram-switcher.tsx`                                           | The control joined to the burger that names, switches, adds and renames diagrams                                           |
 | `file-reports.tsx`                                               | The failure notice, the crossing report and the export report, hung under the chrome card                                  |
@@ -158,6 +159,11 @@ on the item rather than a submenu because that is one press deep, keeps the
 keyboard where it was, and adds no second overlay. Whether the platform asks is
 read as the item is drawn, so nothing has to close the menu and open it again
 around an answer.
+
+The burger menu holds what acts on the file and the app. A command that acts on
+one thing goes in that thing's own menu: the diagram's in
+`diagram-switcher.tsx`, an element's and a selection's in an `ActionsMenu`,
+which the panel and the canvas each fill.
 
 The burger starts row one of the shell's chrome card
 ([`../app/chrome.tsx`](../app/chrome.tsx)). `submenu.tsx` opens the second

@@ -123,6 +123,21 @@ describe('commandOnItem', () => {
     }
   });
 
+  it('moves focus from the toolbar of several selected elements to the canvas', () => {
+    const toolbar = document.createElement('div');
+    toolbar.dataset['selectionCommands'] = '';
+    const control = document.createElement('button');
+    toolbar.append(control);
+    canvas.append(toolbar);
+    openCanvas([actorElement, processElement]);
+
+    expect(answered('Escape', control).ran).toBe(true);
+    expect(document.activeElement).toBe(canvas);
+    expect(modelStore.getState().selection).toEqual([]);
+
+    toolbar.remove();
+  });
+
   it('moves focus from the flow endpoint and boundary shape commands to the element they act on', () => {
     const sections: readonly [
       FunctionComponent,

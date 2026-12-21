@@ -12,6 +12,7 @@ import {
   selectNode,
   tabTo,
   threatPanel,
+  runFromSwitcher,
 } from './studio.fixtures.js';
 
 const picker = (page: Page) =>
@@ -80,7 +81,7 @@ test('a click anywhere on a box of Add existing element picks it, and a second p
   page,
 }) => {
   await openModelDocument(page, sharedModelInput);
-  await runFromMenu(page, 'Add existing element');
+  await runFromSwitcher(page, 'Add existing element');
   const vault = picker(page).getByRole('button', { name: 'Card vault' });
   expect((await screenBoxOf(vault)).height).toBeGreaterThanOrEqual(44);
 
@@ -164,7 +165,7 @@ test(
 
 test('Escape puts the picker away with nothing added', async ({ page }) => {
   await openModelDocument(page, sharedModelInput);
-  await runFromMenu(page, 'Add existing element');
+  await runFromSwitcher(page, 'Add existing element');
   await expect(
     picker(page).getByRole('button', { name: 'Card vault' }),
   ).toBeFocused();

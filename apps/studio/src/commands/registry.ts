@@ -4,6 +4,7 @@ import type { Tool } from '../canvas/tools.js';
 import { commandTable, type CommandEntry } from './table.js';
 import {
   describeShortcutEntries,
+  type CommandMessageId,
   firedBy,
   type ChordEvent,
   type Platform,
@@ -20,7 +21,7 @@ export type CommandId = keyof typeof commandTable;
  */
 export type Command = CommandEntry & { readonly id: CommandId };
 
-/** Every command, grouped in `commandGroups` order. */
+/** Every command, in table order. */
 export const commands: readonly Command[] = Object.values(commandTable);
 
 /** The registered command for each toolbox mode. */
@@ -67,14 +68,17 @@ export function runCommand(entry: Command, surface: CommandSurface): void {
   entry.run(surface);
 }
 
-/** The spoken description of the selected registered commands. */
+/** The spoken description of registered commands, each with the context it is told in. */
 export function describeCommandShortcuts(
-  ids: readonly CommandId[],
+  described: readonly {
+    readonly id: CommandId;
+    readonly when: CommandMessageId;
+  }[],
   platform: Platform,
   t: StudioTranslator['t'],
 ): string {
   return describeShortcutEntries(
-    ids.map((id) => commandTable[id]),
+    described.map(({ id, when }) => ({ ...commandTable[id], when })),
     platform,
     t,
   );

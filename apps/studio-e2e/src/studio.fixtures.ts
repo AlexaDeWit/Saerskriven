@@ -323,6 +323,40 @@ export const runFromMenu = async (page: Page, name: string): Promise<void> => {
   await expect(page.getByRole('menu')).toHaveCount(0);
 };
 
+/** Opens the menu beside a panel's heading, which acts on what the panel shows. */
+export const openPanelActions = async (
+  page: Page,
+  panel: Locator = threatPanel(page),
+): Promise<void> => {
+  await panel.getByRole('button', { name: /^Actions for /u }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+};
+
+/** Runs one command of a panel's own menu, the threat panel's unless another is named. */
+export const runFromPanel = async (
+  page: Page,
+  name: string,
+  panel: Locator = threatPanel(page),
+): Promise<void> => {
+  await openPanelActions(page, panel);
+  await menuItem(page, name).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+};
+
+/** Runs one command of the menu behind the open diagram's name. */
+export const runFromSwitcher = async (
+  page: Page,
+  name: string,
+): Promise<void> => {
+  await openSwitcher(page);
+  await menuItem(page, name).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+};
+
+/** The toolbar under several selected elements, by how many it counts. */
+export const selectionToolbar = (page: Page, count: number): Locator =>
+  page.getByRole('group', { name: `${String(count)} selected`, exact: true });
+
 /** The panel shared by a focused global threat and model metadata. */
 export const modelPanel = (page: Page): Locator =>
   page.getByRole('region', { name: 'Model', exact: true });

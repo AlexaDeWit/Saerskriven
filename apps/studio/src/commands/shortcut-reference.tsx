@@ -1,36 +1,66 @@
-import { Accordion } from 'radix-ui';
+import { Tabs } from 'radix-ui';
+import { elementsById } from '@saerskriven/model';
 import { resizeKeys } from '@saerskriven/canvas';
-import { Cross1Icon, ChevronDownIcon } from '@radix-ui/react-icons';
+import { Cross1Icon } from '@radix-ui/react-icons';
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import { useTranslator } from '../messages/locale.js';
+import type { StudioTranslator } from '../messages/catalogues.js';
+import { elementLabel } from '../panel/threats.js';
+import { elementById } from '../store/selectors.js';
+import type { State } from '../store/state.js';
+import { modelStore, useModelStore } from '../store/store.js';
+import { FilterField } from '../ui/filter-field.js';
+import { filteredList } from '../ui/filtered-list.js';
+import { inGivenOrder } from '../ui/fuzzy-search.js';
 import {
-  contextualGroups,
   contextualShortcuts,
   pressesContextualShortcut,
 } from './contextual-shortcuts.js';
-import { useTranslator } from '../messages/locale.js';
-import type { StudioTranslator } from '../messages/catalogues.js';
 import { commands } from './registry.js';
+import {
+  neededFor,
+  situationNames,
+  situationOf,
+  situations,
+  type Situation,
+} from './situations.js';
 import type { ReferenceCommands } from './surface.js';
-import { commandGroups } from './table.js';
 import {
   hostPlatform,
   shortcutLabelText,
   shortcutsOn,
   spellChord,
   type Chord,
-  type CommandMessageId,
   type Platform,
   type ShortcutEntry,
 } from './shortcuts.js';
 import styles from './shortcut-reference.module.css';
+
+type Listed = Omit<ShortcutEntry, 'when'> & {
+  readonly when?: ShortcutEntry['when'];
+  readonly situation: Situation;
+  readonly contextual: boolean;
+};
+
+const listed: readonly Listed[] = [
+  ...commands.map((entry) => ({ ...entry, contextual: false })),
+  ...contextualShortcuts.map((entry) => ({ ...entry, contextual: true })),
+].filter((entry) => entry.shortcuts.length > 0);
+
+const explained: ReadonlySet<Situation> = new Set([
+  'drawing',
+  'typing',
+  'lists',
+]);
 
 type ShortcutReferenceControl = {
   readonly close: () => void;
@@ -78,7 +108,11 @@ export function useShortcutReference(): ShortcutReferenceControl {
   return { close, commands: referenceCommands, menuTrigger, open };
 }
 
-/** The non-modal reference for every command and contextual shortcut. */
+/**
+ * The non-modal reference for every command that has a shortcut and every
+ * contextual one. It opens on the situation the selection puts a person in,
+ * the others beside it, and its filter searches them all.
+ */
 export function ShortcutReference({
   onClose,
   platform = hostPlatform,
@@ -87,7 +121,18 @@ export function ShortcutReference({
   readonly platform?: Platform;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const headingId = useId();
+  const [situation, setSituation] = useState<Situation>(() =>
+    situationOf(modelStore.getState()),
+  );
+  const [query, setQuery] = useState('');
   const { t } = useTranslator();
+  const selected = useModelStore((state) => selectedName(state, t));
+  const searching = query.trim() !== '';
+  const found = inGivenOrder(listed, query, (entry) => ({
+    name: shortcutLabelText(entry.label, t),
+    detail: referenceKeys(entry.shortcuts, platform, t).join(' '),
+  }));
 
   useEffect(() => {
     heading.current?.focus();
@@ -103,10 +148,15 @@ export function ShortcutReference({
     event.stopPropagation();
     onClose();
   };
+  const nameOf = (value: Situation): string =>
+    value === 'element' && selected !== undefined
+      ? selected
+      : t(situationNames[value]);
 
   return (
     <section
-      aria-labelledby="shortcut-reference-heading"
+      {...filteredList.root}
+      aria-labelledby={headingId}
       className={styles.panel}
       data-testid="shortcut-reference"
       onKeyDownCapture={closeOnEscape}
@@ -114,12 +164,19 @@ export function ShortcutReference({
       <header className={styles.header}>
         <h2
           className={styles.heading}
-          id="shortcut-reference-heading"
+          id={headingId}
           ref={heading}
           tabIndex={-1}
         >
           {t('commands.label-shortcut-reference')}
         </h2>
+        <div className={styles.find}>
+          <FilterField
+            matches={found.length}
+            onChange={setQuery}
+            query={query}
+          />
+        </div>
         <button
           aria-label={t('commands.reference-close')}
           className={styles.close}
@@ -129,85 +186,133 @@ export function ShortcutReference({
           <Cross1Icon aria-hidden="true" />
         </button>
       </header>
-      <p className={styles.introduction}>
-        {t('commands.reference-introduction')}
-      </p>
-      <Accordion.Root type="multiple" className={styles.groups}>
-        {commandGroups.map((group) => (
-          <ReferenceSection
-            entries={commands.filter((entry) => entry.group === group)}
-            key={group}
-            platform={platform}
-            title={group}
-            type="command"
-          />
-        ))}
-        {contextualGroups.map((group) => (
-          <ReferenceSection
-            entries={contextualShortcuts.filter(
-              (entry) => entry.group === group,
-            )}
-            key={group}
-            platform={platform}
-            title={group}
-            type="contextual"
-          />
-        ))}
-      </Accordion.Root>
+      {searching ? (
+        <Found entries={found} nameOf={nameOf} platform={platform} />
+      ) : (
+        <Tabs.Root
+          className={styles.situations}
+          onValueChange={(value) => {
+            const chosen = situations.find((entry) => entry === value);
+            if (chosen !== undefined) {
+              setSituation(chosen);
+            }
+          }}
+          orientation="vertical"
+          value={situation}
+        >
+          <Tabs.List
+            aria-label={t('commands.reference-situations')}
+            className={styles.rail}
+          >
+            {situations.map((value) => (
+              <Tabs.Trigger
+                className={styles.situation}
+                key={value}
+                value={value}
+              >
+                {nameOf(value)}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+          <Tabs.Content
+            className={styles.shown}
+            key={situation}
+            value={situation}
+          >
+            <Entries
+              entries={listed.filter((entry) => entry.situation === situation)}
+              platform={platform}
+            />
+          </Tabs.Content>
+        </Tabs.Root>
+      )}
     </section>
   );
 }
 
-function ReferenceSection({
+function Found({
+  entries,
+  nameOf,
+  platform,
+}: {
+  readonly entries: readonly Listed[];
+  readonly nameOf: (situation: Situation) => string;
+  readonly platform: Platform;
+}) {
+  const { t } = useTranslator();
+  const state = useModelStore((value) => value);
+
+  return (
+    <div className={styles.shown}>
+      {situations.map((situation) => {
+        const here = entries.filter((entry) => entry.situation === situation);
+        const needed = neededFor(situation, state);
+        return here.length === 0 ? null : (
+          <section
+            aria-label={nameOf(situation)}
+            className={styles.found}
+            key={situation}
+          >
+            <h3 className={styles.foundHeading}>
+              {needed === undefined ? nameOf(situation) : t(needed)}
+            </h3>
+            <Entries entries={here} platform={platform} />
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Entries({
   entries,
   platform,
-  title,
-  type,
 }: {
-  readonly entries: readonly ShortcutEntry[];
+  readonly entries: readonly Listed[];
   readonly platform: Platform;
-  readonly title: CommandMessageId;
-  readonly type: 'command' | 'contextual';
 }) {
   const { t } = useTranslator();
 
   return (
-    <Accordion.Item className={styles.group} value={`${type}-${title}`}>
-      <Accordion.Header className={styles.groupHeading}>
-        <Accordion.Trigger className={styles.disclosure}>
-          <span>{t(title)}</span>
-          <span aria-hidden="true" className={styles.count}>
-            {entries.length}
+    <ul className={styles.entries}>
+      {entries.map((entry) => (
+        <li
+          className={styles.entry}
+          data-command-id={entry.contextual ? undefined : entry.id}
+          data-contextual-id={entry.contextual ? entry.id : undefined}
+          key={`${entry.contextual ? 'contextual' : 'command'}-${entry.id}`}
+        >
+          <span className={styles.label}>
+            {shortcutLabelText(entry.label, t)}
           </span>
-          <ChevronDownIcon aria-hidden="true" className={styles.chevron} />
-        </Accordion.Trigger>
-      </Accordion.Header>
-      <Accordion.Content>
-        <ul className={styles.entries}>
-          {entries.map((entry) => (
-            <li
-              className={styles.entry}
-              data-command-id={type === 'command' ? entry.id : undefined}
-              data-contextual-id={type === 'contextual' ? entry.id : undefined}
-              key={entry.id}
-            >
-              <span className={styles.label}>
-                {shortcutLabelText(entry.label, t)}
-              </span>
-              <div className={styles.keys}>
-                {referenceKeys(entry.shortcuts, platform, t).map((keys) => (
-                  <kbd className={styles.key} key={keys}>
-                    {keys}
-                  </kbd>
-                ))}
-              </div>
-              <span className={styles.when}>{t(entry.when)}</span>
-            </li>
-          ))}
-        </ul>
-      </Accordion.Content>
-    </Accordion.Item>
+          <div className={styles.keys}>
+            {referenceKeys(entry.shortcuts, platform, t).map((keys) => (
+              <kbd className={styles.key} key={keys}>
+                {keys}
+              </kbd>
+            ))}
+          </div>
+          {entry.when !== undefined && explained.has(entry.situation) && (
+            <span className={styles.when}>{t(entry.when)}</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
+}
+
+function selectedName(
+  state: State,
+  t: StudioTranslator['t'],
+): string | undefined {
+  const [only] = state.selection;
+  const element =
+    only !== undefined && situationOf(state) === 'element'
+      ? elementById(state, only)
+      : undefined;
+  return element === undefined
+    ? undefined
+    : elementLabel(element, elementsById(state.present.elements), t);
 }
 
 function referenceKeys(
@@ -216,9 +321,6 @@ function referenceKeys(
   t: StudioTranslator['t'],
 ): readonly string[] {
   const chords = shortcutsOn(shortcuts, platform);
-  if (chords.length === 0) {
-    return [t('commands.no-shortcut')];
-  }
   const allArrows =
     chords.length === resizeKeys.length &&
     resizeKeys.every((key) => chords.some((chord) => chord.key === key));

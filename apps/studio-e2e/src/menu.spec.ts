@@ -56,21 +56,9 @@ test('every item is reached, run and left by the keyboard alone', async ({
   await page.keyboard.press('ArrowDown');
   await expect(menuItem(page, 'Open')).toBeFocused();
 
-  for (const name of [
-    'Save',
-    'Save as',
-    'Export',
-    'New model',
-    /^Appearance: /u,
-    /^Language: /u,
-    'Undo',
-  ]) {
+  for (const name of ['Save', 'Save as', 'Export', 'New model', 'Undo']) {
     await page.keyboard.press('ArrowDown');
-    await expect(
-      typeof name === 'string'
-        ? menuItem(page, name)
-        : page.getByRole('menuitem', { name }),
-    ).toBeFocused();
+    await expect(menuItem(page, name)).toBeFocused();
   }
 
   await page.keyboard.press('Enter');
@@ -87,6 +75,19 @@ test('every item is reached, run and left by the keyboard alone', async ({
 
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(menuButton(page)).toBeFocused();
+});
+
+test('the menu fits a laptop window without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openFile(page, featureCompleteFile);
+  await openMenu(page);
+
+  await expect(menuItem(page, 'Convert to a Saerskriven model')).toBeVisible();
+  expect(
+    await page
+      .getByRole('menu')
+      .evaluate((menu) => menu.scrollHeight <= menu.clientHeight),
+  ).toBe(true);
 });
 
 test('the canvas stays live behind the open menu', async ({ page }) => {

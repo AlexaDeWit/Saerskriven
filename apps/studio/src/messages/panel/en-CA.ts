@@ -12,11 +12,7 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
   'expand-pane': 'Expand pane',
   'collapse-pane': 'Collapse pane',
   'restore-pane-width': 'Restore pane width',
-  'several-selected': {
-    one: '{count} element selected. Select one of them to record a threat against it.',
-    other:
-      '{count} elements selected. Select one of them to record a threat against it.',
-  },
+  'actions-for': 'Actions for {name}',
   'add-threat': 'Add a threat',
   'no-threats': 'No threats are recorded against this element.',
   'no-model-threats': 'No threats are recorded in this model.',

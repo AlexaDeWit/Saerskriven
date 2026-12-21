@@ -1,6 +1,3 @@
-import { focusAddExisting, offersExisting } from '../canvas/add-existing.js';
-import { mergeable } from '../canvas/merge-into.js';
-import { focusSelectionControl } from '../canvas/selection-control.js';
 import { useSnap } from '../canvas/snap.js';
 import { ExternalLinkIcon } from '@radix-ui/react-icons';
 import { DropdownMenu } from 'radix-ui';
@@ -19,7 +16,6 @@ import {
   holdsUnsavedWork,
   isDirty,
   needsCloseGuard,
-  renameable,
 } from '../store/selectors.js';
 import { nameOf } from '../store/state.js';
 import { useModelStore } from '../store/store.js';
@@ -99,7 +95,7 @@ export type StudioMenuProps = {
   readonly triggerRef?: RefObject<HTMLButtonElement | null>;
 };
 
-/** The non-modal file, edit and project menu, as row one of the chrome card. */
+/** The non-modal menu of the file and the app, as row one of the chrome card. */
 export function StudioMenu({
   session,
   colourMode,
@@ -192,7 +188,7 @@ function MenuPanel({
   session,
   unsaved,
 }: MenuPanelProps) {
-  const closeFocus = useCloseFocus(focusOpenEditor);
+  const closeFocus = useCloseFocus();
   const { t } = useTranslator();
 
   return (
@@ -202,32 +198,29 @@ function MenuPanel({
       {...panelPlacement}
       className={styles.panel}
     >
+      <FileState dirty={dirty} />
+      <DropdownMenu.Separator className={styles.rule} />
       <FileMenu session={session} unsaved={unsaved} />
       <DropdownMenu.Separator className={styles.rule} />
-      <AppearanceMenu mode={colourMode} onChange={onColourModeChange} />
-      <LanguageMenu />
-      <DropdownMenu.Separator className={styles.rule} />
-      <EditMenu />
-      <DropdownMenu.Separator className={styles.rule} />
-      <ViewMenu />
+      <HistoryMenu />
       <DropdownMenu.Separator className={styles.rule} />
       <DropdownMenu.Group>
-        <DropdownMenu.Label className={styles.heading}>
-          {t('menu.project')}
-        </DropdownMenu.Label>
+        <MenuCommand command="threat-register" />
+        <MenuCommand command="model-panel" />
+      </DropdownMenu.Group>
+      <DropdownMenu.Separator className={styles.rule} />
+      <DropdownMenu.Group>
+        <AppearanceMenu mode={colourMode} onChange={onColourModeChange} />
+        <LanguageMenu />
+        <SnapCommand />
+      </DropdownMenu.Group>
+      <DropdownMenu.Separator className={styles.rule} />
+      <DropdownMenu.Group>
+        <MenuCommand command="shortcut-reference" />
         <ProjectLink href="https://github.com/AlexaDeWit/Saerskriven">
           {t('menu.view-source')}
         </ProjectLink>
       </DropdownMenu.Group>
-      <DropdownMenu.Separator className={styles.rule} />
-      <DropdownMenu.Group>
-        <DropdownMenu.Label className={styles.heading}>
-          {t('commands.group-help')}
-        </DropdownMenu.Label>
-        <MenuCommand command="shortcut-reference" />
-      </DropdownMenu.Group>
-      <DropdownMenu.Separator className={styles.rule} />
-      <FileState dirty={dirty} />
     </DropdownMenu.Content>
   );
 }
@@ -235,15 +228,17 @@ function MenuPanel({
 function FileState({ dirty }: { readonly dirty: boolean }) {
   const file = useModelStore((state) => state.file);
   const { t } = useTranslator();
-  const named = {
-    name: nameOf(file, t('defaults.untitled-model')),
-    format: formatFiles[formatOf(file)].label,
-  };
+  const format = formatFiles[formatOf(file)].label;
 
   return (
-    <DropdownMenu.Group className={styles.about}>
-      <p className={styles.state} data-testid="file-state">
-        {t(dirty ? 'menu.file-state-dirty' : 'menu.file-state-clean', named)}
+    <DropdownMenu.Group className={styles.about} data-testid="file-state">
+      <p className={styles.fileName}>
+        {nameOf(file, t('defaults.untitled-model'))}
+      </p>
+      <p className={styles.state}>
+        {t(dirty ? 'menu.file-state-dirty' : 'menu.file-state-clean', {
+          format,
+        })}
       </p>
     </DropdownMenu.Group>
   );
@@ -278,9 +273,6 @@ function FileMenu({
 
   return (
     <DropdownMenu.Group>
-      <DropdownMenu.Label className={styles.heading}>
-        {t('commands.group-file')}
-      </DropdownMenu.Label>
       <UnsavedChangesCommand
         asking={askingOpen}
         asksFirst={unsaved}
@@ -339,62 +331,26 @@ function FileMenu({
   );
 }
 
-function EditMenu() {
-  const { t } = useTranslator();
+function HistoryMenu() {
   const undoable = useModelStore(canUndo);
   const redoable = useModelStore(canRedo);
-  const nothing = useModelStore((state) => state.selection.length === 0);
-  const renamable = useModelStore(renameable);
-  const addable = useModelStore(offersExisting);
-  const merging = useModelStore(mergeable);
 
   return (
     <DropdownMenu.Group>
-      <DropdownMenu.Label className={styles.heading}>
-        {t('commands.group-edit')}
-      </DropdownMenu.Label>
       <MenuCommand command="undo" disabled={!undoable} />
       <MenuCommand command="redo" disabled={!redoable} />
-      <Submenu trigger={t('menu.arrange')}>
-        {(
-          [
-            'align-left',
-            'align-centre',
-            'align-right',
-            'align-top',
-            'align-middle',
-            'align-bottom',
-            'distribute-horizontal',
-            'distribute-vertical',
-          ] as const
-        ).map((command) => (
-          <MenuCommand command={command} disabled={nothing} key={command} />
-        ))}
-      </Submenu>
-      <MenuCommand command="rename" disabled={!renamable} />
-      <MenuCommand command="add-existing" disabled={!addable} />
-      <MenuCommand command="merge-into" disabled={!merging} />
-      <MenuCommand command="delete-from-model" disabled={nothing} />
     </DropdownMenu.Group>
   );
 }
 
-function ViewMenu() {
+function SnapCommand() {
   const { t } = useTranslator();
   const snapping = useSnap();
-  const nothing = useModelStore((state) => state.selection.length === 0);
 
   return (
-    <DropdownMenu.Group>
-      <DropdownMenu.Label className={styles.heading}>
-        {t('commands.group-view')}
-      </DropdownMenu.Label>
-      <MenuCommand command="threat-register" />
-      <MenuCommand command="fit-selection" disabled={nothing} />
-      <MenuCommand command="snap-to-grid">
-        {t(snapping ? 'menu.snap-on' : 'menu.snap-off')}
-      </MenuCommand>
-    </DropdownMenu.Group>
+    <MenuCommand command="snap-to-grid">
+      {t(snapping ? 'menu.snap-on' : 'menu.snap-off')}
+    </MenuCommand>
   );
 }
 
@@ -422,10 +378,6 @@ function ExportMenu() {
 
 function nothingAsked(): void {
   return undefined;
-}
-
-function focusOpenEditor(): boolean {
-  return focusSelectionControl() || focusAddExisting();
 }
 
 function useAsking(

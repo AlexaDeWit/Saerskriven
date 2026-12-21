@@ -37,7 +37,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'label-delete-from-model': 'Supprimer du modèle',
   'label-add-existing': 'Ajouter un élément existant',
   'label-merge-into': 'Fusionner un élément dans celui-ci',
-  'label-rename': 'Renommer la sélection',
+  'label-rename': 'Renommer',
   'label-model-panel': 'Modèle',
   'label-focus-threats': 'Aller aux menaces',
   'label-threat-register': 'Registre des menaces',
@@ -66,57 +66,17 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'label-accent-strong': 'Accentuation forte {slot}',
   'label-accent-light': 'Accentuation légère {slot}',
   'label-shortcut-reference': 'Raccourcis clavier',
-  'when-selection-outside-fields-and-overlays':
-    'Avec une sélection sur le canevas, hors des champs de texte et des menus ouverts',
-  'when-outside-text-fields': 'Hors des champs de texte',
-  'when-anywhere': 'Partout dans le studio',
-  'when-file-menu': 'Depuis le menu Fichier',
-  'when-view-menu': 'Depuis le menu Affichage',
-  'when-merge-into':
-    'Depuis le menu Édition, quand un seul élément est sélectionné et que le modèle en contient un autre du même genre',
-  'when-selection-outside-fields':
-    'Avec une sélection sur le canevas, hors des champs de texte',
   'when-selection-exists-outside-fields':
     'Une sélection existe sur le canevas et le focus est hors des champs de texte',
-  'when-one-renameable-item':
-    'Un seul élément renommable du canevas est sélectionné',
-  'when-model-panel':
-    'Le focus est hors des champs de texte et des menus ouverts. Ouvre sur l’onglet Menaces avec le focus sur celui-ci et vide la sélection du canevas, ou referme si déjà affiché',
-  'when-threat-register':
-    'Le focus est hors des champs de texte et des menus ouverts. Ouvre le registre par-dessus le canevas avec le focus sur sa première ligne, ou y ramène le focus s’il est déjà ouvert',
   'when-one-item-outside-fields':
     'Un seul élément du canevas est sélectionné et le focus est hors des champs de texte',
-  'when-outside-fields': 'Le focus est hors des champs de texte',
-  'when-one-flow-selected': 'Un seul flux est sélectionné',
-  'when-one-item-selected': 'Un seul élément du canevas est sélectionné',
-  'when-several-diagrams':
-    'Le modèle contient plus d’un diagramme et le focus est hors des champs de texte',
-  'when-diagram-switcher': 'Depuis le sélecteur de diagramme',
-  'when-diagram-switcher-with-diagram':
-    'Depuis le sélecteur de diagramme, tant que le modèle contient un diagramme',
   'when-select-tool':
     'Hors des champs de texte. Échap annule le placement et vide la sélection',
   'when-hand-tool':
     'Maintenez Espace pour un outil Main temporaire, hors des champs de texte',
-  'when-accent-bar':
-    'Depuis la barre d’accentuation, avec un élément ou un flux sélectionné',
-  'when-outside-fields-and-menus':
-    'Le focus est hors des champs de texte et des menus ouverts',
-  'group-file': 'Fichier',
   'group-edit': 'Édition',
-  'group-view': 'Affichage',
-  'group-diagram': 'Diagramme',
   'group-tools': 'Outils',
   'group-accent': 'Accentuation',
-  'group-help': 'Aide',
-  'group-canvas-navigation': 'Navigation sur le canevas',
-  'group-canvas-editing': 'Édition sur le canevas',
-  'group-flow-route': 'Tracé du flux',
-  'group-placement': 'Placement',
-  'group-connecting': 'Connexion',
-  'group-text-editing': 'Édition de texte',
-  'group-panels': 'Volets',
-  'group-toolbars': 'Barres d’outils',
   'key-choose-bend-segment': 'Choisir un segment pour le nouveau coude',
   'key-commit-bend': 'Amorcer ou terminer le placement du coude',
   'key-cancel-bend': 'Annuler la modification du coude',
@@ -200,11 +160,21 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-when-inside-list':
     'Le focus est dans la liste d’Ajouter un élément existant ou dans celle d’un champ de menace, d’élément, de mesure ou d’hypothèse existante',
   'key-when-inside-toolbar':
-    'Le focus est dans les outils ou dans la barre d’accentuation',
+    'Le focus est dans les outils, dans la barre d’accentuation ou dans la barre d’outils d’une sélection',
+  'situation-element': 'Un élément sélectionné',
+  'situation-anywhere': 'Partout',
+  'situation-tools': 'Outils',
+  'situation-diagram': 'Sur le diagramme',
+  'situation-several': 'Plusieurs éléments sélectionnés',
+  'situation-flow': 'Un flux sélectionné',
+  'situation-drawing': 'Placement et tracé',
+  'situation-typing': 'Saisie de texte',
+  'situation-lists': 'Volets, listes et barres d’outils',
+  'select-element-first': 'Sélectionnez d’abord un élément',
+  'select-several-first': 'Sélectionnez d’abord plusieurs éléments',
+  'select-flow-first': 'Sélectionnez d’abord un flux',
   'reference-close': 'Fermer les raccourcis clavier',
-  'reference-introduction':
-    'Les raccourcis ne fonctionnent que dans les contextes indiqués. Une commande tapée dans un champ de texte reste à ce champ, sauf indication contraire de son contexte.',
-  'no-shortcut': 'Aucun raccourci',
+  'reference-situations': 'Situations',
   'arrow-keys': 'Touches fléchées',
   'shift-arrow': 'Maj+Flèche',
   'key-name-control': 'Ctrl',

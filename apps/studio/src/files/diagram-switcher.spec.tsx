@@ -127,6 +127,26 @@ describe('the diagram switcher', () => {
     expect(item('Rename diagram').getAttribute('data-disabled')).toBeNull();
   });
 
+  it('offers Add existing element only while the diagram on screen leaves an element of the model off', async () => {
+    const user = userEvent.setup();
+    modelStore.setState(initialState(sampleModel), true);
+    mounted();
+
+    await user.click(switcher('Diagram: Main'));
+    await screen.findByRole('menu');
+    expect(
+      item('Add existing element').getAttribute('data-disabled'),
+    ).not.toBeNull();
+
+    act(() => {
+      modelStore.setState(initialState(twoDiagramModel), true);
+    });
+
+    const offered = item('Add existing element');
+    expect(offered.getAttribute('data-disabled')).toBeNull();
+    expect(offered.getAttribute('aria-keyshortcuts')).toBe('E');
+  });
+
   it('lists every diagram by title and switches on a choice', async () => {
     const user = userEvent.setup();
     modelStore.setState(initialState(twoDiagramModel), true);
@@ -266,6 +286,9 @@ describe('the diagram switcher', () => {
     expect(screen.queryByRole('menuitemradio')).toBeNull();
     expect(
       screen.queryByRole('menuitem', { name: 'Rename diagram' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Add existing element' }),
     ).toBeNull();
 
     await user.click(item('New diagram'));
