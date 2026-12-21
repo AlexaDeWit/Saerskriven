@@ -22,7 +22,7 @@ const workspace = featureCompleteWorkspace();
 const search = (args: Parameters<typeof searchThreats>[1]) =>
   answerOf(searchThreats(workspace, args));
 
-describe('what saer_search_threats finds', () => {
+describe('what saer_find finds among threats', () => {
   it('matches every threat of the fixture where nothing narrows it', () => {
     expect(search({ response_format: 'concise' }).counts.matched).toBe(24);
   });

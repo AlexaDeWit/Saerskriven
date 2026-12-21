@@ -114,9 +114,7 @@ export function listOffsetSchema(entries: string) {
     .int()
     .nonnegative()
     .optional()
-    .describe(
-      `${entries} to skip, default 0. A list that would pass 16 KB of text stops early and carries \`nextOffset\`, the offset to read on from.`,
-    );
+    .describe(`${entries} to skip: the \`nextOffset\` of the last page.`);
 }
 
 /**
@@ -161,7 +159,7 @@ export function renderCounts(
 export function noDiagramNamed(name: string): readonly string[] {
   return [
     `The model holds no diagram named ${quotedForTerminal(name)}.`,
-    'Call saer_inspect for the id and the title of every diagram it holds.',
+    'Call saer_overview for the id and the title of every diagram it holds.',
   ];
 }
 

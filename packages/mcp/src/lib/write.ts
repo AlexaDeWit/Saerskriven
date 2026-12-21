@@ -47,7 +47,7 @@ import {
  * retrying. `WouldDrop` carries what the file holds that this version cannot
  * read, which the write would drop. `NotKept` carries what an edit made the
  * model hold that the file's format does not keep as designed, and the
- * Saerskriven YAML file beside it that `saer_import` would convert it to.
+ * Saerskriven YAML file beside it that `saer_new` `import` would convert it to.
  * `PastReadBound` keeps every file this server writes one it can read again.
  */
 export type WriteFailure = Data.TaggedEnum<{
@@ -102,7 +102,7 @@ export const revisionArgumentSchema = fileArgumentSchema.extend({
   revision: z
     .string()
     .describe(
-      'The revision handle the last read of this file returned. The write is refused when the file no longer hashes to it, checked when this call reads the file and again immediately before the file is replaced, which means something else wrote the file and the edit has to be reconsidered against what it holds now. The second check is not a lock: a save landing between it and the replacement is still overwritten.',
+      'The `revision` your last read of this file returned. A file changed since is refused, so read it again.',
     ),
 });
 
@@ -118,9 +118,6 @@ export const writeReportOutputSchema = writeReportSchema.extend({
 
 /** {@link writeReportSchema} as the value a write tool builds. */
 export type WriteReport = z.infer<typeof writeReportSchema>;
-
-/** The size bound a write tool's description names, in MiB. */
-export const readBoundPhrase = `${String(readLimits.maxTextBytes / 1_048_576)} MiB, the size this server reads`;
 
 /** The file a write produced, as the lines its text result carries. */
 export function renderWriteReport(report: WriteReport): readonly string[] {
@@ -198,7 +195,7 @@ export function renderWriteFailure(failure: WriteFailure): readonly string[] {
     ],
     NotKept: ({ file, format, features, target }) => [
       `The file ${quotedForTerminal(file)} was not written: a ${formatTexts[format]} file does not keep what this batch makes the model hold: ${features.map(featureText).join('; ')}.`,
-      `Convert it to a Saerskriven model with saer_import (file ${quotedForTerminal(file)}, target ${quotedForTerminal(target)}) and edit the new file, or leave that out of the batch.`,
+      `Convert it to a Saerskriven model with saer_new \`import\` (file ${quotedForTerminal(file)}, target ${quotedForTerminal(target)}) and change the new file, or leave that out of the batch.`,
     ],
     Occupied: ({ file }) => [
       `The file ${quotedForTerminal(file)} is already there, and this tool writes only a path that is free.`,

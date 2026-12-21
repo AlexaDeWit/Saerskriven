@@ -144,20 +144,20 @@ moves every element only at the edit that needs version 3.
 A release that reads only versions 1 and 2 refuses a version 3 file, so three
 tools say when they write one:
 
-- `saer_edit` answers `movedToVersion3` for a batch that moves a file read as
-  version 1 or 2 to version 3 ([writing](mcp.md#writing)).
-- `saer_import` answers `movedToVersion3` where the model it converts is
-  written as version 3.
+- `saer_change` answers `movedToVersion3` for a batch that moves a file read
+  as version 1 or 2 to version 3 ([writing](mcp.md#writing)).
+- `saer_new` with `action` `import` answers `movedToVersion3` where the model
+  it converts is written as version 3.
 - `saer convert` warns on standard error whenever the document it writes is
   version 3, since a conversion is not an edit and holds no earlier model.
 
-The studio says nothing of the version it saves. `saer_create` writes an empty
-model, which is version 2, and nothing is said at a move back to version 2.
-`saer validate` and every MCP result that names a Saerskriven YAML file name
-the version a save of the model writes. A share link, the studio's clipboard
-and its recovery snapshot carry the text or the document a save writes, so
-they follow the same rule, and the snapshot keeps no retained document for a
-Saerskriven YAML file, which its save does not read.
+The studio says nothing of the version it saves. `saer_new` with `action`
+`create` writes an empty model, which is version 2, and nothing is said at a
+move back to version 2. `saer validate` and every MCP result that names a
+Saerskriven YAML file name the version a save of the model writes. A share link,
+the studio's clipboard and its recovery snapshot carry the text or the document
+a save writes, so they follow the same rule, and the snapshot keeps no retained
+document for a Saerskriven YAML file, which its save does not read.
 
 ## `formatVersion`
 
@@ -205,9 +205,9 @@ only on a threat that applies to the model, under the rule above for a key
 added after a version's first release. A `false` written by hand is therefore
 removed by the next save. The studio sets a threat's flag under the threat's
 [attached elements](studio.md#attached-elements) and an assumption's on
-[the model panel](studio.md#the-model-panel). `saer_edit` sets either through
-the operations that link a [threat](mcp.md#threats) or an
-[assumption](mcp.md#mitigations-and-assumptions) to the model and unlink it.
+[the model panel](studio.md#the-model-panel). `saer_change` sets either
+through `appliesToModel` on a `put` of a [threat](mcp.md#threats) or an
+[assumption](mcp.md#mitigations-and-assumptions).
 
 The second is an element's `accent`, which [Accents](#accents) describes.
 
@@ -218,8 +218,8 @@ An assumption that leaves the key out links no element, and a write states it
 only on an assumption that links one, under the rule above for a key added
 after a version's first release. Version 3 holds the same optional key. The
 studio links an assumption to an element on the element's
-[Details tab](studio.md#assumptions-on-an-element), and `saer_edit` through
-`link_assumption_to_element` and `unlink_assumption_from_element`
+[Details tab](studio.md#assumptions-on-an-element), and `saer_change` through
+the `elements` of a `put` of the assumption
 ([assumptions](mcp.md#mitigations-and-assumptions)).
 
 The fourth is `links`, on an element of every kind, a threat, a mitigation and
@@ -235,7 +235,7 @@ read refuses any other at the path of the link, as it refuses any value the
 model refuses. Nothing in Saerskriven fetches a link. A Threat Dragon save
 holds none and reports each element, threat and mitigation whose links it
 dropped. The studio edits links in a [Links group](studio.md#links), and
-`saer_edit` through the add and replace operations and `set_element_details`
+`saer_change` through the `links` of a `put` of the record
 ([links](mcp.md#links)).
 
 The fifth is `tags`, on an element of every kind and a threat: a list of short
@@ -253,8 +253,8 @@ element and threat whose tags it dropped, and an OTM import keeps the tags of
 its components, dataflows and threats, but not the project's. The studio edits
 tags in a [Tags field](studio.md#tags) and filters the threat register by one,
 `saer render --tag` keeps the register's threats that carry one, and
-`saer_edit` takes them on the element operations, `add_threat` and
-`replace_threat` ([tags](mcp.md#tags)).
+`saer_change` takes them on a `put` of an element or a threat
+([tags](mcp.md#tags)).
 
 Everything else is breaking: a rename, a type change, a removal, or a new key
 whose absence means nothing. That takes a new `formatVersion`, and a new
@@ -288,7 +288,7 @@ a version carries is a change to its wire schema, deliberately.
 A key this release does not declare is not a refusal. The read drops it and
 reports it as an `undeclared` divergence naming its path, so a file written
 by a later release of its version still reads here, minus what this release has
-no home for. Its `saer_edit`, and `saer convert` rewriting the file in place,
+no home for. Its `saer_change`, and `saer convert` rewriting the file in place,
 refuse to write such a file unless the call says to drop the key
 ([writing](mcp.md#writing), [usage](../README.md#usage)), while the studio, a
 conversion to another file, and a release from before that refusal drop it.
@@ -371,7 +371,7 @@ outside the bound no longer opens.
 The bound is the model's (`geometryLimits` in `@saerskriven/model`), which
 every format reads through, so a Threat Dragon or an OTM file is held to it
 too. [Position and size](studio.md#moving-resizing-and-arranging) in the
-studio and [the geometry edits](mcp.md#geometry) of `saer_edit` refuse the
+studio and [the geometry changes](mcp.md#geometry) of `saer_change` refuse the
 same numbers.
 
 ## Security facts
@@ -434,7 +434,7 @@ of the eight keys reads as no accent and is reported as a `narrowed`
 divergence naming the element and the text, so a file holding a key a later
 release adds still opens. The v2 to v3 step moves such a text onto the
 placement as the file states it, and the read reports it there. A write drops
-it, so `saer_edit`, and `saer convert` rewriting the file in place, refuse on
+it, so `saer_change`, and `saer convert` rewriting the file in place, refuse on
 the terms of an undeclared key ([Reading](#reading)), and the studio's next
 save writes no accent for that element. A value that is not text is refused at
 its path, as any mistyped key is. In a version 1 file, `accent` is an

@@ -35,7 +35,7 @@ function pairTree(
   return Result.getOrThrow(openWorkspace({ root, file: 'first.yaml' }));
 }
 
-describe('what saer_compare reports', () => {
+describe('what the compare report of saer_report gives', () => {
   it('finds no difference between a file and itself', () => {
     const result = answerOf(compare(pairTree(), { other: 'second.yaml' }));
     expect(result.differ).toBe(false);

@@ -462,7 +462,7 @@ describe('what an applied edit writes', () => {
       refusedAsNotKept(attempt(), [addedMitigation(dragonThreat)]),
     ).toEqual([
       `The file "${dragonFile}" was not written: a Threat Dragon file does not keep what this batch makes the model hold: a mitigation's title, a status its threat's status does not give, an empty mitigation, a mitigation on no threat or on more than one, or more than one mitigation on a threat.`,
-      `Convert it to a Saerskriven model with saer_import (file "${dragonFile}", target "dragon.yaml") and edit the new file, or leave that out of the batch.`,
+      `Convert it to a Saerskriven model with saer_new \`import\` (file "${dragonFile}", target "dragon.yaml") and change the new file, or leave that out of the batch.`,
     ]);
   });
 

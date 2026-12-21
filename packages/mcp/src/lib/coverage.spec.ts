@@ -30,7 +30,7 @@ const { model } = reading;
 const placedIds = (section: 'unanalyzed' | 'perElement') =>
   answerOf(coverage(workspace, { section }))[section].map((row) => row.id);
 
-describe('the summary saer_coverage answers with', () => {
+describe('the summary the coverage report answers with', () => {
   it('counts the drawn elements no threat references', () => {
     const unanalyzed = new Set<string>(
       elementsWithoutThreats(model).map(({ id }) => id),
@@ -85,7 +85,7 @@ describe('the summary saer_coverage answers with', () => {
   });
 });
 
-describe('a section of saer_coverage', () => {
+describe('a section of the coverage report', () => {
   it('lists the drawn elements the model coverage query calls unanalyzed', () => {
     const unanalyzed = new Set<string>(
       elementsWithoutThreats(model).map(({ id }) => id),
@@ -121,7 +121,7 @@ describe('a section of saer_coverage', () => {
   });
 });
 
-describe('saer_coverage narrowed to one diagram', () => {
+describe('the coverage report narrowed to one diagram', () => {
   const tree = sharedTree();
   const shared = answerOf(readNamed(tree, undefined)).model;
 
@@ -151,7 +151,7 @@ describe('saer_coverage narrowed to one diagram', () => {
   });
 });
 
-describe('saer_coverage of a model of many systems', () => {
+describe('the coverage report of a model of many systems', () => {
   const large = largeModelWorkspace(16);
   const all = answerOf(coverage(large, { section: 'perElement' }));
 
@@ -167,7 +167,7 @@ describe('saer_coverage of a model of many systems', () => {
     expect(next.counts.offset).toBe(all.counts.returned);
     expect(next.perElement[0]?.id).not.toBe(all.perElement[0]?.id);
     expect(renderCoverage(all).at(-1)).toBe(
-      `rows: ${String(all.counts.returned)} of ${String(all.counts.matched)}, from offset 0. Call saer_coverage with \`offset\` ${String(all.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
+      `rows: ${String(all.counts.returned)} of ${String(all.counts.matched)}, from offset 0. Call saer_report \`coverage\` with \`offset\` ${String(all.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
     );
   });
 });

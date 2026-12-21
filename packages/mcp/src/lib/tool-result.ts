@@ -29,7 +29,7 @@ export type WithBlocks<Answer> = {
 
 /**
  * {@link toolResult} for a result carrying content blocks after its text,
- * such as an image or a share link. The blocks travel beside the answer, so
+ * such as an image. The blocks travel beside the answer, so
  * what they hold stays out of `structuredContent`.
  */
 export function attachedToolResult<Answer extends Record<string, unknown>>(

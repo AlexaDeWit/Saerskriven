@@ -292,8 +292,8 @@ to the file.
 
 Open reads an OTM or TM-BOM file into a new native model, and so do
 `saer convert` ([usage](../README.md#usage)) and the MCP server's
-`saer_import` ([the MCP server](mcp.md)). Content decides the format, in JSON
-or YAML syntax alike, and the reading passes the same size, depth and alias
+`saer_new` `import` ([the MCP server](mcp.md)). Content decides the format, in
+JSON or YAML syntax alike, and the reading passes the same size, depth and alias
 bounds as any other file. Ids Saerskriven generates use an ASCII alphabet the
 canvas can address.
 

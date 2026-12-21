@@ -13,64 +13,52 @@ import {
 } from '@modelcontextprotocol/server';
 import { Result } from 'effect';
 import {
-  coverage,
-  coverageDescription,
-  coverageArgumentsSchema,
-  coverageResultSchema,
-  renderCoverage,
-} from './coverage.js';
+  changeHelp,
+  changeHelpArgumentsSchema,
+  changeHelpDescription,
+  changeHelpResultSchema,
+  changeDescription,
+  renderChangeHelp,
+} from './change-help.js';
 import {
-  createArgumentsSchema,
-  createDescription,
-  createModel,
-} from './create.js';
-import {
-  editArgumentsSchema,
-  editDescription,
-  editModel,
+  changeArgumentsSchema,
+  changeModel,
   editOutputSchema,
   renderEdit,
 } from './edit.js';
 import {
-  getElement,
-  getElementArgumentsSchema,
-  getElementDescription,
-  getElementResultSchema,
-  renderElementRecord,
-} from './get-element.js';
+  find,
+  findArgumentsSchema,
+  findDescription,
+  findResultSchema,
+  renderFind,
+} from './find.js';
 import {
-  getThreat,
-  getThreatArgumentsSchema,
-  getThreatDescription,
-  getThreatResultSchema,
-  renderThreatRecord,
-} from './get-threat.js';
+  get,
+  getArgumentsSchema,
+  getDescription,
+  getResultSchema,
+  renderGet,
+} from './get.js';
 import {
   hostRoundLimits,
   hostTurnOf,
   workspaceForCall,
 } from './host-directories.js';
 import {
-  importArgumentsSchema,
-  importDescription,
-  importIntoModel,
-  importOutputSchema,
-  renderImport,
-} from './import.js';
+  newArgumentsSchema,
+  newDescription,
+  newModel,
+  newOutputSchema,
+  renderNew,
+} from './new.js';
 import {
-  inspect,
-  inspectArgumentsSchema,
-  inspectDescription,
-  inspectOutputSchema,
-  renderInspection,
-} from './inspect.js';
-import {
-  register,
-  registerDescription,
-  registerArgumentsSchema,
-  registerResultSchema,
-  renderRegisterResult,
-} from './register.js';
+  overview,
+  overviewArgumentsSchema,
+  overviewDescription,
+  overviewOutputSchema,
+  renderOverview,
+} from './overview.js';
 import {
   renderDiagram,
   renderDiagramArgumentsSchema,
@@ -79,6 +67,13 @@ import {
   renderDrawing,
   type RasterizerAssets,
 } from './render-diagram.js';
+import {
+  renderReport,
+  report,
+  reportArgumentsSchema,
+  reportDescription,
+  reportOutputSchema,
+} from './report.js';
 import {
   PromptFailure,
   promptMessages,
@@ -101,71 +96,25 @@ import {
   reviewModelDescription,
 } from './review-model.js';
 import {
-  renderElementSearch,
-  searchElements,
-  searchElementsArgumentsSchema,
-  searchElementsDescription,
-  searchElementsResultSchema,
-} from './search-elements.js';
-import {
-  renderRecordSearch,
-  searchRecords,
-  searchRecordsArgumentsSchema,
-  searchRecordsDescription,
-  searchRecordsResultSchema,
-} from './search-records.js';
-import {
-  renderThreatSearch,
-  searchThreats,
-  searchThreatsArgumentsSchema,
-  searchThreatsDescription,
-  searchThreatsResultSchema,
-} from './search-threats.js';
-import {
-  renderShareLink,
-  shareLink,
-  shareLinkDescription,
-  shareLinkArgumentsSchema,
-  shareLinkOutputSchema,
-  type BrotliModule,
-} from './share-link.js';
-import {
   stridePass,
   stridePassArgumentsSchema,
   stridePassDescription,
 } from './stride-pass.js';
 import { published } from './published-schema.js';
 import { attachedToolResult, toolResult } from './tool-result.js';
-import {
-  compare,
-  compareArgumentsSchema,
-  compareDescription,
-  compareResultSchema,
-  renderComparison,
-} from './compare.js';
-import {
-  renderValidation,
-  validate,
-  validateDescription,
-  validateArgumentsSchema,
-  validateOutputSchema,
-} from './validate.js';
-import { renderWriteReport, writeReportOutputSchema } from './write.js';
 import type { ModelWorkspace } from './workspace.js';
 
 /** The name the server reports to a host, and the prefix every tool carries. */
 export const serverName = 'saerskriven';
 
 /**
- * What the server object needs: where it may read, which build it is, where a
- * render finds the rasterizer module and its faces, and where a share link
- * finds the brotli module.
+ * What the server object needs: where it may read, which build it is, and
+ * where a drawing finds the rasterizer module and its faces.
  */
 export type SaerskrivenServerOptions = {
   readonly workspace: ModelWorkspace;
   readonly version: string;
   readonly rasterizer: RasterizerAssets;
-  readonly brotli: BrotliModule;
 };
 
 const uncached: CacheHint = { ttlMs: 0, cacheScope: 'private' };
@@ -208,9 +157,7 @@ export function createSaerskrivenServer(
   );
   const within = withinReach(server, options.workspace);
   readTools(server, within);
-  queryTools(server, within);
   drawingTools(server, options, within);
-  sharingTools(server, options, within);
   writeTools(server, within);
   resources(server, options);
   prompts(server, within);
@@ -253,120 +200,51 @@ function fileTool<
 
 function readTools(server: McpServer, within: Within): void {
   server.registerTool(
-    'saer_inspect',
+    'saer_overview',
     {
-      title: 'Inspect a threat model',
-      description: inspectDescription,
-      inputSchema: published(inspectArgumentsSchema),
-      outputSchema: published(inspectOutputSchema),
+      title: 'Orient on a threat model',
+      description: overviewDescription,
+      inputSchema: published(overviewArgumentsSchema),
+      outputSchema: published(overviewOutputSchema),
       annotations: reads,
     },
-    fileTool(within, inspect, renderInspection),
+    fileTool(within, overview, renderOverview),
   );
   server.registerTool(
-    'saer_validate',
+    'saer_find',
     {
-      title: 'Check a threat model file',
-      description: validateDescription,
-      inputSchema: published(validateArgumentsSchema),
-      outputSchema: published(validateOutputSchema),
+      title: 'Find elements, threats or records',
+      description: findDescription,
+      inputSchema: published(findArgumentsSchema),
+      outputSchema: published(findResultSchema),
       annotations: reads,
     },
-    fileTool(within, validate, renderValidation),
+    fileTool(within, find, renderFind),
   );
   server.registerTool(
-    'saer_compare',
+    'saer_get',
     {
-      title: 'Compare two threat models that share ids',
-      description: compareDescription,
-      inputSchema: published(compareArgumentsSchema),
-      outputSchema: published(compareResultSchema),
+      title: 'Read one record with what surrounds it',
+      description: getDescription,
+      inputSchema: published(getArgumentsSchema),
+      outputSchema: published(getResultSchema),
+      annotations: reads,
+    },
+    fileTool(within, get, renderGet),
+  );
+  server.registerTool(
+    'saer_report',
+    {
+      title: 'Write a long view of a threat model',
+      description: reportDescription,
+      inputSchema: published(reportArgumentsSchema),
+      outputSchema: published(reportOutputSchema),
       annotations: reads,
     },
     (args, ctx) =>
       within(ctx, [args.file, args.other], (workspace) =>
-        toolResult(compare(workspace, args), renderComparison),
+        toolResult(report(workspace, args), renderReport),
       ),
-  );
-  server.registerTool(
-    'saer_coverage',
-    {
-      title: 'Report what a threat model covers',
-      description: coverageDescription,
-      inputSchema: published(coverageArgumentsSchema),
-      outputSchema: published(coverageResultSchema),
-      annotations: reads,
-    },
-    fileTool(within, coverage, renderCoverage),
-  );
-  server.registerTool(
-    'saer_register',
-    {
-      title: 'Write the threat register',
-      description: registerDescription,
-      inputSchema: published(registerArgumentsSchema),
-      outputSchema: published(registerResultSchema),
-      annotations: reads,
-    },
-    fileTool(within, register, renderRegisterResult),
-  );
-}
-
-function queryTools(server: McpServer, within: Within): void {
-  server.registerTool(
-    'saer_search_elements',
-    {
-      title: 'Find elements of a threat model',
-      description: searchElementsDescription,
-      inputSchema: published(searchElementsArgumentsSchema),
-      outputSchema: published(searchElementsResultSchema),
-      annotations: reads,
-    },
-    fileTool(within, searchElements, renderElementSearch),
-  );
-  server.registerTool(
-    'saer_search_threats',
-    {
-      title: 'Find threats of a threat model',
-      description: searchThreatsDescription,
-      inputSchema: published(searchThreatsArgumentsSchema),
-      outputSchema: published(searchThreatsResultSchema),
-      annotations: reads,
-    },
-    fileTool(within, searchThreats, renderThreatSearch),
-  );
-  server.registerTool(
-    'saer_search_records',
-    {
-      title: 'Find mitigations and assumptions of a threat model',
-      description: searchRecordsDescription,
-      inputSchema: published(searchRecordsArgumentsSchema),
-      outputSchema: published(searchRecordsResultSchema),
-      annotations: reads,
-    },
-    fileTool(within, searchRecords, renderRecordSearch),
-  );
-  server.registerTool(
-    'saer_get_threat',
-    {
-      title: 'Read one threat in full',
-      description: getThreatDescription,
-      inputSchema: published(getThreatArgumentsSchema),
-      outputSchema: published(getThreatResultSchema),
-      annotations: reads,
-    },
-    fileTool(within, getThreat, renderThreatRecord),
-  );
-  server.registerTool(
-    'saer_get_element',
-    {
-      title: 'Read one element and its neighbourhood',
-      description: getElementDescription,
-      inputSchema: published(getElementArgumentsSchema),
-      outputSchema: published(getElementResultSchema),
-      annotations: reads,
-    },
-    fileTool(within, getElement, renderElementRecord),
   );
 }
 
@@ -376,7 +254,7 @@ function drawingTools(
   within: Within,
 ): void {
   server.registerTool(
-    'saer_render_diagram',
+    'saer_draw',
     {
       title: 'Draw a diagram as a picture',
       description: renderDiagramDescription,
@@ -394,65 +272,41 @@ function drawingTools(
   );
 }
 
-function sharingTools(
-  server: McpServer,
-  options: SaerskrivenServerOptions,
-  within: Within,
-): void {
-  server.registerTool(
-    'saer_share_link',
-    {
-      title: 'Share a threat model as a link',
-      description: shareLinkDescription,
-      inputSchema: published(shareLinkArgumentsSchema),
-      outputSchema: published(shareLinkOutputSchema),
-      annotations: reads,
-    },
-    (args, ctx) =>
-      within(ctx, [args.file], async (workspace) =>
-        attachedToolResult(
-          await shareLink(workspace, options.brotli, args),
-          renderShareLink,
-        ),
-      ),
-  );
-}
-
 function writeTools(server: McpServer, within: Within): void {
   server.registerTool(
-    'saer_edit',
+    'saer_change',
     {
-      title: 'Edit a threat model',
-      description: editDescription,
-      inputSchema: published(editArgumentsSchema),
+      title: 'Change a threat model',
+      description: changeDescription,
+      inputSchema: published(changeArgumentsSchema),
       outputSchema: published(editOutputSchema),
       annotations: { ...writes, destructiveHint: true },
     },
-    fileTool(within, editModel, renderEdit),
+    fileTool(within, changeModel, renderEdit),
   );
   server.registerTool(
-    'saer_create',
+    'saer_change_help',
     {
-      title: 'Start a threat model',
-      description: createDescription,
-      inputSchema: published(createArgumentsSchema),
-      outputSchema: published(writeReportOutputSchema),
-      annotations: { ...writes, destructiveHint: false },
+      title: 'Read the fields of a change',
+      description: changeHelpDescription,
+      inputSchema: published(changeHelpArgumentsSchema),
+      outputSchema: published(changeHelpResultSchema),
+      annotations: reads,
     },
-    fileTool(within, createModel, renderWriteReport),
+    (args) => toolResult(changeHelp(args), renderChangeHelp),
   );
   server.registerTool(
-    'saer_import',
+    'saer_new',
     {
-      title: 'Convert a foreign threat model',
-      description: importDescription,
-      inputSchema: published(importArgumentsSchema),
-      outputSchema: published(importOutputSchema),
+      title: 'Start or convert a threat model',
+      description: newDescription,
+      inputSchema: published(newArgumentsSchema),
+      outputSchema: published(newOutputSchema),
       annotations: { ...writes, destructiveHint: false },
     },
     (args, ctx) =>
       within(ctx, [args.file, args.target], (workspace) =>
-        toolResult(importIntoModel(workspace, args), renderImport),
+        toolResult(newModel(workspace, args), renderNew),
       ),
   );
 }
@@ -533,7 +387,7 @@ function resourceOrThrow(
       RasterizerFailed: () =>
         new ProtocolError(
           ProtocolErrorCode.InternalError,
-          'This install could not draw the diagram as a PNG. Call saer_render_diagram for the reason.',
+          'This install could not draw the diagram as a PNG. Call saer_draw for the reason.',
         ),
     }),
   );
@@ -551,11 +405,11 @@ function promptOrThrow(
           NoModel: () =>
             'There is no model to read. Name a readable model file in `file`, under the server root or a directory the host lists, or start the server with --file.',
           NoSuchDiagram: () =>
-            'The model holds no diagram with that id or title. Call saer_inspect for the id and the title of every diagram it holds.',
+            'The model holds no diagram with that id or title. Call saer_overview for the id and the title of every diagram it holds.',
           NoSuchElement: () =>
-            'The model holds no element with that id or name. Call saer_search_elements for the ids of its elements.',
+            'The model holds no element with that id or name. Call saer_find with `type` `elements` for the ids of its elements.',
           SharedName: () =>
-            'Several elements carry that name. Name the element by its id, which saer_search_elements reports.',
+            'Several elements carry that name. Name the element by its id, which saer_find reports.',
           UncoveredKind: () =>
             'A STRIDE pass runs over an actor, a process, a store or a flow, and that element is none of these.',
         }),

@@ -20,7 +20,7 @@ const byNumber = <Threat extends { readonly number: number }>(
   return ordered;
 };
 
-describe('what saer_register writes', () => {
+describe('what the register report writes', () => {
   it('carries the markdown the render package writes for the model', () => {
     const model = answerOf(readNamed(workspace, undefined)).model;
     expect(answerOf(register(workspace, {})).markdown).toEqual(
@@ -35,7 +35,7 @@ describe('what saer_register writes', () => {
   });
 });
 
-describe('saer_register narrowed by filters', () => {
+describe('the register report narrowed by filters', () => {
   it('writes the register of only the threats the filters keep', () => {
     const model = answerOf(readNamed(workspace, undefined)).model;
     const kept = model.threats.filter(({ status }) => status === 'open');
@@ -73,7 +73,7 @@ describe('the register of a model of many systems', () => {
       ),
     );
     expect(renderRegisterResult(first)).toContain(
-      "Narrow it with saer_register's `diagram`, `element`, `status`, `severity` or `tag`, or read one threat in full with saer_get_threat.",
+      'Narrow it with `diagram`, `element`, `status`, `severity` or `tag`, or read one threat in full with saer_get.',
     );
   });
 

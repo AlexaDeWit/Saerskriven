@@ -27,11 +27,7 @@ import { Result } from 'effect';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { flowEndSchema } from './element-rows.js';
-import {
-  defaultedFileSentence,
-  fileArgumentSchema,
-  pathReach,
-} from './path-arguments.js';
+import { fileArgumentSchema, pathReach } from './path-arguments.js';
 import {
   readNamed,
   readingSchema,
@@ -68,10 +64,10 @@ export const renderDiagramArgumentsSchema = fileArgumentSchema.extend({
     .string()
     .optional()
     .describe(
-      'Which diagram to draw, named by its id or its exact title. An id is tried first. A model holding one diagram does not have to name it; a model holding several is refused until this names one.',
+      'The diagram, by id or exact title. Needed where the model has more than one.',
     ),
   showThreatLabels: diagramOptionsSchema.shape.showThreatLabels.describe(
-    'Show threat badges. Defaults to true. Set false for architecture diagrams.',
+    'Show threat badges, default true.',
   ),
   width: z
     .int()
@@ -79,13 +75,13 @@ export const renderDiagramArgumentsSchema = fileArgumentSchema.extend({
     .max(mcpImageLongEdge)
     .optional()
     .describe(
-      `The pixel length of the longer edge of the image, whichever edge that is. It defaults to ${String(mcpImageLongEdge)}, which is what a host downscales an image block to, and it cannot be asked for larger than that.`,
+      `Pixels on the longer edge, default and most ${String(mcpImageLongEdge)}.`,
     ),
   out: z
     .string()
     .optional()
     .describe(
-      `Where to also write the PNG. ${pathReach} The path has to end in ${imageExtension}, in any case, since that is what the bytes are, and a path already holding a file is refused rather than replaced. Left out, nothing is written and the image reaches you in the result alone.`,
+      `Also write the PNG here, a free path ending in ${imageExtension}. ${pathReach}`,
     ),
 });
 
@@ -106,7 +102,7 @@ const writtenImageSchema = z.object({
 });
 
 /**
- * What `saer_render_diagram` answers with. The picture's bytes travel in the
+ * What `saer_draw` answers with. The picture's bytes travel in the
  * result's image block alone.
  */
 export const renderDiagramResultSchema = readingSchema.extend({
@@ -135,12 +131,8 @@ export function imageLinkDescription(width: number, height: number): string {
 export type DrawnDiagram = WithBlocks<RenderDiagramResult>;
 
 export const renderDiagramDescription = [
-  'Draw one diagram of a Saerskriven threat model as a picture and return it as a PNG image block, so you can see the shape of the system rather than read a listing of its parts.',
-  'Call this when the geometry matters: which elements a trust boundary encloses, where a flow runs, what the diagram looks like to the people who drew it. Do not call it to enumerate elements or threats, which saer_search_elements and saer_search_threats answer in a fraction of the context a picture costs.',
-  defaultedFileSentence,
-  '`diagram` names which diagram to draw by id or exact title, and a model of one diagram does not need it. `width` is the pixel length of the longer edge. `out` also writes the PNG to the path it names, which comes back as a resource link.',
-  `The image is always PNG, never SVG, and never larger than ${String(mcpImageLongEdge)} pixels on its longer edge. A flow whose endpoint names an element the canvas draws as no box is left out of the drawing, and the text of the result names every such endpoint, so a picture is not the whole diagram where that list is not empty.`,
-  'Called without `out` this tool writes nothing. Called with it, it writes that one PNG and never a model, and it refuses a path that is already taken rather than replacing what is there.',
+  'Draw one diagram as a PNG image block, to see its shape: what a trust boundary encloses and where flows run. Do not call it to list elements or threats; saer_find does that in a fraction of the context.',
+  'The result names any flow left out because an end is drawn as no box. Writes only to a free `out` path.',
 ].join(' ');
 
 /** One diagram as a picture, or the lines saying why there is none. */

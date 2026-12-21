@@ -54,7 +54,7 @@ projects and keeps none, and no codec keeps an `undeclared` key.
 `unreadByThisVersion` says whether a divergence names what this version cannot
 read, which a later release may have written: an `undeclared` key, or an
 accent value the model has no key for. That write keeps neither, and
-`saer_edit`, and `saer convert` rewriting a file in place, refuse to drop them
+`saer_change`, and `saer convert` rewriting a file in place, refuse to drop them
 unless the call says to.
 
 ## Capabilities
@@ -81,8 +81,8 @@ it: a loss is left out only where a write of the model before the edit with
 just those records taken from reports it too, so a loss that needs any other
 part of the edit, such as that record placed on a second diagram, still
 counts. The studio leaves off the controls that would make what
-the open file's format does not keep, and `saer_edit` refuses a batch that
-would, naming `saer_import` as the convert step. A spec checks each
+the open file's format does not keep, and `saer_change` refuses a batch that
+would, naming `saer_new` `import` as the convert step. A spec checks each
 declaration against the table in `docs/formats.md`, cell by cell, and checks
 Threat Dragon's against what its write reports: a model using each feature
 reports each code declared for it and no other feature's, and a model that

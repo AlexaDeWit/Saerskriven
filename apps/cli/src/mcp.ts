@@ -7,7 +7,6 @@ import {
   createSaerskrivenServer,
   openWorkspace,
   renderWorkspaceFailure,
-  type BrotliModule,
   type RasterizerAssets,
   type Reach,
 } from '@saerskriven/mcp';
@@ -22,7 +21,6 @@ import {
   usageError,
   type CommandOutcome,
 } from './outcome.js';
-import { brotliModule } from './share.js';
 import { cliVersion } from './version.js';
 
 /**
@@ -54,14 +52,6 @@ export function rasterizerIn(assets: string): RasterizerAssets {
   return () => pngAssets(assets);
 }
 
-/**
- * Where one server gets its brotli module, read through the process-wide
- * module cache, which re-reads a refusal.
- */
-export function brotliIn(assets: string): BrotliModule {
-  return () => brotliModule(assets);
-}
-
 /** The two streams a server carries the protocol over. */
 export type McpStreams = {
   readonly input: Readable;
@@ -83,13 +73,11 @@ export function serveMcp(
       Promise.resolve(usageError(lines(...renderWorkspaceFailure(failure)))),
     onSuccess: (workspace) => {
       const rasterizer = rasterizerIn(assets);
-      const brotli = brotliIn(assets);
       const factory: McpServerFactory = () =>
         createSaerskrivenServer({
           workspace,
           version: cliVersion,
           rasterizer,
-          brotli,
         });
       return servedOverStdio(factory, streams);
     },

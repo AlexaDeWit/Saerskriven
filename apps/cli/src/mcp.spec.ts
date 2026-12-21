@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fakeAssets, scratchDirectory } from './cli.fixtures.js';
-import { brotliIn, mcpOptionsSchema, rasterizerIn, serveMcp } from './mcp.js';
+import { mcpOptionsSchema, rasterizerIn, serveMcp } from './mcp.js';
 
 const served = (root: string) => {
   const input = new PassThrough();
@@ -36,10 +36,7 @@ const disposable = (): string => fakeAssets(scratchDirectory('mcp'));
 const loaders: readonly [
   string,
   (assets: string) => () => Result.Result<unknown, string>,
-][] = [
-  ['rasterizer', rasterizerIn],
-  ['brotli module', brotliIn],
-];
+][] = [['rasterizer', rasterizerIn]];
 
 describe.each(loaders)('the %s one server reads', (_what, readIn) => {
   it('answers every call from bytes read once, the directory gone', () => {

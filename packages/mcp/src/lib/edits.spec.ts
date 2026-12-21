@@ -615,7 +615,7 @@ describe('what unplace_element does', () => {
     expect(refused).toMatchObject({ failure: { _tag: 'LastPlacement' } });
     expect(
       Result.isFailure(refused) ? refusalOf(refused.failure) : undefined,
-    ).toContain('remove_element');
+    ).toContain('remove the element instead');
   });
 });
 
@@ -764,7 +764,7 @@ describe('a diagram an edit names by its exact title', () => {
     });
     expect(
       Result.isFailure(refused) ? refusalOf(refused.failure) : undefined,
-    ).toContain('saer_inspect');
+    ).toContain('saer_overview');
   });
 });
 

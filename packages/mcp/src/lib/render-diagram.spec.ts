@@ -30,7 +30,7 @@ import { noRasterizer } from './server.fixtures.js';
 
 const drawable = drawableTree();
 
-describe('what saer_render_diagram refuses', () => {
+describe('what saer_draw refuses', () => {
   it('names the reason where this install carries no rasterizer', async () => {
     expect(
       refusalOf(await renderDiagram(drawable, noRasterizer, {}))[0],
@@ -94,7 +94,7 @@ describe('what saer_render_diagram refuses', () => {
   });
 });
 
-describe.skipIf(rasterizerUnbuilt)('what saer_render_diagram draws', () => {
+describe.skipIf(rasterizerUnbuilt)('what saer_draw draws', () => {
   it('hides threat labels on request without changing the model revision', async () => {
     const args = { file: twoDiagramsFile, diagram: 'storefront', width: 320 };
     const shown = answerOf(

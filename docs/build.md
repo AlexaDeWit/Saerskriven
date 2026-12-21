@@ -40,7 +40,7 @@ it holds four kinds of file.
   the catalog and the lockfile.
 - **The rasterizer module**, described [below](#the-svg-rasterizer).
 - **The brotli module**, described [below](#the-brotli-module), which
-  `saer share` and the MCP server's `saer_share_link` compress a link with.
+  `saer share` compresses a link with.
 - **Five Liberation faces and their licence**, copied out of the store path
   `SAERSKRIVEN_FONTS_DIR` names. Every dev shell exports it from the pinned
   nixpkgs' `liberation_ttf`, so the fonts' provenance is the `nixpkgs` revision

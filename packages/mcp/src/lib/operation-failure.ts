@@ -21,7 +21,8 @@ export type ReferenceHolder = {
  * `diagram` that is no diagram's id and the exact title of more than one,
  * naming their ids, or a reference the edit stored that still names nothing
  * once the batch's last edit has run, its issue's path starting at the
- * holder's field.
+ * holder's field, or a `saer_change` that no edit of the model expresses,
+ * such as a new record missing a field it needs.
  */
 export type EditFailure = Data.TaggedEnum<{
   AmbiguousDiagram: {
@@ -31,6 +32,9 @@ export type EditFailure = Data.TaggedEnum<{
   UnresolvedReference: {
     readonly holder: ReferenceHolder;
     readonly issue: ParseIssue;
+  };
+  RefusedChange: {
+    readonly reason: string;
   };
 }>;
 
@@ -43,12 +47,16 @@ export const EditFailure = Data.taggedEnum<EditFailure>();
 /** What the server or the model said about a refused edit, as one line. */
 export function describeEditRefusal(
   failure: OperationFailure | EditFailure,
+  noun: 'edit' | 'change' = 'edit',
 ): string {
   if (EditFailure.$is('AmbiguousDiagram')(failure)) {
-    return `More than one diagram has the title ${quotedForTerminal(failure.name)} (${failure.diagramIds.map((id) => quotedForTerminal(id)).join(', ')}), and none has it as its id, so name the one this edit changes by its id.`;
+    return `More than one diagram has the title ${quotedForTerminal(failure.name)} (${failure.diagramIds.map((id) => quotedForTerminal(id)).join(', ')}), and none has it as its id, so name the one this ${noun} changes by its id.`;
   }
   if (EditFailure.$is('UnresolvedReference')(failure)) {
-    return `After the last edit of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this edit stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
+    return `After the last edit of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this ${noun} stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
+  }
+  if (EditFailure.$is('RefusedChange')(failure)) {
+    return `The change does not apply: ${failure.reason.replace(/\.$/u, '')}.`;
   }
   return describeOperationFailure(failure);
 }
@@ -70,7 +78,7 @@ export function describeOperationFailure(failure: OperationFailure): string {
     RefusedTitleCharacter: ({ diagramId, at }) =>
       `The title for diagram ${quotedForTerminal(diagramId)} carries a character the model does not accept, at index ${String(at)}.`,
     DiagramNotEmpty: ({ diagramId, elements }) =>
-      `Diagram ${quotedForTerminal(diagramId)} still holds ${String(elements)} ${elements === 1 ? 'element' : 'elements'}, and only an empty diagram is removed. Take an element also on another diagram off it with unplace_element, and remove the others with remove_element.`,
+      `Diagram ${quotedForTerminal(diagramId)} still holds ${String(elements)} ${elements === 1 ? 'element' : 'elements'}, and only an empty diagram is removed. Take an element also on another diagram off it with unplace_element, and remove the others.`,
     UnknownElement: ({ elementId }) =>
       `The model holds no element ${quotedForTerminal(elementId)}.`,
     ElementNotOnDiagram: ({ elementId, diagramId }) =>
@@ -78,7 +86,7 @@ export function describeOperationFailure(failure: OperationFailure): string {
     ElementAlreadyOnDiagram: ({ elementId, diagramId }) =>
       `Diagram ${quotedForTerminal(diagramId)} already draws element ${quotedForTerminal(elementId)}, and an element is drawn at most once on each diagram.`,
     LastPlacement: ({ elementId, diagramId }) =>
-      `Diagram ${quotedForTerminal(diagramId)} is the last one drawing element ${quotedForTerminal(elementId)}, and every element is drawn on a diagram: remove the element with remove_element instead.`,
+      `Diagram ${quotedForTerminal(diagramId)} is the last one drawing element ${quotedForTerminal(elementId)}, and every element is drawn on a diagram: remove the element instead.`,
     InvalidPlacement: ({ elementId, diagramId }) =>
       `The placement of element ${quotedForTerminal(elementId)} on diagram ${quotedForTerminal(diagramId)} is refused: it holds geometry the element's kind does not take, or a flow end the diagram cannot draw. An end attached to an element the diagram draws holds no position, and every other end holds one.`,
     ElementOnSeveralDiagrams: ({ elementId, diagramIds }) =>

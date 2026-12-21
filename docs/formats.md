@@ -31,9 +31,9 @@ write reports ([capabilities](../packages/formats/README.md#capabilities)).
 The studio and the tools act on those declarations. While a Threat Dragon
 file is open, the studio leaves off the controls that would make what the
 file does not keep as designed, and offers to convert it
-([Files](studio.md#files)). `saer_edit` refuses a batch that makes a Threat
-Dragon file hold one of them, naming `saer_import`, which converts the file
-beside itself ([Writing](mcp.md#writing)).
+([Files](studio.md#files)). `saer_change` refuses a batch that makes a Threat
+Dragon file hold one of them, naming `saer_new` `import`, which converts the
+file beside itself ([Writing](mcp.md#writing)).
 
 | Part of the model                         | Saerskriven YAML | Threat Dragon | OTM          | TM-BOM       |
 | ----------------------------------------- | ---------------- | ------------- | ------------ | ------------ |
@@ -119,7 +119,7 @@ beside itself ([Writing](mcp.md#writing)).
     assumption's links go with the assumption.
 25. On components, dataflows and threats. The project's tags are not kept.
 26. A file a later release wrote can hold a key this release does not
-    declare. `saer_edit`, and `saer convert` rewriting the file in place,
+    declare. `saer_change`, and `saer convert` rewriting the file in place,
     refuse to drop it unless told to ([Reading](saerskriven-yaml.md#reading)).
 27. Kept on a save in the format the model was read from, such as styling,
     ports and an Elevation of Privilege card, since the save merges onto the

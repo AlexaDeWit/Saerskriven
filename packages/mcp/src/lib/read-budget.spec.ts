@@ -1,5 +1,4 @@
 import { readAnyFormat, saerskrivenYamlCodec } from '@saerskriven/formats';
-import { brotliUnbuilt } from '@saerskriven/formats/fixtures';
 import type { Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -12,7 +11,6 @@ import {
   resourceProseOf,
 } from '../fixtures.js';
 import { readBudget } from './budget.js';
-import { builtBrotli } from './brotli.fixtures.js';
 import { coverageSections } from './coverage.js';
 import { largeModel } from './large-model.fixtures.js';
 import { builtRasterizer, rasterizerUnbuilt } from './rasterizer.fixtures.js';
@@ -25,29 +23,30 @@ const systems = 32;
 const bytesOf = (texts: readonly string[]): number =>
   new TextEncoder().encode(texts.join('\n')).length;
 
-const outsideTheBudget: Readonly<Record<string, string>> = {
-  saer_share_link:
-    'its answer is the link the caller asked for, which grows with the model by design',
-};
+const outsideTheBudget: Readonly<Record<string, string>> = {};
 
 const toolCalls: readonly (readonly [string, Record<string, unknown>])[] = [
-  ['saer_inspect', {}],
-  ['saer_validate', {}],
-  ['saer_compare', { other: 'other.yaml' }],
-  ['saer_coverage', {}],
-  ...coverageSections.map((section) => ['saer_coverage', { section }] as const),
-  ['saer_register', {}],
-  ['saer_search_elements', {}],
-  ['saer_search_elements', { response_format: 'detailed' }],
-  ['saer_search_threats', {}],
-  ['saer_search_threats', { response_format: 'detailed' }],
-  ['saer_search_records', {}],
-  ['saer_search_records', { response_format: 'detailed' }],
-  ['saer_get_threat', { ref: '1' }],
-  ['saer_inspect', { diagram: 'read-and-render-s0' }],
-  ['saer_get_element', { element: 'el-read-s0', depth: 2 }],
-  ['saer_get_element', { element: 'tb-saerskriven-s0' }],
-  ['saer_get_element', { element: 'fl-open-s0' }],
+  ['saer_overview', {}],
+  ['saer_overview', { diagram: 'read-and-render-s0' }],
+  ['saer_report', { report: 'divergences' }],
+  ['saer_report', { report: 'compare', other: 'other.yaml' }],
+  ['saer_report', { report: 'coverage' }],
+  ...coverageSections.map(
+    (section) => ['saer_report', { report: 'coverage', section }] as const,
+  ),
+  ['saer_report', { report: 'register' }],
+  ['saer_find', { type: 'elements' }],
+  ['saer_find', { type: 'elements', response_format: 'detailed' }],
+  ['saer_find', { type: 'threats' }],
+  ['saer_find', { type: 'threats', response_format: 'detailed' }],
+  ['saer_find', { type: 'records' }],
+  ['saer_find', { type: 'records', response_format: 'detailed' }],
+  ['saer_get', { ref: '1' }],
+  ['saer_get', { ref: 'el-read-s0', depth: 2 }],
+  ['saer_get', { ref: 'tb-saerskriven-s0' }],
+  ['saer_get', { ref: 'fl-open-s0' }],
+  ['saer_get', { ref: 'mit-read-limits-s0' }],
+  ['saer_change_help', { topics: ['element', 'threat', 'place_element'] }],
 ];
 
 const model = largeModel(systems);
@@ -96,7 +95,6 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
       file: 'model.yaml',
       era: 'modern',
       rasterizer: rasterizerUnbuilt ? undefined : builtRasterizer,
-      brotli: brotliUnbuilt ? undefined : builtBrotli,
     });
     firstParse = Result.getOrThrow(readNamed(workspace, undefined)).model;
   }, 120_000);
@@ -157,7 +155,7 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
   describe.skipIf(rasterizerUnbuilt)('with the rasterizer built', () => {
     it('draws a diagram as a tool result and as a resource', async () => {
       const drawn = await fixture.client.callTool({
-        name: 'saer_render_diagram',
+        name: 'saer_draw',
         arguments: { diagram: 'read-and-render-s0' },
       });
       expect(drawn.isError ?? false).toBe(false);
@@ -168,11 +166,11 @@ describe(`every read of a model of ${String(systems)} systems`, () => {
   });
 
   it('leaves the parse every read shared as a fresh read of the file', async () => {
-    for (const args of [{}, { diagram: 'read-and-render-s0' }]) {
-      await fixture.client.callTool({
-        name: 'saer_share_link',
-        arguments: args,
-      });
+    for (const args of [
+      { report: 'register' },
+      { report: 'coverage', diagram: 'read-and-render-s0' },
+    ]) {
+      await fixture.client.callTool({ name: 'saer_report', arguments: args });
     }
     for (const [file, yaml] of [
       ['model.yaml', modelYaml],

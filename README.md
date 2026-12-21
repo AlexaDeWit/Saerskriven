@@ -291,7 +291,7 @@ as version 3 once it does not
 and a version 3 write says so on standard error, since a release reading only
 versions 1 and 2 refuses that file.
 The command line edits no model, so it refuses no edit on a Threat Dragon
-file's behalf: the studio and `saer_edit` leave off or refuse what a Threat
+file's behalf: the studio and `saer_change` leave off or refuse what a Threat
 Dragon file does not keep ([what each format keeps](docs/formats.md)), and
 `saer convert model.json --to saerskriven-yaml --out model.yaml` is the same
 convert step they name. A conversion to Threat Dragon still names on standard

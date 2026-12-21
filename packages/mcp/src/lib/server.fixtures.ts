@@ -9,7 +9,6 @@ import {
 } from '../fixtures.js';
 import type { RasterizerAssets } from './render-diagram.js';
 import { createSaerskrivenServer } from './server.js';
-import type { BrotliModule } from './share-link.js';
 import {
   openWorkspace,
   renderWorkspaceFailure,
@@ -23,7 +22,6 @@ type SessionRequest = {
   readonly roots?: HostRoots;
   readonly era: Era;
   readonly rasterizer?: RasterizerAssets;
-  readonly brotli?: BrotliModule;
 };
 
 /**
@@ -34,19 +32,11 @@ export const noRasterizer: RasterizerAssets = () =>
   Result.fail('this fixture carries no rasterizer module');
 
 /**
- * A brotli module an install does not have, which is what a share link
- * answers a host with where the module was never built.
- */
-export const noBrotli: BrotliModule = () =>
-  Result.fail('this fixture carries no brotli module');
-
-/**
  * A session over a linked in-memory pair against a server confined to
  * `root`. The server is served through `serveStdio` so it answers
  * `server/discover`, which a bare `McpServer.connect` does not. The
- * rasterizer defaults to {@link noRasterizer} and the brotli module to
- * {@link noBrotli}, since both are built from Rust and no dev shell exports
- * either, so a session that means neither to draw nor to share gets the
+ * rasterizer defaults to {@link noRasterizer}, since it is built from Rust
+ * and no dev shell exports it, so a session that means not to draw gets the
  * refusal rather than a skipped suite. `reach` makes the server follow its
  * host, and `roots` gives the client a list to answer `roots/list` with.
  */
@@ -66,7 +56,6 @@ export async function session(request: SessionRequest): Promise<McpSession> {
         workspace: workspace.success,
         version: '0.0.0-spec',
         rasterizer: request.rasterizer ?? noRasterizer,
-        brotli: request.brotli ?? noBrotli,
       }),
     { transport: serverSide, legacy: 'serve' },
   );

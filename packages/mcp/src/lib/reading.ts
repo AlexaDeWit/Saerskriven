@@ -52,7 +52,7 @@ export type Reading = z.infer<typeof readingSchema>;
 
 /**
  * The model a call names, or the default the server carries. A call naming
- * neither is refused, since `saer_inspect` is the tool that lists. The parse
+ * neither is refused, since `saer_overview` is the tool that lists. The parse
  * is {@link heldRead}'s, shared with every other read of the same bytes, so
  * a caller never changes the model it is handed.
  */
@@ -122,6 +122,6 @@ export function reportedReading(reading: ModelReading): Reading {
 function unnamed(workspace: ModelWorkspace): readonly string[] {
   return [
     `No file was named and this server carries no default, so there is nothing to read under ${quotedForTerminal(workspace.root)}.`,
-    'Name the model in the `file` argument. Calling saer_inspect with no argument lists the model files under the root.',
+    'Name the model in the `file` argument. Calling saer_overview with no argument lists the model files under the root.',
   ];
 }

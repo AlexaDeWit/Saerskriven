@@ -37,7 +37,7 @@ suite compares a write of the file's read with the file itself, and nothing
 rewrites the file, so a hand edit that leaves the writer's canonical form fails
 the suite. `.oxfmtrc.json` leaves the YAML here alone for the same reason. To
 get the canonical form, save the file from the studio or edit it through the
-MCP server's `saer_edit`, both of which write through the codec, or match the
+MCP server's `saer_change`, both of which write through the codec, or match the
 form by hand until the formats suite passes.
 
 Flow names are placed by `packages/canvas` on their own lines, clear of the

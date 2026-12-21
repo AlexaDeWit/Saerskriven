@@ -27,7 +27,7 @@ import { divergenceOutputSchema } from './divergence-output.js';
 import { readBudget } from './budget.js';
 import { boundaryReachOn } from './boundary-reach.js';
 import { candidateFiles } from './candidates.js';
-import { defaultedFileSentence, fileArgumentSchema } from './path-arguments.js';
+import { fileArgumentSchema } from './path-arguments.js';
 import {
   quotedList,
   readNamed,
@@ -50,16 +50,6 @@ import {
   type SearchCounts,
 } from './search.js';
 import type { ModelWorkspace } from './workspace.js';
-
-export const inspectDescription = [
-  "Read model metadata, model-wide assumptions, totals, format divergences and the model's outline: one row per diagram with its elements by kind, its open and total threats and its elements shared with other diagrams. A list of divergences too long for one result stops early, and saer_validate reads on from where it stopped.",
-  'Call first for an unread model. Quote its fresh `revision` in writes.',
-  'Work through a large model from here: the outline, then one diagram with `diagram`, then one element with saer_get_element, and search with the exact filters of saer_search_elements and saer_search_threats. Do not read the model file whole: it passes 25,000 tokens at two systems.',
-  "The outline is paged at 50 diagrams with `offset`. Name a `diagram`, by id or exact title, for that diagram's trust boundaries, each with how many elements it holds and how many flows cross it, paged with `offset` in its place.",
-  'Use saer_search_records for all mitigations and assumptions, including unlinked records.',
-  defaultedFileSentence,
-  'Without a default or `file`, list candidate files under the root with no revision. Read-only.',
-].join(' ');
 
 export const inspectArgumentsSchema = fileArgumentSchema.extend({
   diagram: z
@@ -144,13 +134,13 @@ const inspectedSchema = z
       .array(modelFeatureSchema)
       .optional()
       .describe(
-        'What the format does not keep as designed, by the rows of docs/formats.md. saer_edit refuses a batch that adds one; saer_import converts the file to Saerskriven YAML, which keeps all. Absent where the format keeps all.',
+        'What the format does not keep as designed, by the rows of docs/formats.md. saer_change refuses a batch that adds one; saer_new `import` converts the file to Saerskriven YAML, which keeps all. Absent where the format keeps all.',
       ),
     metadata: modelMetadataSchema,
     assumptions: z
       .array(conciseAssumptionSchema)
       .describe(
-        'The assumptions that apply to the model, in model order, each counting its links in `linkCount`. saer_search_records with `response_format` `detailed` lists them.',
+        'The assumptions that apply to the model, in model order, each counting its links in `linkCount`. saer_find `records` with `response_format` `detailed` lists them.',
       ),
     diagram: z
       .string()
@@ -174,7 +164,7 @@ const inspectedSchema = z
     totals: totalsSchema,
     divergences: z.array(divergenceSchema),
     divergenceCounts: searchCountsSchema.describe(
-      'Where `divergences` stands in the whole list. A list that would pass the size limit stops early, and saer_validate reads on from `nextOffset`.',
+      'Where `divergences` stands in the whole list. A list that would pass the size limit stops early, and saer_report `divergences` reads on from `nextOffset`.',
     ),
   });
 
@@ -208,12 +198,13 @@ export type InspectResult = z.infer<typeof inspectResultSchema>;
 export function inspect(
   workspace: ModelWorkspace,
   args: InspectArguments,
+  budget: number = readBudget,
 ): Result.Result<InspectResult, readonly string[]> {
   return args.file === undefined && workspace.defaultFile === undefined
     ? Result.succeed({ root: workspace.root, result: candidates(workspace) })
     : Result.flatMap(readNamed(workspace, args.file), (reading) =>
         Result.map(diagramsOf(reading.model, args.diagram), (named) =>
-          inspectionOf(workspace.root, reading, args, named),
+          inspectionOf(workspace.root, reading, args, named, budget),
         ),
       );
 }
@@ -249,6 +240,7 @@ function inspectionOf(
   reading: ModelReading,
   args: InspectArguments,
   named: readonly Diagram[],
+  budget: number,
 ): InspectResult {
   const { model } = reading;
   const drawnOn = diagramCountByElement(model);
@@ -284,7 +276,7 @@ function inspectionOf(
     (page) => ({ divergences: [...page.rows], divergenceCounts: page.counts }),
     (held) =>
       renderInspection(answer(held, { diagrams: [], diagramCounts: none })),
-    readBudget / 2,
+    budget / 2,
   );
   if (args.diagram === undefined) {
     return budgetedPage(
@@ -297,6 +289,7 @@ function inspectionOf(
           diagramCounts: page.counts,
         }),
       renderInspection,
+      budget,
     );
   }
   const diagramCounts = pageAt(named.length, 0, named.length);
@@ -321,6 +314,7 @@ function inspectionOf(
         boundaries: { boundaries: [...page.rows], boundaryCounts: page.counts },
       }),
     renderInspection,
+    budget,
   );
 }
 
@@ -405,7 +399,7 @@ function renderModel(
     ...(reading.notKept === undefined
       ? []
       : [
-          `not kept as designed: ${reading.notKept.join(', ')} (saer_edit refuses a batch that adds one; saer_import converts the file to Saerskriven YAML, which keeps all)`,
+          `not kept as designed: ${reading.notKept.join(', ')} (saer_change refuses a batch that adds one; saer_new \`import\` converts the file to Saerskriven YAML, which keeps all)`,
         ]),
     `title: ${escapedForTerminal(reading.metadata.title)}`,
     `owner: ${escapedForTerminal(reading.metadata.owner)}`,
@@ -423,7 +417,7 @@ function renderModel(
     ...readOnLines(
       reading.diagramCounts,
       'diagrams',
-      `Call saer_inspect with \`offset\` ${String(reading.diagramCounts.nextOffset)} for the rest, or name a \`diagram\` for its trust boundaries.`,
+      `Call saer_overview with \`offset\` ${String(reading.diagramCounts.nextOffset)} for the rest, or name a \`diagram\` for its trust boundaries.`,
     ),
     ...(reading.boundaries === undefined
       ? []
@@ -435,7 +429,7 @@ function renderModel(
             : readOnLines(
                 reading.boundaryCounts,
                 'trust boundaries',
-                `Call saer_inspect with this \`diagram\` and \`offset\` ${String(reading.boundaryCounts.nextOffset)} for the rest.`,
+                `Call saer_overview with this \`diagram\` and \`offset\` ${String(reading.boundaryCounts.nextOffset)} for the rest.`,
               )),
         ]),
     'divergences:',
@@ -445,7 +439,7 @@ function renderModel(
     ...readOnLines(
       reading.divergenceCounts,
       'divergences',
-      `Call saer_validate with \`offset\` ${String(reading.divergenceCounts.nextOffset)} for the rest.`,
+      `Call saer_report \`divergences\` with \`offset\` ${String(reading.divergenceCounts.nextOffset)} for the rest.`,
     ),
   ];
 }

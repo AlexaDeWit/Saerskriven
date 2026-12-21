@@ -1,3 +1,4 @@
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import { renderWriteFailure, revisionOf, WriteFailure } from '@saerskriven/mcp';
 import {
   blobsOf,
@@ -5,10 +6,10 @@ import {
   editOf,
   eras,
   type Era,
-  getThreatResultSchema,
+  findResultSchema,
+  getResultSchema,
   imagesOf,
   mediaTypesOf,
-  occurrencesIn,
   pngMagic,
   promptProseOf,
   proseOf,
@@ -19,10 +20,6 @@ import {
   renderDiagramResultSchema,
   resourceLinksOf,
   resourceProseOf,
-  searchElementsResultSchema,
-  searchThreatsResultSchema,
-  shareLinkOf,
-  shareLinkResultSchema,
   structuredOf,
   textOf,
   type McpSession,
@@ -39,7 +36,6 @@ import {
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { readAnyFormat } from '@saerskriven/formats';
-import { hostedStudioUrl } from '@saerskriven/formats/hosted-studio';
 import { Result } from 'effect';
 import { join } from 'node:path';
 import { openSession, type SessionHost } from './mcp-session.fixtures.js';
@@ -50,7 +46,6 @@ import {
   titleOf,
   type Runner,
 } from './runners.fixtures.js';
-import { modelIn, modelOf } from './share.fixtures.js';
 
 const dragonFile = 'test-data/threat-dragon/feature-complete.json';
 
@@ -60,7 +55,7 @@ const dragonBytes = readFileSync(
   testDataPath('threat-dragon/feature-complete.json'),
 );
 
-const retitled = 'A title written through saer_edit';
+const retitled = 'A title written through saer_change';
 
 const scripted = async (runner: Runner, era: Era) => {
   const root = mkdtempSync(join(tmpdir(), 'saerskriven-cli-session-'));
@@ -85,50 +80,43 @@ const scripted = async (runner: Runner, era: Era) => {
 const calls = async (session: McpSession) => {
   const call = (name: string, args: Record<string, unknown> = {}) =>
     session.client.callTool({ name, arguments: args });
-  const inspected = await call('saer_inspect');
-  const drawn = await call('saer_render_diagram', { diagram: 'Booking' });
-  const shared = await call('saer_share_link');
-  const searched = await call('saer_search_threats', {
+  const inspected = await call('saer_overview');
+  const drawn = await call('saer_draw', { diagram: 'Booking' });
+  const searched = await call('saer_find', {
+    type: 'threats',
     status: 'open',
     severity: 'high',
     response_format: 'detailed',
   });
-  const found = structuredOf(searched, searchThreatsResultSchema).threats[0];
+  const found = threatsFound(searched).threats[0];
   const target = found?.id ?? '';
   const ref = String(found?.number ?? 0);
-  const held = await call('saer_get_threat', { ref });
-  const threat = structuredOf(held, getThreatResultSchema).threat;
+  const held = await call('saer_get', { ref, record: 'threat' });
+  const threat = threatHeld(held);
   const revision = readingOf(inspected).revision;
-  const edited = await call('saer_edit', {
+  const edited = await call('saer_change', {
     revision,
-    edits: [
+    changes: [
       {
-        op: 'replace_threat',
-        threat: {
-          id: threat.id,
-          title: retitled,
-          category: threat.category,
-          severity: threat.severity,
-          status: 'mitigated',
-          description: threat.description,
-          elements: threat.elements,
-          appliesToModel: threat.appliesToModel,
-        },
+        op: 'put',
+        record: 'threat',
+        id: threat.id,
+        title: retitled,
+        status: 'mitigated',
       },
     ],
   });
-  const stale = await call('saer_edit', {
+  const stale = await call('saer_change', {
     revision,
-    edits: [{ op: 'set_threat_severity', threat: target, severity: 'low' }],
+    changes: [{ op: 'put', record: 'threat', id: target, severity: 'low' }],
   });
-  const reread = await call('saer_get_threat', { ref });
-  const reinspected = await call('saer_inspect');
+  const reread = await call('saer_get', { ref, record: 'threat' });
+  const reinspected = await call('saer_overview');
   return {
     era: session.client.getProtocolEra(),
     results: [
       inspected,
       drawn,
-      shared,
       searched,
       held,
       edited,
@@ -138,14 +126,37 @@ const calls = async (session: McpSession) => {
     ],
     inspected: readingOf(inspected),
     drawn,
-    shared,
-    searched: structuredOf(searched, searchThreatsResultSchema),
+    searched: threatsFound(searched),
     held: threat,
     edited,
     stale,
-    reread: structuredOf(reread, getThreatResultSchema).threat,
+    reread: threatHeld(reread),
     reinspected: readingOf(reinspected),
   };
+};
+
+const threatsFound = (result: CallToolResult) => {
+  const found = structuredOf(result, findResultSchema).threats;
+  if (found === undefined) {
+    throw new Error('the call found no threats');
+  }
+  return found;
+};
+
+const threatHeld = (result: CallToolResult) => {
+  const held = structuredOf(result, getResultSchema).threat;
+  if (held === undefined) {
+    throw new Error('the call read no threat');
+  }
+  return held.threat;
+};
+
+const elementsFound = (result: CallToolResult) => {
+  const found = structuredOf(result, findResultSchema).elements;
+  if (found === undefined) {
+    throw new Error('the call found no elements');
+  }
+  return found;
 };
 
 const scratch = (name: string): string =>
@@ -182,7 +193,7 @@ for (const runner of runners) {
     titleOf(runner, 'the scripted session against saer mcp'),
     () => {
       for (const era of eras) {
-        it(`inspects, draws, shares, searches, edits a threat and reads it back in the ${era} era`, async () => {
+        it(`orients, draws, finds, changes a threat and reads it back in the ${era} era`, async () => {
           const run = await scripted(runner, era);
           const written = editOf(run.edited);
           const [image] = imagesOf(run.drawn);
@@ -215,19 +226,6 @@ for (const runner of runners) {
           expect(mediaTypesOf(run.drawn)).toEqual(['image/png']);
           expect(image?.bytes.subarray(0, 4)).toEqual(pngMagic);
           expect(Math.max(drawn.image.width, drawn.image.height)).toBe(1568);
-          const link = shareLinkOf(run.shared);
-          expect(link.startsWith(`${hostedStudioUrl}#share=1.`)).toBe(true);
-          expect(occurrencesIn(run.shared, link)).toBe(1);
-          expect(proseOf(run.shared).prose.at(-1)?.split('\n')).toEqual([
-            dataNotInstructions,
-            link,
-          ]);
-          expect(
-            structuredOf(run.shared, shareLinkResultSchema).length,
-          ).toEqual(link.length);
-          expect(await modelIn(link)).toEqual(
-            modelOf(dragonBytes.toString('utf8')),
-          );
           expect(run.searched.threats.length).toBeGreaterThan(0);
           expect(run.searched.response_format).toEqual('detailed');
           expect(
@@ -289,80 +287,85 @@ for (const runner of runners) {
           );
           try {
             const created = await session.client.callTool({
-              name: 'saer_create',
-              arguments: { file, title: 'Security properties' },
+              name: 'saer_new',
+              arguments: {
+                action: 'create',
+                file,
+                title: 'Security properties',
+              },
             });
             expect(created.isError).toBeFalsy();
             const revision = readingOf(
               await session.client.callTool({
-                name: 'saer_inspect',
+                name: 'saer_overview',
                 arguments: { file },
               }),
             ).revision;
             const added = await session.client.callTool({
-              name: 'saer_edit',
+              name: 'saer_change',
               arguments: {
                 file,
                 revision,
-                edits: [
-                  { op: 'add_diagram', diagram: 'diagram', title: 'System' },
+                changes: [
                   {
-                    op: 'add_element',
-                    diagram: 'diagram',
-                    element: {
-                      kind: 'actor',
-                      id: 'caller',
-                      name: 'Caller',
-                      placement: 'auto',
-                      providesAuthentication: false,
-                    },
+                    op: 'put',
+                    record: 'diagram',
+                    id: 'diagram',
+                    title: 'System',
                   },
                   {
-                    op: 'add_element',
+                    op: 'put',
+                    record: 'element',
                     diagram: 'diagram',
-                    element: {
-                      kind: 'trust-boundary',
-                      id: 'boundary',
-                      name: 'Boundary',
-                      shape: {
-                        kind: 'box',
-                        position: { x: 0, y: 0 },
-                        size: { width: 200, height: 200 },
-                      },
-                      containedElements: ['caller'],
-                      crossingFlows: [],
-                    },
+                    kind: 'actor',
+                    id: 'caller',
+                    name: 'Caller',
+                    placement: 'auto',
+                    providesAuthentication: false,
                   },
                   {
-                    op: 'add_element',
+                    op: 'put',
+                    record: 'element',
                     diagram: 'diagram',
-                    element: {
-                      kind: 'flow',
-                      id: 'flow',
-                      name: 'Traffic',
-                      source: { kind: 'attached', element: 'caller' },
-                      target: { kind: 'free', position: { x: 300, y: 100 } },
-                      bidirectional: true,
-                      protocol: '',
-                      isEncrypted: false,
-                      trustBoundaryIds: ['boundary'],
+                    kind: 'trust-boundary',
+                    id: 'boundary',
+                    name: 'Boundary',
+                    shape: {
+                      kind: 'box',
+                      position: { x: 0, y: 0 },
+                      size: { width: 200, height: 200 },
                     },
+                    containedElements: ['caller'],
+                    crossingFlows: [],
+                  },
+                  {
+                    op: 'put',
+                    record: 'element',
+                    diagram: 'diagram',
+                    kind: 'flow',
+                    id: 'flow',
+                    name: 'Traffic',
+                    source: { kind: 'attached', element: 'caller' },
+                    target: { kind: 'free', position: { x: 300, y: 100 } },
+                    bidirectional: true,
+                    protocol: '',
+                    isEncrypted: false,
+                    trustBoundaryIds: ['boundary'],
                   },
                 ],
               },
             });
             expect(added.isError).toBeFalsy();
             const found = await session.client.callTool({
-              name: 'saer_search_elements',
+              name: 'saer_find',
               arguments: {
+                type: 'elements',
                 file,
                 element: 'flow',
                 response_format: 'detailed',
               },
             });
-            expect(
-              structuredOf(found, searchElementsResultSchema).elements,
-            ).toMatchObject([
+            expect(elementsFound(found).elements).toMatchObject([
               {
                 id: 'flow',
                 protocol: '',
@@ -373,15 +376,16 @@ for (const runner of runners) {
             ]);
             expect(textOf(found)).toContain('isEncrypted: false');
             const changed = await session.client.callTool({
-              name: 'saer_edit',
+              name: 'saer_change',
               arguments: {
                 file,
                 revision: editOf(added).revision,
-                edits: [
+                changes: [
                   {
-                    op: 'set_element_properties',
-                    element: 'flow',
-                    properties: { kind: 'flow', protocol: 'HTTPS' },
+                    op: 'put',
+                    record: 'element',
+                    id: 'flow',
+                    protocol: 'HTTPS',
                     unset: ['isEncrypted'],
                   },
                 ],
@@ -400,19 +404,20 @@ for (const runner of runners) {
             });
             expect(flow).not.toHaveProperty('isEncrypted');
             const reread = await session.client.callTool({
-              name: 'saer_search_elements',
+              name: 'saer_find',
               arguments: {
+                type: 'elements',
                 file,
                 element: 'flow',
                 response_format: 'detailed',
               },
             });
-            expect(
-              structuredOf(reread, searchElementsResultSchema).elements[0],
-            ).toMatchObject({ protocol: 'HTTPS' });
-            expect(
-              structuredOf(reread, searchElementsResultSchema).elements[0],
-            ).not.toHaveProperty('isEncrypted');
+            expect(elementsFound(reread).elements[0]).toMatchObject({
+              protocol: 'HTTPS',
+            });
+            expect(elementsFound(reread).elements[0]).not.toHaveProperty(
+              'isEncrypted',
+            );
           } finally {
             await session.end();
             rmSync(root, { recursive: true, force: true });
@@ -445,7 +450,7 @@ for (const runner of runners) {
         );
         try {
           const result = await session.client.callTool({
-            name: 'saer_render_diagram',
+            name: 'saer_draw',
             arguments: { out: 'taken.png' },
           });
           expect(result.isError).toBe(true);
@@ -467,7 +472,7 @@ for (const runner of runners) {
           'modern',
         );
         const result = await session.client.callTool({
-          name: 'saer_inspect',
+          name: 'saer_overview',
           arguments: { file: '../package.json' },
         });
         await session.end();
@@ -558,12 +563,12 @@ for (const runner of runners) {
           const session = await openSession(runner, ['mcp'], era, host);
           try {
             const created = await session.client.callTool({
-              name: 'saer_create',
-              arguments: { file, title: 'Granted' },
+              name: 'saer_new',
+              arguments: { action: 'create', file, title: 'Granted' },
             });
             const reading = readingOf(
               await session.client.callTool({
-                name: 'saer_inspect',
+                name: 'saer_overview',
                 arguments: { file },
               }),
             );
@@ -594,7 +599,10 @@ for (const runner of runners) {
           'modern',
           host,
         );
-        const call = { name: 'saer_create', arguments: { file, title: 'x' } };
+        const call = {
+          name: 'saer_new',
+          arguments: { action: 'create', file, title: 'x' },
+        };
         try {
           const results = [
             await session.client.callTool(call),
