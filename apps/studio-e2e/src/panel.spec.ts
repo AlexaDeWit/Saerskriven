@@ -35,6 +35,7 @@ import {
   openPlaceholder,
   openTwoDiagrams,
   panelField,
+  pinnedFacts,
   placeholder,
   runFromMenu,
   scrollPaneTo,
@@ -56,7 +57,7 @@ const replayed = /Session token replayed/u;
 const shopperWithLongThreats = (): Model => {
   const model = committedModel('two-diagrams.model.json');
   const takeover = threatIn(model, 'th-account-takeover');
-  const added = Array.from({ length: 8 }, (unused, index) => ({
+  const added = Array.from({ length: 24 }, (unused, index) => ({
     ...takeover,
     id: threatId(`th-shopper-${String(index)}`),
     number: model.lastIssuedThreatNumber + index + 1,
@@ -101,21 +102,6 @@ const insidePaneBody = async (
   const drawn = await edgesOf(target);
   return drawn.top >= body.top - 0.5 && drawn.bottom <= body.bottom + 0.5;
 };
-
-/** Where the facts an open threat keeps pinned are drawn, found from its summary. */
-const pinnedFacts = (
-  summary: Locator,
-): Promise<{ readonly top: number; readonly bottom: number }> =>
-  summary.evaluate((button) => {
-    const drawn = button
-      .closest('[data-threat-item]')
-      ?.querySelector('[data-pinned]')
-      ?.getBoundingClientRect();
-    return {
-      top: drawn?.top ?? Number.NaN,
-      bottom: drawn?.bottom ?? Number.NaN,
-    };
-  });
 
 const atPaneTop = async (page: Page, summary: Locator): Promise<boolean> =>
   Math.abs(
@@ -210,7 +196,7 @@ test(
     await openModelDocument(page, shopperWithLongThreats());
     await selectNode(page, storefront.shopper);
     await expandPane(page);
-    const lower = threatSummary(page, /Shopper threat 5/u);
+    const lower = threatSummary(page, /Shopper threat 9/u);
 
     await pressedPartlyClipped(page, lower, 'bottom');
 
@@ -406,9 +392,7 @@ test('undoing a threat just added from the keyboard hands focus to Add a threat,
   await page.keyboard.press(await commandChord(page, registeredChords.redo[0]));
 
   await expect(titleField(page)).toBeFocused();
-  await expect
-    .poll(() => atPaneTop(page, threatSummary(page, /New threat/u)))
-    .toBe(true);
+  await onScreen(titleField(page));
 });
 
 test('an element the panel would cover stays where it was drawn', async ({

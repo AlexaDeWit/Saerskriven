@@ -129,12 +129,18 @@ key goes down, so it lands in the field and a touch screen raises no keyboard
 until the field is touched. `fuzzy-search.ts` ranks by how a word matched
 rather than by a score, so a loose match never stands above a sure one. The
 threat register keeps its own order, so it takes loose matches only where there
-is no other.
+is no other. `ChoicesField` is the same list for a choice of several: an option
+goes in or out as it is pressed and says which it is (`aria-pressed`), and the
+list stays open.
 
 `EnumField`, `TextField` and `ProseField` take a `shownLabel` that draws a
 shorter label, or none, where the surroundings already say what the field is.
 The control keeps `label` as its accessible name, and a refusal still names
-the field by it.
+the field by it. `EnumField` and `ChoicesField` drawn quiet, and a `ProseField`
+whose `look` is `text` or `title`, read as the text they hold until a pointer or
+focus reaches them, for a value that is read far more than it is changed. A
+`title` is one line that wraps: Enter commits it, and a pasted line break
+becomes a space.
 
 A text field is the one control that holds anything: what is typed is its own
 until it is committed, which is what keeps text the model refuses on screen to
@@ -152,7 +158,8 @@ itself has been unmounted ([the panel](../panel/README.md)).
 `ProseField` starts at eight lines and grows with its text to 24, past which it
 scrolls. A `compact` one, as every description in the threat panel uses, starts
 at two lines and grows with its text without a bound, so it never scrolls inside
-its own box. Both keep manual vertical resizing. CSS `field-sizing: content`
+its own box. Both keep manual vertical resizing, which one that reads as text
+gives up, along with the two lines, where the browser sizes it to its text. CSS `field-sizing: content`
 does the growing where the browser supports it (`sizesFieldsToContent`).
 Elsewhere, Firefox among them, `growUnlessResized` sets the height from the text
 after each render through `growToContent`, which the canvas rename field also

@@ -12,6 +12,7 @@ import {
 import { closestFirst } from '../ui/fuzzy-search.js';
 import { OptionDetail, OptionLabel, optionName } from '../ui/option-text.js';
 import { refusedText } from '../ui/text-field.js';
+import { ownKeys } from './adding.js';
 import styles from './record-finder.module.css';
 
 type RecordFinderProps<Id extends string> = {
@@ -80,9 +81,9 @@ export function RecordFinder<Id extends string>({
   return (
     <div
       {...filteredList.root}
+      {...ownKeys(onClose)}
       className={styles.finder}
       data-record-finder={noun}
-      role="presentation"
       onBlur={(event) => {
         if (
           text === '' &&
@@ -90,13 +91,6 @@ export function RecordFinder<Id extends string>({
           event.relatedTarget.closest('[data-add]') === null &&
           !event.currentTarget.contains(event.relatedTarget)
         ) {
-          onClose();
-        }
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
           onClose();
         }
       }}

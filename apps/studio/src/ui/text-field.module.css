@@ -59,6 +59,7 @@
 }
 
 .title {
+  max-block-size: calc(3lh + var(--saer-space-1) * 2 + 2px);
   font-weight: 600;
   overflow-wrap: anywhere;
 }

@@ -838,6 +838,30 @@ describe(
 
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      ['mitigation', 'Find or write a mitigation'],
+      ['link', 'Label'],
+      ['tag', 'New tag'],
+    ])(
+      'leaves Escape to the field that adds a %s, which it puts away',
+      async (what, name) => {
+        const user = userEvent.setup();
+        const onClose = vi.fn<() => void>();
+        showPanel(actorElement, { onClose });
+        await user.click(readerThreat());
+        await user.click(button(`Add ${what}`));
+        expect(document.activeElement).toBe(
+          screen.getByLabelText(name, { selector: 'input' }),
+        );
+
+        await user.keyboard('{Escape}');
+
+        expect(screen.queryByLabelText(name, { selector: 'input' })).toBeNull();
+        expect(document.activeElement).toBe(button(`Add ${what}`));
+        expect(onClose).not.toHaveBeenCalled();
+      },
+    );
   },
   editorTimeout,
 );

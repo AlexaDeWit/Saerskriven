@@ -74,6 +74,7 @@ describe('keyboardOwner', () => {
       'the button of a filtered list',
       'aria-expanded="false" data-choice-field',
     ],
+    ['a control in a field opened in place', 'data-own-keys'],
   ])('gives %s its typing and nothing more', (_field, attributes) => {
     const holder = markup(`<button ${attributes}>Severity</button>`);
 

@@ -15,7 +15,7 @@ import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
-import type { Adding } from './adding.js';
+import { ownKeys, type Adding } from './adding.js';
 
 type Editing = number | 'new';
 
@@ -272,11 +272,6 @@ function LinkForm({
       event.preventDefault();
       submit();
     }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      onCancel();
-    }
   };
   const fieldProps = (field: 'label' | 'url') => ({
     'aria-describedby': refusedIn === field ? refusalId : undefined,
@@ -287,7 +282,12 @@ function LinkForm({
   });
 
   return (
-    <div className={styles.form} data-link-form="" ref={form}>
+    <div
+      {...ownKeys(onCancel)}
+      className={styles.form}
+      data-link-form=""
+      ref={form}
+    >
       <label className={styles.field} htmlFor={labelId}>
         <span className={styles.fieldName}>{t('panel.link-label')}</span>
         <input

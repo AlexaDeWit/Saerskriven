@@ -43,7 +43,7 @@ const overlaySelector =
   '[role="combobox"][aria-expanded="true"], [role="listbox"], [role="menu"], [role="dialog"]';
 
 const typingSelector =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"], [data-choice-field], [data-add-existing]';
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"], [data-choice-field], [data-add-existing], [data-own-keys]';
 
 const nativeActivationSelector = 'button, a[href]';
 
@@ -60,7 +60,8 @@ export function nativeActivationTarget(target: EventTarget | null): boolean {
  * as an overlay only while `aria-expanded` says it is open, and as typing
  * while closed, as the button of a filtered list does, whose typing opens the
  * list. The picker under the card counts as typing, so a page key
- * such as Delete does not act on the selection behind it.
+ * such as Delete does not act on the selection behind it. So does everything in
+ * a field a pane opens in place, marked `data-own-keys`.
  */
 export function keyboardOwner(target: EventTarget | null): KeyboardOwner {
   if (!(target instanceof Element)) {
@@ -75,7 +76,8 @@ export function keyboardOwner(target: EventTarget | null): KeyboardOwner {
 /**
  * The key handler of a pane that closes on the contextual shortcut
  * `shortcut`: it claims the press and runs `close`, unless an open overlay
- * inside the pane is handling the press.
+ * inside the pane, or a field opened in place that closes on the same press
+ * (`data-own-keys`), is handling it.
  */
 export function closingOn(
   shortcut: ContextualShortcutId,
@@ -86,7 +88,9 @@ export function closingOn(
   return (event) => {
     if (
       !pressesContextualShortcut(shortcut, event, hostPlatform) ||
-      keyboardOwner(event.target) === 'overlay'
+      keyboardOwner(event.target) === 'overlay' ||
+      (event.target instanceof Element &&
+        event.target.closest('[data-own-keys]') !== null)
     ) {
       return;
     }

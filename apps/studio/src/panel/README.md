@@ -17,11 +17,12 @@ own fields. What a person can do with it is in
 | `element-actions.tsx`                                              | The commands an element's menu of actions holds, each only where it applies                                                                            |
 | `also-on.tsx`                                                      | The line under an element's heading naming its other diagrams, each a button that shows the element there                                              |
 | `threat-list.tsx`                                                  | The Threats tab each panel draws: add, and on an element attach, then the threat list, and where focus goes after each change                          |
-| `threat-editor.tsx`, `threat-scroll.ts`                            | One expanded threat, and where an opened threat and a field Tab reaches land in the scrolling body                                                     |
+| `threat-editor.tsx`, `threat-scroll.ts`                            | One threat in the list, its pinned heading and body while it is open, and where it and a field Tab reaches land in the scrolling body                  |
 | `threat-summary.tsx`, `threat-marks.tsx`                           | A collapsed threat's summary, which is also its accordion trigger's accessible name, and its severity, status and flag marks                           |
 | `threat-records.tsx`, `record-row.tsx`, `records.ts`               | One record group, one record folded or open, and what differs between the two record kinds and the two targets (`RecordTarget`: a threat or the model) |
 | `shown-order.ts`                                                   | Holding the order a list mounted in, which the threat list and each record group keep while they are open                                              |
-| `threat-attachments.tsx`                                           | What one threat is on: its model link and the elements it names, with the controls that change them                                                    |
+| `record-finder.tsx`, `adding.ts`                                   | The one field that finds a record or writes one, and what a group is told while its adding is asked for from a threat's row of words                   |
+| `threat-attachments.tsx`                                           | The line that names what one threat is on, and the list that changes it                                                                                |
 | `pick-existing.tsx`                                                | The filtered list and control that "Link existing" and "Attach existing" share                                                                         |
 | `model-panel.tsx`                                                  | Model-scoped threats or a focused Register choice, and the model's title, description and assumptions on Details                                       |
 | `threat-register.tsx`, `threat-register-state.ts`                  | The threat register over the canvas, and whether it is open, the R command that opens it, a choice that closes it, and where focus goes as it closes   |
@@ -152,10 +153,11 @@ render package's report labels, which stay English for a generated register. Its
 severity, status and category read from the catalogue too, so no stored value is
 drawn as its own label. Its severity marker uses the canvas tone class. Each
 status and each flag mark has a glyph shape of its own, so every mark stays
-distinct in forced colours, where open also keeps its outline and weight. Beside
-Status in an open threat a flag mark drops its outline, the only outlines there
-being the fields' own, and keeps its weight. The whole summary is the accordion
-control's accessible name, in drawn order, and it holds no control of its own.
+distinct in forced colours, where open also keeps its outline and weight. The
+whole summary is the accordion control's accessible name, in drawn order, and it
+holds no control of its own. While the threat is open the control keeps that
+name and that element, so it is called the same and keeps focus, and draws the
+chevron alone, over the heading its values are edited in.
 Its values are drawn without their field names, which a screen reader still
 hears ("Severity: High"), so the drawn label is hidden from assistive technology
 and the named one is visually hidden. The model panel heads its assumptions
@@ -193,6 +195,16 @@ record is marked Added until then, opens, and is announced by kind and number
 (`canvas.mitigation-added`), so a kept record says so where the focused field
 reads nothing new.
 
+A threat's groups have no control of their own to add with. The threat's last
+row opens one field at a time and hands the group it belongs to an `Adding`:
+whether its field is open, what closes it, and where focus goes when the group
+has nothing left to hold it. An empty group draws nothing, so that row is the
+only place that says what can be added. The groups on Details take no `Adding`
+and keep Add and Link existing.
+
+`RecordFinder` holds no draft past the threat's closing: what is typed is a
+search until Enter makes it a record, so leaving the field commits nothing. Text
+the model refuses stays in it with the reason, as in a link's fields.
 A group mounts its rows in the model's record order and holds that order while
 it stays mounted. A record added or linked meanwhile, from this tab or
 another, joins after the rows already shown, and a record that was shown
@@ -207,7 +219,7 @@ scroll anchoring hold the rows in view when a record arrives above them.
 Safari has no scroll anchoring, so those rows move. A row that goes while it
 holds focus leaves focus in its group.
 
-The empty row carries its status control and a Discard control in its name row
+An empty row on Details carries its status control and a Discard control in its name row
 from the start, so nothing moves when it becomes a record and a click on Add or
 Link existing lands where it was aimed. A pointer press on Discard keeps focus
 in the text, so typed text is discarded rather than committed. Keyboard focus
@@ -237,9 +249,10 @@ record's name.
 
 What a threat is on is edited from two places. The element's panel attaches a
 threat the register already holds, offering the threats attached to no element
-first and saying of each whether it applies to the model. The expanded threat
-sets and clears its own model link, through the Yes and No control an
-element's Out of scope uses, and attaches and detaches elements of its own.
+first and saying of each whether it applies to the model. The open threat names
+what it is on in one line, whose list puts it on the model or an element, or
+takes it off, by a press. That list keeps the order it opened in and stays open
+through each change (`ChoicesField`).
 Each change is the action of its own model operation: `AttachThreat`,
 `DetachThreat`, `LinkThreatToModel` and `UnlinkThreatFromModel`, never a
 `ReplaceThreat` carrying another list or flag, which is what a field commits.
@@ -248,21 +261,16 @@ The model culls a threat on the edit that takes its last reference, an element
 or the model link. The list owns those dispatches because any of them can take
 the threat off the list: a detach off the element whose panel it is, and a
 detach or a cleared model link that takes the last reference off the model,
-which leaves the group unmounted with nowhere to put focus. The focused editor
-keeps a threat a detach leaves on another element, or on the model alone, and
-the threat's summary follows. The group asks only for the next row when it
-survives, and for its model link control where no row is left.
+which unmounts the line and its list with nowhere to put focus. The focused
+editor keeps a threat a detach leaves on another element, or on the model alone,
+and the threat's summary follows.
 
 An edit that removes the threat says so in the shared status, as an unlinked
 record does, and needs no confirmation because one undo brings the threat back
 with everything the removal took. A detach the threat survives says what it
 stays on: its other elements, or the whole model where it is on none. Setting
 the model link, or clearing it on a threat that stays, says nothing, since the
-control shows it.
-
-A removal through the model link control moves focus at once, as a detach
-does. The listbox ends an Enter press with the choice (`CappedList`), so the
-threat that takes focus is not opened by it.
+list shows it.
 
 The model editor has an Add a threat of its own, which adds a threat that
 applies to the model and names no element.
@@ -319,12 +327,14 @@ one and lands the opened threat's top at the top of the body, in the next
 animation frame. The frame is the earliest point that works: Radix removes the
 collapsed content in a layout effect of its own, after the panel's layout
 effects have run. Collapsing a threat keeps its header where it was instead.
-The open threat's header is sticky, reaching up through the body's padding,
-since a sticky box stops at its scroller's padding edge, and the body's scroll
-padding follows its height so the browser's own scrolling stops below it.
+The open threat's facts (`data-pinned`) are sticky, reaching up through the
+body's padding, since a sticky box stops at its scroller's padding edge, and the
+body's scroll padding follows their height so the browser's own scrolling stops
+below them. They sit in the item's content, as fields the fold unmounts, so the
+disclosure is a second sticky box laid over the room they leave at their end.
 
 A Tab into the open threat scrolls the field it reaches clear of the pinned
-header, with the next field in view below it where both fit (`fieldScroll` in
+facts, with the next field in view below it where both fit (`fieldScroll` in
 `threat-scroll.ts`). Only a Tab does: focus the panel moves itself, after an
 add or an unlink, is left to the browser and to the record group, whose unlink
 holds the scroll position.

@@ -398,7 +398,7 @@ test(
 );
 
 test(
-  'a folded assumption keeps its status on one line beside a text too long for the row',
+  'a folded assumption keeps its status on one line beside a text that takes two',
   { tag: '@phone' },
   async ({ page }) => {
     await openTwoDiagrams(page);
@@ -409,8 +409,12 @@ test(
     expect(
       await headline
         .locator('span')
-        .evaluate((line) => line.scrollHeight > line.clientHeight),
-      'the text is too long for its row',
+        .evaluate(
+          (line) =>
+            line.clientHeight >
+            Number.parseFloat(getComputedStyle(line).lineHeight) * 1.5,
+        ),
+      'the text takes a second line',
     ).toBe(true);
 
     const lines = await modelField(page, 'combobox', 'Assumption 1 status')

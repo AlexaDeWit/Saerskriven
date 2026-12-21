@@ -192,7 +192,6 @@
   margin-inline: calc(0px - var(--saer-space-2));
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
-  background: var(--saer-colour-surface);
 }
 
 .item[data-state='open']:first-child {
@@ -243,7 +242,7 @@
   padding-inline-end: calc(2rem + var(--saer-space-2));
   border-block-end: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius) var(--saer-radius) 0 0;
-  background: var(--saer-colour-surface);
+  background: var(--saer-colour-surface-raised);
 }
 
 .pinned > .number {
@@ -295,7 +294,7 @@
 }
 
 .disclosure[data-state='open']:hover {
-  background: var(--saer-colour-surface-raised);
+  background: var(--saer-colour-surface);
 }
 
 /* What the pinned facts show is still what names the disclosure. */
@@ -596,6 +595,11 @@
   gap: var(--saer-space-3);
   padding: var(--saer-space-2);
   padding-inline-start: calc(var(--saer-space-2) * 2 + 2ch);
+}
+
+/* Its text lines up with the words around it, its outline outside them. */
+.read [data-choice-field] {
+  margin-inline-start: calc(0px - var(--saer-space-1) - 1px);
 }
 
 .adds {

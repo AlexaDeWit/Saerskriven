@@ -132,8 +132,10 @@ Links group and the tag field where they hold some, each link and tag with
 Remove alone, no Edit, Add link or field for a new tag, and the line saying
 why with Convert in their place, staying once emptied while the element or
 threat is selected; Out of scope on a text or a trust boundary that is out
-of scope, a mitigation's title where it has one, and Applies to the whole
-model on a threat that applies to it. A relationship to an element of
+of scope, a mitigation's title where it has one, and the whole model in the
+list of a threat that applies to it. An open threat leaves the words it cannot
+take off its last row, with one line after them that names what the file does
+not keep, and Convert. A relationship to an element of
 another diagram shows under that element's name, its row offering it and
 the elements of the diagram on screen. The accent bar shows while the
 selection holds an accent, or focus is in it, with No accent alone and the
@@ -449,8 +451,8 @@ moves the file to
 ## Finding an item in a list
 
 Add existing element, Merge an element into this one, Link existing and Attach
-existing offer everything of a kind in the model, so each list has a **Filter**
-field above it. Type while focus is anywhere in the list and the text goes to
+existing offer everything of a kind in the model, as does the line that names
+what a threat is on, so each list has a **Filter** field above it. Type while focus is anywhere in the list and the text goes to
 the filter. Typing on a closed Link existing or Attach existing field opens its
 list on that text. Down moves from the filter to the list. An open Link
 existing or Attach existing list closes on Escape with nothing chosen, and
@@ -905,9 +907,10 @@ Attach. The threat opens expanded unless another threat is holding a refused
 draft, which keeps the open one where it is, and an undo takes the attachment
 back.
 
-Each threat's summary is two lines: its number and title, then its severity, its
+Each threat is a row of two lines: its number and title, then its severity, its
 status with a glyph of its own, its category, and a mark for each flag it
-raises. Open is the one status drawn as a filled pill. A threat that applies
+raises. A threat still open has its title in bold, and Open is the one status
+drawn as a filled pill. A threat that applies
 to the whole model says so on a third line, and the line after names the other
 elements the threat is on, where there are any. Threats are listed by how
 much risk is still live: open, accepted risk, transferred, mitigated, avoided,
@@ -917,49 +920,64 @@ moves, and holds while the panel stays open, so a threat whose status changes
 keeps its place and a new one joins the end. The Status picker lists the
 statuses in the same order.
 
-Expand one threat at a time to edit it. Opening a threat scrolls it to the top
-of the panel, and its summary stays pinned there while any of the threat is in
-view. Tab keeps the field it reaches below the summary, with the next field in
-view under it. The fields run Title, Category, Description, the
-[Links](#links), the [Tags](#tags), the mitigations and assumptions, then Severity and Status side by side with any raised flag beside
-Status, then the attached elements and Delete. A field commits when you leave
-it, and the title also on Enter. A description starts at two lines and grows
-with its text, so the panel is the one thing that scrolls. Text the model
-cannot hold stays in the field with the refused character named, and the threat
-stays expanded until you correct or clear it. Until then no other threat opens,
-and Add a threat adds nothing and moves focus to the field holding the refused
-text. That draft survives closing the panel and selecting something else, until
-the file changes. Deleting a threat removes it from the model, and so from every
-element it names, which the item says beside its delete control.
+Activate a threat to open it, one at a time. It opens as a card in its place in
+the list and scrolls to the top of the panel. Its title, severity, status and
+category head the card, with any raised flag beside them, and stay pinned
+there while any of the threat is in view. That heading is where they are
+changed, and the only place they show. The icon of three dots in it opens the
+threat's own menu, with Take off this element on an element's panel, and
+Delete, which says how many elements a threat is on when it is on more than
+one. The chevron beside it folds the threat again.
+
+Under the heading come the description, the mitigations, the assumptions, the
+[Links](#links), the [Tags](#tags) and [what the threat is
+on](#attached-elements), each group only where it holds something. The last row
+is words that add what the threat can take: **Mitigation**, **Assumption**,
+**Link** and **Tag**. Each opens its one field where its group is, and pressing
+the word again, or Escape, puts the field away.
+
+The title and the description read as text until they have focus. A field
+commits when you leave it, and the title also on Enter. Text takes the lines it
+needs, so the panel is the one thing that scrolls, and Tab keeps the field it
+reaches below the pinned heading, with the next field in view under it. Text
+the model cannot hold stays in the field with the refused character named, and
+the threat stays open until you correct or clear it. Until then no other threat
+opens, and Add a threat adds nothing and moves focus to the field holding the
+refused text. That draft survives closing the panel and selecting something
+else, until the file changes. Deleting a threat removes it from the model, and
+so from every element it names.
 
 ### Attached elements
 
 A threat applies to the whole model, to the elements it names, or to both, as
-an assumption applies to the model, to threats, or to both. An expanded threat
-says which under **Attached elements**. **Applies to the whole model** offers
-Yes and No. Under it are the elements the threat names, across every diagram,
-as one row of names each with its own Detach control, and an **Attach existing
-element** picker that offers the elements it does not name. Each change is one
-undo step.
+an assumption applies to the model, to threats, or to both. An open threat
+names what it is on in one line under **On**. Activating the line opens a list
+of the whole model and every element of every diagram, under a
+[filter](#finding-an-item-in-a-list), with what the threat is on first and
+marked. Choose an item to put the threat on it, or to take it off. The list
+stays open for the next choice until Escape or a click elsewhere, and each
+change is one undo step. In an element's panel, **Take off this element** in
+the threat's own menu does the same for that element.
 
-The change that leaves a threat on nothing removes it: detaching its last
-element while it does not apply to the whole model, or choosing No while it
-names no element. The mitigations and assumptions left on no threat go with
+The change that leaves a threat on nothing removes it: taking it off its last
+element while it does not apply to the whole model, or off the whole model
+while it names no element. The mitigations and assumptions left on no threat go with
 it, and the notice says so. There is no confirmation: Undo brings the threat
 back with everything the removal took, as unlinking a record's last threat
-does. A threat that applies to the whole model stays when its last element is
-detached, and the notice says that it still applies. Detaching the element
-whose panel you are reading takes the threat off that panel, so focus moves to
+does. A threat that applies to the whole model stays when it comes off its last
+element, and the notice says that it still applies. Taking a threat off the
+element whose panel you are reading takes it off that panel, so focus moves to
 the threat that takes its place, or to Add a threat.
 
 ### Mitigations and assumptions
 
-An expanded threat holds a Mitigations group and an Assumptions group, each
-headed by how many records it holds. Nothing done to a record changes a
-threat's status.
+An open threat holds its mitigations and its assumptions in two groups, each
+headed by how many records it holds and left off while it holds none. Nothing
+done to a record changes a threat's status.
 
 - Every record starts folded to one row: its title, or the start of its text
-  where it has none, and its status, which you can change there. A record on
+  where it has none, over two lines at most, and at the end its status, which
+  you can change there. A record on
   other threats adds a line saying how many ("Also on 3 other threats"), and
   an assumption that applies to the model says so.
 - Activating the row opens the record in place: its status and Unlink in its
@@ -968,23 +986,33 @@ threat's status.
   [Links](#links). The same control
   folds it again. An opened record stays open until its threat closes, and a
   field holding refused text keeps it open.
-- **Add** opens an empty row with focus in its first field. The record is
-  created when a field in the row commits, Enter in a mitigation's title or
-  leaving a field that holds text, starting `proposed` for a mitigation or
-  `unconfirmed` for an assumption. It is then marked **Added** until its threat
-  closes, its Discard becomes Unlink, the group's count goes up, and a screen
-  reader hears it was added. Leaving a row with every field empty, or Discard,
-  drops it. From the keyboard, Tab out of typed text commits it, so clear the
-  text to discard it.
-- **Link existing** lists the records of that kind not on this threat, under a
-  [filter](#finding-an-item-in-a-list). Choose one, then Link, and the record
-  joins folded.
+- **Mitigation** or **Assumption** in the threat's last row opens one field that
+  finds a record or writes one. It lists the records of that kind the model
+  holds and this threat does not, the closest to what you type first, as a
+  [filter](#finding-an-item-in-a-list) does, and after them the text itself as
+  a new record. Choose a record and it joins folded. Enter in the field, or
+  choosing the last item, writes a new record, `proposed` for a mitigation or
+  `unconfirmed` for an assumption, as one undo step. It opens marked **Added**
+  until its threat closes, with focus in a mitigation's description, and a
+  screen reader hears that it was added.
 - **Unlink** takes the record off this threat. A record left with no threat,
   and for an assumption no model link either, is removed, and Undo brings it
   back.
 
 A new or returning row joins the end of the group while the group is open, so
 the rows you are reading keep their place.
+
+The assumptions of an [element](#assumptions-on-an-element) and of the
+[model](#the-model-panel) are added with two controls of their own:
+
+- **Add** opens an empty row with focus in its text. The record is created when
+  that text commits on leaving it, and is then marked **Added** until its group
+  closes, its Discard becoming Unlink. Leaving the row empty, or Discard, drops
+  it. From the keyboard, Tab out of typed text commits it, so clear the text to
+  discard it.
+- **Link existing** lists the records not in this group, under a
+  [filter](#finding-an-item-in-a-list). Choose one, then Link, and the record
+  joins folded.
 
 ### The model panel
 
@@ -1010,14 +1038,14 @@ element its threat is on, and a threat on neither reads "On no element".
 element, opened with focus in its title. There is no Attach existing threat
 here. A threat opens and is edited as on an element's panel. Text the model
 cannot hold keeps its threat expanded here too, and Add a threat then adds
-nothing and moves focus to the field holding that text. A detach that leaves
+nothing and moves focus to the field holding that text. A change that leaves
 the threat on another element, or on the whole model, keeps it in the list, and
 the change that leaves it on nothing removes it, as on an element's panel. Focus
 then moves to the threat that takes its place, or to the Threats tab.
 
 Details holds the model's Title and Description, then the assumptions that
-apply to the whole model. The assumptions group works as a threat's does, bound
-to the model, and a folded assumption names the threats it is also on by
+apply to the whole model. A record reads and folds there as it does in a
+threat, and a folded assumption names the threats it is also on by
 number. Add creates an assumption that applies to the model and links no
 threat. Link existing lists the assumptions that do not yet apply to the model.
 Unlink stops an assumption applying to the model, and removes it only where it
@@ -1048,15 +1076,15 @@ not a colour, so they survive forced colours.
 
 ### Links
 
-A **Links** group sits under Description: on an element's Details tab, in an
-expanded threat, and in an opened mitigation or assumption. In a new record's
+A **Links** group sits on an element's Details tab, in an open threat that has
+links or is being given one, and in an opened mitigation or assumption. In a new record's
 row it holds its place with Add link dimmed until the record is kept, so
 keeping the record moves nothing under the pointer. It
 lists the pages a record rests on outside the model, such as a source file, a
 ticket or a design page, each by its label with the host its address goes to
 beside it, so a label cannot hide where a link leads. A link opens in a new
-tab, and the studio never fetches one. **Add link** opens a Label field and a
-Web address field. **Save link**, or Enter in either field, adds the link as one
+tab, and the studio never fetches one. **Add link**, or Link in a threat's last
+row, opens a Label field and a Web address field. **Save link**, or Enter in either field, adds the link as one
 undo step, and **Cancel** or Escape leaves the list as it was. **Edit** opens the
 link's fields in its place and **Remove** takes it off, each one undo step. A
 label is one line of text, at most 200 characters, and an address starts with
@@ -1068,14 +1096,15 @@ no links and says so.
 
 ### Tags
 
-A **Tags** field sits under the Links: on an element's Details tab and in an
-expanded threat. A tag marks a set the element or threat belongs to, such as
+A **Tags** field sits under the Links: on an element's Details tab, and in an
+open threat that has tags or is being given one. A tag marks a set the element or threat belongs to, such as
 a release, a team or a part of the system, and means nothing to the model: it
 changes no status, severity, flag or coverage, and the canvas draws nothing
 for it. Each tag shows with a Remove button beside it, named for the tag.
-**New tag** suggests the tags the model's elements and threats already carry
-that this one does not, and **Add tag**, or Enter in the field, adds what it
-holds as one undo step, its spaces trimmed. A tag is one line of at most 64
+**New tag**, which Tag in a threat's last row opens, suggests the tags the
+model's elements and threats already carry that this one does not, and **Add
+tag**, or Enter in the field, adds what it holds as one undo step, its spaces
+trimmed. In a threat the field stays for the next tag until Escape. A tag is one line of at most 64
 characters, matched exactly, case included, so `v2` and `V2` are two tags. A
 tag the record carries already is not added twice, and one of spaces alone or
 past 64 characters is refused with the reason under the field. Remove takes

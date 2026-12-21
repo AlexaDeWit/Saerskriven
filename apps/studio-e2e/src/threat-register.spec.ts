@@ -12,6 +12,7 @@ import {
   menuItem,
   openFallback,
   openTwoDiagrams,
+  pinnedFacts,
   placeholder,
   runFromMenu,
   selectByKeyboard,
@@ -46,11 +47,16 @@ const denied = 'Shopper denies placing an order';
 
 const refund = 'Refund policy abused';
 
-const atModelPaneTop = async (page: Page, target: Locator): Promise<boolean> =>
-  Math.abs(
-    (await edgesOf(target)).top -
-      (await edgesOf(modelPanel(page).locator(':scope > div:last-child'))).top,
-  ) <= 1.5;
+const wholeInModelPane = async (
+  page: Page,
+  summary: Locator,
+): Promise<boolean> => {
+  const pane = await edgesOf(
+    modelPanel(page).locator(':scope > div:last-child'),
+  );
+  const drawn = await pinnedFacts(summary);
+  return drawn.top >= pane.top - 0.5 && drawn.bottom <= pane.bottom + 0.5;
+};
 
 const pressR = async (page: Page): Promise<void> => {
   const [shortcut] = registeredChords['threat-register'];
@@ -95,7 +101,7 @@ test('R opens the register left of the panel, a chosen row opens its threat land
   await expect(opened).toHaveAttribute('aria-expanded', 'true');
   await expect(modelPanel(page).locator('[data-threat-item]')).toHaveCount(1);
   await expect(modelThreatsTab(page)).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => atModelPaneTop(page, opened)).toBe(true);
+  await expect.poll(() => wholeInModelPane(page, opened)).toBe(true);
   await expect(register(page)).toBeVisible();
   await expect(chooser(page, denied)).toHaveAttribute('aria-current', 'true');
   await expect(chooser(page, denied)).toBeFocused();
@@ -254,7 +260,7 @@ test(
     const opened = modelSummary(page, storefront.orderDenied);
     await expect(opened).toHaveAttribute('aria-expanded', 'true');
     await expect(opened).toBeFocused();
-    await expect.poll(() => atModelPaneTop(page, opened)).toBe(true);
+    await expect.poll(() => wholeInModelPane(page, opened)).toBe(true);
     await onScreen(opened);
     await expect(editAnnouncement(page)).toContainText('6');
 

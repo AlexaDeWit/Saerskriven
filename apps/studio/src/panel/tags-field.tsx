@@ -10,7 +10,7 @@ import { useModelStore } from '../store/store.js';
 import { nextRemove } from './links-group.js';
 import styles from './tags-field.module.css';
 import recordStyles from './threat-panel.module.css';
-import type { Adding } from './adding.js';
+import { ownKeys, type Adding } from './adding.js';
 import { usedTags } from './threats.js';
 
 /**
@@ -106,11 +106,6 @@ export function TagsField({
       event.preventDefault();
       add();
     }
-    if (event.key === 'Escape' && adding !== undefined) {
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-    }
   };
 
   if (adding !== undefined && adds && !writing && tags.length === 0) {
@@ -147,7 +142,10 @@ export function TagsField({
       )}
       {!adds && <NotKept features={['tags']} />}
       {writing && (
-        <div className={styles.add}>
+        <div
+          {...(adding === undefined ? {} : ownKeys(close))}
+          className={styles.add}
+        >
           <label className={styles.field} htmlFor={inputId}>
             <span className={styles.fieldName}>{t('panel.new-tag')}</span>
             <input

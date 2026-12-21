@@ -711,6 +711,21 @@ export const closeThreats = async (page: Page): Promise<void> => {
 export const threatSummary = (page: Page, title: string | RegExp): Locator =>
   threatPanel(page).getByRole('button', { name: title });
 
+/** Where the facts an open threat keeps pinned are drawn, found from its summary. */
+export const pinnedFacts = (
+  summary: Locator,
+): Promise<{ readonly top: number; readonly bottom: number }> =>
+  summary.evaluate((button) => {
+    const drawn = button
+      .closest('[data-threat-item]')
+      ?.querySelector('[data-pinned]')
+      ?.getBoundingClientRect();
+    return {
+      top: drawn?.top ?? Number.NaN,
+      bottom: drawn?.bottom ?? Number.NaN,
+    };
+  });
+
 /** Scrolls the nearest scrolling ancestor alone so `target` meets its top or bottom edge, and says whether it reached there. */
 export const scrollPaneTo = (
   target: Locator,
