@@ -25,6 +25,7 @@ import {
   selectNode,
   storefront,
   threatPanel,
+  selectionToolbar,
 } from './studio.fixtures.js';
 
 const placeholderNodes = (page: Page) => [
@@ -77,10 +78,8 @@ test('a background drag selects every element wholly inside its box', async ({
   await expect(actor).toHaveClass(/selected/u);
   await expect(store).toHaveClass(/selected/u);
   await expect(page.locator('.react-flow__edge.selected')).toHaveCount(1);
-  await expect(threatPanel(page)).toContainText('3 elements selected');
-  await expect(
-    threatPanel(page).getByRole('button', { name: 'Add a threat' }),
-  ).toHaveCount(0);
+  await expect(selectionToolbar(page, 3)).toBeVisible();
+  await expect(threatPanel(page)).toHaveCount(0);
 });
 
 test('a box around one node leaves its attached flow out', async ({ page }) => {
@@ -124,7 +123,7 @@ test('Shift-click and Shift+Enter extend and trim the selection', async ({
   await expect(elementNodes(page)).toHaveCount(2);
   await expect(page.locator('.react-flow__node.selected')).toHaveCount(2);
   await expect(page.locator('.react-flow__edge.selected')).toHaveCount(1);
-  await expect(threatPanel(page)).toContainText('3 elements selected');
+  await expect(selectionToolbar(page, 3)).toBeVisible();
   await flow.focus();
   await page.keyboard.press('Shift+Enter');
   await expect(flow).not.toHaveClass(/selected/u);

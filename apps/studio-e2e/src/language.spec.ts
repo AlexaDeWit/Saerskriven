@@ -224,15 +224,13 @@ for (const { locale, browser, prefill } of passes) {
 const keyReaders = {
   'fr-CA': {
     reference: 'Raccourcis clavier',
-    file: 'Fichier',
-    edit: 'Édition',
+    anywhere: 'Partout',
     saveAs: 'Ctrl+Maj+S',
     removal: ['Suppr', 'Retour arrière'],
   },
   sv: {
     reference: 'Tangentbordsgenvägar',
-    file: 'Arkiv',
-    edit: 'Redigera',
+    anywhere: 'Var som helst',
     saveAs: 'Ctrl+Skift+S',
     removal: ['Delete', 'Backsteg'],
   },
@@ -254,15 +252,15 @@ for (const [locale, reader] of Object.entries(keyReaders)) {
     await page.keyboard.press(registeredChords['shortcut-reference'][1]);
     const reference = page.getByRole('region', { name: reader.reference });
     await expect(reference).toBeVisible();
-    for (const group of [reader.file, reader.edit]) {
-      await reference.getByRole('button', { name: group, exact: true }).click();
-    }
-    await expect(
-      reference.locator('[data-command-id="save-as"] kbd'),
-    ).toHaveText([(await commandKey(page)) === 'Meta' ? '⇧⌘S' : reader.saveAs]);
     await expect(
       reference.locator('[data-command-id="delete"] kbd'),
     ).toHaveText(reader.removal);
+    await reference
+      .getByRole('tab', { name: reader.anywhere, exact: true })
+      .click();
+    await expect(
+      reference.locator('[data-command-id="save-as"] kbd'),
+    ).toHaveText([(await commandKey(page)) === 'Meta' ? '⇧⌘S' : reader.saveAs]);
     await page.keyboard.press('Escape');
     await expect(reference).toHaveCount(0);
 

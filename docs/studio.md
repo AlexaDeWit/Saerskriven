@@ -18,17 +18,23 @@ server or exported documents.
 
 ## The window
 
-The canvas fills the window. One card centred at the top holds the menu
-button, the diagram switcher joined to it, the tool modes, and under them the
-[accent bar](#accents). The threat panel
-floats over the right edge while something is selected, and the zoom controls
-float at the bottom right. Notices hang under the card: a refused edit or file,
-and what a save or an open could not keep. Each stands until you dismiss it or
-the state it describes resolves. None is removed by a timer.
+The canvas fills the window. One card centred at the top holds the menu button,
+the diagram switcher joined to it, the tool modes, and under them the [accent
+bar](#accents). The threat panel floats over the right edge while one element or
+flow is selected, a [toolbar](#moving-resizing-and-arranging) stands under
+several, and the zoom controls float at the bottom right. Notices hang under the
+card: a refused edit or file, and what a save or an open could not keep. Each
+stands until you dismiss it or the state it describes resolves. None is removed
+by a timer.
 
 Screen readers announce canvas activity through a hidden status region on
 all layouts. These announcements take no space over the drawing. File notices
 remain visible until dismissed or resolved.
+
+The menu is headed by the open file's name and state, and holds what acts on the
+file and the app. What acts on one thing is with that thing: the diagram's
+commands under its name, an element's in the actions menu beside its name in the
+panel, and those for several selected elements in their toolbar.
 
 **Appearance** in the menu selects System, Light or Dark, and the choice
 persists across reloads. **Language** beside it selects English (Canada),
@@ -77,19 +83,18 @@ Dragon is best effort, and its report, **Not kept by this save**, names what it
 loses ([what each format keeps](formats.md)).
 
 While a Threat Dragon file is open, the studio leaves off what a save to it
-would not keep as designed ([what each format keeps](formats.md)), so work
-the file would lose is not done in the first place. Opening one shows a
-notice naming what is left off, with **Convert to a Saerskriven model** and a
-Dismiss button; it stays until you press one of them. Convert stays in the
-File menu, and beside each line that says a control is left off, for as long
-as the file is open. It makes the model a Saerskriven model under the file's
-name with `.yaml`, as `model.yaml` for `model.json`, or with
-`.saerskriven.yaml` where the file already ends `.yaml`, as the MCP server's
-convert step does, and asks where to save it
-in the save picker, starting in the Threat Dragon file's folder; a browser
-without one downloads it under that name. The Threat Dragon file stays as it
-is, and no later Save writes to it, even when the picker is dismissed, which
-leaves the converted model unsaved. Everything is on again from then on.
+would not keep as designed ([what each format keeps](formats.md)), so work the
+file would lose is not done in the first place. Opening one shows a notice
+naming what is left off, with **Convert to a Saerskriven model** and a Dismiss
+button; it stays until you press one of them. Convert stays in the menu, and
+beside each line that says a control is left off, for as long as the file is
+open. It makes the model a Saerskriven model under the file's name with `.yaml`,
+as `model.yaml` for `model.json`, or with `.saerskriven.yaml` where the file
+already ends `.yaml`, as the MCP server's convert step does, and asks where to
+save it in the save picker, starting in the Threat Dragon file's folder; a
+browser without one downloads it under that name. The Threat Dragon file stays
+as it is, and no later Save writes to it, even when the picker is dismissed,
+which leaves the converted model unsaved. Everything is on again from then on.
 
 What a Threat Dragon file leaves off:
 
@@ -341,13 +346,13 @@ states. Topic links are reported as omissions.
 
 ## Diagrams
 
-The switcher names the diagram on screen and lists every diagram of the model.
-A title that is empty or contains only spaces displays and announces as
-Untitled diagram in the chosen language. The stored title stays unchanged.
-**New diagram** adds an empty one and opens its title for naming. **Rename
-diagram** turns the name into a field: Enter or leaving it commits and Escape
-cancels. PageDown and PageUp step to the next and previous diagram while the
-model has more than one.
+The switcher names the diagram on screen. Its menu lists every diagram of the
+model, and holds the commands of the one on screen. A title that is empty or
+contains only spaces displays and announces as Untitled diagram in the chosen
+language. The stored title stays unchanged. **New diagram** adds an empty one
+and opens its title for naming. **Rename diagram** turns the name into a field:
+Enter or leaving it commits and Escape cancels. PageDown and PageUp step to the
+next and previous diagram while the model has more than one.
 
 ## Placing elements
 
@@ -383,14 +388,14 @@ An element can stand on several diagrams. It is one element, with one name,
 one set of facts and one set of threats, drawn on each, so renaming it or
 changing one of its facts or threats changes it on every diagram.
 
-**Add existing element**, in the menu or E outside a form field, opens a list
-under the card of the elements the diagram on screen does not draw, each a box
-with the diagrams it is already on. Focus moves to the first of them. A click
-anywhere on a box, or Space or Enter on it, picks it, and the same again puts
-it back. The list is one Tab stop: Up and Down move between its boxes, and Home
-and End go to the first and last. A [filter](#finding-an-item-in-a-list) heads
-it. What is picked stays picked while the filter changes, listed after what
-matches, so several elements can be found one after another. Press Add: the
+**Add existing element**, under the diagram's name or E outside a form field,
+opens a list under the card of the elements the diagram on screen does not draw,
+each a box with the diagrams it is already on. Focus moves to the first of them.
+A click anywhere on a box, or Space or Enter on it, picks it, and the same again
+puts it back. The list is one Tab stop: Up and Down move between its boxes, and
+Home and End go to the first and last. A [filter](#finding-an-item-in-a-list)
+heads it. What is picked stays picked while the filter changes, listed after
+what matches, so several elements can be found one after another. Press Add: the
 picks arrive at the centre of the view as one undo step, selected, each at the
 size it has on the first diagram that draws it, and without that diagram's
 accent. Picks from one diagram keep their layout there, and the picks of each
@@ -414,14 +419,14 @@ focused.
 
 Two elements that stand for the same thing, such as the copies of one element a
 model made for each diagram before an element could be on several, can become
-one. Select the element to keep and choose **Merge an element into this one**
-in the Edit menu, beside Add existing element. It has no shortcut, and it is
-unavailable unless one element is selected and the model holds another of its
-kind. The list under the card offers every other element of that kind, each a
-box with the diagrams it is on, and focus moves to the first. Pick one with a
-click anywhere on its box, Space, Enter or the arrow keys, then press Merge.
-The same [filter](#finding-an-item-in-a-list) heads the list. Escape or Cancel
-merges nothing, and showing another diagram puts the list away.
+one. Select the element to keep and choose **Merge an element into this one** in
+the actions menu of its panel. It has no shortcut, and the menu holds it only
+while the model has another element of its kind. The list under the card offers
+every other element of that kind, each a box with the diagrams it is on, and
+focus moves to the first. Pick one with a click anywhere on its box, Space,
+Enter or the arrow keys, then press Merge. The same
+[filter](#finding-an-item-in-a-list) heads the list. Escape or Cancel merges
+nothing, and showing another diagram puts the list away.
 
 The element kept keeps its id, name, details and security properties, and the
 other goes with its own. The kept element's relationship lists (the boundaries
@@ -531,6 +536,12 @@ Apply commits the whole form as one edit. Cancel or Escape leaves the model
 alone. It and the flow end editor take a coordinate from -1,000,000 to
 1,000,000 and a width or a height from 1 to 1,000,000, and refuse a number
 outside that.
+
+While several elements or flows are selected with the Select tool, a toolbar
+under them says how many and holds Align, Distribute and an actions menu with
+Duplicate, Copy, Cut, Fit selection, Delete and Delete from model. It stands
+over them where the window has no room below, and is away while they are
+dragged. Align needs two elements and Distribute three, counting no flow.
 
 **Align** (left, centres, right, top, middles, bottom) uses the outer
 bounds of the selected elements, and **Distribute** keeps the first and last
@@ -825,16 +836,16 @@ removed, so a threat that goes is reported once. One Delete stays one undo
 step, whatever it took.
 
 An element can be on several diagrams. Delete on such an element takes it off
-the diagram on screen only: it keeps its threats and its other diagrams, a
-flow attached to it is drawn away from it there, and the notice names the
-diagrams it is still on. Delete on an element's only diagram removes it from
-the model, as above. **Delete from model**, in the menu or Shift+Delete,
-removes the selection from every diagram it is on. Cut takes a shared element
-off the diagram on screen too, so pasting it makes a copy. To move an element
-other than a flow to another diagram, add it there with
-[Add existing element](#adding-an-existing-element), then delete it here. A
-flow cannot be added there in the studio
-([Current limitations](#current-limitations)).
+the diagram on screen only: it keeps its threats and its other diagrams, a flow
+attached to it is drawn away from it there, and the notice names the diagrams it
+is still on. Delete on an element's only diagram removes it from the model, as
+above. **Delete from model**, in the actions menu of the panel or of the
+selection's toolbar, or Shift+Delete, removes the selection from every diagram
+it is on. Cut takes a shared element off the diagram on screen too, so pasting
+it makes a copy. To move an element other than a flow to another diagram, add it
+there with [Add existing element](#adding-an-existing-element), then delete it
+here. A flow cannot be added there in the studio ([Current
+limitations](#current-limitations)).
 
 Every edit is one undo step: a placement, a drag, a resize, a committed field,
 a paste. Selecting, panning, zooming and switching diagrams add no undo step
@@ -866,15 +877,18 @@ line](#adding-an-existing-element), on two tabs: **Threats**, which carries the
 element's threat count, and **Details**, which holds its description, scope,
 assumptions and security properties, and carries the count of its assumptions
 still `unconfirmed` while there is one. Every selection opens on Threats, and
-the arrow keys move between the tabs. With several selected the panel says how
-many and offers no fields. Focus threats shows the Threats tab and moves focus
-to "Add a threat". Selecting alone never moves focus into the panel. On phones,
-selection leaves a collapsed drawer at the right edge, directly below the
-toolbar and any file notices. **Expand pane** opens it and **Collapse pane**
-returns it to the edge, preserving draft text. Focus threats also expands the
-drawer. On wider screens, **Widen pane** widens it and **Restore pane width**
-returns it to normal, for the rest of the session. The panel covers the diagram
-rather than shrinking it, so pan to reach what it covers.
+the arrow keys move between the tabs. With several selected there is no panel.
+The icon of three dots beside the name opens the actions menu, which holds what
+acts on the element: Rename, Position and size, Merge an element into this one,
+the pane's width and Delete from model, each only where it applies. Focus
+threats shows the Threats tab and moves focus to "Add a threat". Selecting alone
+never moves focus into the panel. On phones, selection leaves a collapsed drawer
+at the right edge, directly below the toolbar and any file notices. **Expand
+pane** opens it and **Collapse pane** returns it to the edge, preserving draft
+text. Focus threats also expands the drawer. On wider screens, **Widen pane** in
+the actions menu widens it and **Restore pane width** returns it to normal, for
+the rest of the session. The panel covers the diagram rather than shrinking it,
+so pan to reach what it covers.
 
 A heading shows up to three lines of a name. If the name overflows, Tab
 reaches the heading and the arrow keys scroll the rest into view.
@@ -1101,14 +1115,14 @@ diagram moves a Saerskriven YAML file to version 3. The fields' meaning is in
 
 ## The threat register
 
-**Threat register**, in the View menu or R outside a form field, opens a table
-of every threat in the model over the canvas, left of the panel, with focus on
-its first row. It has the panel's top and height, and keeps room for the
-panel while none is open, so the panel opens beside it. Where the window
-leaves too little room beside the panel, as on a phone, the register takes
-the window's width and hides the panel under it until it closes, and the
-table scrolls sideways inside it. R while the register is open moves focus
-back into it, to the row last chosen.
+**Threat register**, in the menu or R outside a form field, opens a table of
+every threat in the model over the canvas, left of the panel, with focus on its
+first row. It has the panel's top and height, and keeps room for the panel while
+none is open, so the panel opens beside it. Where the window leaves too little
+room beside the panel, as on a phone, the register takes the window's width and
+hides the panel under it until it closes, and the table scrolls sideways inside
+it. R while the register is open moves focus back into it, to the row last
+chosen.
 
 Each row gives a threat's number, title, elements, severity and status. The
 rows are in the threat list's order, by how much risk is still live, and hold
@@ -1164,64 +1178,68 @@ flow target close the register as they open their card.
 
 ## Keyboard
 
-**Keyboard shortcuts**, in the Help menu, or ? or F1 outside a form field,
-toggles the shortcut reference: every command and every key that acts inside a
-control. It overlays the left edge on a wide screen and the lower part of a
-narrow one, and does not trap focus. It starts as collapsed category cards
-showing their entry counts. Enter or Space expands a card, the arrow keys move
-between card headers, and several cards can stay open. Escape closes it while
-focus is inside.
+**Keyboard shortcuts**, in the menu, or ? or F1 outside a form field, toggles
+the shortcut reference: every command that has a key and every key that acts
+inside a control. It overlays the left edge on a wide screen and the lower part
+of a narrow one, and does not trap focus. It shows the keys of one situation at
+a time, and opens on the one you are in: the selected element by name, a
+selected flow, several selected, or anywhere. The others are listed beside it,
+as one Tab stop whose arrow keys move between them. **Filter** searches every
+situation at once, by a command's name or its key, and heads what it finds with
+what to select first where the selection does not do. Escape closes the
+reference while focus is inside.
 
 Every edit has a keyboard path. Below, Mod is Command on macOS and Control
 elsewhere. Whether a chord acts depends on where keyboard focus is: Save, Save
 as, Undo and Redo also work while focus is in a form field, the rest only
 outside one, and none works while focus is inside an open menu or list.
 
-| Command                                | Keys                                         | Also on             |
-| -------------------------------------- | -------------------------------------------- | ------------------- |
-| Open, Save, Save as                    | Mod+O, Mod+S, Mod+Shift+S                    | Menu                |
-| New model                              | Mod+Shift+X                                  | Menu                |
-| Undo                                   | Mod+Z                                        | Menu                |
-| Redo                                   | Mod+Shift+Z, or Control+Y off macOS          | Menu                |
-| Copy, Cut, Paste, Duplicate            | Mod+C, Mod+X, Mod+V, Mod+D                   | Keyboard only       |
-| Select all                             | Mod+A                                        | Keyboard only       |
-| Delete selection                       | Delete or Backspace                          | Trash control       |
-| Delete from model                      | Shift+Delete or Shift+Backspace              | Menu                |
-| Add existing element                   | E                                            | Menu                |
-| Rename selection                       | F2, or Enter with one selected               | Menu                |
-| Position and size                      | Shift+P                                      | Keyboard only       |
-| Change flow source, Change flow target | Shift+S, Shift+T                             | Reconnect flow card |
-| Toggle bidirectional flow              | Shift+D                                      | Reconnect flow card |
-| Reverse flow                           | Shift+R                                      | Reconnect flow card |
-| Switch boundary shape                  | Shift+B                                      | Trust boundary card |
-| Align left, right, top, bottom         | Mod+Shift+Left, Right, Up, Down              | Menu, Arrange       |
-| Align centres, Align middles           | Mod+Shift+H, Mod+Shift+V                     | Menu, Arrange       |
-| Distribute horizontally, vertically    | Mod+Shift+D, Mod+Shift+B                     | Menu, Arrange       |
-| Model                                  | M                                            | Register Details    |
-| Threat register                        | R                                            | Menu                |
-| Focus threats                          | T                                            | Keyboard only       |
-| Start a flow                           | F                                            | Keyboard only       |
-| Add bend                               | `+`                                          | Flow route toolbar  |
-| Snap to grid                           | Mod+Shift+G                                  | Menu                |
-| Fit selection                          | Shift+F                                      | Menu, zoom controls |
-| Fit to view                            | Mod+0                                        | Zoom controls       |
-| Zoom in, Zoom out                      | Mod+= or Mod++, Mod+-                        | Zoom controls       |
-| Reset zoom to 100%                     | Mod+1                                        | Zoom controls       |
-| Next diagram, Previous diagram         | PageDown, PageUp, with more than one diagram | Keyboard only       |
-| Select                                 | V, 1 or Escape                               | Toolbox             |
-| Actor, Process, Store                  | A or 2, P or 3, S or 4                       | Toolbox             |
-| Trust boundary, Trust boundary curve   | B or 5, C or 6                               | Toolbox             |
-| Note                                   | N or 7                                       | Toolbox             |
-| Hand                                   | H, or hold Space                             | Toolbox             |
-| Keyboard shortcuts                     | ? or F1                                      | Menu                |
+| Command                                | Keys                                         | Also on                          |
+| -------------------------------------- | -------------------------------------------- | -------------------------------- |
+| Open, Save, Save as                    | Mod+O, Mod+S, Mod+Shift+S                    | Menu                             |
+| New model                              | Mod+Shift+X                                  | Menu                             |
+| Undo                                   | Mod+Z                                        | Menu                             |
+| Redo                                   | Mod+Shift+Z, or Control+Y off macOS          | Menu                             |
+| Copy, Cut, Duplicate                   | Mod+C, Mod+X, Mod+D                          | Selection toolbar                |
+| Paste                                  | Mod+V                                        | Keyboard only                    |
+| Select all                             | Mod+A                                        | Keyboard only                    |
+| Delete selection                       | Delete or Backspace                          | Trash control, selection toolbar |
+| Delete from model                      | Shift+Delete or Shift+Backspace              | Panel actions, selection toolbar |
+| Add existing element                   | E                                            | Diagram menu                     |
+| Rename                                 | F2, or Enter with one selected               | Panel actions                    |
+| Position and size                      | Shift+P                                      | Panel actions                    |
+| Change flow source, Change flow target | Shift+S, Shift+T                             | Reconnect flow card              |
+| Toggle bidirectional flow              | Shift+D                                      | Reconnect flow card              |
+| Reverse flow                           | Shift+R                                      | Reconnect flow card              |
+| Switch boundary shape                  | Shift+B                                      | Trust boundary card              |
+| Align left, right, top, bottom         | Mod+Shift+Left, Right, Up, Down              | Selection toolbar                |
+| Align centres, Align middles           | Mod+Shift+H, Mod+Shift+V                     | Selection toolbar                |
+| Distribute horizontally, vertically    | Mod+Shift+D, Mod+Shift+B                     | Selection toolbar                |
+| Model                                  | M                                            | Menu, register Details           |
+| Threat register                        | R                                            | Menu                             |
+| Focus threats                          | T                                            | Keyboard only                    |
+| Start a flow                           | F                                            | Keyboard only                    |
+| Add bend                               | `+`                                          | Flow route toolbar               |
+| Snap to grid                           | Mod+Shift+G                                  | Menu                             |
+| Fit selection                          | Shift+F                                      | Selection toolbar, zoom controls |
+| Fit to view                            | Mod+0                                        | Zoom controls                    |
+| Zoom in, Zoom out                      | Mod+= or Mod++, Mod+-                        | Zoom controls                    |
+| Reset zoom to 100%                     | Mod+1                                        | Zoom controls                    |
+| Next diagram, Previous diagram         | PageDown, PageUp, with more than one diagram | Keyboard only                    |
+| Select                                 | V, 1 or Escape                               | Toolbox                          |
+| Actor, Process, Store                  | A or 2, P or 3, S or 4                       | Toolbox                          |
+| Trust boundary, Trust boundary curve   | B or 5, C or 6                               | Toolbox                          |
+| Note                                   | N or 7                                       | Toolbox                          |
+| Hand                                   | H, or hold Space                             | Toolbox                          |
+| Keyboard shortcuts                     | ? or F1                                      | Menu                             |
 
 Enter on a focused element selects it, and a second Enter edits its name.
 
-In the tools row and the accent bar, Left and Right move to the next or
-previous button and Home and End to the first or last, so each row is one Tab
-stop ([Accessibility](#accessibility)). In the list of Add existing element,
-Link existing and Attach existing, Up, Down, Home and End do the same
-([Finding an item in a list](#finding-an-item-in-a-list)).
+In the tools row, the accent bar and the selection's toolbar, Left and Right
+move to the next or previous button and Home and End to the first or last, so
+each row is one Tab stop ([Accessibility](#accessibility)). In the list of Add
+existing element, Link existing and Attach existing, Up, Down, Home and End do
+the same ([Finding an item in a list](#finding-an-item-in-a-list)).
 
 ## Accessibility
 
@@ -1231,14 +1249,15 @@ then the threat register while it is open, then the panel. Where
 the register covers the panel, in a window too narrow for both, Tab skips the
 panel until the register closes.
 
-The tools row, the trash included, and the accent bar are each a toolbar and
-one Tab stop. Inside a row, Left and Right move to the next active button and
-stop at the ends, and Home and End go to the first and last. Tab enters a row
-on the button last focused there, else on the pressed one, else on the first
-active one, and skips a row with no active button. Each button keeps its name,
-its pressed state and its tooltip. When the button that holds focus goes
-inactive, as the trash and the swatches do once nothing is selected, focus
-moves to the selected element or flow, or else to the canvas.
+The tools row, the trash included, the accent bar and the toolbar under several
+selected elements are each a toolbar and one Tab stop. Inside a row, Left and
+Right move to the next active button and stop at the ends, and Home and End go
+to the first and last. Tab enters a row on the button last focused there, else
+on the pressed one, else on the first active one, and skips a row with no active
+button. Each button keeps its name, its pressed state and its tooltip. When the
+button that holds focus goes inactive, as the trash and the swatches do once
+nothing is selected, focus moves to the selected element or flow, or else to the
+canvas.
 
 Every element and flow is a tab stop whose accessible name comes from the
 model: its name, its kind, what its badge says, and each flag its threats
@@ -1289,14 +1308,14 @@ that fills the viewport with the item, its nearer edge at the border.
 
 No pointer action is followed.
 
-The Position and size and flow end editors return focus to the selected
-element when they close. Deleting the focused element from the canvas moves
-focus to the canvas. Escape clears the selection and leaves focus on the
-element or flow that had it. From a resize control, a bend or end handle, a
-point handle or the route toolbar, it moves focus to the selected element or
-flow, and so does the second Escape on an icon of the Reconnect flow or Trust
-boundary card, once the first has closed its tooltip. Straight after a box
-selection, Escape moves focus to the canvas.
+The Position and size and flow end editors return focus to the selected element
+when they close. Deleting the focused element from the canvas moves focus to the
+canvas. Escape clears the selection and leaves focus on the element or flow that
+had it. From a resize control, a bend or end handle, a point handle or the route
+toolbar, it moves focus to the selected element or flow, and so does the second
+Escape on an icon of the Reconnect flow or Trust boundary card, once the first
+has closed its tooltip. Straight after a box selection, and from the toolbar
+under several, Escape moves focus to the canvas.
 
 React Flow gives the canvas `role="application"`, which turns off a screen
 reader's browse mode there: Tab reaches every element, but the reader's own

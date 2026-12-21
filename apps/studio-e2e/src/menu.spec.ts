@@ -56,21 +56,9 @@ test('every item is reached, run and left by the keyboard alone', async ({
   await page.keyboard.press('ArrowDown');
   await expect(menuItem(page, 'Open')).toBeFocused();
 
-  for (const name of [
-    'Save',
-    'Save as',
-    'Export',
-    'New model',
-    /^Appearance: /u,
-    /^Language: /u,
-    'Undo',
-  ]) {
+  for (const name of ['Save', 'Save as', 'Export', 'New model', 'Undo']) {
     await page.keyboard.press('ArrowDown');
-    await expect(
-      typeof name === 'string'
-        ? menuItem(page, name)
-        : page.getByRole('menuitem', { name }),
-    ).toBeFocused();
+    await expect(menuItem(page, name)).toBeFocused();
   }
 
   await page.keyboard.press('Enter');

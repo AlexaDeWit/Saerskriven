@@ -36,20 +36,15 @@ import { distinctTexts } from './distinct-labels.js';
 
 const threatFields = threatSchema.keyof().options;
 
-/** What an open panel shows: one or several selected elements, or the model. */
+/** What an open panel shows: the one selected element, or the model. */
 export type PanelSubject =
   | { readonly kind: 'element'; readonly element: Element }
-  | { readonly kind: 'several'; readonly count: number }
   | { readonly kind: 'model' };
 
-/** What the panel is bound to, and nothing while nothing is selected and the model panel is closed. */
+/** What the panel is bound to, and nothing while the model panel is closed and no one element is selected. */
 export function panelSubject(state: State): PanelSubject | undefined {
   if (state.modelPanel) {
     return { kind: 'model' };
-  }
-  const selected = state.selection;
-  if (selected.length > 1) {
-    return { kind: 'several', count: selected.length };
   }
   const drawn = selectedElementRecord(state);
   const element =

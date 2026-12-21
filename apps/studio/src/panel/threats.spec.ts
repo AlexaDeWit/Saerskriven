@@ -97,11 +97,10 @@ describe('panelSubject', () => {
     });
   });
 
-  it('counts a selection with several elements', () => {
-    expect(panelSubject(selecting([actorElement, processElement]))).toEqual({
-      kind: 'several',
-      count: 2,
-    });
+  it('shows nothing for a selection of several', () => {
+    expect(
+      panelSubject(selecting([actorElement, processElement])),
+    ).toBeUndefined();
   });
 });
 

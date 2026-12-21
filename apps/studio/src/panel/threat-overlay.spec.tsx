@@ -12,6 +12,7 @@ import {
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { focusThreatPanel, toggleModelPanel } from './panel-focus.js';
+import { chooseAction } from './panel.fixtures.js';
 import { ThreatOverlay } from './threat-overlay.js';
 import { addControl, detailsTab, threatsTab } from '../ui/ui.fixtures.js';
 import { softHyphen } from '@saerskriven/model/fixtures';
@@ -241,12 +242,8 @@ describe('ThreatOverlay', () => {
     const user = userEvent.setup();
     render(<ThreatOverlay />);
     showModelPanel();
-    await user.click(screen.getByRole('button', { name: 'Widen pane' }));
-    expect(
-      screen
-        .getByRole('button', { name: 'Restore pane width' })
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
+    await chooseAction(user, 'Widen pane');
+    expect(modelPanel()?.getAttribute('data-wide')).toBe('true');
 
     await user.click(detailsTab());
     await user.click(screen.getByRole('textbox', { name: 'Description' }));
@@ -263,6 +260,16 @@ describe('ThreatOverlay', () => {
         .getByDisplayValue(`Pasted${softHyphen}prose`)
         .getAttribute('aria-invalid'),
     ).toBe('true');
+  });
+
+  it('draws no panel over several selected elements', () => {
+    render(<ThreatOverlay />);
+    select();
+    act(() => {
+      dispatch(Action.Select({ elementIds: [actorElement, processElement] }));
+    });
+
+    expect(panel()).toBeNull();
   });
 
   it('gives way to the selection panel when an element is selected', () => {

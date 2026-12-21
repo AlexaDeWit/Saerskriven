@@ -20,7 +20,7 @@ export type CommandId = keyof typeof commandTable;
  */
 export type Command = CommandEntry & { readonly id: CommandId };
 
-/** Every command, grouped in `commandGroups` order. */
+/** Every command, in table order. */
 export const commands: readonly Command[] = Object.values(commandTable);
 
 /** The registered command for each toolbox mode. */

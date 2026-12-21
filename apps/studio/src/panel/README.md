@@ -12,8 +12,9 @@ own fields. What a person can do with it is in
 | Module                                                             | What it holds                                                                                                                                          |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `threat-overlay.tsx`                                               | The mount: which panel to draw, the drafts and pane width it retains across both, and the keyboard                                                     |
-| `panel-frame.tsx`, `panel-tabs.tsx`                                | The pane either panel draws: width control, heading, close control, Escape, the coverage it reports, and the Threats and Details tabs                  |
+| `panel-frame.tsx`, `panel-tabs.tsx`                                | The pane either panel draws: heading, menu of actions, close control, Escape, the coverage it reports, and the Threats and Details tabs                |
 | `threat-panel.tsx`                                                 | The panel for a selection                                                                                                                              |
+| `element-actions.tsx`                                              | The commands an element's menu of actions holds, each only where it applies                                                                            |
 | `also-on.tsx`                                                      | The line under an element's heading naming its other diagrams, each a button that shows the element there                                              |
 | `threat-list.tsx`                                                  | The Threats tab each panel draws: add, and on an element attach, then the threat list, and where focus goes after each change                          |
 | `threat-editor.tsx`, `threat-scroll.ts`                            | One expanded threat, and where an opened threat and a field Tab reaches land in the scrolling body                                                     |
@@ -33,11 +34,11 @@ own fields. What a person can do with it is in
 | `refusals.ts`, `distinct-labels.ts`, `panel-focus.ts`, `marked.ts` | Refused drafts, option labels a person can tell apart, the focus channel, and finding a record row, threat item or register row by its id              |
 
 The panel is mounted from `../canvas/diagram-canvas.tsx`, inside the canvas
-container, which is what makes it an overlay on the diagram rather than a
-column taken off it. It is on the page only while something is selected or the
-model panel is shown, so the panel is the only place a threat is added from. It
-is held clear of the zoom cluster rather than drawn over it, and opening it
-resizes nothing: the fit commands use the coverage the pane reports ([the
+container, which is what makes it an overlay on the diagram rather than a column
+taken off it. It is on the page only while one element is selected or the model
+panel is shown, so the panel is the only place a threat is added from. It is
+held clear of the zoom cluster rather than drawn over it, and opening it resizes
+nothing: the fit commands use the coverage the pane reports ([the
 canvas](../canvas/README.md#the-view)). Its default width comes from
 `panelCover` in the canvas tokens, projected as `--saer-panel-cover`. At phone
 widths, a selection starts as a collapsed side drawer. Its controls expand and
@@ -45,16 +46,16 @@ collapse it without unmounting the fields, so drafts remain in place.
 
 ## What it holds
 
-The panel holds no copy of model state. `panelSubject` returns one element, a
-count of several, the model while the model panel is shown, or nothing. The
+The panel holds no copy of model state. `panelSubject` returns one element, the
+model while the model panel is shown, or nothing, as for several selected. The
 threat list reads `attachedThreats`, the threats of a single selection, on an
-element's panel. The model editor uses `modelThreats` for its ordinary collection and count,
-which include only explicit model links. It reads `registeredThreats` for history,
-refusals and any chosen editor, including a Register choice outside that scope. A flow is an
-element here because it carries threats. The panel's own state is which tab
-shows, which threat is expanded, the order the list mounted in, which records
-are open, where focus is being sent, and the draft a field holds after a
-refusal.
+element's panel. The model editor uses `modelThreats` for its ordinary
+collection and count, which include only explicit model links. It reads
+`registeredThreats` for history, refusals and any chosen editor, including a
+Register choice outside that scope. A flow is an element here because it carries
+threats. The panel's own state is which tab shows, which threat is expanded, the
+order the list mounted in, which records are open, where focus is being sent,
+and the draft a field holds after a refusal.
 
 Focus is sent through `panel-focus.ts`, a channel of its own rather than a
 field of the store, because focus belongs in neither the model nor its undo

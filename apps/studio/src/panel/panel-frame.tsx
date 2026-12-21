@@ -1,5 +1,4 @@
-import { ArrowRightIcon, Cross1Icon, WidthIcon } from '@radix-ui/react-icons';
-import { Tooltip } from 'radix-ui';
+import { ArrowRightIcon, Cross1Icon } from '@radix-ui/react-icons';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { closingOn } from '../commands/binding.js';
 import {
@@ -7,6 +6,8 @@ import {
   type ContextualShortcutId,
 } from '../commands/contextual-shortcuts.js';
 import { hostPlatform } from '../commands/shortcuts.js';
+import { ActionsMenu, MenuRule } from '../files/actions-menu.js';
+import { MenuItem } from '../files/menu-items.js';
 import { useTranslator } from '../messages/locale.js';
 import { useMeasured } from '../ui/measure.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
@@ -22,6 +23,8 @@ type PanelFrameProps = {
   readonly testId?: string;
   readonly collapsed?: boolean;
   readonly onToggleCollapsed?: () => void;
+  readonly actions?: ReactNode;
+  readonly lastActions?: ReactNode;
   readonly wide: boolean;
   readonly onToggleWidth: () => void;
   readonly onClose: () => void;
@@ -36,8 +39,9 @@ const widthLabel = (
   wide ? 'panel.restore-pane-width' : 'panel.widen-pane';
 
 /**
- * A scrolling pane with a collapsible drawer at phone widths, its heading
- * followed by `subheading` where one is given.
+ * A scrolling pane with a collapsible drawer at phone widths. Its heading has
+ * a menu of `actions`, the pane's width and, under a rule, `lastActions`, and
+ * is followed by `subheading` where one is given.
  */
 export function PanelFrame({
   label,
@@ -48,6 +52,8 @@ export function PanelFrame({
   testId,
   collapsed,
   onToggleCollapsed,
+  actions,
+  lastActions,
   wide,
   onToggleWidth,
   onClose,
@@ -125,28 +131,6 @@ export function PanelFrame({
         </button>
       )}
       <header className={styles.panelHeader}>
-        <Tooltip.Provider>
-          <Tooltip.Root>
-            <Tooltip.Trigger asChild>
-              <button
-                aria-label={t(widthLabel(wide))}
-                aria-pressed={wide}
-                className={styles.width}
-                onClick={onToggleWidth}
-                type="button"
-              >
-                {wide ? (
-                  <ArrowRightIcon aria-hidden="true" />
-                ) : (
-                  <WidthIcon aria-hidden="true" />
-                )}
-              </button>
-            </Tooltip.Trigger>
-            <Tooltip.Content className={styles.tooltip} side="bottom">
-              {t(widthLabel(wide))}
-            </Tooltip.Content>
-          </Tooltip.Root>
-        </Tooltip.Provider>
         <h2
           className={styles.heading}
           ref={headingNode}
@@ -154,6 +138,21 @@ export function PanelFrame({
         >
           {heading}
         </h2>
+        <ActionsMenu
+          className={
+            actions === undefined
+              ? `${styles.actions} ${styles.actionsWidthOnly}`
+              : styles.actions
+          }
+          label={t('panel.actions-for', { name: heading })}
+        >
+          {actions}
+          <div className={styles.widen}>
+            <MenuItem onChoose={onToggleWidth}>{t(widthLabel(wide))}</MenuItem>
+          </div>
+          {lastActions !== undefined && <MenuRule />}
+          {lastActions}
+        </ActionsMenu>
         <button
           aria-label={closeLabel}
           className={styles.close}

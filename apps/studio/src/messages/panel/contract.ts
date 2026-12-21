@@ -19,7 +19,7 @@ export const panelMessages = {
   'expand-pane': text(),
   'collapse-pane': text(),
   'restore-pane-width': text(),
-  'several-selected': plural('count'),
+  'actions-for': text({ name: 'text' }),
   'add-threat': text(),
   'no-threats': text(),
   'no-model-threats': text(),

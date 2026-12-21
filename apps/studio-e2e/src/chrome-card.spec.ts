@@ -39,7 +39,7 @@ import { registeredChords } from './chords.fixtures.js';
 
 const { first, second } = twoDiagrams;
 
-const submenus = ['Export', 'Arrange', /^Appearance: /u, /^Language: /u];
+const submenus = ['Export', /^Appearance: /u, /^Language: /u];
 
 const cardBorder = 1;
 
@@ -221,15 +221,16 @@ const shortenViewport = async (page: Page, height: number): Promise<void> => {
 
 const openLowInShortViewport = async (
   page: Page,
+  name: string | RegExp,
   height: number,
 ): Promise<OpenedSubmenu> => {
   await shortenViewport(page, height);
   await openPlaceholder(page);
   await openMenu(page);
-  await menuItem(page, 'Arrange').evaluate((element) => {
+  await page.getByRole('menuitem', { name }).evaluate((element) => {
     element.scrollIntoView({ block: 'end' });
   });
-  return opensOnScreen(page, 'Arrange');
+  return opensOnScreen(page, name);
 };
 
 test(
@@ -299,7 +300,11 @@ test(
   'a submenu with no room under its row opens whole over it',
   { tag: '@phone' },
   async ({ page }) => {
-    const { row, drawn, scrolls } = await openLowInShortViewport(page, 480);
+    const { row, drawn, scrolls } = await openLowInShortViewport(
+      page,
+      /^Language: /u,
+      480,
+    );
 
     expect(scrolls).toBe(false);
     expect(Math.round(drawn.y + drawn.height)).toBeLessThanOrEqual(
@@ -312,7 +317,7 @@ test(
   'a submenu with room on neither side of its row scrolls on screen',
   { tag: '@phone' },
   async ({ page }) => {
-    const { scrolls } = await openLowInShortViewport(page, 300);
+    const { scrolls } = await openLowInShortViewport(page, 'Export', 240);
 
     expect(scrolls).toBe(true);
   },
@@ -377,12 +382,7 @@ test(
     const beside = panel.x + panel.width - 8;
     const clearOfEveryTrigger = { x: panel.x + 8, y: panel.y + 4 };
 
-    for (const name of [
-      'Export',
-      /^Appearance: /u,
-      /^Language: /u,
-      'Arrange',
-    ]) {
+    for (const name of submenus) {
       const row = await screenBoxOf(page.getByRole('menuitem', { name }));
       const middle = row.y + row.height / 2;
       await page.mouse.move(row.x + row.width / 2, middle);

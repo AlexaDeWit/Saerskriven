@@ -136,3 +136,12 @@ export const showThreatEditor = (
     ),
   );
 };
+
+/** Chooses an item of the menu beside the panel's heading. */
+export const chooseAction = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+): Promise<void> => {
+  await user.click(screen.getByRole('button', { name: /^Actions for/u }));
+  await user.click(await screen.findByRole('menuitem', { name }));
+};

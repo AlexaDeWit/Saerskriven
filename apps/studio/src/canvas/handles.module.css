@@ -133,6 +133,23 @@
   border: 0;
 }
 
+.count {
+  padding-inline: var(--saer-space-2);
+}
+
+.buttons,
+.buttonGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--saer-space-1);
+}
+
+.buttonGroup {
+  padding-inline-end: var(--saer-space-1);
+  border-inline-end: 1px solid var(--saer-colour-border);
+}
+
 @media (pointer: coarse) {
   .handle[data-bend-index],
   .handle[data-flow-end] {

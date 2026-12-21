@@ -32,6 +32,10 @@ import {
   threatSummary,
   twoDiagrams,
   undoOffered,
+  runFromPanel,
+  openPanelActions,
+  menuItem,
+  closeMenu,
 } from './studio.fixtures.js';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 
@@ -352,10 +356,13 @@ test(
       await collapse.click();
       await panelControl(page, 'Expand pane').click();
     } else {
-      const widen = panelControl(page, 'Widen pane');
-      await onScreen(widen);
-      await widen.click();
-      await expect(panelControl(page, 'Restore pane width')).toBeVisible();
+      await onScreen(
+        threatPanel(page).getByRole('button', { name: /^Actions for /u }),
+      );
+      await runFromPanel(page, 'Widen pane');
+      await openPanelActions(page);
+      await expect(menuItem(page, 'Restore pane width')).toBeVisible();
+      await closeMenu(page);
     }
     await expect(said).not.toBeEmpty();
 

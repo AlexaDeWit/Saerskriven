@@ -66,7 +66,7 @@ const panelProps = (
   wide: false,
   onToggleWidth: noop,
   onFocused: noop,
-  subject: { kind: 'several', count: 0 },
+  subject: { kind: 'element', element: sampleModel.elements[0] },
   ...overrides,
 });
 
@@ -151,19 +151,6 @@ describe(
     beforeEach(() => {
       modelStore.setState(initialState(sampleModel), true);
       resetAnnouncements();
-    });
-
-    it('says how many are selected where more than one is, and offers no edit', () => {
-      render(
-        <ThreatPanel
-          {...panelProps({ subject: { kind: 'several', count: 3 } })}
-        />,
-      );
-
-      expect(numbersIn(screen.getByTestId('threat-panel').textContent)).toEqual(
-        [3],
-      );
-      expect(screen.queryByRole('button', { name: 'Add a threat' })).toBeNull();
     });
 
     it('lists the names of every element sharing a threat', () => {

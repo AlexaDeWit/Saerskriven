@@ -13,7 +13,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { Result } from 'effect';
 import { Action } from '../store/actions.js';
-import { elementById, isDirty } from '../store/selectors.js';
+import { isDirty } from '../store/selectors.js';
 import {
   FileLifecycle,
   initialState,
@@ -23,9 +23,7 @@ import {
 import { dispatch, modelStore } from '../store/store.js';
 import {
   actorElement,
-  mainDiagram,
   nativeSource,
-  newNote,
   otherElement,
   recordedModel,
   sampleModel,
@@ -159,7 +157,7 @@ afterEach(() => {
 });
 
 describe('what the menu offers', () => {
-  it('holds the file commands, edit commands and project link', async () => {
+  it('holds the commands of the file and the app, and none on the selection', async () => {
     const user = userEvent.setup();
     mounted(specBridge());
 
@@ -177,6 +175,12 @@ describe('what the menu offers', () => {
       'Change flow target',
       'Focus threats',
       'Delete selection',
+      'Rename',
+      'Arrange',
+      'Merge an element into this one',
+      'Delete from model',
+      'Add existing element',
+      'Fit selection',
     ]) {
       expect(screen.queryByRole('menuitem', { name })).toBeNull();
     }
@@ -188,7 +192,7 @@ describe('what the menu offers', () => {
     const submenus = items.filter(
       (entry) => entry.getAttribute('aria-haspopup') === 'menu',
     );
-    expect(submenus).toHaveLength(4);
+    expect(submenus).toHaveLength(3);
     for (const submenu of submenus) {
       expect(submenu.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
         'true',
@@ -374,43 +378,6 @@ describe('what the menu offers', () => {
 });
 
 describe('what the studio says about the file', () => {
-  it('offers a command on the selection only once there is one', async () => {
-    const user = userEvent.setup();
-    mounted(specBridge());
-
-    await openMenu(user);
-    expect(
-      item('Rename selection').getAttribute('data-disabled'),
-    ).not.toBeNull();
-
-    act(() => {
-      dispatch(Action.Select({ elementIds: [actorElement] }));
-    });
-
-    expect(item('Rename selection').getAttribute('data-disabled')).toBeNull();
-  });
-
-  it('offers Add existing element only while the diagram on screen leaves an element of the model off', async () => {
-    const user = userEvent.setup();
-    mounted(specBridge());
-
-    await openMenu(user);
-    expect(
-      item('Add existing element').getAttribute('data-disabled'),
-    ).not.toBeNull();
-
-    act(() => {
-      modelStore.setState(initialState(twoDiagramModel), true);
-    });
-
-    expect(
-      item('Add existing element').getAttribute('data-disabled'),
-    ).toBeNull();
-    expect(item('Add existing element').getAttribute('aria-keyshortcuts')).toBe(
-      'E',
-    );
-  });
-
   it('says nothing under the card at the edit that moves a Saerskriven YAML file to version 3', () => {
     modelStore.setState(
       {
@@ -433,80 +400,34 @@ describe('what the studio says about the file', () => {
     expect(screen.getByTestId('loss-report').children).toHaveLength(0);
   });
 
-  it('offers Merge an element into this one only while the one element selected has another of its kind, and gives it no shortcut', async () => {
+  it('names the file, its format and its state above the commands', async () => {
     const user = userEvent.setup();
     mounted(specBridge());
-    act(() => {
-      dispatch(Action.Select({ elementIds: [actorElement] }));
-    });
 
-    await openMenu(user);
+    expect(await shown(user)).toContain(
+      activeTranslator().t('defaults.untitled-model'),
+    );
     expect(
-      item('Merge an element into this one').getAttribute('data-disabled'),
-    ).not.toBeNull();
-
-    act(() => {
-      modelStore.setState(
-        { ...initialState(twoDiagramModel), selection: [actorElement] },
-        true,
-      );
-    });
-
-    expect(
-      item('Merge an element into this one').getAttribute('data-disabled'),
-    ).toBeNull();
-    expect(
-      item('Merge an element into this one').getAttribute('aria-keyshortcuts'),
-    ).toBeNull();
+      item('Open').compareDocumentPosition(screen.getByTestId('file-state')) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).not.toBe(0);
   });
 
-  it('offers no rename over a text note, which draws prose rather than a name', async () => {
+  it('opens the model panel with focus on its Threats tab', async () => {
     const user = userEvent.setup();
-    const note = newNote('text-note', 'The studio opens on this model.');
-    mounted(specBridge());
-    act(() => {
-      dispatch(
-        Action.AddElement({
-          diagramId: mainDiagram,
-          element: note,
-          decimals: undefined,
-        }),
-      );
-      dispatch(Action.Select({ elementIds: [note.id] }));
+    render(
+      <>
+        <Menu bridge={specBridge()} />
+        <ThreatOverlay />
+      </>,
+    );
+
+    await choose(user, 'Model');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.activeElement).toBe(threatsTab());
     });
-    expect(elementById(modelStore.getState(), note.id)?.kind).toBe('text');
-
-    await openMenu(user);
-
-    expect(
-      item('Rename selection').getAttribute('data-disabled'),
-    ).not.toBeNull();
-  });
-
-  it('opens the name of the selection in a field, from the menu', async () => {
-    const user = userEvent.setup();
-    mounted(specBridge());
-    act(() => {
-      dispatch(Action.Select({ elementIds: [actorElement] }));
-    });
-
-    await choose(user, 'Rename selection');
-
-    expect(modelStore.getState().inlineEditor).toEqual({
-      kind: 'name',
-      elementId: actorElement,
-    });
-  });
-
-  it('offers the register as the only global threat entrypoint', async () => {
-    const user = userEvent.setup();
-    mounted(specBridge());
-    await openMenu(user);
-
-    expect(screen.queryByRole('menuitem', { name: 'Model' })).toBeNull();
-    expect(
-      screen.getByRole('menuitem', { name: /Threat register/u }),
-    ).toBeDefined();
   });
 
   it('leaves focus on the Threats tab that Model took before the closed menu returned focus to its button', async () => {
@@ -535,7 +456,7 @@ describe('what the studio says about the file', () => {
     expect(document.activeElement).toBe(tab);
   });
 
-  it('opens the threat register from the View group with focus on its first row as the menu closes', async () => {
+  it('opens the threat register with focus on its first row as the menu closes', async () => {
     const user = userEvent.setup();
     resetThreatRegister();
     render(

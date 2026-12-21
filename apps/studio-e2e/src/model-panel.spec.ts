@@ -26,6 +26,10 @@ import {
   threatPanel,
   threatSummary,
   undoOffered,
+  runFromPanel,
+  openPanelActions,
+  menuItem,
+  closeMenu,
 } from './studio.fixtures.js';
 
 const modelField = (
@@ -601,11 +605,15 @@ test(
     await expect(said).toContainText('Every caller');
     expect((await said.textContent())?.length ?? 0).toBeLessThan(160);
 
-    const widen = modelControl(page, 'Widen pane');
-    if (await widen.isVisible()) {
-      await onScreen(widen);
-      await widen.click();
-      await expect(modelControl(page, 'Restore pane width')).toBeVisible();
+    const actions = modelPanel(page).getByRole('button', {
+      name: /^Actions for /u,
+    });
+    if (await actions.isVisible()) {
+      await onScreen(actions);
+      await runFromPanel(page, 'Widen pane', modelPanel(page));
+      await openPanelActions(page, modelPanel(page));
+      await expect(menuItem(page, 'Restore pane width')).toBeVisible();
+      await closeMenu(page);
     }
     await expect(said).not.toBeEmpty();
 

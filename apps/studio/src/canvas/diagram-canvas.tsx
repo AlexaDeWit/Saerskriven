@@ -93,6 +93,7 @@ import {
   BoundaryShapeCommands,
   SelectionControls,
 } from './selection-controls.js';
+import { SelectionToolbar } from './selection-toolbar.js';
 import { useSnap } from './snap.js';
 import { useBackgroundSelection } from './background-selection.js';
 import styles from './diagram-canvas.module.css';
@@ -162,7 +163,7 @@ function useCanvasKeyboardText(): CanvasKeyboardText {
       },
       description: describeContextualShortcuts(
         contextualShortcuts
-          .filter((entry) => entry.group !== 'commands.group-panels')
+          .filter((entry) => entry.situation !== 'lists')
           .map((entry) => entry.id),
         hostPlatform,
         t,
@@ -467,6 +468,7 @@ export function DiagramCanvas({
         <PlacementPreview preview={placement.preview} />
         <FlowBlockSurface onReady={setBlockSurface} />
         <FlowBendControls bends={bends} panelCover={panelCover} />
+        <SelectionToolbar panelCover={panelCover} />
         <CurvePointControls points={points} />
         <FitOnOpen cardBottom={cardBottom} />
         <FocusPan />

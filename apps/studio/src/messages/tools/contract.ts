@@ -49,6 +49,7 @@ export const toolMessages = {
   automatic: text(),
   'free-position': text(),
   'flow-route': text(),
+  'selected-count': plural('count'),
   'bend-actions': text(),
   'flow-end-actions': text(),
   'bend-numbered': text({ number: 'number' }),

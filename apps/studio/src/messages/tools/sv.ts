@@ -52,6 +52,10 @@ export const toolsSv = catalogue(toolMessages)('sv')({
   automatic: 'Automatiskt',
   'free-position': 'Fri punkt',
   'flow-route': 'Flödets sträckning',
+  'selected-count': {
+    one: '{count} markerat',
+    other: '{count} markerade',
+  },
   'bend-actions': 'Åtgärder för knäckpunkten',
   'flow-end-actions': 'Åtgärder för flödesänden',
   'bend-numbered': 'Knäckpunkt {number}',

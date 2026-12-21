@@ -111,7 +111,7 @@ test('the built policy allows menus, Select, downloads and render assets', async
   });
   await openFile(page, twoDiagramsFile, './');
 
-  for (const name of ['Export', 'Arrange', /^Appearance: /u, /^Language: /u]) {
+  for (const name of ['Export', /^Appearance: /u, /^Language: /u]) {
     await openMenu(page);
     await page.getByRole('menuitem', { name, exact: true }).hover();
     await expect(page.getByRole('menu')).toHaveCount(2);

@@ -53,6 +53,11 @@ export const toolsFrCA = catalogue(toolMessages)('fr-CA')({
   automatic: 'Automatique',
   'free-position': 'Point libre',
   'flow-route': 'Tracé du flux',
+  'selected-count': {
+    one: '{count} sélectionné',
+    many: '{count} de sélectionnés',
+    other: '{count} sélectionnés',
+  },
   'bend-actions': 'Actions du coude',
   'flow-end-actions': 'Actions de l’extrémité du flux',
   'bend-numbered': 'Coude {number}',

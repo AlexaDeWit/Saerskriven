@@ -42,6 +42,8 @@ import {
   storefront,
   threatPanel,
   threatSummary,
+  menuItem,
+  runFromPanel,
 } from './studio.fixtures.js';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 
@@ -786,8 +788,14 @@ test('keyboard width changes preserve the viewport and persist across selection 
   await panAcross(page, normal.left - 10 - (await edgesOf(actor)).right);
   const before = await edgesOf(actor);
   const viewportBefore = await viewportTransform(page);
-  await panel.getByRole('button', { name: 'Widen pane' }).focus();
+  const actions = panel.getByRole('button', { name: /^Actions for /u });
+  await actions.focus();
   await page.keyboard.press('Enter');
+  await expect(menuItem(page, 'Rename')).toBeFocused();
+  await page.keyboard.press('w');
+  await expect(menuItem(page, 'Widen pane')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(actions).toBeFocused();
   await canvasSettled(page);
   const wide = await edgesOf(panel);
   expect(wide.width).toBeGreaterThan(normal.width);
@@ -812,8 +820,7 @@ test('keyboard width changes preserve the viewport and persist across selection 
   await page.keyboard.press(registeredChords['focus-threats'][0]);
   expect((await edgesOf(panel)).width).toBe(wide.width);
   const beforeRestore = await viewportTransform(page);
-  await panel.getByRole('button', { name: 'Restore pane width' }).focus();
-  await page.keyboard.press('Space');
+  await runFromPanel(page, 'Restore pane width');
   await canvasSettled(page);
   expect((await edgesOf(panel)).width).toBe(normal.width);
   expect(await viewportTransform(page)).toBe(beforeRestore);
@@ -853,7 +860,7 @@ test('prose starts at two lines and grows with its text without scrolling inside
   expect(grown.height).toBeGreaterThan(lineHeight * 80);
   expect(await scrollsInside(description)).toBe(false);
   expect(await scrollsInside(paneBody(page))).toBe(true);
-  await panel.getByRole('button', { name: 'Widen pane' }).click();
+  await runFromPanel(page, 'Widen pane');
   await expect(description).toHaveValue(prose);
   await panel
     .getByRole('button', { name: 'Add mitigation', exact: true })
@@ -881,7 +888,7 @@ test('prose starts at two lines and grows with its text without scrolling inside
   await runFromMenu(page, 'Redo');
   await expect(description).toHaveValue(prose);
   await description.fill(`Draft${softHyphen}text`);
-  await panel.getByRole('button', { name: 'Restore pane width' }).click();
+  await runFromPanel(page, 'Restore pane width');
   await expect(description).toHaveAttribute('aria-invalid', 'true');
   await panel.getByRole('button', { name: 'Close threats' }).click();
   await page.keyboard.press(registeredChords['focus-threats'][0]);
@@ -984,7 +991,7 @@ test('the pane heading joins the Tab path only while its name overflows', async 
   await expandPane(page);
   const panel = threatPanel(page);
   const heading = panel.getByRole('heading', { level: 2 });
-  const widen = panel.getByRole('button', { name: 'Widen pane' });
+  const actions = panel.getByRole('button', { name: /^Actions for /u });
   const close = panel.getByRole('button', { name: 'Close threats' });
   const narrow = await edgesOf(heading);
   expect(await scrollsInside(heading)).toBe(false);
@@ -1004,7 +1011,7 @@ test('the pane heading joins the Tab path only while its name overflows', async 
   });
   expect(longName).not.toBe('');
 
-  await widen.focus();
+  await actions.focus();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
 
@@ -1013,7 +1020,7 @@ test('the pane heading joins the Tab path only while its name overflows', async 
   await nameField(page, 'Actor').fill(longName);
   await nameField(page, 'Actor').press('Enter');
   await expect.poll(() => scrollsInside(heading)).toBe(true);
-  await widen.focus();
+  await actions.focus();
   await page.keyboard.press('Tab');
   await expect(heading).toBeFocused();
   expect(await heading.evaluate((node) => node.matches(':focus-visible'))).toBe(
@@ -1031,19 +1038,18 @@ test('the pane heading joins the Tab path only while its name overflows', async 
   await page.keyboard.press('Shift+Tab');
   await expect(heading).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(widen).toBeFocused();
+  await expect(actions).toBeFocused();
 
-  await widen.click();
-  const restore = panel.getByRole('button', { name: 'Restore pane width' });
+  await runFromPanel(page, 'Widen pane');
   await expect
     .poll(async () => (await edgesOf(heading)).width)
     .toBeGreaterThan(narrow.width);
   await expect.poll(() => scrollsInside(heading)).toBe(false);
   await expect(heading).toHaveAttribute('tabindex', '-1');
-  await restore.focus();
+  await actions.focus();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
-  await restore.click();
+  await runFromPanel(page, 'Restore pane width');
   await expect
     .poll(async () => (await edgesOf(heading)).width)
     .toBe(narrow.width);
@@ -1056,7 +1062,7 @@ test('the pane heading joins the Tab path only while its name overflows', async 
   await nameField(page, longName).press('Enter');
   await expect.poll(() => scrollsInside(heading)).toBe(false);
   await expect(heading).toHaveAttribute('tabindex', '-1');
-  await widen.focus();
+  await actions.focus();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
 });

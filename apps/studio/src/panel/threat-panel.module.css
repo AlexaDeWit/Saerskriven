@@ -32,7 +32,7 @@
   border-bottom: 1px solid var(--saer-colour-border);
 }
 
-.width,
+.actions,
 .close,
 .drawerToggle {
   display: flex;
@@ -41,16 +41,6 @@
   flex: none;
   inline-size: 2rem;
   block-size: 2rem;
-}
-
-.tooltip {
-  z-index: 2;
-  padding: var(--saer-space-1) var(--saer-space-2);
-  border: 1px solid var(--saer-colour-border);
-  border-radius: var(--saer-radius);
-  background: var(--saer-colour-surface-raised);
-  color: var(--saer-colour-text);
-  font-size: var(--saer-font-size);
 }
 
 .body {
@@ -159,8 +149,6 @@
 .add,
 .delete,
 .recordAction,
-.width,
-.close,
 .drawerToggle {
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
@@ -169,10 +157,24 @@
   font: inherit;
 }
 
+.actions,
+.close {
+  padding: 0;
+  border: 0;
+  border-radius: var(--saer-radius);
+  background: none;
+  color: var(--saer-colour-text);
+}
+
+.actions:hover,
+.close:hover {
+  background: var(--saer-colour-surface);
+}
+
 .heading:focus-visible,
 .alsoOnLink:focus-visible,
 .drawerToggle:focus-visible,
-.width:focus-visible,
+.actions:focus-visible,
 .close:focus-visible,
 .add:focus-visible,
 .delete:focus-visible,
@@ -632,7 +634,8 @@
   }
 
   .panel[data-mobile-open='false'] > :not(.drawerToggle),
-  .width {
+  .widen,
+  .actionsWidthOnly {
     display: none;
   }
 
