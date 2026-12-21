@@ -411,7 +411,7 @@ async function attachFlowFocus(
     `.${canvasInteractionClassNames.flowFocusRing}`,
   );
   const style = await carrier.getAttribute('style');
-  await carrier.evaluate<void, SVGElement>((element) => {
+  await carrier.evaluate((element: SVGElement) => {
     element.style.setProperty('display', 'none', 'important');
   });
   try {
@@ -590,7 +590,7 @@ export const flowBlockOf = async (flow: Locator): Promise<Locator> => {
 
 /** Finds the flow midpoint in whole screen pixels, avoiding Firefox's truncation of fractional pointer positions. */
 export const halfwayAlong = (line: Locator): Promise<Point> =>
-  line.evaluate<Point, SVGPathElement>((path) => {
+  line.evaluate((path: SVGPathElement): Point => {
     const along = path.getPointAtLength(path.getTotalLength() / 2);
     const point = new DOMPoint(along.x, along.y).matrixTransform(
       path.getScreenCTM() ?? new DOMMatrix(),
