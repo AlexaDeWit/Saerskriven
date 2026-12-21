@@ -57,6 +57,28 @@ accent value the model has no key for. That write keeps neither, and
 `saer_edit`, and `saer convert` rewriting a file in place, refuse to drop them
 unless the call says to.
 
+## Capabilities
+
+Each codec carries `capabilities`
+([`capabilities.ts`](src/lib/capabilities.ts)), its declaration of what a
+write keeps of each feature of the model, one feature for each row of
+[what each format keeps](../../docs/formats.md): `kept`, `approximate`,
+`dropped` or `absent`, and the divergence codes the write reports for a
+feature it does not keep as designed. `Codec` requires it, so a format is not
+written before it declares what it keeps. `capabilitiesOf` gives a written
+format's declaration and `importCapabilities` those of OTM and TM-BOM, which
+report nothing since no codec writes them.
+
+`featuresNotKept` lists the features a format drops or approximates and names
+in its report: a feature it only rounds, such as a position, is kept as
+designed. `featuresLostBy` says which of them a write's divergences name, and
+`featuresLostByEdit` which of them an edit adds to a write through a retained
+source, leaving out what the model held already. A spec checks each
+declaration against the table in `docs/formats.md`, cell by cell, and checks
+Threat Dragon's against what its write reports: a model using each feature
+reports each code declared for it and no other feature's, and a model that
+uses none reports none.
+
 ## Divergences
 
 A divergence is a place a file and the model do not correspond exactly, or a
@@ -73,7 +95,7 @@ links are lost on a Threat Dragon write too, which reports each element, threat
 and mitigation holding any once with their count; an assumption's go with the
 assumption, which the format holds none of. An element's or a threat's tags
 are lost the same way and reported the same way. Reads and
-writes return one list of them, and an empty list is the aligned case. The
+writes return one list of them, and an empty list is the aligned case.
 subjects, the reasons and the terminal escaping of `renderDivergences` are in
 [`divergence.ts`](src/lib/divergence.ts).
 
@@ -146,7 +168,7 @@ write a model as a share link and read one back through `saerskrivenYamlCodec`.
 `ShareLinkFailure`, of which a write ends in the three `ShareLinkWriteFailure`
 names, or on a read the codec's own `ReadFailure`.
 `renderShareLinkWriteFailure` words a refused write in English,
-and the CLI and the MCP server print that text, so it is an interface. The
+and the CLI and the MCP server print that text, so it is an interface.
 subpath keeps the brotli module out of the main entry.
 [The Saerskriven YAML format](../../docs/saerskriven-yaml.md#share-links) sets
 out the link format and its compatibility contract.
@@ -154,7 +176,7 @@ out the link format and its compatibility contract.
 `hostedStudioUrl`, on the `@saerskriven/formats/hosted-studio` subpath
 ([`hosted-studio.ts`](src/hosted-studio.ts)), is the hosted studio's address,
 always `https`. The CLI and the MCP server write their links on it, and a
-studio build takes it as its site URL when `PAGES_SITE_URL` is unset. The
+studio build takes it as its site URL when `PAGES_SITE_URL` is unset.
 module imports nothing, so the studio's Vite configuration can load it in plain
 Node.
 

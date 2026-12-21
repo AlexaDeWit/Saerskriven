@@ -76,6 +76,7 @@
           "...",
           "testFixtures",
           "{workspaceRoot}/docs/saerskriven-yaml.md",
+          "{workspaceRoot}/docs/formats.md",
           {
             "dependentTasksOutputFiles": "dist/brotli-wasm/lib/**/*",
             "transitive": false

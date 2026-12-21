@@ -1,4 +1,5 @@
 import { saerskrivenYamlV3WireSchema } from '@saerskriven/wire-saerskriven-yaml-v3';
+import { saerskrivenYamlCapabilities } from './capabilities.js';
 import type { Codec } from './codec.js';
 import {
   readSaerskrivenYaml,
@@ -19,6 +20,7 @@ export const saerskrivenYamlCodec: Codec<
   SaerskrivenYamlRead
 > = {
   wire: saerskrivenYamlV3WireSchema,
+  capabilities: saerskrivenYamlCapabilities,
   keepsNarrowed: false,
   read: readSaerskrivenYaml,
   write: writeSaerskrivenYaml,
