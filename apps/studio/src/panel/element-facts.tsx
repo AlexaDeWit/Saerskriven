@@ -150,16 +150,12 @@ export function ElementFacts({
   });
 
   const tracked = (event: FocusEvent<HTMLElement>): void => {
-    if (event.type === 'focus') {
+    const on = event.type === 'focus' ? event.target : event.relatedTarget;
+    if (event.type === 'focus' || event.target.isConnected) {
       focusedRow.current =
-        document.activeElement?.closest<HTMLElement>('[data-fact]')?.dataset[
-          'fact'
-        ];
-    } else if (
-      event.target.isConnected &&
-      !event.currentTarget.contains(event.relatedTarget)
-    ) {
-      focusedRow.current = undefined;
+        on !== null && event.currentTarget.contains(on)
+          ? on.closest<HTMLElement>('[data-fact]')?.dataset['fact']
+          : undefined;
     }
   };
 

@@ -43,8 +43,8 @@ canvas](../canvas/README.md#the-view)). Its default width comes from
 `panelCover` in the canvas tokens, projected as `--saer-panel-cover`. At phone
 widths a selection starts folded to a bar at the foot, which names the element
 and reports no coverage, since the canvas beside it stays clear. Folding never
-unmounts the fields, so drafts remain in place. `--saer-pane-bar` is the bar's
-height while it shows, which keeps the toolbars over the canvas above it.
+unmounts the fields, so drafts remain in place. `--saer-pane-bar` is what the
+toolbars over the canvas add to the room they leave at the foot while it shows.
 
 ## What it holds
 

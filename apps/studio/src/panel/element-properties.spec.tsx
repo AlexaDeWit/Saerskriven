@@ -340,6 +340,29 @@ describe(
       expect(document.activeElement).toBe(button('Add property'));
     });
 
+    it('leaves focus on the property reached by leaving a reason that goes once it is cleared', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState(
+          redrawn(base, (element) =>
+            element.id === 'element-api'
+              ? { ...element, outOfScope: false, reasonOutOfScope: 'Hosted.' }
+              : element,
+          ),
+        ),
+        true,
+      );
+      open('element-api');
+      await addProperty('Privilege level');
+      await user.clear(textbox('Reason out of scope'));
+      await user.click(textbox('Privilege level'));
+
+      expect(
+        screen.queryByRole('textbox', { name: 'Reason out of scope' }),
+      ).toBeNull();
+      expect(document.activeElement).toBe(textbox('Privilege level'));
+    });
+
     it('leaves focus where it is when an undo takes out a property that does not hold it', async () => {
       const user = userEvent.setup();
       open('element-api');
