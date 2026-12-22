@@ -1,3 +1,4 @@
+import { linkLimits } from '@saerskriven/model';
 import { deepestProse, renderTypst } from '@saerskriven/render';
 import { Result } from 'effect';
 import {
@@ -71,6 +72,24 @@ describe('Typst source compiled to a PDF', () => {
       expect(refusal(await compiled('#no-such-function()'))).toBe(
         'cannot compile the PDF: unknown variable: no-such-function; if you meant to use subtraction, try adding spaces around the minus signs: `no - such - function`',
       );
+    },
+    compileTimeout,
+  );
+
+  it(
+    'compiles the longest address a link may hold, whatever its script',
+    async () => {
+      const url = 'https://example.invalid/'.padEnd(
+        linkLimits.urlLength,
+        '\u6f22',
+      );
+      const source = renderTypst(
+        modelFrom({
+          threats: [threatOf({ number: 1, links: [{ label: 'Long', url }] })],
+        }),
+        'en-CA',
+      ).typst;
+      expect(refusal(await compiled(source))).toBe('the compile succeeded');
     },
     compileTimeout,
   );

@@ -19,8 +19,8 @@ type GlyphLookup = (codePoint: number) => boolean;
 /**
  * The characters of `source` that none of `fonts` holds a glyph for, each
  * once, in the order they appear. A PDF or a PNG set in those faces draws a
- * box for each. A character whose composed form a face holds is drawn as that
- * form. White space, control characters and the characters that draw
+ * box for each. A character whose composed or decomposed form a face holds is
+ * drawn as that form. White space, control characters and the characters that draw
  * nothing are left out. A face this cannot read could hold any of them, so
  * with one among `fonts`, or with no face at all, it answers none.
  */
@@ -46,8 +46,8 @@ export function undrawnCharacters(
 }
 
 function drawnBy(holds: GlyphLookup, character: string): boolean {
-  return [character, character.normalize()].some((form) =>
-    Array.from(form, (part) => part.codePointAt(0) ?? 0).every(holds),
+  return [character, character.normalize(), character.normalize('NFD')].some(
+    (form) => Array.from(form, (part) => part.codePointAt(0) ?? 0).every(holds),
   );
 }
 

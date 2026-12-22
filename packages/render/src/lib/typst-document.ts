@@ -20,6 +20,8 @@ const softBreaks = /\r?\n/gu;
 
 const badgeReach = 1;
 
+const longestDestination = 8000;
+
 const leadDefinition =
   '#let saer-lead(lead) = block(sticky: true, below: 0.8em, lead)';
 
@@ -186,10 +188,11 @@ function typstOf(node: RootContent, theme: RenderTheme): string {
 }
 
 function destination(url: string): string {
-  return Result.getOrElse(
+  const encoded = Result.getOrElse(
     Result.try(() => new URL(url).href),
     () => url,
   );
+  return encoded.length > longestDestination ? url : encoded;
 }
 
 function unwritten(_node: never): string {

@@ -54,8 +54,8 @@ describe('undrawnCharacters', () => {
     );
   });
 
-  it('takes a character drawn through its composed form as drawn', () => {
-    expect(undrawnCharacters('\u212b \u212a', faces)).toEqual([]);
+  it('takes a character drawn through another form of it as drawn', () => {
+    expect(undrawnCharacters('\u212b \u212a \u226e', faces)).toEqual([]);
   });
 
   it('reads the segments of a face, through its glyph array too', () => {

@@ -656,6 +656,17 @@ describe('the links of a record', () => {
     expect(written).not.toContain('\u6f22');
   });
 
+  it('keep an address as it was written where Typst would refuse it in ASCII', () => {
+    const url = `https://example.invalid/${'\u6f22'.repeat(1000)}`;
+    const [threat] = recordsModel([]).threats;
+    expect(
+      sourceOf({
+        ...recordsModel([]),
+        threats: [{ ...threat, links: [{ label: 'Kanji', url }] }],
+      }),
+    ).toContain(`#link("${url}")`);
+  });
+
   it('write no line of links where a record holds none', () => {
     expect(sourceOf(recordsModel([{ prose: 'mitigated' }]))).not.toContain(
       '#link("',
