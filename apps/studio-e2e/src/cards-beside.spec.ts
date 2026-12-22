@@ -6,6 +6,7 @@ import {
   flowTargets,
   openFile,
   openTwoDiagrams,
+  runFromSwitcher,
   selectByKeyboard,
   startFlow,
   storefront,
@@ -89,6 +90,7 @@ test('the card keeps its height while the notices of an opened file hang under t
   page,
 }) => {
   await openFile(page, featureCompleteFile);
+  await expect(page.getByTestId('loss-report')).not.toBeEmpty();
   await selectByKeyboard(page, /^Booking service, process/u);
 
   await page.keyboard.press(registeredChords['edit-geometry'][0]);
@@ -98,6 +100,25 @@ test('the card keeps its height while the notices of an opened file hang under t
     card.getByRole('button', { name: 'Apply geometry' }),
   ).toBeInViewport({ ratio: 1 });
   expect((await screenBoxOf(card)).height).toBeGreaterThan(150);
+});
+
+test('a picker under the chrome card takes the press where an open card stands over it', async ({
+  page,
+}) => {
+  await openTwoDiagrams(page);
+  await selectByKeyboard(page, storefront.webShop);
+  await page.keyboard.press(registeredChords['edit-geometry'][0]);
+  await expect(
+    page.getByRole('region', { name: 'Position and size' }),
+  ).toBeVisible();
+
+  await runFromSwitcher(page, 'Add existing element');
+
+  const picker = page.getByRole('region', { name: 'Add existing element' });
+  const filter = picker.getByRole('textbox');
+  await expect(filter).toBeVisible();
+  await filter.click();
+  await expect(filter).toBeFocused();
 });
 
 test('the flow a list is on is drawn before it is chosen, and goes on Escape', async ({

@@ -538,7 +538,7 @@ Position and size opens a card for exact coordinates and dimensions beside the
 element, headed with its name, and Apply commits the whole form as one edit.
 Cancel or Escape leaves the model alone. The Up and Down arrow keys step a
 number by one. The card stays beside the element as the view moves, inside the
-canvas left of the panel. It and the flow end editor take a coordinate from
+canvas left of the panel, over a notice where one is in the way. It and the flow end editor take a coordinate from
 -1,000,000 to 1,000,000 and a width or a height from 1 to 1,000,000, and refuse
 a number outside that.
 
