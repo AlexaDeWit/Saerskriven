@@ -665,7 +665,6 @@ const mounted = async (
           selectionRectangleSelector,
         );
         assert.isNotNull(found);
-        // React Flow's stylesheet, which no spec loads, draws it no outline.
         found.style.outlineStyle = 'none';
         return found;
       }),

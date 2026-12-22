@@ -25,8 +25,12 @@ describe('useZoomKeyHeld', () => {
     expect(result.current).toBe(false);
   });
 
-  it('lets go of a key whose release never arrived, on a blur or the next press that says so', () => {
+  it('lets go of a key whose release never arrived, on a context menu, a blur or the next press that says so', () => {
     const { result } = renderHook(() => useZoomKeyHeld('apple'));
+    press({ key: 'Control', ctrlKey: true });
+    fireEvent.contextMenu(document.body, { ctrlKey: true });
+    expect(result.current).toBe(false);
+
     press({ key: 'Meta', metaKey: true });
     fireEvent.blur(window);
     expect(result.current).toBe(false);

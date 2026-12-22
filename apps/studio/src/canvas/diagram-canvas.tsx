@@ -275,7 +275,6 @@ export function DiagramCanvas({
     }
     elementMenu.pointerDown(event);
     backgroundSelection.down(event);
-    nodeDrag.pointerDown();
     liveEdges.rebase();
     if (groupDrag.down(event)) {
       return;
@@ -375,7 +374,11 @@ export function DiagramCanvas({
     ) {
       return;
     }
-    if (nodeDrag.click(event) || placement.click(event)) {
+    if (nodeDrag.click(event)) {
+      firstClickedElement.current = drawnElement(event.target, elements);
+      return;
+    }
+    if (placement.click(event)) {
       return;
     }
     if (event.detail > 1) {

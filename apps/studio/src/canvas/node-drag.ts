@@ -22,7 +22,9 @@ type Drag = {
  * until release. React Flow lets the click after a drag through where the drag
  * moved no node, as one too short to reach the next grid line does, and the
  * drag has already made the selection that click would make, so `click`
- * answers whether it is one and stops it.
+ * answers whether it is one and stops it. A mouse's click comes in the task of
+ * the release, so none after it is taken for one. A finger's may come later and
+ * is an ordinary click.
  */
 export function useNodeDrag(
   positions: ReadonlyMap<string, CanvasNode>,
@@ -83,10 +85,10 @@ export function useNodeDrag(
     },
     onNodeDragStop: (): void => {
       released.current = true;
+      setTimeout(() => {
+        released.current = false;
+      }, 0);
       forget();
-    },
-    pointerDown: (): void => {
-      released.current = false;
     },
     click: (event: Pick<Event, 'stopPropagation'>): boolean => {
       const ends = released.current;

@@ -11,7 +11,8 @@ export function zoomKeysFor(platform: Platform): readonly string[] {
  * and pointer press says of it. The events of a macOS scroll's momentum report
  * the modifiers held when the fingers left the trackpad, and React Flow's own
  * activation key takes them at their word, so a key pressed during the
- * momentum would do nothing there.
+ * momentum would do nothing there. A context menu lets go of the key, since the
+ * browser's own menu can take the release.
  */
 export function useZoomKeyHeld(platform: Platform): boolean {
   const [held, setHeld] = useState(false);
@@ -26,11 +27,13 @@ export function useZoomKeyHeld(platform: Platform): boolean {
     window.addEventListener('keydown', read, true);
     window.addEventListener('keyup', read, true);
     window.addEventListener('pointerdown', read, true);
+    window.addEventListener('contextmenu', release);
     window.addEventListener('blur', release);
     return () => {
       window.removeEventListener('keydown', read, true);
       window.removeEventListener('keyup', read, true);
       window.removeEventListener('pointerdown', read, true);
+      window.removeEventListener('contextmenu', release);
       window.removeEventListener('blur', release);
     };
   }, [platform]);

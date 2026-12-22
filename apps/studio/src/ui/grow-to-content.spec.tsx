@@ -12,7 +12,6 @@ const withScrollHeight = (
   const element = document.createElement('textarea');
   Object.assign(element.style, style);
   Object.defineProperty(element, 'scrollHeight', { value: scrollHeight });
-  // jsdom, as a browser, computes no style for an element outside the document.
   document.body.append(element);
   return element;
 };

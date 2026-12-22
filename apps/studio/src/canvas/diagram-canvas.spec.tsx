@@ -1132,9 +1132,44 @@ describe('DiagramCanvas', () => {
       expect(modelStore.getState().past).toHaveLength(0);
 
       fireEvent.keyUp(document, { key: 'Shift' });
-      fireEvent.pointerDown(reader());
       fireEvent.click(reader());
       expect(modelStore.getState().selection).toEqual([actorElement]);
+    });
+
+    it('leaves a click no pointer made alone after a drag that moved the element', async () => {
+      openCanvas([processElement]);
+      render(<DiagramCanvas />);
+      measurements.publish();
+
+      fireEvent(reader(), mouseEvent('mousedown', 100));
+      fireEvent(window, mouseEvent('mousemove', 200));
+      fireEvent(window, mouseEvent('mousemove', 300));
+      fireEvent(reader(), mouseEvent('mouseup', 300));
+      await clickSuppressionLifted();
+      expect(modelStore.getState().past).toHaveLength(1);
+      act(() => {
+        dispatch(Action.Select({ elementIds: [processElement] }));
+      });
+
+      fireEvent.click(reader());
+      expect(modelStore.getState().selection).toEqual([actorElement]);
+    });
+
+    it('still names the element a double-click began on', () => {
+      openCanvas();
+      render(<DiagramCanvas />);
+      measurements.publish();
+
+      fireEvent(reader(), mouseEvent('mousedown', 100));
+      fireEvent(window, mouseEvent('mousemove', 104));
+      fireEvent(reader(), mouseEvent('mouseup', 104));
+      fireEvent.click(reader(), { detail: 1 });
+      fireEvent.click(reader(), { detail: 2 });
+
+      expect(modelStore.getState().inlineEditor).toEqual({
+        kind: 'name',
+        elementId: actorElement,
+      });
     });
   });
 
