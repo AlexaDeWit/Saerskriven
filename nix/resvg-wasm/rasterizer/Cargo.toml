@@ -6,11 +6,12 @@ publish = false
 license = "Apache-2.0"
 
 # default-features = false drops usvg's system-fonts and memmap-fonts, which
-# are the only paths in this dependency tree that would read a file. png is
-# the encoder tiny-skia already links, named here to choose its filter.
+# are the only paths in this dependency tree that would read a file. fontdb is
+# the feature that selects a face from the ones held in memory. png is the
+# encoder tiny-skia already links, named here to choose its filter.
 [dependencies]
 png = "0.18.1"
-resvg = { version = "0.48.1", default-features = false, features = ["text"] }
+resvg = { version = "0.51.0", default-features = false, features = ["fontdb"] }
 
 [lints.rust]
 unsafe_code = "forbid"

@@ -1,8 +1,9 @@
 import type { Box } from '@saerskriven/canvas';
 import type { Point } from '@saerskriven/model';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
-import { ReactFlow, useStoreApi, type Viewport } from '@xyflow/react';
+import { ReactFlow, useReactFlowStoreApi, type Viewport } from '@xyflow/react';
 import { StrictMode, useEffect, useRef } from 'react';
+import { viewportTransform } from './canvas.fixtures.js';
 import {
   armsFocusPan,
   FocusPan,
@@ -571,13 +572,9 @@ const drawnAt = (element: Element | null, at: Box): void => {
   }
 };
 
-const viewOf = (within: Element): Point => {
-  const [x, y] = [
-    ...(
-      within.querySelector('.react-flow__viewport')?.getAttribute('style') ?? ''
-    ).matchAll(/(-?[\d.]+)px/gu),
-  ].map((found) => Number(found[1]));
-  return { x: x ?? Number.NaN, y: y ?? Number.NaN };
+const viewOf = (): Point => {
+  const { x, y } = viewportTransform();
+  return { x, y };
 };
 
 const nodes = [
@@ -592,10 +589,10 @@ type Staging = {
 };
 
 function BoxSelection() {
-  const flow = useStoreApi();
+  const { optionsStore } = useReactFlowStoreApi();
   useEffect(() => {
-    flow.setState({ nodesSelectionActive: true });
-  }, [flow]);
+    optionsStore.setState({ nodesSelectionActive: true });
+  }, [optionsStore]);
   return null;
 }
 
@@ -667,10 +664,11 @@ const mounted = async (
         const found = container.querySelector<HTMLElement>(
           selectionRectangleSelector,
         );
-        expect(found).not.toBeNull();
-        return found ?? document.body;
+        assert.isNotNull(found);
+        found.style.outlineStyle = 'none';
+        return found;
       }),
-    view: () => viewOf(container),
+    view: viewOf,
     stopPanning: () => {
       rerender(<Canvas panning={false} {...staging} />);
     },

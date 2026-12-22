@@ -9,7 +9,7 @@ import {
   type SideSpread,
 } from '@saerskriven/canvas';
 import type { ElementId } from '@saerskriven/model';
-import { applyNodeChanges, type NodeChange } from '@xyflow/react';
+import { NodeChangeset, type NodeChange } from '@xyflow/react';
 import { createContext, useCallback, useRef, useState } from 'react';
 import { applyChanges, gestureSelection } from './changes.js';
 import {
@@ -79,7 +79,7 @@ export function useLiveEdges(
       changes: NodeChange<DiagramNode>[],
       input: GestureInput,
     ): void => {
-      const next = applyNodeChanges(changes, onScreen);
+      const next = new NodeChangeset(changes).applyTo(onScreen);
       setOnScreen(next);
       const active = changes.some(
         (change) =>

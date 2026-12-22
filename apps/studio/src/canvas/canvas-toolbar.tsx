@@ -1,4 +1,4 @@
-import { Panel, useStore, useViewport } from '@xyflow/react';
+import { Panel, useViewport, useViewportStore } from '@xyflow/react';
 import { useState, type ReactNode, type RefObject } from 'react';
 import { useThreatRegisterOpen } from '../panel/threat-register-state.js';
 import { useMeasured } from '../ui/measure.js';
@@ -37,7 +37,7 @@ export function CanvasToolbar({
   children,
 }: CanvasToolbarProps) {
   const { x, y, zoom } = useViewport();
-  const canvasHeight = useStore((state) => state.height);
+  const canvasHeight = useViewportStore((state) => state.height);
   const registerOpen = useThreatRegisterOpen();
   const [size, setSize] = useState({ width: 0, height: 0 });
   useMeasured(

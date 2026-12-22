@@ -10,7 +10,7 @@ import {
   ConnectionMode,
   ReactFlow,
   ReactFlowProvider,
-  useStoreApi,
+  useReactFlowStoreApi,
   type EdgeProps,
 } from '@xyflow/react';
 import {
@@ -156,11 +156,11 @@ function EdgeFixture({
   readonly selected: boolean;
   readonly textVisible: boolean;
 }) {
-  const store = useStoreApi();
+  const { optionsStore } = useReactFlowStoreApi();
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    store.setState({ domNode: surface.current });
-  }, [store]);
+    optionsStore.setState({ domNode: surface.current });
+  }, [optionsStore]);
   return (
     <div ref={surface}>
       <svg>

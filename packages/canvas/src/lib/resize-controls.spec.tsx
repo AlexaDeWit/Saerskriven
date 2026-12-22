@@ -1,7 +1,7 @@
 import {
   ReactFlow,
   type Node,
-  type NodeChange,
+  type OnNodesChange,
   type NodeProps,
 } from '@xyflow/react';
 import { act, useState, type ReactElement } from 'react';
@@ -72,7 +72,7 @@ const endedBy = vi.fn<(input: GestureInput) => void>();
 
 const refused = vi.fn<() => void>();
 
-const nodesChange = vi.fn<(changes: NodeChange<HostNode>[]) => void>();
+const nodesChange = vi.fn<OnNodesChange<HostNode>>();
 
 const canvasKeyDown = vi.fn<() => void>();
 

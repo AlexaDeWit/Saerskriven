@@ -1,7 +1,7 @@
 import { darkPalette, lightPalette, rgbColour } from '@saerskriven/canvas';
 import { expect, test, type Page } from '@playwright/test';
 import { audit } from './accessibility.fixtures.js';
-import { openMenu, openPlaceholder } from './studio.fixtures.js';
+import { openMenu, openPlaceholder, visit } from './studio.fixtures.js';
 
 const appearance = (page: Page) =>
   page.getByRole('menuitem', { name: /^Appearance: /u });
@@ -28,6 +28,16 @@ const expectAppearance = async (
   await page.keyboard.press('Escape');
 };
 
+/** React Flow's own sheet reads the host's scheme and paints a dark ground of its own. */
+const expectCanvasFollows = async (
+  page: Page,
+  scheme: 'light' | 'dark',
+): Promise<void> => {
+  const flow = page.locator('.react-flow');
+  await expect(flow).toHaveCSS('color-scheme', scheme);
+  await expect(flow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+};
+
 for (const [mode, palette, systemMode] of [
   ['light', lightPalette, 'dark'],
   ['dark', darkPalette, 'light'],
@@ -41,7 +51,7 @@ for (const [mode, palette, systemMode] of [
     }, mode);
     await page.route('**/src/main.tsx', (route) => route.abort());
 
-    await page.goto('/');
+    await visit(page, '/');
 
     await expect(page.locator('html')).toHaveAttribute(
       'data-saer-colour-mode',
@@ -71,6 +81,7 @@ test('selects each appearance mode and persists explicit choices', async ({
     'light',
   );
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+  await expectCanvasFollows(page, 'light');
   await expectAppearance(page, 'Light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute(
@@ -84,6 +95,7 @@ test('selects each appearance mode and persists explicit choices', async ({
     'dark',
   );
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await expectCanvasFollows(page, 'dark');
   await expectAppearance(page, 'Dark');
   await audit(page, 'in the dark appearance chosen from the menu');
 });

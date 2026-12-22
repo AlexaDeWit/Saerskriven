@@ -2,7 +2,7 @@ import type { Box } from '@saerskriven/canvas';
 import type { Point } from '@saerskriven/model';
 import {
   useReactFlow,
-  useStore,
+  useOptionsStore,
   type ReactFlowInstance,
   type Viewport,
 } from '@xyflow/react';
@@ -154,7 +154,7 @@ export function onKeyboardMove(
 /** Mounted inside `ReactFlow`. Pans keyboard focus and movement using the current viewport and ring extent. */
 export function FocusPan(): null {
   const flow = useReactFlow();
-  const surface = useStore((state) => state.domNode);
+  const surface = useOptionsStore((state) => state.domNode);
 
   useEffect(() => {
     if (surface === null) {

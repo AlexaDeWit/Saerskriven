@@ -59,6 +59,7 @@ import { resetThreatRegister } from '../panel/threat-register-state.js';
 import { DiagramCanvas } from './diagram-canvas.js';
 import { followKeyboardMoves } from './keyboard-moves.js';
 import { placementClickDistance } from './elements.js';
+import { toggleSnap } from './snap.js';
 import { currentTool, selectTool } from './tools.js';
 import { currentLayout } from './layout.js';
 import {
@@ -1075,6 +1076,100 @@ describe('DiagramCanvas', () => {
       expect(followed).toBe(drawnAt);
       expect(readerBox()).toEqual(before);
       expect(modelStore.getState().past).toHaveLength(0);
+    });
+  });
+
+  describe('a press that slips on an element without reaching the next grid line', () => {
+    let measurements: ReturnType<typeof observeNodeMeasurements>;
+
+    beforeEach(() => {
+      vi.stubGlobal('MouseEvent', ViewKeepingMouseEvent);
+      measurements = observeNodeMeasurements();
+      toggleSnap();
+    });
+
+    afterEach(() => {
+      toggleSnap();
+      measurements.stop();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it.each([
+      {
+        press: 'Shift adds it',
+        shift: true,
+        before: [processElement],
+        after: [processElement, actorElement],
+      },
+      {
+        press: 'Shift takes it out',
+        shift: true,
+        before: [processElement, actorElement],
+        after: [processElement],
+      },
+      {
+        press: 'a plain press keeps the several selected',
+        shift: false,
+        before: [processElement, actorElement],
+        after: [processElement, actorElement],
+      },
+    ])('selects once: $press', async ({ shift, before, after }) => {
+      openCanvas(before);
+      render(<DiagramCanvas />);
+      measurements.publish();
+      if (shift) {
+        fireEvent.keyDown(document, { key: 'Shift', shiftKey: true });
+      }
+
+      fireEvent(reader(), mouseEvent('mousedown', 100));
+      fireEvent(window, mouseEvent('mousemove', 104));
+      fireEvent(reader(), mouseEvent('mouseup', 104));
+      fireEvent.click(reader(), { clientX: 104, shiftKey: shift });
+      await clickSuppressionLifted();
+
+      expect(modelStore.getState().selection).toEqual(after);
+      expect(modelStore.getState().past).toHaveLength(0);
+
+      fireEvent.keyUp(document, { key: 'Shift' });
+      fireEvent.click(reader());
+      expect(modelStore.getState().selection).toEqual([actorElement]);
+    });
+
+    it('leaves a click no pointer made alone after a drag that moved the element', async () => {
+      openCanvas([processElement]);
+      render(<DiagramCanvas />);
+      measurements.publish();
+
+      fireEvent(reader(), mouseEvent('mousedown', 100));
+      fireEvent(window, mouseEvent('mousemove', 200));
+      fireEvent(window, mouseEvent('mousemove', 300));
+      fireEvent(reader(), mouseEvent('mouseup', 300));
+      await clickSuppressionLifted();
+      expect(modelStore.getState().past).toHaveLength(1);
+      act(() => {
+        dispatch(Action.Select({ elementIds: [processElement] }));
+      });
+
+      fireEvent.click(reader());
+      expect(modelStore.getState().selection).toEqual([actorElement]);
+    });
+
+    it('still names the element a double-click began on', () => {
+      openCanvas();
+      render(<DiagramCanvas />);
+      measurements.publish();
+
+      fireEvent(reader(), mouseEvent('mousedown', 100));
+      fireEvent(window, mouseEvent('mousemove', 104));
+      fireEvent(reader(), mouseEvent('mouseup', 104));
+      fireEvent.click(reader(), { detail: 1 });
+      fireEvent.click(reader(), { detail: 2 });
+
+      expect(modelStore.getState().inlineEditor).toEqual({
+        kind: 'name',
+        elementId: actorElement,
+      });
     });
   });
 

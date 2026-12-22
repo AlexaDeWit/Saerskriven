@@ -44,6 +44,7 @@ person can do with it is in [Using the studio](../../../../docs/studio.md).
 | `move-message.tsx`                                                                              | What React Flow's live region says once an arrow key has moved the selection                                                                               |
 | `keyboard-moves.ts`                                                                             | How the view's follower is told that a key press moved or resized something, and what                                                                      |
 | `viewport.ts`, `view-commands.tsx`                                                              | The zoom limits, the canvas area left of the pane and the viewport that fits a box into it, and the hooks applying them                                    |
+| `zoom-key.ts`                                                                                   | Whether a key that turns scrolling into zoom is held                                                                                                       |
 | `focus-pan.tsx`                                                                                 | The shortest pan that brings the focused item's ring, or a bend being placed, into the viewport, asked for by Tab focus and by an arrow-key move or resize |
 | `toolbox.tsx`, `zoom-cluster.tsx`, `stroke-glyph.tsx`                                           | The tool modes on the chrome card, the zoom controls, and the stroke icon the toolbox and the selection cards draw                                         |
 | `accent-bar.tsx`                                                                                | The accent swatches on the chrome card, which give the selection an accent key or clear it                                                                 |
@@ -75,6 +76,8 @@ React Flow draws the graph-paper ground at the canvas package's grid spacing,
 and the studio supplies its grid and handle colours through React Flow's
 custom properties from the token table
 ([the visual system](../../../../packages/canvas/README.md#the-visual-system)).
+Its container inherits the scheme the app root resolved, where its own sheet
+would follow the host, and leaves the ground to the studio.
 The diagram's own colours arrive the same way: `themedCanvasStylesheet` is the
 canvas sheet written in those custom properties rather than in values, so the
 drawing follows the colour scheme the app root resolved and nothing here reads
@@ -176,9 +179,9 @@ a scheme or holds a mode. The CLI embeds the resolved sheet instead.
 - **The announcement speaks only where the next focus does not show the
   result.** An action whose result the focused control or React Flow's own
   message already reports, such as a placement, a rename or a keyboard move,
-  announces nothing. React Flow writes its move message before the move lands,
-  so `move-message.tsx` writes it once the store holds the move, in the figures
-  Position and size shows. A key that is refused leaves nothing to show, so it
+  announces nothing. React Flow's move message cuts the position to whole
+  units, so `move-message.tsx` writes its own once the store holds the move, in
+  the figures Position and size shows. A key that is refused leaves nothing to show, so it
   is announced: Delete on a point of a two-point curve, Delete on a free flow
   end, and an arrow key on a resize control held at its least size. A name a
   person wrote is quoted through `quoted` in `announcements.ts`, on one line

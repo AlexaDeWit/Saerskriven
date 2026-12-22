@@ -1,5 +1,5 @@
 import type { CanvasBounds } from '@saerskriven/canvas';
-import { useStore, useViewport } from '@xyflow/react';
+import { useViewport, useViewportStore } from '@xyflow/react';
 import {
   useId,
   useRef,
@@ -36,7 +36,7 @@ export function CardBeside({
   readonly children: ReactNode;
 }) {
   const { x, y, zoom } = useViewport();
-  const width = useStore((state) => state.width);
+  const width = useViewportStore((state) => state.width);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const room = useRef<HTMLDivElement>(null);
   const [heights, setHeights] = useState({ top: 0, bottom: 0 });

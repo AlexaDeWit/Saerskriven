@@ -31,6 +31,12 @@ const outOfScopeFlow = /^Store order, flow/u;
 
 const pane = (page: Page): Locator => page.locator('.react-flow__pane');
 
+/** React Flow shows the pane's cursor on a layer of its own over the pane. */
+const expectPaneCursor = async (page: Page, cursor: string): Promise<void> => {
+  await expect(pane(page)).toHaveCSS('cursor', cursor);
+  await expect(pane(page)).toHaveCSS('cursor', cursor, { pseudo: 'before' });
+};
+
 const handlesOn = (node: Locator): Locator =>
   node.locator('.react-flow__handle');
 
@@ -194,7 +200,7 @@ test('Select rests on the arrow while handles and flows keep their own cursors',
 
   await expect(node).toHaveCSS('cursor', 'default');
   await expect(handlesOn(node).first()).toHaveCSS('cursor', 'crosshair');
-  await expect(pane(page)).toHaveCSS('cursor', 'default');
+  await expectPaneCursor(page, 'default');
 
   const flow = await drawFlow(page);
 
@@ -214,12 +220,12 @@ test('the tool the toolbox has active says it over the whole canvas', async ({
 
   await tool('place');
 
-  await expect(pane(page)).toHaveCSS('cursor', 'crosshair');
+  await expectPaneCursor(page, 'crosshair');
   await expect(node).toHaveCSS('cursor', 'crosshair');
 
   await tool('hand');
 
-  await expect(pane(page)).toHaveCSS('cursor', 'grab');
+  await expectPaneCursor(page, 'grab');
   await expect(node).toHaveCSS('cursor', 'grab');
 
   await tool('select');

@@ -94,7 +94,7 @@ catalog:
   '@playwright/test': 1.65.2
   '@radix-ui/react-icons': ^1.3.2
   '@swc-node/register': 1.12.1
-  '@swc/core': 1.16.30
+  '@swc/core': 1.16.31
   '@swc/helpers': 0.5.24
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
@@ -102,14 +102,16 @@ catalog:
   # events a browser would fire rather than through React's synthetic ones.
   '@testing-library/user-event': ^14.6.1
   # jsdom ships no types of its own. The major line tracks jsdom's, so this
-  # pin moves with the jsdom pin below rather than on its own.
+  # pin moves with the jsdom pin below rather than on its own. It stays on 30
+  # until a 31 is published: the one spec that imports jsdom reads nothing
+  # that changed.
   '@types/jsdom': ^30.0.0
   # mdast node types. remark builds and serializes the trees but publishes no
   # types for their nodes, so the register's tree builders are typed from
   # here.
   '@types/mdast': ^4.0.4
   '@types/node': ^26.6.5
-  '@types/react': ^19.0.0
+  '@types/react': ^19.3.4
   '@types/react-dom': ^19.0.0
   # Parser only, for the boundaries host: no type program and no checker
   # API, the rule reads syntax alone. The parser still depends on the
@@ -120,11 +122,10 @@ catalog:
   '@vitejs/plugin-react': ^6.0.0
   '@vitest/coverage-v8': ~5.1.0
   '@vitest/ui': ~5.1.0
-  # React Flow, the interactive canvas M4 mounts. The floor is 12.11.5: the
-  # 12.11.6 released on 2026-09-01 was younger than minimumReleaseAge when
-  # the canvas primitives adopted it, so the caret resolves to the newest
-  # aged release and picks up later patches as they age.
-  '@xyflow/react': ^12.11.5
+  # React Flow, the interactive canvas M4 mounts. The floor is 13.1.0, the
+  # first release the canvas was tested against after 13 split the one store
+  # into several and put its stylesheet in the `xyflow` cascade layer.
+  '@xyflow/react': ^13.1.0
   # Threat Dragon validates a threat model with ajv against the JSON Schema
   # vendored under test-data, so the write codec's oracle runs the validator
   # that tool runs.
@@ -139,14 +140,14 @@ catalog:
   # Property tests import fast-check directly, so the workspace pins it.
   fast-check: ^4.0.0
   jiti: 2.7.0
-  jsdom: ^30.0.0
+  jsdom: ^31.0.0
   nx: 24.1.1
   # Pinned exactly: a pre-1.0 oxfmt bump may reformat the tree, so it happens
   # only in a reviewed PR. Renovate proposes the bumps.
-  oxfmt: 0.72.0
+  oxfmt: 0.83.0
   # Pinned exactly: oxlint minors add rules, so a range bump could redden CI
   # outside a reviewed PR. Renovate proposes the bumps.
-  oxlint: 1.87.0
+  oxlint: 1.98.0
   # tsgolint bundles its own typescript-go checker, so it does not care about
   # the catalog's typescript version.
   oxlint-tsgolint: 7.0.2009
@@ -179,11 +180,11 @@ catalog:
   typescript: ~6.0.3
   unified: ^11.0.5
   unist-util-visit: ^5.1.0
-  vite: ^8.0.0
+  vite: ^8.4.4
   vitest: ~5.1.0
   yaml: ^2.9.0
   zod: ^4.6.7
   # The studio's state host, ruled on issue #35: one store, one dispatch over
-  # a pure reducer. React Flow carries a zustand 4 copy of its own for its
-  # internal store, which is its business and no version this workspace uses.
+  # a pure reducer. React Flow keeps its internal stores in zustand 5 too, and
+  # which release it resolves is its business.
   zustand: ^5.0.15

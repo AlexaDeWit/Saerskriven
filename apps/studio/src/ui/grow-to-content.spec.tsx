@@ -12,8 +12,13 @@ const withScrollHeight = (
   const element = document.createElement('textarea');
   Object.assign(element.style, style);
   Object.defineProperty(element, 'scrollHeight', { value: scrollHeight });
+  document.body.append(element);
   return element;
 };
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 describe('contentHeight', () => {
   it('takes the padding off a content box and adds the border to a border box', () => {

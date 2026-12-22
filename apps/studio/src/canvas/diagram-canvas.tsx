@@ -90,7 +90,8 @@ import { PlacementPreview } from './placement-preview.js';
 import { usePlacement } from './placement.js';
 import { currentTool } from './tools.js';
 import { FitOnOpen } from './view-commands.js';
-import { zoomActivationKeysFor, zoomLimits } from './viewport.js';
+import { zoomLimits } from './viewport.js';
+import { useZoomKeyHeld } from './zoom-key.js';
 import { ZoomCluster } from './zoom-cluster.js';
 import {
   BoundaryShapeCommands,
@@ -200,6 +201,7 @@ export function DiagramCanvas({
   readonly paneCoverage?: readonly [number, (cover: number) => void];
 } = {}) {
   const snapping = useSnap();
+  const zooming = useZoomKeyHeld(hostPlatform);
   const backgroundSelection = useBackgroundSelection();
   const bends = useFlowBends();
   const points = useCurvePoints();
@@ -372,6 +374,10 @@ export function DiagramCanvas({
     ) {
       return;
     }
+    if (nodeDrag.click(event)) {
+      firstClickedElement.current = drawnElement(event.target, elements);
+      return;
+    }
     if (placement.click(event)) {
       return;
     }
@@ -465,18 +471,22 @@ export function DiagramCanvas({
         nodeTypes={editingNodeTypes}
         onConnect={onConnect}
         onEdgeDoubleClick={onEdgeDoubleClick}
-        onEdgesChange={boxSelection.onEdgesChange}
+        onEdgesChange={(changes) => {
+          boxSelection.onEdgesChange(changes.toArray());
+        }}
         onInit={(instance) => {
           view.current = instance;
         }}
         onKeyDown={onKeyDown}
         onNodeDragStart={nodeDrag.onNodeDragStart}
         onNodeDragStop={nodeDrag.onNodeDragStop}
-        onNodesChange={nodeDrag.onNodesChange}
+        onNodesChange={(changes) => {
+          nodeDrag.onNodesChange(changes.toArray());
+        }}
         onSelectionEnd={boxSelection.onSelectionEnd}
         onSelectionStart={boxSelection.onSelectionStart}
         panActivationKeyCode={null}
-        zoomActivationKeyCode={zoomActivationKeysFor(hostPlatform)}
+        zoomActivationKeyCode={null}
         panOnDrag={
           mode.active === 'hand'
             ? true
@@ -484,7 +494,7 @@ export function DiagramCanvas({
               ? panMouseButtons
               : false
         }
-        panOnScroll
+        panOnScroll={!zooming}
         ref={surface}
         snapToGrid={snapping}
         snapGrid={[gridSpacing, gridSpacing]}
@@ -493,7 +503,7 @@ export function DiagramCanvas({
         selectionOnDrag={mode.active === 'select'}
         tabIndex={-1}
         zoomOnDoubleClick={false}
-        zoomOnScroll={false}
+        zoomOnScroll={zooming}
         zIndexMode="manual"
       >
         <Background gap={gridSpacing} variant={BackgroundVariant.Lines} />

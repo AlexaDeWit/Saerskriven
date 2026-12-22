@@ -2,7 +2,7 @@ import {
   NodeResizeControl,
   ResizeControlVariant,
   useInternalNode,
-  useStore,
+  useViewportStore,
   type OnResize,
   type OnResizeEnd,
   type OnResizeStart,
@@ -153,7 +153,7 @@ export function ResizeControls({
   readonly visible: boolean;
 }): ReactElement {
   const { press, generation } = useNodePress({ node, onResize, onResizeEnd });
-  const scale = useStore(viewportScale);
+  const scale = useViewportStore(viewportScale);
   const coarse = useContext(CoarsePointer);
   const frameReach = frameReachAt(scale, coarse);
   return (

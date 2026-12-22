@@ -17,12 +17,21 @@ type Drag = {
   readonly cancelled: boolean;
 };
 
-/** Cancelled drags restore model positions and suppress later position changes until release. */
+/**
+ * Cancelled drags restore model positions and suppress later position changes
+ * until release. React Flow lets the click after a drag through where the drag
+ * moved no node, as one too short to reach the next grid line does, and the
+ * drag has already made the selection that click would make, so `click`
+ * answers whether it is one and stops it. A mouse's click comes in the task of
+ * the release, so none after it is taken for one. A finger's may come later and
+ * is an ordinary click.
+ */
 export function useNodeDrag(
   positions: ReadonlyMap<string, CanvasNode>,
   moveNodes: (changes: NodeChange<DiagramNode>[], input: GestureInput) => void,
 ) {
   const drag = useRef<Drag | undefined>(undefined);
+  const released = useRef(false);
   const [heldBack, setHeldBack] = useState(false);
 
   const forget = (): void => {
@@ -75,7 +84,19 @@ export function useNodeDrag(
       setHeldBack(false);
     },
     onNodeDragStop: (): void => {
+      released.current = true;
+      setTimeout(() => {
+        released.current = false;
+      }, 0);
       forget();
+    },
+    click: (event: Pick<Event, 'stopPropagation'>): boolean => {
+      const ends = released.current;
+      released.current = false;
+      if (ends) {
+        event.stopPropagation();
+      }
+      return ends;
     },
     onNodesChange: (changes: NodeChange<DiagramNode>[]): void => {
       const current = drag.current;

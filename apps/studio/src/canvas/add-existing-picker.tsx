@@ -5,7 +5,7 @@ import {
   type ElementId,
 } from '@saerskriven/model';
 import { CheckIcon } from '@radix-ui/react-icons';
-import { useReactFlow, useStoreApi } from '@xyflow/react';
+import { useReactFlow, useReactFlowStoreApi } from '@xyflow/react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { closingOn } from '../commands/binding.js';
 import { useKeeps } from '../files/capabilities.js';
@@ -77,7 +77,7 @@ function AddPicker() {
   const model = useModelStore((state) => state.present);
   const diagram = useModelStore(activeDiagram);
   const flow = useReactFlow();
-  const view = useStoreApi();
+  const { viewportStore } = useReactFlowStoreApi();
   const [picked, setPicked] = useState<ReadonlySet<ElementId>>(() => new Set());
   const [reached, setReached] = useState<ElementId | undefined>(undefined);
   const headingId = useId();
@@ -109,7 +109,7 @@ function AddPicker() {
       return;
     }
     const { x, y, zoom } = flow.getViewport();
-    const { width, height } = view.getState();
+    const { width, height } = viewportStore.getState();
     closeAddExisting();
     addExisting(chosen, {
       x: (width / 2 - x) / zoom,
