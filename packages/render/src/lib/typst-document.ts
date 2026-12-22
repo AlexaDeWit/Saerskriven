@@ -6,7 +6,7 @@ import {
 } from '@saerskriven/canvas';
 import type { Locale } from '@saerskriven/i18n';
 import type { Model } from '@saerskriven/model';
-import type { RootContent } from 'mdast';
+import type { List, RootContent } from 'mdast';
 import type { DiagramOptions } from './diagram-options.js';
 import type { RegisterOptions } from './register-options.js';
 import { badgeColour } from './register-badges.js';
@@ -16,6 +16,14 @@ import { renderSvg } from './svg-document.js';
 const escapable = /["\\]|\p{Cc}/gu;
 
 const softBreaks = /\r?\n/gu;
+
+const badgeRise = 1;
+
+const leadDefinition =
+  '#let saer-lead(lead) = block(sticky: true, below: 0.8em, lead)';
+
+const factsDefinition =
+  '#let saer-facts(facts) = layout(area => block(breakable: measure(facts, width: area.width).height > area.height, facts))';
 
 const textLanguage = {
   'en-CA': [],
@@ -69,8 +77,13 @@ function preamble(model: Model, locale: Locale, theme: RenderTheme): string {
     `#set text(font: ${literal(theme.fonts.body)}, size: 10pt, fill: rgb(${literal(theme.colours.text)}))`,
     ...textLanguage[locale],
     `#show raw: set text(font: ${literal(theme.fonts.code)}, size: 9pt)`,
-    '#set table(inset: 5pt)',
+    `#set table(inset: 5pt, stroke: ${hairline(theme)})`,
+    `#set line(stroke: ${hairline(theme)})`,
+    '#set list(marker: ([•], [–]))',
+    '#show link: underline',
     badgeDefinition(theme),
+    leadDefinition,
+    factsDefinition,
     '#show table: set text(size: 8pt)',
   ].join('\n');
 }
@@ -81,7 +94,7 @@ function diagramPage(title: string, svg: string): string {
     '#grid(rows: (auto, 1fr), row-gutter: 1em,',
     `heading(level: 1)[${shown(title)}],`,
     'align(center + horizon)[',
-    `#image(bytes(${literal(svg)}), format: "svg", fit: "contain", width: 100%, height: 100%)`,
+    `#image(bytes(${literal(svg)}), format: "svg", alt: ${literal(title)}, fit: "contain", width: 100%, height: 100%)`,
     '],',
     ')',
     ']',
@@ -118,7 +131,7 @@ function typstOf(node: RootContent, theme: RenderTheme): string {
     case 'footnoteReference':
       return shown(`[${node.label ?? node.identifier}]`);
     case 'heading':
-      return `#heading(level: ${String(node.depth)})[${inlineOf(node.children, theme)}]`;
+      return `#heading(level: ${String(node.depth)})[${inlineOf(node.children, theme)}]${node.data?.registerTarget === undefined ? '' : ` <${node.data.registerTarget}>`}`;
     case 'html':
       return node.data?.registerTarget === true ? '' : shown(node.value);
     case 'image':
@@ -131,21 +144,25 @@ function typstOf(node: RootContent, theme: RenderTheme): string {
       if (node.data?.recordLink === true) {
         return `#link(${literal(node.url)})[${inlineOf(node.children, theme)}]`;
       }
-      return node.data?.registerTarget === true
-        ? inlineOf(node.children, theme)
-        : addressed(
+      return node.data?.registerTarget === undefined
+        ? addressed(
             inlineOf(node.children, theme),
             plainTextOf(node.children),
             node.url,
-          );
+          )
+        : `#link(<${node.data.registerTarget}>)[${inlineOf(node.children, theme)}]`;
     case 'linkReference':
       return inlineOf(node.children, theme);
     case 'list':
-      return listOf(node.ordered === true, node.start, node.children, theme);
+      return node.data?.registerFacts === true
+        ? `#saer-facts(${listOf(node, theme).slice(1)})`
+        : listOf(node, theme);
     case 'listItem':
       return `[${blocksOf(node.children, theme)}]`;
     case 'paragraph':
-      return inlineOf(node.children, theme);
+      return node.data?.registerLead === true
+        ? `#saer-lead[${inlineOf(node.children, theme)}]`
+        : inlineOf(node.children, theme);
     case 'strong':
       return `#strong[${inlineOf(node.children, theme)}]`;
     case 'table':
@@ -185,18 +202,18 @@ function plainTextOf(nodes: readonly RootContent[]): string {
     .join('');
 }
 
-function listOf(
-  ordered: boolean,
-  start: number | null | undefined,
-  items: readonly RootContent[],
-  theme: RenderTheme,
-): string {
-  const call = ordered ? '#enum' : '#list';
-  const from =
-    ordered && typeof start === 'number' && start !== 1
-      ? `start: ${String(start)}, `
-      : '';
-  return `${call}(${from}${items.map((item) => typstOf(item, theme)).join(', ')})`;
+function listOf(list: List, theme: RenderTheme): string {
+  const { ordered, start } = list;
+  const settings = [
+    ...(ordered === true && typeof start === 'number' && start !== 1
+      ? [`start: ${String(start)}`]
+      : []),
+    ...(list.spread === true ? ['tight: false'] : []),
+  ];
+  return `${ordered === true ? '#enum' : '#list'}(${[
+    ...settings,
+    ...list.children.map((item) => typstOf(item, theme)),
+  ].join(', ')})`;
 }
 
 function tableOf(rows: readonly RootContent[], theme: RenderTheme): string {
@@ -205,8 +222,8 @@ function tableOf(rows: readonly RootContent[], theme: RenderTheme): string {
     header !== undefined && header.type === 'tableRow'
       ? header.children.length
       : 1;
-  const cells = rows.map((row) => typstOf(row, theme)).join(',\n');
-  return `#table(columns: ${String(columns)},\n${cells},\n)`;
+  const [names, ...cells] = rows.map((row) => typstOf(row, theme));
+  return `#table(columns: ${String(columns)},\n${[`table.header(${names ?? ''})`, ...cells].join(',\n')},\n)`;
 }
 
 function shown(value: string): string {
@@ -233,5 +250,10 @@ function badgeDefinition(theme: RenderTheme): string {
     theme.badges.text === 'auto' && theme.badges.style === 'outline'
       ? 'tone'
       : `rgb(${literal(badgeTextColour(theme, theme.colours.text))})`;
-  return `#let saer-badge(label, tone) = box(inset: (x: 3pt, y: 1pt), radius: 2pt, fill: ${fill}, stroke: (paint: tone, thickness: ${String(theme.badges.borderWidth)}pt), text(fill: ${lettering}, label))`;
+  const ring = theme.badges.borderWidth / 2;
+  return `#let saer-badge(label, tone) = box(inset: (x: ${String(3 + ring)}pt), outset: (x: ${String(-ring)}pt, y: ${String(badgeRise)}pt), radius: 2pt, fill: ${fill}, stroke: (paint: tone, thickness: ${String(theme.badges.borderWidth)}pt), text(fill: ${lettering}, label))`;
+}
+
+function hairline(theme: RenderTheme): string {
+  return `0.5pt + rgb(${literal(theme.colours.muted)})`;
 }

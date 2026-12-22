@@ -66,13 +66,25 @@ declare module 'mdast' {
     readonly registerBadge?: RegisterBadge;
   }
 
+  interface HeadingData {
+    readonly registerTarget?: string;
+  }
+
   interface HtmlData {
     readonly registerTarget?: true;
   }
 
   interface LinkData {
-    readonly registerTarget?: true;
+    readonly registerTarget?: string;
     readonly recordLink?: true;
+  }
+
+  interface ListData {
+    readonly registerFacts?: true;
+  }
+
+  interface ParagraphData {
+    readonly registerLead?: true;
   }
 }
 
@@ -295,15 +307,18 @@ function threatSection(threat: Threat, context: SectionContext): RootContent[] {
   const { t } = context.messages;
   return [
     threatAnchor(threat.number),
-    heading(
-      context.depth,
-      headingText(
-        t('register.threat', {
-          number: String(threat.number),
-          title: threat.title,
-        }),
+    {
+      ...heading(
+        context.depth,
+        headingText(
+          t('register.threat', {
+            number: String(threat.number),
+            title: threat.title,
+          }),
+        ),
       ),
-    ),
+      data: { registerTarget: threatTarget(threat.number) },
+    },
     fieldList(threat, context),
     ...labelled(
       t('register.description'),
@@ -344,7 +359,7 @@ function threatLink(number: number): Link {
     type: 'link',
     url: `#${target}`,
     children: [text(String(number))],
-    data: { registerTarget: true },
+    data: { registerTarget: target },
   };
 }
 
@@ -395,6 +410,7 @@ function fieldList(threat: Threat, context: SectionContext): List {
       spread: false,
       children: [field(label, value, context)],
     })),
+    data: { registerFacts: true },
   };
 }
 
@@ -448,6 +464,7 @@ function labelled(label: string, content: RootContent[]): RootContent[] {
     {
       type: 'paragraph',
       children: [{ type: 'strong', children: [text(label)] }],
+      data: { registerLead: true },
     },
     ...content,
   ];
@@ -498,7 +515,14 @@ function recordItem(lead: PhrasingContent[], content: FlowContent[]): ListItem {
   return {
     type: 'listItem',
     spread: true,
-    children: [{ type: 'paragraph', children: lead }, ...content],
+    children: [
+      {
+        type: 'paragraph',
+        children: lead,
+        data: { registerLead: true },
+      },
+      ...content,
+    ],
   };
 }
 
