@@ -205,6 +205,9 @@ test('a list scrolled to its end from the first element offered stays at its end
   await expect(trigger).toContainText(name);
 });
 
+/** What single-precision layout rounding can move an edge by, in pixels. */
+const layoutRounding = 0.01;
+
 const suffixShownIn = async (holder: Locator): Promise<string> => {
   const suffix = holder.locator('[data-option-suffix]');
   await expect(suffix).toBeVisible();
@@ -219,7 +222,9 @@ const suffixShownIn = async (holder: Locator): Promise<string> => {
     }),
   );
   expect(inner.height).toBeGreaterThan(0);
-  expect(inner.y).toBeGreaterThanOrEqual(label.y + label.height);
+  expect(inner.y).toBeGreaterThanOrEqual(
+    label.y + label.height - layoutRounding,
+  );
   expect(inner.y).toBeGreaterThanOrEqual(outer.y);
   expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
   return (await suffix.textContent()) ?? '';

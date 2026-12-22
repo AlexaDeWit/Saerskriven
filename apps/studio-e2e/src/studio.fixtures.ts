@@ -117,6 +117,23 @@ export const focusSettled = async (target: Locator): Promise<void> => {
     .toBe(true);
 };
 
+/**
+ * Goes to `entry`, in Firefox with `ariaLabelledByElements` hidden from the
+ * page's own scripts, which then read the attribute. Firefox 159 ends the
+ * page's process once two script worlds read that property of one element
+ * (Mozilla bug 2090055), and axe reads it in the page's world where a role
+ * locator reads it in Playwright's own. Playwright 1.66 carries the fix, so
+ * this goes when the flake's driver reaches it (#977).
+ */
+const visit = async (page: Page, entry: string): Promise<void> => {
+  if (page.context().browser()?.browserType().name() === 'firefox') {
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(Element.prototype, 'ariaLabelledByElements');
+    });
+  }
+  await page.goto(entry);
+};
+
 const landed = async (page: Page): Promise<void> => {
   await expect(canvasContainer(page)).toBeVisible();
   await canvasSettled(page);
@@ -134,7 +151,7 @@ export const openModelDocument = async (
     },
     { key: developmentModelKey, model },
   );
-  await page.goto(entry);
+  await visit(page, entry);
   await landed(page);
 };
 
@@ -156,7 +173,7 @@ export const openEveryGlyph = async (page: Page): Promise<void> => {
 
 /** Opens the studio on the model it carries until a file can be opened. */
 export const openPlaceholder = async (page: Page): Promise<void> => {
-  await page.goto('/');
+  await visit(page, '/');
   await landed(page);
 };
 
@@ -169,7 +186,7 @@ export const withoutPickers = (): void => {
 /** Opens the studio at `entry` on its placeholder model, with the picker APIs removed so files go through the input and downloads. */
 export const openFallback = async (page: Page, entry = '/'): Promise<void> => {
   await page.addInitScript(withoutPickers);
-  await page.goto(entry);
+  await visit(page, entry);
   await landed(page);
 };
 
