@@ -1,4 +1,4 @@
-import type { ReactFlowState } from '@xyflow/react';
+import type { ViewportStore } from '@xyflow/react';
 import { createContext } from 'react';
 import { resizeFrame } from './tokens.js';
 
@@ -29,11 +29,11 @@ export function zoomedOutScale(zoom: number): number {
 }
 
 /**
- * {@link zoomedOutScale} at the viewport's zoom, as `useStore` reads it from
- * React Flow's store. It stays one at full zoom and above, so a component
+ * {@link zoomedOutScale} at the viewport's zoom, as `useViewportStore` reads
+ * it from React Flow. It stays one at full zoom and above, so a component
  * that selects it renders again only while zooming below full zoom.
  */
-export function viewportScale(state: ReactFlowState): number {
+export function viewportScale(state: ViewportStore): number {
   return zoomedOutScale(state.transform[2]);
 }
 

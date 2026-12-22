@@ -1,4 +1,4 @@
-import { useStore, useViewport } from '@xyflow/react';
+import { useNodesStore, useViewport } from '@xyflow/react';
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { IconCommandButton } from '../commands/command-button.js';
 import type { CommandId } from '../commands/registry.js';
@@ -51,7 +51,7 @@ export function SelectionToolbar({
     (state) => state.selection.length > 1 && state.inlineEditor === undefined,
   );
   const selecting = useTool().active === 'select';
-  const dragging = useStore((state) =>
+  const dragging = useNodesStore((state) =>
     state.nodes.some((node) => node.dragging),
   );
 

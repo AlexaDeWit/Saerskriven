@@ -75,6 +75,8 @@ React Flow draws the graph-paper ground at the canvas package's grid spacing,
 and the studio supplies its grid and handle colours through React Flow's
 custom properties from the token table
 ([the visual system](../../../../packages/canvas/README.md#the-visual-system)).
+Its container inherits the scheme the app root resolved, where its own sheet
+would follow the host, and leaves the ground to the studio.
 The diagram's own colours arrive the same way: `themedCanvasStylesheet` is the
 canvas sheet written in those custom properties rather than in values, so the
 drawing follows the colour scheme the app root resolved and nothing here reads

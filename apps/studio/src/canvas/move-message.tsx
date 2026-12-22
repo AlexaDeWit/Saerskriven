@@ -1,6 +1,6 @@
 import { isResizeKey } from '@saerskriven/canvas';
 import type { Locale } from '@saerskriven/i18n';
-import { useStoreApi } from '@xyflow/react';
+import { useReactFlowStoreApi } from '@xyflow/react';
 import {
   useImperativeHandle,
   useRef,
@@ -54,7 +54,7 @@ export function KeyboardMoveMessage({
 }: {
   readonly ref: Ref<KeyboardMoveReport>;
 }): null {
-  const flow = useStoreApi();
+  const { optionsStore } = useReactFlowStoreApi();
   const translator = useTranslator();
   const said = useRef('');
   useImperativeHandle(
@@ -67,10 +67,10 @@ export function KeyboardMoveMessage({
       const message = movedSelectionMessage(modelStore.getState(), translator);
       if (message !== undefined) {
         said.current = freshLiveText(said.current, message);
-        flow.setState({ ariaLiveMessage: said.current });
+        optionsStore.setState({ ariaLiveMessage: said.current });
       }
     },
-    [flow, translator],
+    [optionsStore, translator],
   );
   return null;
 }

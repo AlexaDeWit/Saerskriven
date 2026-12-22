@@ -7,9 +7,16 @@
   overflow: hidden;
 
   /* Set React Flow's overrides here, since its root shadows the defaults. */
+  --xy-background-color: transparent;
   --xy-background-pattern-color: var(--saer-colour-grid);
   --xy-handle-background-color: var(--saer-colour-accent);
   --xy-handle-border-color: var(--saer-colour-badge-ground);
+}
+
+/* React Flow's own rule follows the host's scheme, and the studio's reader may
+   have chosen the other one. */
+.canvas :global(.react-flow) {
+  color-scheme: inherit;
 }
 
 /* The focus ring sits inside the selection frame so both remain visible. */
@@ -157,6 +164,11 @@
 /* Keep selected nodes clickable. Group dragging starts on a selected node. */
 .canvas :global(.react-flow__nodesselection-rect) {
   pointer-events: none;
+}
+
+/* React Flow draws the pane's cursor on this layer, so it takes the pane's. */
+.canvas :global(.react-flow__pane)::before {
+  cursor: inherit;
 }
 
 /* Select rests on the arrow. The hand appears only during a drag. */

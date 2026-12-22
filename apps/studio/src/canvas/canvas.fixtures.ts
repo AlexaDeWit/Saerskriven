@@ -281,15 +281,35 @@ export const clickSuppressionLifted = (): Promise<void> =>
     setTimeout(resolve, 0);
   });
 
-/** Where React Flow has the canvas: the translation and zoom it gives the viewport. */
+const isKeptZoom = (value: unknown): value is Point & { readonly k: number } =>
+  typeof value === 'object' &&
+  value !== null &&
+  ['x', 'y', 'k'].every((key) => typeof Reflect.get(value, key) === 'number');
+
+/**
+ * Where React Flow has the canvas: the translation and zoom it gives the
+ * viewport. jsdom writes a style as a browser does, to six significant digits
+ * and without a second translation of zero, too coarse to aim a pointer by. So
+ * the numbers are the ones d3-zoom keeps on the renderer, and the style is
+ * held to agree with them.
+ */
 export function viewportTransform(): Point & { readonly zoom: number } {
   const transform =
     window.document.querySelector<HTMLElement>('.react-flow__viewport')?.style
       .transform ?? '';
   const [, x = '0', y = '0'] =
-    /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/u.exec(transform) ?? [];
-  const zoom = Number(/scale\(([^)]+)\)/u.exec(transform)?.[1] ?? 1);
-  return { x: Number(x), y: Number(y), zoom };
+    /translate\((-?[\d.e-]+)px(?:,\s*(-?[\d.e-]+)px)?\)/u.exec(transform) ?? [];
+  const zoom = /scale\(([^)]+)\)/u.exec(transform)?.[1] ?? '1';
+  const kept: unknown = Reflect.get(
+    window.document.querySelector('.react-flow__renderer') ?? {},
+    '__zoom',
+  );
+  assert(isKeptZoom(kept), 'd3-zoom keeps a transform on the renderer');
+  assert.deepEqual(
+    [Number(x), Number(y), Number(zoom)],
+    [kept.x, kept.y, kept.k].map((value) => Number(value.toPrecision(6))),
+  );
+  return { x: kept.x, y: kept.y, zoom: kept.k };
 }
 
 /** Drags in model units at the current zoom. A false `release` cancels the pointer. */

@@ -1,5 +1,5 @@
 import type { DiagramId, Model } from '@saerskriven/model';
-import { useReactFlow, useStore } from '@xyflow/react';
+import { useReactFlow, useViewportStore } from '@xyflow/react';
 import { useEffect, useMemo, useRef } from 'react';
 import type { ViewCommands } from '../commands/surface.js';
 import { activeDiagramId, modelAsOpened } from '../store/selectors.js';
@@ -15,8 +15,8 @@ import { fitArea, fitViewport } from './viewport.js';
 export function useViewCommands(panelCover = 0, cardBottom = 0): ViewCommands {
   const flow = useReactFlow();
   const fit = useCanvasFit(panelCover, cardBottom);
-  const width = useStore((state) => state.width);
-  const height = useStore((state) => state.height);
+  const width = useViewportStore((state) => state.width);
+  const height = useViewportStore((state) => state.height);
 
   return useMemo(
     () => ({
@@ -91,8 +91,8 @@ function useCanvasFit(
 ): (() => void) | undefined {
   const flow = useReactFlow();
   const bounds = useModelStore((state) => currentLayout(state).bounds);
-  const width = useStore((state) => state.width);
-  const height = useStore((state) => state.height);
+  const width = useViewportStore((state) => state.width);
+  const height = useViewportStore((state) => state.height);
 
   return useMemo(() => {
     const viewport = fitViewport(

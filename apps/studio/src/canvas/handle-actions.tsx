@@ -1,5 +1,5 @@
 import { Cross1Icon } from '@radix-ui/react-icons';
-import { useStore, useViewport } from '@xyflow/react';
+import { useViewport, useViewportStore } from '@xyflow/react';
 import {
   useEffect,
   useRef,
@@ -40,8 +40,8 @@ export function HandleActions({
   const first = useRef<HTMLButtonElement>(null);
   const autoFocusing = useRef(false);
   const { x, y, zoom } = useViewport();
-  const width = useStore((state) => state.width);
-  const height = useStore((state) => state.height);
+  const width = useViewportStore((state) => state.width);
+  const height = useViewportStore((state) => state.height);
   const available = clearOfPanel({ width, height }, panelCover);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const { t } = useTranslator();

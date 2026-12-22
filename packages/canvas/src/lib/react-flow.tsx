@@ -4,7 +4,8 @@ import {
   Handle,
   Position,
   useInternalNode,
-  useStore,
+  useNodesStore,
+  useViewportStore,
   ViewportPortal,
   type Edge,
   type EdgeProps,
@@ -206,7 +207,7 @@ export function CanvasEdgeBody({
   const focusId = useId();
   const sourceNode = useInternalNode(source);
   const targetNode = useInternalNode(target);
-  const groupMovement = useStore((state) => {
+  const groupMovement = useNodesStore((state) => {
     if (!selected || data?.boxes === undefined) {
       return '0,0';
     }
@@ -609,7 +610,7 @@ function SteppedOutBadge({
   readonly marks: BadgeMarks;
   readonly node: CanvasNode;
 }): ReactElement {
-  const scale = useStore(viewportScale);
+  const scale = useViewportStore(viewportScale);
   const coarse = useContext(CoarsePointer);
   return (
     <ThreatBadgeGlyph

@@ -1,5 +1,5 @@
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
-import { useStore, useViewport, ViewportPortal } from '@xyflow/react';
+import { useNodesStore, useViewport, ViewportPortal } from '@xyflow/react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { keyboardOwner } from '../commands/binding.js';
 import { pressesContextualShortcut } from '../commands/contextual-shortcuts.js';
@@ -38,7 +38,7 @@ export function CurvePointControls({
   const { t } = useTranslator();
   const [open, setOpen] = useState<OpenActions | undefined>();
   const { boundary } = points;
-  const gesture = useStore((state) => {
+  const gesture = useNodesStore((state) => {
     const drawn =
       boundary === undefined ? undefined : state.nodeLookup.get(boundary.id);
     return drawn?.dragging === true || drawn?.resizing === true;

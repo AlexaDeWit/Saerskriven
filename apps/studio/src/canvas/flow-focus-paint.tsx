@@ -4,12 +4,12 @@ import {
   svgNumber,
   type Box,
 } from '@saerskriven/canvas';
-import { useStore } from '@xyflow/react';
+import { useOptionsStore } from '@xyflow/react';
 import { useEffect } from 'react';
 
 /** Matches the engine's outline bounds without changing the edge's SVG geometry. */
 export function FlowFocusPaint(): null {
-  const surface = useStore((state) => state.domNode);
+  const surface = useOptionsStore((state) => state.domNode);
   useEffect(() => {
     if (surface === null) {
       return undefined;

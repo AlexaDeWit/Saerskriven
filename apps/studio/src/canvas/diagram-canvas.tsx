@@ -465,14 +465,18 @@ export function DiagramCanvas({
         nodeTypes={editingNodeTypes}
         onConnect={onConnect}
         onEdgeDoubleClick={onEdgeDoubleClick}
-        onEdgesChange={boxSelection.onEdgesChange}
+        onEdgesChange={(changes) => {
+          boxSelection.onEdgesChange(changes.toArray());
+        }}
         onInit={(instance) => {
           view.current = instance;
         }}
         onKeyDown={onKeyDown}
         onNodeDragStart={nodeDrag.onNodeDragStart}
         onNodeDragStop={nodeDrag.onNodeDragStop}
-        onNodesChange={nodeDrag.onNodesChange}
+        onNodesChange={(changes) => {
+          nodeDrag.onNodesChange(changes.toArray());
+        }}
         onSelectionEnd={boxSelection.onSelectionEnd}
         onSelectionStart={boxSelection.onSelectionStart}
         panActivationKeyCode={null}
