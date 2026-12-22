@@ -45,7 +45,7 @@ export function freshLiveText(said: string, message: string): string {
   return message === said ? `${message}\u00a0` : message;
 }
 
-/** Suppresses React Flow's move message, which uses the position before the move. */
+/** Suppresses React Flow's move message, which cuts the position to whole units and reads one node of the selection. */
 export const preMoveMessage = (): string => '';
 
 /** Reports after React Flow handles the keydown and the store holds the move. Requires a React Flow provider. */

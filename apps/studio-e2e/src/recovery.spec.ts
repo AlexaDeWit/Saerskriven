@@ -12,6 +12,7 @@ import {
   recoverySnapshot,
   runFromMenu,
   savedFile,
+  visit,
   withFailingFirstDraw,
   withRecoverySnapshot,
   dismissConvertOffer,
@@ -150,7 +151,7 @@ test('a start that cannot draw its stored session stops, the next opens the plac
   await withRecoverySnapshot(page, storedSession);
   await withFailingFirstDraw(page);
 
-  await page.goto('/');
+  await visit(page, '/');
   await expect(
     page.getByRole('region', { name: 'Saerskriven stopped' }),
   ).toBeVisible();

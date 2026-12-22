@@ -125,7 +125,7 @@ export const focusSettled = async (target: Locator): Promise<void> => {
  * locator reads it in Playwright's own. Playwright 1.66 carries the fix, so
  * this goes when the flake's driver reaches it (#977).
  */
-const visit = async (page: Page, entry: string): Promise<void> => {
+export const visit = async (page: Page, entry: string): Promise<void> => {
   if (page.context().browser()?.browserType().name() === 'firefox') {
     await page.addInitScript(() => {
       Reflect.deleteProperty(Element.prototype, 'ariaLabelledByElements');

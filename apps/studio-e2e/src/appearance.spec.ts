@@ -1,7 +1,7 @@
 import { darkPalette, lightPalette, rgbColour } from '@saerskriven/canvas';
 import { expect, test, type Page } from '@playwright/test';
 import { audit } from './accessibility.fixtures.js';
-import { openMenu, openPlaceholder } from './studio.fixtures.js';
+import { openMenu, openPlaceholder, visit } from './studio.fixtures.js';
 
 const appearance = (page: Page) =>
   page.getByRole('menuitem', { name: /^Appearance: /u });
@@ -51,7 +51,7 @@ for (const [mode, palette, systemMode] of [
     }, mode);
     await page.route('**/src/main.tsx', (route) => route.abort());
 
-    await page.goto('/');
+    await visit(page, '/');
 
     await expect(page.locator('html')).toHaveAttribute(
       'data-saer-colour-mode',

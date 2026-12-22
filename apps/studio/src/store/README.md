@@ -5,10 +5,10 @@ file lifecycle, last refusal, and recovery status. Outside a spec reset,
 `dispatch(action)` is the only way the state moves. It applies one pure
 `reduce(state, action)`. Views read through selectors.
 
-Zustand hosts it because React Flow 12 is built on it, so the canvas and the
+Zustand hosts it because React Flow is built on it, so the canvas and the
 studio subscribe the same way and a component re-renders only when the slice
-its selector returns changes. React Flow carries a zustand 4 copy of its own
-for its internal store, which no code here uses. The reducer shape and the
+its selector returns changes. React Flow's internal stores are its own, read
+through its hooks. The reducer shape and the
 immutable snapshots the undo stacks hold are the constraint, not something the
 host provides.
 
