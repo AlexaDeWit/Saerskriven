@@ -106,10 +106,10 @@ What a Threat Dragon file leaves off:
   threat, a mitigation's title and its status, which Threat Dragon gives from
   the threat's status. A new mitigation starts with that status, implemented
   on a mitigated threat and proposed otherwise.
-- Threats on the whole model: Add threat in the model panel, and Applies to
-  the whole model on a threat.
-- Threats on a trust boundary or a text: Add threat with one selected, and
-  both kinds in a threat's attach picker.
+- Threats on the whole model: Threat in the model panel, and the whole model in
+  the list of what a threat is on.
+- Threats on a trust boundary or a text: Threat with one selected, and both
+  kinds in the list of what a threat is on.
 - PLOT4ai categories, which Threat Dragon reads back as custom ones.
 - Out of scope, and its reason, on a text and a trust boundary.
 - Accents: the accent bar.
@@ -450,13 +450,14 @@ moves the file to
 
 ## Finding an item in a list
 
-Add existing element, Merge an element into this one, Link existing and Attach
-existing offer everything of a kind in the model, as does the line that names
-what a threat is on, so each list has a **Filter** field above it. Type while focus is anywhere in the list and the text goes to
-the filter. Typing on a closed Link existing or Attach existing field opens its
-list on that text. Down moves from the filter to the list. An open Link
-existing or Attach existing list closes on Escape with nothing chosen, and
-Enter, Space or a click chooses an option.
+Add existing element, Merge an element into this one, the words that add a
+threat, a mitigation or an assumption, the line that names what a threat is on
+and a relationship's line offer everything of a kind in the model, so each has a
+**Filter** field above its list, or finds in the field it adds with. Type while
+focus is anywhere in the list and the text goes to the filter. Typing on one of
+those closed lines opens its list on that text. Down moves from the filter to
+the list. An open list closes on Escape, and Enter, Space or a click chooses an
+item.
 
 The filter reads the two lines an item shows. An item is listed when it matches
 every word typed, in any order, whatever the case or the accents. The closest
@@ -876,22 +877,24 @@ middle-button drag, Hand or held Space pans.
 The panel shows the one selected element or flow, headed by its name and, for an
 element on more than one diagram, the [Also on
 line](#adding-an-existing-element), on two tabs: **Threats**, which carries the
-element's threat count, and **Details**, which holds its description, scope,
-assumptions and security properties, and carries the count of its assumptions
+element's threat count, and [**Details**](#details), which holds what is
+recorded about the element itself and carries the count of its assumptions
 still `unconfirmed` while there is one. Every selection opens on Threats, and
 the arrow keys move between the tabs. With several selected there is no panel.
 The icon of three dots beside the name opens the actions menu, which holds what
 acts on the element: Rename, Position and size, Merge an element into this one,
 the pane's width and Delete from model, each only where it applies. Focus
-threats shows the Threats tab and moves focus to "Add a threat". Selecting alone
-never moves focus into the panel. On phones, selection leaves a collapsed drawer
-at the right edge, directly below the toolbar and any file notices. **Expand
-pane** opens it and **Collapse pane** returns it to the edge, preserving draft
-text. Focus threats also expands the drawer, and an action that opens a field or
-a card over the canvas returns it to the edge. On wider screens, **Widen pane**
-in the actions menu widens it and **Restore pane width** returns it to normal,
-for the rest of the session. The panel covers the diagram rather than shrinking
-it, so pan to reach what it covers.
+threats shows the Threats tab and moves focus to **Threat** at its foot.
+Selecting alone never moves focus into the panel.
+
+On phones, selection leaves the panel folded to a bar near the foot of the
+window, which reads the element's name, how many threats it has and how many of
+them are open. Pressing the bar opens the panel and **Collapse pane** folds it
+again, preserving draft text. Focus threats also opens it, and an action that
+opens a field or a card over the canvas folds it. On wider screens, **Widen
+pane** in the actions menu widens the panel and **Restore pane width** returns
+it to normal, for the rest of the session. The panel covers the diagram rather
+than shrinking it, so pan to reach what it covers.
 
 A heading shows up to three lines of a name. If the name overflows, Tab
 reaches the heading and the arrow keys scroll the rest into view.
@@ -900,12 +903,14 @@ Close threats, or Escape, closes the panel and returns focus to the element,
 which stays selected. A second Escape clears the selection. The panel stays
 closed for that element until the selection moves or Focus threats runs again.
 
-**Attach existing threat** sits beside Add a threat and lists every threat in
-the register that this element does not already name, the ones attached to no
-element first, under a [filter](#finding-an-item-in-a-list). Choose one, then
-Attach. The threat opens expanded unless another threat is holding a refused
-draft, which keeps the open one where it is, and an undo takes the attachment
-back.
+**Threat**, the word at the foot of the tab, opens one field that finds a
+threat or writes one. It lists every threat in the register that this element
+does not already name, the ones attached to no element first and then the
+closest to what you type, as a [filter](#finding-an-item-in-a-list) does, and
+after them the text itself as a new threat. Choose a threat and it joins the
+element, open. Enter in the field, or choosing the last item, writes a new
+threat under that title and opens it with focus in its description. Either is
+one undo step. Escape, or the word again, puts the field away.
 
 Each threat is a row of two lines: its number and title, then its severity, its
 status with a glyph of its own, its category, and a mark for each flag it
@@ -943,8 +948,8 @@ needs, so the panel is the one thing that scrolls, and Tab keeps the field it
 reaches below the pinned heading, with the next field in view under it. Text
 the model cannot hold stays in the field with the refused character named, and
 the threat stays open until you correct or clear it. Until then no other threat
-opens, and Add a threat adds nothing and moves focus to the field holding the
-refused text. That draft survives closing the panel and selecting something
+opens, and finding or writing one adds nothing and moves focus to the field
+holding the refused text. That draft survives closing the panel and selecting something
 else, until the file changes. Deleting a threat removes it from the model, and
 so from every element it names.
 
@@ -968,7 +973,7 @@ back with everything the removal took, as unlinking a record's last threat
 does. A threat that applies to the whole model stays when it comes off its last
 element, and the notice says that it still applies. Taking a threat off the
 element whose panel you are reading takes it off that panel, so focus moves to
-the threat that takes its place, or to Add a threat.
+the threat that takes its place, or to the word that adds one.
 
 ### Mitigations and assumptions
 
@@ -1003,66 +1008,77 @@ done to a record changes a threat's status.
 A new or returning row joins the end of the group while the group is open, so
 the rows you are reading keep their place.
 
-The assumptions of an [element](#assumptions-on-an-element) and of the
-[model](#the-model-panel) are added with two controls of their own:
-
-- **Add** opens an empty row with focus in its text. The record is created when
-  that text commits on leaving it, and is then marked **Added** until its group
-  closes, its Discard becoming Unlink. Leaving the row empty, or Discard, drops
-  it. From the keyboard, Tab out of typed text commits it, so clear the text to
-  discard it.
-- **Link existing** lists the records not in this group, under a
-  [filter](#finding-an-item-in-a-list). Choose one, then Link, and the record
-  joins folded.
+The assumptions of an [element](#details) and of the
+[model](#the-model-panel) work the same way, from **Assumption** in the row of
+words at the foot of Details and of the model panel.
 
 ### The model panel
 
-A row in the Register opens one focused threat in the panel, including a
-threat on no element. **Details** in the Register opens the model's metadata
-there and focuses its title. Both clear the selection. The panel has two tabs:
-**Threats**, which counts threats explicitly linked to the whole model, and **Details**.
-M opens the panel on Threats with focus on that tab. Whether it is shown
-belongs to each browser tab. Selecting an element brings its contextual
-threat panel back. Escape, Close model panel, or M closes the model panel and
-moves focus to the canvas.
+M, or Model in the menu, opens the model's own panel, which clears the
+selection. It is one page, headed by the model's title, which is edited there.
+Below it come the model's description, the way to the [threat
+register](#the-threat-register) with how many threats the model holds and how
+many have each status, the threats on the whole model, and the assumptions that
+apply to it. Focus lands on the way to the register. Whether the panel is shown
+belongs to each browser tab. Selecting an element brings its threat panel back.
+Escape, Close model panel, or M closes the model panel and moves focus to the
+canvas.
 
-M shows all model-wide threats with the same summaries and editors as an
-element's panel. Register opens one chosen threat in that panel.
-Threats also attached to elements count when they apply to the whole model.
-An unattached threat without that model link remains in Register.
-Choose any threat from the Register, including one outside the model context.
-An expanded editor remains open when its scope or attachments change.
-Reopening M restores the model context, except for a retained refused draft.
-A threat that applies to the whole model reads "Applies to the whole model", each summary names every
-element its threat is on, and a threat on neither reads "On no element".
-**Add a threat** creates a threat that applies to the whole model and names no
-element, opened with focus in its title. There is no Attach existing threat
-here. A threat opens and is edited as on an element's panel. Text the model
-cannot hold keeps its threat expanded here too, and Add a threat then adds
-nothing and moves focus to the field holding that text. A change that leaves
-the threat on another element, or on the whole model, keeps it in the list, and
-the change that leaves it on nothing removes it, as on an element's panel. Focus
-then moves to the threat that takes its place, or to the Threats tab.
+A row in the register opens its one threat in this panel, alone, whatever it is
+on, a threat on no element included. Opening the panel again brings back the
+threats on the whole model, except where a threat holds refused text. An open
+threat stays open when what it is on changes. A threat is read and edited here
+as on an element's panel, and each summary names every element its threat is
+on, says when it applies to the whole model, and reads "On no element" for one
+on neither. A change that leaves the threat on nothing removes it, and focus
+moves to the threat that takes its place, or to the word that adds one.
 
-Details holds the model's Title and Description, then the assumptions that
-apply to the whole model. A record reads and folds there as it does in a
-threat, and a folded assumption names the threats it is also on by
-number. Add creates an assumption that applies to the model and links no
-threat. Link existing lists the assumptions that do not yet apply to the model.
-Unlink stops an assumption applying to the model, and removes it only where it
-links no threat.
+The last row is the words **Threat** and **Assumption**. Threat finds a threat
+that does not yet apply to the whole model, or writes one that does and names no
+element. Assumption does the same for assumptions. A folded assumption names
+the threats it is also on by number. Unlink stops an assumption applying to the
+model, and removes it only where it links no threat and no element.
 
-### Description and scope
+### Details
 
-The **Details** tab holds the selected element's **Description**, its
-[**Links**](#links), its [**Tags**](#tags), **Out of scope** and **Reason out of scope**, above its security properties, for every
-element and flow, a Note included. Each field commits when you leave it, as one
-undo step. Out of scope offers Yes and No. The reason shows while Out of scope
-is Yes or while the element holds a reason, and the two are independent:
-clearing Out of scope keeps the reason. Text the model cannot hold stays in the
-field with the refused character named, as in a threat's fields, until you
-correct or clear it, and survives closing the panel and selecting something
-else.
+The **Details** tab holds the selected element's **Description**, and under it
+only what is recorded: its
+[assumptions](#assumptions-on-an-element), its [properties](#properties), its
+[links](#links) and its
+[tags](#tags), each group left off while it holds nothing. The last row is
+words that add what the element can take: **Property**, **Assumption**,
+**Link** and **Tag**. Each opens its one field where its group is, and pressing
+the word again, opening another, or Escape puts the field away.
+
+Each field commits when you leave it, as one undo step. Text the model cannot
+hold stays in the field with the refused character named, as in a threat's
+fields, until you correct or clear it, and survives closing the panel and
+selecting something else.
+
+### Properties
+
+**Property** lists what the element's kind can hold and has nothing recorded
+for, out of scope included, for every element and flow. Choosing one records it
+and moves focus to its value: a flag as Yes, a text as empty, a relationship as
+none.
+
+- **Flags** offer Yes, No and Not recorded, which is distinct from No and takes
+  the property out again.
+- **Texts**, such as a flow's protocol, may be recorded and empty. Remove beside
+  the field takes the property out.
+- **Relationships**, the boundaries a flow crosses and a boundary's contained
+  elements and crossing flows, read as one line. Activating it opens a list of
+  the valid targets anywhere in the model, a target on another diagram with that
+  diagram's title beside it, and choosing one puts it in or takes it out. The
+  list stays open until Escape. The order stays as it is, a target the file
+  names twice is taken out whole, and Remove takes out the relationship itself.
+  Naming an element of another diagram moves a Saerskriven YAML file to
+  version 3.
+- **Out of scope** offers Yes and No, with its reason under it, and No takes the
+  line away. A reason the element holds stays, and shows under its name while
+  the element is in scope.
+
+The fields' meaning is in [the format](saerskriven-yaml.md#security-facts).
 
 On the canvas and in exported drawings, an element out of scope has its
 outline dotted and drawn in the muted ink. A solid outline is in scope, a
@@ -1077,15 +1093,14 @@ not a colour, so they survive forced colours.
 
 ### Links
 
-A **Links** group sits on an element's Details tab, in an open threat that has
-links or is being given one, and in an opened mitigation or assumption. In a new record's
-row it holds its place with Add link dimmed until the record is kept, so
-keeping the record moves nothing under the pointer. It
+A **Links** group sits on an element's Details tab and in an open threat, where
+there are links or one is being added, and in an opened mitigation or
+assumption. It
 lists the pages a record rests on outside the model, such as a source file, a
 ticket or a design page, each by its label with the host its address goes to
 beside it, so a label cannot hide where a link leads. A link opens in a new
-tab, and the studio never fetches one. **Add link**, or Link in a threat's last
-row, opens a Label field and a Web address field. **Save link**, or Enter in either field, adds the link as one
+tab, and the studio never fetches one. **Link** in the last row, or **Add link**
+in a mitigation or an assumption, opens a Label field and a Web address field. **Save link**, or Enter in either field, adds the link as one
 undo step, and **Cancel** or Escape leaves the list as it was. **Edit** opens the
 link's fields in its place and **Remove** takes it off, each one undo step. A
 label is one line of text, at most 200 characters, and an address starts with
@@ -1097,52 +1112,38 @@ no links and says so.
 
 ### Tags
 
-A **Tags** field sits under the Links: on an element's Details tab, and in an
-open threat that has tags or is being given one. A tag marks a set the element or threat belongs to, such as
+A **Tags** group sits under the Links, on an element's Details tab and in an
+open threat, where there are tags or one is being added. A tag marks a set the element or threat belongs to, such as
 a release, a team or a part of the system, and means nothing to the model: it
 changes no status, severity, flag or coverage, and the canvas draws nothing
 for it. Each tag shows with a Remove button beside it, named for the tag.
-**New tag**, which Tag in a threat's last row opens, suggests the tags the
+**New tag**, which Tag in the last row opens, suggests the tags the
 model's elements and threats already carry that this one does not, and **Add
 tag**, or Enter in the field, adds what it holds as one undo step, its spaces
-trimmed. In a threat the field stays for the next tag until Escape. A tag is one line of at most 64
+trimmed. The field stays for the next tag until Escape. A tag is one line of at most 64
 characters, matched exactly, case included, so `v2` and `V2` are two tags. A
 tag the record carries already is not added twice, and one of spaces alone or
 past 64 characters is refused with the reason under the field. Remove takes
-a tag off as one undo step and hands focus back to New tag. The
+a tag off as one undo step. The
 [threat register](#the-threat-register) filters by tag. A Threat Dragon save
 keeps no tags and says so.
 
 ### Assumptions on an element
 
-Under Description and scope, the Details tab holds the element's
-**Assumptions**: facts about the element the analysis rests on, whether or not
-a threat rests on them yet. The group works as the model panel's does, bound
-to the element: Add creates an `unconfirmed` assumption on this element alone,
-Link existing lists the assumptions not yet on it, the status changes in
-place, and Unlink takes the assumption off this element, removing it only where
-it links no threat, no other element and not the model. An opened row names
-the threats it is also on, whether it applies to the model, and how many other
-elements hold it. Each change is one undo step. The link is to the element, so
-it holds on every diagram that draws it, and taking the element off one diagram
-changes nothing. Removing the element from the model removes its links, and an
+The Details tab holds the element's **Assumptions**: facts about the element the
+analysis rests on, whether or not a threat rests on them yet. **Assumption** in
+the last row finds one that is not yet on the element, or writes an
+`unconfirmed` one on this element alone. The status changes in place, and
+Unlink takes the assumption off this element, removing it only where it links no
+threat, no other element and not the model. An opened row names the threats it
+is also on, whether it applies to the model, and how many other elements hold
+it. Each change is one undo step. The link is to the element, so it holds on
+every diagram that draws it, and taking the element off one diagram changes
+nothing. Removing the element from the model removes its links, and an
 assumption left on nothing goes in the same step; merging moves them to the
 element kept. The Details tab counts the element's `unconfirmed` assumptions
 while there is one, as Threats counts its threats. An assumption on an element
 raises no flag and puts no mark on the canvas.
-
-### Security properties
-
-Select one actor, process, store, flow or trust boundary, show its Details tab,
-and expand **Security properties**. **Not recorded** leaves a fact unknown, and
-a flag offers Yes and No. Protocol and privilege level distinguish an empty
-recorded value from Not recorded. Relationship lists (the boundaries a flow
-crosses, a boundary's contained elements and crossing flows) offer valid targets
-anywhere in the model, a target on another diagram with that diagram's title
-beside it, keep their order and any repeated entry until you edit them, and
-Not recorded removes the list itself. Naming an element of another
-diagram moves a Saerskriven YAML file to version 3. The fields' meaning is in
-[the format](saerskriven-yaml.md#security-facts).
 
 ## The threat register
 
@@ -1151,12 +1152,12 @@ every threat in the model over the canvas, left of the panel, with focus on its
 first row. It has the panel's top and height, and keeps room for the panel while
 none is open, so the panel opens beside it. Where the window leaves too little
 room beside the panel, as on a phone, the register takes the window's width and
-hides the panel under it until it closes, and the table scrolls sideways inside
-it. R while the register is open moves focus back into it, to the row last
+hides the panel under it until it closes, and each row folds to its title, its
+marks and its elements. R while the register is open moves focus back into it, to the row last
 chosen.
 
-Each row gives a threat's number, title, elements, severity and status. The
-rows are in the threat list's order, by how much risk is still live, and hold
+Each row gives a threat's number, its title with its elements under it, its
+severity and its status. A threat still open has its title in bold. The rows are in the threat list's order, by how much risk is still live, and hold
 that order while the register stays open: an edit updates its row in place
 and a new threat joins the end. A threat that applies to the whole model
 leads its elements with "The whole model", and a threat on neither reads "No
@@ -1169,7 +1170,7 @@ part that is set:
   elements. It matches words as [the filter of a list](#finding-an-item-in-a-list)
   does, but keeps the rows in the register's order, so loose matches show only
   where nothing closer does.
-- **Status** and **Severity** each keep one value.
+- **Severity** and **Status** each keep one value, and **All** lets it go.
 - **Tag** is there where the model's elements or threats carry a
   [tag](#tags). It keeps the threats that carry the tag chosen and those
   attached to an element that carries it.
@@ -1181,8 +1182,8 @@ rows. The filters are the register's alone: they dim nothing on the canvas, and
 they go when the register closes.
 
 The Register is the global threat index. Choosing a row by its title opens
-that threat alone on the panel's Threats tab, landed at the top, and shows
-the editor where something else was in its place. The register stays open with the row
+that threat alone in the [model panel](#the-model-panel), landed at the top, and
+shows that panel where something else was in its place. The register stays open with the row
 marked and focus on its title, and the status line says which threat opened.
 A threat holding refused text in the model panel stays open there, and
 another row chosen meanwhile is not marked.
@@ -1199,9 +1200,8 @@ Each element name in a row selects that element, on whichever diagram draws
 it, and closes the register, with focus on the element.
 
 Escape, or Close threat register, closes it and leaves the model panel open.
-Focus moves to the threat open in the model panel, or to its Threats tab where
-none is, and without the model panel back to where it was before the register
-opened.
+Focus moves to the threat open in the model panel, and where none is, or without
+the model panel, back to where it was before the register opened.
 
 The register covers the cards over a selection, such as Reconnect flow, which
 Tab skips while it is open. Position and size, Change flow source and Change
@@ -1246,7 +1246,7 @@ outside one, and none works while focus is inside an open menu or list.
 | Align left, right, top, bottom         | Mod+Shift+Left, Right, Up, Down              | Selection toolbar                |
 | Align centres, Align middles           | Mod+Shift+H, Mod+Shift+V                     | Selection toolbar                |
 | Distribute horizontally, vertically    | Mod+Shift+D, Mod+Shift+B                     | Selection toolbar                |
-| Model                                  | M                                            | Menu, register Details           |
+| Model                                  | M                                            | Menu                             |
 | Threat register                        | R                                            | Menu                             |
 | Focus threats                          | T                                            | Keyboard only                    |
 | Start a flow                           | F                                            | Keyboard only                    |
@@ -1269,8 +1269,8 @@ Enter on a focused element selects it, and a second Enter edits its name.
 In the tools row, the accent bar and the selection's toolbar, Left and Right
 move to the next or previous button and Home and End to the first or last, so
 each row is one Tab stop ([Accessibility](#accessibility)). In the list of Add
-existing element, Link existing and Attach existing, Up, Down, Home and End do
-the same ([Finding an item in a list](#finding-an-item-in-a-list)).
+existing element, of a word that adds, of what a threat is on and of a
+relationship, Up, Down, Home and End do the same ([Finding an item in a list](#finding-an-item-in-a-list)).
 
 ## Accessibility
 
@@ -1360,12 +1360,12 @@ navigation keys do not.
   leaves outside the viewport, such as a newly drawn flow
   ([Accessibility](#accessibility)).
 - Records have no list of their own: a mitigation is reached through its
-  threats, and an assumption through its threats or the model panel's Details.
+  threats, and an assumption through its threats, its elements or the model
+  panel.
   The model's explicit record removal has no control.
 - In Safari, record rows in view move when another tab adds a record above them.
 - The panel's threat list has no filter or search, and neither it nor the
-  threat register has an order but the one above. The lists of a relationship
-  under Security properties have no filter.
+  threat register has an order but the one above.
 - A flow cannot be added to another diagram in the studio. The MCP server's
   `place_element` places one ([shared elements](mcp.md#shared-elements)).
 - A threat's id and number cannot be edited.

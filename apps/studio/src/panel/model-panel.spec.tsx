@@ -1,5 +1,5 @@
 import type { Model, Threat, ThreatId } from '@saerskriven/model';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   currentAnnouncement,
@@ -7,10 +7,11 @@ import {
   resetAnnouncements,
 } from '../canvas/announcements.js';
 import { Action } from '../store/actions.js';
-import { initialState } from '../store/state.js';
+import { FileLifecycle, initialState } from '../store/state.js';
 import {
   firstAssumption,
   firstThreat,
+  foreignSource,
   present,
   processElement,
   recordedModel,
@@ -22,18 +23,19 @@ import { dispatch, modelStore } from '../store/store.js';
 import { runRegistered } from '../commands/commands.fixtures.js';
 import { activeTranslator } from '../messages/locale.js';
 import { ModelPanel } from './model-panel.js';
-import { openInModelPanel } from './panel-focus.js';
+import { openInModelPanel, toggleModelPanel } from './panel-focus.js';
 import {
   attachments,
   chooseFrom,
   chooseThreatAction,
   editorTimeout,
-  existingOptions,
+  foundRecords,
   listedThreats,
   refusedDraft,
   refusedProse,
   toggleAttachment,
   typeRefusedProse,
+  writeRecord,
 } from './panel.fixtures.js';
 import type { RefusedField } from './refusals.js';
 import type { HeldDrafts } from './threat-list.js';
@@ -41,11 +43,9 @@ import { freshThreat } from './threats.js';
 import {
   button,
   describedNumbers,
-  detailsTab,
   noop,
   numbersIn,
   textbox,
-  threatsTab,
 } from '../ui/ui.fixtures.js';
 import { threatId } from '@saerskriven/model/fixtures';
 
@@ -90,10 +90,27 @@ const applyToModel = (): void => {
   });
 };
 
-const showDetails = async (
+const registerLine = (): HTMLElement =>
+  screen.getByRole('button', { name: /^Threat register \d/u });
+
+const addThreat = (): HTMLElement => button('Add threat');
+
+const finder = (): HTMLElement => textbox('Find or write a threat');
+
+const absentFinder = (): HTMLElement | null =>
+  screen.queryByRole('textbox', { name: 'Find or write a threat' });
+
+const modelThreatsHeading = (): HTMLElement | null =>
+  screen.queryByRole('heading', { name: 'Threats on the whole model' });
+
+const showRefusedDraftOnFirstThreat = async (
   user: ReturnType<typeof userEvent.setup>,
+  drafts: HeldDrafts = new Map(),
 ): Promise<void> => {
-  await user.click(detailsTab());
+  showPanel({ drafts, threatId: firstThreat });
+  await typeRefusedProse(user);
+  await user.click(addThreat());
+  expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
 };
 
 const foldedAssumption = (): HTMLElement =>
@@ -113,6 +130,12 @@ const summary = (title: RegExp): HTMLElement =>
 
 const listed = (): readonly (string | undefined)[] =>
   listedThreats(screen.getByRole('region', { name: 'Model' }));
+
+const modelAssumptionGroups = (): readonly HTMLElement[] =>
+  screen.queryAllByRole('group', {
+    name: (name) =>
+      name.startsWith(activeTranslator().t('terms.model-assumptions')),
+  });
 
 const scopedFallbackModel: Model = {
   ...recordedModel,
@@ -164,25 +187,72 @@ describe(
       resetAnnouncements();
     });
 
-    it('is a region named Model, headed by the model title, on a Threats tab counting model-wide threats beside Details', () => {
+    it('is a region named Model, one page without tabs, headed by the model title and its description as fields', () => {
       showPanel();
 
       expect(screen.getByRole('region', { name: 'Model' })).toBe(
         screen.getByRole('region'),
       );
+      expect(textbox('Model title')).toHaveProperty(
+        'value',
+        recordedModel.metadata.title,
+      );
+      expect(textbox('Model description')).toHaveProperty(
+        'value',
+        recordedModel.metadata.description,
+      );
       expect(
         screen.getByRole('heading', { name: recordedModel.metadata.title }),
       ).toBeDefined();
-      expect(threatsTab().getAttribute('aria-selected')).toBe('true');
-      expect(numbersIn(threatsTab().textContent)).toEqual([0]);
-      expect(detailsTab().getAttribute('aria-selected')).toBe('false');
-      expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+      expect(screen.queryByRole('tab')).toBeNull();
+      expect(modelThreatsHeading()).toBeNull();
+    });
+
+    it('says which of two rows of words adds to the open threat and which to the model', () => {
+      withLooseThreat();
+      showPanel({ threatId: looseThreat });
+
+      expect(
+        ['Add to threat 3', `Add to ${recordedModel.metadata.title}`].map(
+          (name) =>
+            within(screen.getByRole('group', { name })).getAllByRole('button', {
+              name: 'Add assumption',
+            }).length,
+        ),
+      ).toEqual([1, 1]);
+    });
+
+    it('takes focus on the register line where its key or the menu opened it, and none where a threat did', () => {
+      act(toggleModelPanel);
+      showPanel();
+
+      expect(document.activeElement).toBe(registerLine());
+      cleanup();
+      showPanel({ threatId: firstThreat });
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('counts every threat of the model on the register line, then by status with the live ones first, and leaves out a status no threat has', () => {
+      withLooseThreat();
+      showPanel();
+
+      expect(registerLine().textContent).toContain('Open 3, Mitigated 1');
+      expect(numbersIn(registerLine().textContent)).toEqual([4, 3, 1]);
+
+      act(() => {
+        dispatch(Action.RemoveThreat({ threatId: mitigatedThreat }));
+      });
+
+      expect(registerLine().textContent).toContain('Open 3');
+      expect(numbersIn(registerLine().textContent)).toEqual([3, 3]);
     });
 
     it.each([
       ['no title', ''],
       ['a title of only spaces', '   '],
-    ])('heads itself Untitled while the model has %s', (_, title) => {
+    ])('names itself Untitled while the model has %s', (_, title) => {
+      const untitled = activeTranslator().t('defaults.untitled-model');
       modelStore.setState(
         initialState({
           ...recordedModel,
@@ -192,11 +262,8 @@ describe(
       );
       showPanel({ threatId: firstThreat });
 
-      expect(
-        screen.getByRole('heading', {
-          name: activeTranslator().t('defaults.untitled-model'),
-        }),
-      ).toBeDefined();
+      expect(textbox('Model title').getAttribute('placeholder')).toBe(untitled);
+      expect(button(`Actions for ${untitled}`)).toBeDefined();
     });
 
     it('shows only model-wide threats without a Register choice', () => {
@@ -207,7 +274,18 @@ describe(
       showPanel();
 
       expect(listed()).toEqual([looseThreat]);
-      expect(numbersIn(threatsTab().textContent)).toEqual([1]);
+      expect(modelThreatsHeading()).not.toBeNull();
+    });
+
+    it('shows a threat chosen in the register alone, not under the heading of the threats on the whole model', () => {
+      withLooseThreat();
+      act(() => {
+        dispatch(Action.LinkThreatToModel({ threatId: looseThreat }));
+      });
+      showPanel({ threatId: firstThreat });
+
+      expect(listed()).toEqual([firstThreat]);
+      expect(modelThreatsHeading()).toBeNull();
     });
 
     it('names the elements each threat is on, and says where one is on none', () => {
@@ -230,27 +308,99 @@ describe(
       ).toBe(true);
     });
 
-    it('adds a threat that applies to the model and names no element, opened on its title, as one undo step, and offers no attach', async () => {
+    it('writes a threat that applies to the model and names no element, opened on its description, as one undo step', async () => {
       const user = userEvent.setup();
       const before = present();
       showPanel();
 
-      expect(
-        screen.queryByRole('button', { name: 'Existing threat' }),
-      ).toBeNull();
-      await user.click(button('Add a threat'));
+      await user.click(addThreat());
+      expect(document.activeElement).toBe(finder());
+      expect(addThreat().getAttribute('aria-expanded')).toBe('true');
+      expect(present()).toBe(before);
+      await user.keyboard('A build is replayed{Enter}');
 
       const added = present().threats.at(-1);
       expect(added).toMatchObject({
         number: before.lastIssuedThreatNumber + 1,
+        title: 'A build is replayed',
         elements: [],
         appliesToModel: true,
       });
-      expect(listed().at(-1)).toBe(added?.id);
-      expect(document.activeElement).toBe(textbox('Title'));
+      expect(listed()).toEqual([added?.id]);
+      expect(document.activeElement).toBe(textbox('Description'));
+      expect(addThreat().getAttribute('aria-expanded')).toBe('false');
       expect(undoable()).toBe(1);
       undo();
       expect(present()).toBe(before);
+    });
+
+    it('finds a threat not yet on the model, which it then applies to as well as to its elements, as one undo step with focus on it', async () => {
+      withLooseThreat();
+      act(() => {
+        dispatch(Action.LinkThreatToModel({ threatId: looseThreat }));
+      });
+      const user = userEvent.setup();
+      const before = present();
+      const steps = undoable();
+      showPanel();
+
+      await user.click(addThreat());
+      expect(within(foundRecords()).getAllByRole('button')).toHaveLength(3);
+      await user.keyboard('reader edits');
+      const found = within(foundRecords()).getAllByRole('button');
+      expect(found).toHaveLength(1);
+      await user.click(found[0]);
+
+      expect(present().threats).toEqual(
+        before.threats.map((threat) =>
+          threat.id === firstThreat
+            ? { ...threat, appliesToModel: true }
+            : threat,
+        ),
+      );
+      expect(listed()).toEqual([looseThreat, firstThreat]);
+      expect(absentFinder()).toBeNull();
+      expect(document.activeElement).toBe(summary(/A reader edits/u));
+      expect(undoable()).toBe(steps + 1);
+      undo();
+      expect(present()).toBe(before);
+    });
+
+    it('puts the field away on Escape with nothing added, the panel left open and focus on the word that opened it', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn<() => void>();
+      showPanel({ onClose });
+      await user.click(addThreat());
+
+      await user.keyboard('A build is replayed{Escape}');
+
+      expect(absentFinder()).toBeNull();
+      expect(document.activeElement).toBe(addThreat());
+      expect(present()).toBe(recordedModel);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('leaves the words off and names what they would add beside Convert while a Threat Dragon file is open', () => {
+      const { t } = activeTranslator();
+      modelStore.setState({
+        file: FileLifecycle.Opened({
+          name: 'model.json',
+          source: foreignSource,
+        }),
+      });
+      showPanel();
+
+      expect(screen.queryByRole('button', { name: 'Add threat' })).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: 'Add assumption' }),
+      ).toBeNull();
+      const line = screen.getByTestId('not-kept');
+      expect(line.textContent).toContain(t('enums.feature-model-wide-threats'));
+      expect(line.textContent).toContain(t('enums.feature-assumptions'));
+      expect(
+        within(line).getByRole('button', { name: t('commands.label-convert') }),
+      ).toBeDefined();
+      expect(numbersIn(registerLine().textContent)).toEqual([2, 2]);
     });
 
     it('applies a threat to the whole model from its attached elements, keeps it when its last element is detached and says why, and removes it when the model link goes too', async () => {
@@ -336,17 +486,16 @@ describe(
       expect(currentAnnouncement().message).toBe('');
     });
 
-    it('says so where the model holds no threat', () => {
+    it('counts none on the register line where the model holds no threat, and names no status', () => {
       modelStore.setState(
         initialState({ ...recordedModel, threats: [] }),
         true,
       );
       showPanel();
 
-      expect(numbersIn(threatsTab().textContent)).toEqual([0]);
-      expect(
-        screen.getByText(activeTranslator().t('panel.no-model-threats')),
-      ).toBeDefined();
+      expect(registerLine().textContent?.trim()).toBe('Threat register 0');
+      expect(listed()).toEqual([]);
+      expect(modelThreatsHeading()).toBeNull();
     });
 
     it('opens a threat on no element in place and commits an edit to it as one undo step', async () => {
@@ -414,7 +563,7 @@ describe(
       expect(present()).toBe(before);
     });
 
-    it('hands focus to the Threats tab when the last threat leaves the list', async () => {
+    it('hands focus to the word that adds a threat when the last one leaves the list', async () => {
       modelStore.setState(
         initialState({
           ...recordedModel,
@@ -429,10 +578,10 @@ describe(
       await chooseThreatAction('Delete threat 1');
 
       expect(present().threats).toEqual([]);
-      expect(document.activeElement).toBe(threatsTab());
+      expect(document.activeElement).toBe(addThreat());
     });
 
-    it('hands focus to the Threats tab when an undo takes away the threat holding it, and back to its title on redo', async () => {
+    it('hands focus to the word that adds a threat when an undo takes away the threat holding it, and back to its title on redo', async () => {
       const user = userEvent.setup();
       act(() => {
         dispatch(
@@ -447,7 +596,7 @@ describe(
       runRegistered('undo');
 
       expect(present().threats).toHaveLength(2);
-      expect(document.activeElement).toBe(threatsTab());
+      expect(document.activeElement).toBe(addThreat());
 
       runRegistered('redo');
 
@@ -482,14 +631,16 @@ describe(
       });
       showPanel({ threatId: firstThreat });
       await typeRefusedProse(user);
-      await user.click(threatsTab());
+      act(() => {
+        addThreat().focus();
+      });
       expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
       act(() => {
         openInModelPanel({ threatId: secondThreat, opened: noop });
       });
       runRegistered('redo');
       expect(present().threats).toHaveLength(1);
-      expect(document.activeElement).toBe(threatsTab());
+      expect(document.activeElement).toBe(addThreat());
 
       runRegistered('undo');
 
@@ -498,59 +649,99 @@ describe(
         screen.queryByRole('button', { name: /A reader sees/u }),
       ).toBeNull();
       expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
-      expect(document.activeElement).toBe(threatsTab());
+      expect(document.activeElement).toBe(addThreat());
     });
 
-    it('adds nothing while another threat holds a refused draft, on a press that leaves the field holding it, and moves focus back to that field', async () => {
+    it.each([
+      [
+        'writing one',
+        async (user: ReturnType<typeof userEvent.setup>) => {
+          await user.keyboard('A build is replayed{Enter}');
+        },
+      ],
+      [
+        'finding one',
+        async (user: ReturnType<typeof userEvent.setup>) => {
+          await user.keyboard('reader sees');
+          await user.click(within(foundRecords()).getByRole('button'));
+        },
+      ],
+    ])(
+      'adds nothing on %s while another threat holds a refused draft, and moves focus back to the field holding it',
+      async (_, add) => {
+        const user = userEvent.setup();
+        const drafts: HeldDrafts = new Map();
+        await showRefusedDraftOnFirstThreat(user, drafts);
+        const before = present();
+        expect(document.activeElement).toBe(finder());
+
+        await add(user);
+
+        expect(present()).toBe(before);
+        expect(listed()).toEqual([firstThreat]);
+        expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(refusedDraft());
+        expect(drafts.get(undefined)).toMatchObject({
+          threatId: firstThreat,
+          text: refusedProse,
+        });
+      },
+    );
+
+    it('puts the threat holding the refused draft itself on the model, with the draft kept', async () => {
       const user = userEvent.setup();
-      const drafts: HeldDrafts = new Map();
-      showPanel({ drafts, threatId: firstThreat });
-      await typeRefusedProse(user);
-      const before = present();
+      await showRefusedDraftOnFirstThreat(user);
 
-      await user.click(button('Add a threat'));
+      await user.keyboard('reader edits');
+      await user.click(within(foundRecords()).getByRole('button'));
 
-      expect(present()).toBe(before);
-      expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
-      expect(document.activeElement).toBe(refusedDraft());
-      expect(drafts.get(undefined)).toMatchObject({
-        threatId: firstThreat,
-        text: refusedProse,
+      expect(present().threats[0]).toMatchObject({
+        id: firstThreat,
+        appliesToModel: true,
       });
+      expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(summary(/A reader edits/u));
     });
 
-    it('holds Title, Description and the assumptions group on Details, in that Tab order', async () => {
+    it('leads Tab from the title and the pane controls through the description and the register line to the words that add', async () => {
       const user = userEvent.setup();
       showPanel();
 
-      await showDetails(user);
-      await user.click(textbox('Title'));
-      await user.tab();
-      expect(document.activeElement).toBe(textbox('Description'));
-      await user.tab();
-      expect(document.activeElement).toBe(button('Add assumption'));
-      expect(
-        screen
-          .getByRole('group', {
-            name: (name) =>
-              name.startsWith(activeTranslator().t('terms.model-assumptions')),
-          })
-          .contains(document.activeElement),
-      ).toBe(true);
-      expect(screen.queryByRole('button', { name: /A reader edits/u })).toBe(
-        null,
+      await user.click(textbox('Model title'));
+      for (const next of [
+        button(`Actions for ${recordedModel.metadata.title}`),
+        button('Close model panel'),
+        textbox('Model description'),
+        registerLine(),
+        addThreat(),
+        button('Add assumption'),
+      ]) {
+        await user.tab();
+        expect(document.activeElement).toBe(next);
+      }
+    });
+
+    it('groups the assumptions on the model under their own name, and draws no group while there is none', () => {
+      showPanel();
+      expect(modelAssumptionGroups()).toEqual([]);
+
+      applyToModel();
+
+      expect(modelAssumptionGroups()).toHaveLength(1);
+      expect(modelAssumptionGroups()[0].contains(foldedAssumption())).toBe(
+        true,
       );
     });
 
     it('commits the title and the description as one metadata edit each, and one undo restores each', async () => {
       const user = userEvent.setup();
       showPanel();
-      await showDetails(user);
       const { title, description } = recordedModel.metadata;
 
-      await user.clear(textbox('Title'));
-      await user.keyboard('Shared models');
-      await user.tab();
+      await user.clear(textbox('Model title'));
+      await user.keyboard('Shared models{Enter}');
+      expect(present().metadata.title).toBe('Shared models');
+      await user.click(textbox('Model description'));
       await user.keyboard('Who may read what.');
       await user.tab();
 
@@ -558,38 +749,38 @@ describe(
         title: 'Shared models',
         description: `${description}Who may read what.`,
       });
-      expect(
-        screen.getByRole('heading', { name: 'Shared models' }),
-      ).toBeDefined();
+      expect(button('Actions for Shared models')).toBeDefined();
       expect(undoable()).toBe(2);
       undo();
       expect(present().metadata.description).toBe(description);
       undo();
       expect(present().metadata.title).toBe(title);
+      expect(textbox('Model title')).toHaveProperty('value', title);
     });
 
     it('dispatches nothing for a field left as it was', async () => {
       const user = userEvent.setup();
       showPanel();
-      await showDetails(user);
 
-      await user.click(textbox('Title'));
+      await user.click(textbox('Model title'));
+      await user.tab();
+      await user.click(textbox('Model description'));
       await user.tab();
 
       expect(present()).toBe(recordedModel);
     });
 
-    it('opens an empty row on Add with the model unchanged, and its first commit adds one unconfirmed assumption on the model alone, which one undo removes', async () => {
+    it('opens a field on Add assumption with the model unchanged, and writing in it adds one unconfirmed assumption on the model alone, which one undo removes', async () => {
       const user = userEvent.setup();
       showPanel();
-      await showDetails(user);
 
       await user.click(button('Add assumption'));
-      expect(document.activeElement).toBe(textbox('Assumption 1'));
+      expect(document.activeElement).toBe(
+        textbox('Find or write an assumption'),
+      );
       expect(present()).toBe(recordedModel);
 
-      await user.keyboard('The model is kept by hand.');
-      await user.tab();
+      await user.keyboard('The model is kept by hand.{Enter}');
 
       expect(present().assumptions).toHaveLength(2);
       expect(present().assumptions.at(-1)).toMatchObject({
@@ -599,40 +790,64 @@ describe(
         elements: [],
         appliesToModel: true,
       });
+      expect(textbox('Assumption 1')).toHaveProperty(
+        'value',
+        'The model is kept by hand.',
+      );
       expect(undoable()).toBe(1);
       undo();
       expect(present()).toBe(recordedModel);
     });
 
-    it('offers only assumptions that do not apply to the model, and applying one keeps its threat links and folds it', async () => {
+    it('holds one field open at a time, the last word pressed taking it', async () => {
       const user = userEvent.setup();
       showPanel();
-      await showDetails(user);
 
-      await user.click(
-        screen.getByRole('button', { name: 'Existing assumption' }),
+      await user.click(addThreat());
+      await user.click(button('Add assumption'));
+
+      expect(absentFinder()).toBeNull();
+      expect(document.activeElement).toBe(
+        textbox('Find or write an assumption'),
       );
-      expect(existingOptions()).toHaveLength(1);
-      await user.click(existingOptions()[0]);
-      await user.click(button('Link existing assumption'));
+    });
 
-      expect(present().assumptions).toMatchObject([
-        { id: firstAssumption, threats: [firstThreat], appliesToModel: true },
-      ]);
-      expect(
-        screen.queryByRole('button', { name: 'Existing assumption' }),
-      ).toBeNull();
-      expect(describedNumbers(foldedAssumption())).toEqual([1]);
-      expect(screen.queryByRole('textbox', { name: 'Assumption 1' })).toBe(
+    it('finds only assumptions that do not apply to the model, and applying one keeps its threat links and folds it', async () => {
+      const user = userEvent.setup();
+      showPanel();
+      await writeRecord('assumption', 'The model is kept by hand.');
+
+      await user.click(button('Add assumption'));
+      const found = within(foundRecords()).getAllByRole('button');
+      expect(found).toHaveLength(1);
+      await user.click(found[0]);
+
+      expect(present().assumptions[0]).toMatchObject({
+        id: firstAssumption,
+        threats: [firstThreat],
+        appliesToModel: true,
+      });
+      const folded = screen.getByRole('button', {
+        name: `Assumption 2, ${recordedModel.assumptions[0].prose}`,
+        expanded: false,
+      });
+      expect(document.activeElement).toBe(folded);
+      expect(describedNumbers(folded)).toEqual([1]);
+      expect(screen.queryByRole('textbox', { name: 'Assumption 2' })).toBe(
         null,
       );
+
+      await user.click(button('Add assumption'));
+
+      expect(
+        screen.queryByRole('list', { name: 'Already in this model' }),
+      ).toBeNull();
     });
 
     it('keeps an assumption on its threat when its model link is removed', async () => {
       const user = userEvent.setup();
       applyToModel();
       showPanel();
-      await showDetails(user);
       await openAssumption(user);
 
       await user.click(button('Unlink assumption 1'));
@@ -656,7 +871,6 @@ describe(
       });
       const before = present();
       showPanel();
-      await showDetails(user);
       await openAssumption(user);
 
       await user.click(button('Unlink assumption 1'));
@@ -674,7 +888,6 @@ describe(
       applyToModel();
       const before = present();
       showPanel();
-      await showDetails(user);
       await openAssumption(user);
 
       await user.click(textbox('Assumption 1'));
@@ -707,9 +920,9 @@ describe(
       const user = userEvent.setup();
       const onHeld = vi.fn<(draft: RefusedField | undefined) => void>();
       showPanel({ onHeld });
-      await showDetails(user);
 
-      await typeRefusedProse(user);
+      await user.click(textbox('Model description'));
+      await user.keyboard(refusedProse);
       await user.tab();
 
       const held = onHeld.mock.lastCall?.[0];
@@ -720,9 +933,10 @@ describe(
       expect(present()).toBe(recordedModel);
       cleanup();
       showPanel({ held });
-      await showDetails(user);
 
-      expect(textbox('Description').getAttribute('aria-invalid')).toBe('true');
+      expect(textbox('Model description').getAttribute('aria-invalid')).toBe(
+        'true',
+      );
     });
 
     it('closes on Escape and on its close control', async () => {
@@ -730,7 +944,9 @@ describe(
       const onClose = vi.fn<() => void>();
       showPanel({ onClose });
 
-      await user.click(threatsTab());
+      act(() => {
+        registerLine().focus();
+      });
       await user.keyboard('{Escape}');
       await user.click(button('Close model panel'));
 

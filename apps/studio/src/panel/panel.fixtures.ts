@@ -31,25 +31,6 @@ export const chooseFrom = async (
   );
 };
 
-/** What the list an Existing field has open offers, in order. */
-export const existingOptions = (): HTMLElement[] =>
-  within(screen.getByRole('dialog')).getAllByRole('button');
-
-/** Chooses an exact visible label from the filtered list an Existing field opens. */
-export const chooseExisting = async (
-  field: string,
-  option: string,
-): Promise<void> => {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: field }));
-  await user.click(
-    within(screen.getByRole('list', { name: field })).getByText(option, {
-      selector: '[data-option-label]',
-      exact: true,
-    }),
-  );
-};
-
 /** Text containing a character the model refuses. */
 export const refusedProse: string = `Pasted${softHyphen}prose`;
 
@@ -137,9 +118,13 @@ export const showThreatEditor = (
   );
 };
 
-/** Opens the field the open threat's row of words adds a record with, and writes a new one. */
+/** The word at the foot of a page that adds a threat. */
+export const addThreatWord = (): HTMLElement =>
+  screen.getByRole('button', { name: 'Add threat' });
+
+/** Opens the field a row of words adds a record or a threat with, and writes a new one. */
 export const writeRecord = async (
-  noun: 'mitigation' | 'assumption',
+  noun: 'mitigation' | 'assumption' | 'threat',
   text: string,
 ): Promise<void> => {
   const user = userEvent.setup();
@@ -147,9 +132,9 @@ export const writeRecord = async (
   await user.keyboard(`${text}{Enter}`);
 };
 
-/** Opens the same field and picks a record the model holds by its exact visible label. */
+/** Opens the same field and picks what the model already holds by its exact visible label. */
 export const linkRecord = async (
-  noun: 'mitigation' | 'assumption',
+  noun: 'mitigation' | 'assumption' | 'threat',
   label: string,
 ): Promise<void> => {
   const user = userEvent.setup();

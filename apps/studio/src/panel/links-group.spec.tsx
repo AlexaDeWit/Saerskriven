@@ -22,8 +22,8 @@ import {
   editorTimeout,
   recordedThreat,
   showThreatEditor,
+  writeRecord,
 } from './panel.fixtures.js';
-import { ElementAssumptions } from './element-assumptions.js';
 import { ThreatPanel } from './threat-panel.js';
 import { threatCommitter } from './threats.js';
 
@@ -56,11 +56,13 @@ const linksGroup = (): HTMLElement => {
   return groups[groups.length - 1];
 };
 
-const typeLink = async (label: string, url: string): Promise<void> => {
+const typeLink = async (
+  label: string,
+  url: string,
+  word = button('Add link'),
+): Promise<void> => {
   const user = userEvent.setup();
-  await user.click(
-    within(linksGroup()).getByRole('button', { name: 'Add link' }),
-  );
+  await user.click(word);
   await user.type(textbox('Label'), label);
   await user.type(textbox('Web address'), url);
   await user.click(button('Save link'));
@@ -89,6 +91,7 @@ describe(
 
     it('adds a link on the Details tab as one undo step, opening in a new tab under its label and host', async () => {
       await showDetails(processElement);
+      expect(screen.queryByRole('group', { name: /^Links/u })).toBeNull();
       await typeLink('Design page', design.url);
 
       expect(elementLinks()).toEqual([design]);
@@ -167,6 +170,7 @@ describe(
       expect(elementLinks()).toBeUndefined();
       expect(undoable()).toBe(3);
       expect(currentAnnouncement()?.message).toBe('Link Flows removed.');
+      expect(screen.queryByRole('group', { name: /^Links/u })).toBeNull();
       expect(document.activeElement).toBe(button('Add link'));
       undo();
       expect(elementLinks()).toEqual([{ ...design, label: 'Flows' }]);
@@ -231,22 +235,34 @@ describe(
       );
     });
 
-    it('holds the place of the group in a new record row with Add link disabled', async () => {
+    it('puts the fields of a new link away on Escape, with focus back on the word that opened them', async () => {
       const user = userEvent.setup();
-      render(
-        <ElementAssumptions
-          elementId={processElement}
-          held={undefined}
-          onHeld={noop}
-        />,
-      );
-      await user.click(button('Add assumption'));
+      await showDetails(processElement);
+      await user.click(button('Add link'));
+      expect(document.activeElement).toBe(textbox('Label'));
 
-      expect(
-        within(linksGroup())
-          .getByRole('button', { name: 'Add link' })
-          .hasAttribute('disabled'),
-      ).toBe(true);
+      await user.keyboard('Design page{Escape}');
+
+      expect(screen.queryByRole('group', { name: /^Links/u })).toBeNull();
+      expect(document.activeElement).toBe(button('Add link'));
+      expect(undoable()).toBe(0);
+    });
+
+    it('adds a link to an assumption just written on an element, in the row it opened', async () => {
+      await showDetails(processElement);
+      await writeRecord('assumption', 'The admin port is closed.');
+      await typeLink(
+        'Runbook',
+        'https://wiki.example.com/run',
+        within(linksGroup()).getByRole('button', { name: 'Add link' }),
+      );
+
+      expect(present().assumptions.at(-1)).toMatchObject({
+        prose: 'The admin port is closed.',
+        links: [{ label: 'Runbook', url: 'https://wiki.example.com/run' }],
+      });
+      expect(elementLinks()).toBeUndefined();
+      expect(undoable()).toBe(2);
     });
 
     it('adds a link to a mitigation from its opened row', async () => {
@@ -256,7 +272,11 @@ describe(
       await user.click(
         screen.getByRole('button', { name: /^Mitigation 1/u, expanded: false }),
       );
-      await typeLink('Runbook', 'https://wiki.example.com/run');
+      await typeLink(
+        'Runbook',
+        'https://wiki.example.com/run',
+        within(linksGroup()).getByRole('button', { name: 'Add link' }),
+      );
 
       expect(
         present().mitigations.find(({ id }) => id === firstMitigation)?.links,

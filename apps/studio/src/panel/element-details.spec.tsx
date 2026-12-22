@@ -2,10 +2,11 @@ import {
   drawnFixture,
   drawnOnto,
   elementId,
+  redrawn,
   softHyphen,
   validModelFixture,
 } from '@saerskriven/model/fixtures';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   announce,
@@ -22,7 +23,8 @@ import {
   newNote,
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
-import { descriptionLabel } from './element-details.js';
+import { button } from '../ui/ui.fixtures.js';
+import { descriptionLabel } from './element-facts.js';
 import {
   ElementPropertiesEditor,
   type ElementPropertyDrafts,
@@ -34,14 +36,23 @@ const note = { ...newNote('note-plan', 'Rollout plan'), name: '' };
 const withNote = drawnOnto(base, [note]);
 const api = 'Description of Order API';
 const reason = 'Reason out of scope';
+const outOfScope = 'Out of scope';
 const current = (id: string) =>
   elementById(modelStore.getState(), elementId(id));
 const undoable = () => modelStore.getState().past.length;
 const field = (name: string) => screen.getByRole('textbox', { name });
-const disclosure = () =>
-  screen
-    .getByRole('button', { name: 'Security properties' })
-    .getAttribute('aria-expanded');
+const reasonShown = () => screen.queryByRole('textbox', { name: reason });
+const scopeFlag = () => screen.queryByRole('combobox', { name: outOfScope });
+const takeOutOfScope = async () => {
+  const user = userEvent.setup();
+  await user.click(button('Add property'));
+  await user.click(
+    within(screen.getByRole('list', { name: 'Properties to add' })).getByRole(
+      'button',
+      { name: outOfScope },
+    ),
+  );
+};
 const show = (id: string, drafts?: ElementPropertyDrafts) =>
   render(<ElementPropertiesEditor drafts={drafts} elementId={elementId(id)} />);
 
@@ -82,45 +93,79 @@ describe(
       );
     });
 
-    it('offers Yes and No for the flag, and keeps the flag and the reason independent', async () => {
+    it('records out of scope from the list, offers Yes and No for it, and keeps the flag and the reason independent', async () => {
       const user = userEvent.setup();
       show('element-api');
-      expect(screen.queryByRole('textbox', { name: reason })).toBeNull();
-      await user.click(screen.getByRole('combobox', { name: 'Out of scope' }));
-      expect(screen.getAllByRole('option')).toHaveLength(2);
-      expect(screen.getByRole('option', { name: 'No' })).toBeDefined();
-      await user.click(screen.getByRole('option', { name: 'Yes' }));
+      expect(scopeFlag()).toBeNull();
+      expect(reasonShown()).toBeNull();
+      await takeOutOfScope();
+      expect(document.activeElement).toBe(scopeFlag());
       expect(current('element-api')).toMatchObject({
         outOfScope: true,
         reasonOutOfScope: '',
       });
       await user.type(field(reason), 'Hosted by a vendor.');
       await user.tab();
-      await chooseFrom('Out of scope', 'No');
+      await user.click(screen.getByRole('combobox', { name: outOfScope }));
+      expect(
+        screen.getAllByRole('option').map(({ textContent }) => textContent),
+      ).toEqual([expect.stringContaining('Yes'), 'No']);
+      await user.click(screen.getByRole('option', { name: 'No' }));
       expect(current('element-api')).toMatchObject({
         outOfScope: false,
         reasonOutOfScope: 'Hosted by a vendor.',
       });
+      expect(scopeFlag()).toBeNull();
+      expect(document.activeElement).toBe(button('Add property'));
       expect(field(reason)).toHaveProperty('value', 'Hosted by a vendor.');
       expect(undoable()).toBe(3);
       await user.clear(field(reason));
       await user.tab();
-      expect(screen.queryByRole('textbox', { name: reason })).toBeNull();
+      expect(reasonShown()).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Properties' })).toBeNull();
       expect(current('element-api')).toMatchObject({
         outOfScope: false,
         reasonOutOfScope: '',
       });
     });
 
-    it('shows and edits the details of a text note, which has no security properties', async () => {
+    it('shows a reason the element holds while it is in scope, and still offers out of scope', async () => {
+      modelStore.setState(
+        initialState(
+          redrawn(withNote, (element) =>
+            element.id === 'element-db'
+              ? { ...element, outOfScope: false }
+              : element,
+          ),
+        ),
+        true,
+      );
+      show('element-db');
+      expect(scopeFlag()).toBeNull();
+      expect(field(reason)).toHaveProperty(
+        'value',
+        'Managed by the cloud provider.',
+      );
+      expect(screen.getByText(reason)).toBeDefined();
+
+      await takeOutOfScope();
+
+      expect(screen.queryByText(reason)).toBeNull();
+
+      expect(current('element-db')).toMatchObject({
+        outOfScope: true,
+        reasonOutOfScope: 'Managed by the cloud provider.',
+      });
+      expect(undoable()).toBe(1);
+    });
+
+    it('shows and edits the details of a text note, whose only property is being out of scope', async () => {
       const user = userEvent.setup();
       show('note-plan');
-      expect(
-        screen.queryByRole('button', { name: 'Security properties' }),
-      ).toBeNull();
       await user.type(field('Description of the text'), 'Draft only.');
       await user.tab();
-      await chooseFrom('Out of scope', 'Yes');
+      await takeOutOfScope();
+      expect(screen.queryByRole('button', { name: 'Add property' })).toBeNull();
       await user.type(field(reason), 'Not shipped yet.');
       await user.tab();
       expect(current('note-plan')).toMatchObject({
@@ -129,6 +174,8 @@ describe(
         reasonOutOfScope: 'Not shipped yet.',
       });
       expect(undoable()).toBe(3);
+      await chooseFrom(outOfScope, 'No');
+      expect(document.activeElement).toBe(button('Add property'));
     });
 
     it('holds a refused character in the field, names it in the announcement, and keeps the draft through a remount', async () => {
@@ -148,22 +195,12 @@ describe(
         'Managed by the cloud provider.',
       );
       expect(undoable()).toBe(0);
-      expect(disclosure()).toBe('false');
       shown.unmount();
       show('element-db', drafts);
       expect(field(reason)).toHaveProperty(
         'value',
         `Managed by the cloud provider.${softHyphen}`,
       );
-      expect(disclosure()).toBe('false');
-      await user.click(
-        screen.getByRole('button', { name: 'Security properties' }),
-      );
-      expect(disclosure()).toBe('true');
-      await user.click(
-        screen.getByRole('button', { name: 'Security properties' }),
-      );
-      expect(disclosure()).toBe('false');
       expect(field(reason).getAttribute('aria-invalid')).toBe('true');
       await user.type(field(reason), '{Backspace}');
       await user.tab();
@@ -175,14 +212,14 @@ describe(
       const drafts: ElementPropertyDrafts = new Map();
       const user = userEvent.setup();
       show('element-api', drafts);
-      await chooseFrom('Out of scope', 'Yes');
+      await takeOutOfScope();
       await user.type(field(reason), `Hosted${softHyphen}`);
       await user.tab();
       expect(drafts.get(elementId('element-api'))?.size).toBe(1);
-      await chooseFrom('Out of scope', 'No');
-      expect(screen.queryByRole('textbox', { name: reason })).toBeNull();
+      await chooseFrom(outOfScope, 'No');
+      expect(reasonShown()).toBeNull();
       expect(drafts.get(elementId('element-api'))?.size).toBe(0);
-      await chooseFrom('Out of scope', 'Yes');
+      await takeOutOfScope();
       expect(field(reason)).toHaveProperty('value', '');
     });
 
@@ -190,14 +227,14 @@ describe(
       const drafts: ElementPropertyDrafts = new Map();
       const user = userEvent.setup();
       show('element-api', drafts);
-      await chooseFrom('Out of scope', 'Yes');
+      await takeOutOfScope();
       await user.type(field(reason), `Hosted${softHyphen}`);
       await user.tab();
       expect(field(reason).getAttribute('aria-invalid')).toBe('true');
       act(() => {
         dispatch(Action.Undo());
       });
-      expect(screen.queryByRole('textbox', { name: reason })).toBeNull();
+      expect(reasonShown()).toBeNull();
       expect(drafts.get(elementId('element-api'))?.size).toBe(0);
       act(() => {
         dispatch(Action.Redo());

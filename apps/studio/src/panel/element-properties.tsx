@@ -1,6 +1,7 @@
 import {
   diagramsOf,
   elementIdsIn,
+  elementsById,
   firstDrawings,
   type Diagram,
   type Element,
@@ -11,7 +12,6 @@ import {
   linksOf,
   tagsOf,
 } from '@saerskriven/model';
-import { Collapsible } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -26,46 +26,41 @@ import type { StudioTranslator } from '../messages/catalogues.js';
 import { diagramTitle } from '../messages/diagram-title.js';
 import { activeDiagram, elementsAndDiagrams } from '../store/selectors.js';
 import { dispatch, useModelStore } from '../store/store.js';
-import type { RefusedDraft } from '../ui/text-field.js';
+import { ProseField, type RefusedDraft } from '../ui/text-field.js';
+import { AddWords, useAddingWords } from './adding.js';
 import { ElementAssumptions } from './element-assumptions.js';
 import {
-  ElementDetails,
+  canRecord,
+  descriptionLabel,
+  ElementFacts,
   showsReason,
-  type DetailField,
-} from './element-details.js';
-import {
-  BooleanProperty,
-  TextProperty,
-  RelationshipProperty,
-} from './element-property-fields.js';
-import styles from './element-properties.module.css';
+} from './element-facts.js';
+import { LinksGroup } from './links-group.js';
+import { PanelPage } from './panel-frame.js';
 import type { RefusedField } from './refusals.js';
+import { TagsField } from './tags-field.js';
+import { elementHeading } from './threats.js';
 
 type PropertyDraft = RefusedDraft & {
   readonly value: string | undefined;
   readonly field?: RefusedField['field'];
-  readonly status?: string;
 };
 
 const assumptionDraft = 'assumptions';
-
-const detailFields: ReadonlySet<string> = new Set<string>([
-  'description',
-  'reasonOutOfScope',
-  assumptionDraft,
-] satisfies (DetailField | typeof assumptionDraft)[]);
 
 /** Refused property drafts persist across selection changes and panel closing. */
 export type ElementPropertyDrafts = Map<ElementId, Map<string, PropertyDraft>>;
 
 /**
- * Edits the selected element's description and scope, and for every kind but
- * a note its security facts, through the model store's history and
- * validation. The security facts sit in a disclosure that stays open while
- * one of them holds a refused draft. While the open file's format keeps no
- * relationship to an element of another diagram, a relationship list offers
- * only the elements of the diagram on screen, and one line names what the
- * format leaves off, with Convert beside it.
+ * The page of an element's own facts: its description, its assumptions, what
+ * is recorded of its properties, its links and its tags, each edited through
+ * the model store's history and validation, over one row of words that adds
+ * what it can take. What it holds nothing of is left off. While the open
+ * file's format keeps no relationship to an element of another diagram, a
+ * relationship offers only the elements of the diagram on screen. What the
+ * format does not keep is left off the row, and named in one line with
+ * Convert beside it. Links and tags the element holds already then only go
+ * out, their groups staying while the element is selected.
  */
 export function ElementPropertiesEditor({
   elementId,
@@ -84,6 +79,14 @@ export function ElementPropertiesEditor({
   );
   const keepsLinks = useKeeps('links');
   const keepsTags = useKeeps('tags');
+  const keepsAssumptions = useKeeps('assumptions');
+  const keepsScope = useKeeps('note-names-and-scope');
+  const assumed = useModelStore((state) =>
+    state.present.assumptions.some(({ elements }) =>
+      elements.includes(elementId),
+    ),
+  );
+  const words = useAddingWords();
   const linksShown = useStaysShown(
     keepsLinks || (element !== undefined && linksOf(element).length > 0),
     elementId,
@@ -94,10 +97,6 @@ export function ElementPropertiesEditor({
   );
   const [refusals, setRefusals] = useState(
     () => drafts?.get(elementId) ?? new Map<string, PropertyDraft>(),
-  );
-  const [open, setOpen] = useState(() => holdsSecurityDraft(refusals));
-  const [hasOpened, setHasOpened] = useState(() =>
-    holdsSecurityDraft(refusals),
   );
   const current = new Map(
     [...refusals].filter(
@@ -142,77 +141,102 @@ export function ElementPropertiesEditor({
       next.delete(field);
     } else {
       next.set(field, { ...draft, value: propertyValue(element, field) });
-      if (!detailFields.has(field)) {
-        setOpen(true);
-      }
       announceRefusal(draft, refusals.get(field)?.text);
     }
     setRefusals(next);
   };
+  const scoped =
+    keepsScope ||
+    (element.kind !== 'text' && element.kind !== 'trust-boundary');
+  const description = descriptionLabel(element);
+
   return (
-    <>
-      <ElementDetails
-        element={element}
-        held={(field) => current.get(field)?.text}
-        onCommit={commitDetails}
-        onRefused={refused}
+    <PanelPage
+      foot={
+        <AddWords
+          adds={[
+            ...(canRecord(element, scoped) ? (['property'] as const) : []),
+            ...(keepsAssumptions ? (['assumption'] as const) : []),
+            ...(keepsLinks ? (['link'] as const) : []),
+            ...(keepsTags ? (['tag'] as const) : []),
+          ]}
+          label={t('panel.add-to', {
+            name: elementHeading(element, elementsById(model.elements), t),
+          })}
+          words={words}
+        >
+          <NotKept
+            features={leftOff(element).filter(
+              (feature) =>
+                !(feature === 'links' && linksShown) &&
+                !(feature === 'tags' && tagsShown) &&
+                !(feature === 'assumptions' && assumed),
+            )}
+          />
+        </AddWords>
+      }
+    >
+      <ProseField
+        compact
+        held={current.get('description')?.text}
+        label={description}
+        look="text"
+        onChange={resetAnnouncements}
+        onCommit={(text) => {
+          if (text !== element.description) {
+            commitDetails({ description: text });
+          }
+        }}
+        onRefused={refused('description')}
+        placeholder={t('fields.description')}
+        shownLabel=""
+        value={element.description}
       />
       <ElementAssumptions
+        adding={words.addingOf('assumption')}
         elementId={elementId}
         held={assumptionHeld(current.get(assumptionDraft))}
         onHeld={heldAssumption}
       />
-      <NotKept
-        features={leftOff(element).filter(
-          (feature) =>
-            !(feature === 'links' && linksShown) &&
-            !(feature === 'tags' && tagsShown),
-        )}
+      <ElementFacts
+        adding={words.addingOf('property')}
+        drafts={current}
+        element={element}
+        elements={model.elements}
+        elsewhere={elsewhereOf(model, onScreen, t)}
+        offered={
+          keepsElsewhere ? model.elements : drawnOn(model.elements, onScreen)
+        }
+        onCommit={commit}
+        onDetails={commitDetails}
+        refused={refused}
+        scoped={scoped}
       />
-      {element.kind !== 'text' && (
-        <Collapsible.Root
-          className={styles.properties}
-          open={open}
-          onOpenChange={(next) => {
-            if (next) {
-              setHasOpened(true);
-            }
-            setOpen(next || holdsSecurityDraft(current));
+      {linksShown && (
+        <LinksGroup
+          adding={words.addingOf('link')}
+          adds={keepsLinks}
+          links={linksOf(element)}
+          onCommit={(links) => {
+            commitDetails({ links: [...links] });
           }}
-        >
-          <Collapsible.Trigger className={styles.trigger}>
-            {t('panel.security-properties')}{' '}
-            <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-          </Collapsible.Trigger>
-          <Collapsible.Content
-            className={styles.content}
-            forceMount
-            hidden={!open}
-          >
-            <p className={styles.hint}>{t('panel.not-recorded-hint')}</p>
-            {hasOpened && (
-              <PropertyFields
-                element={element}
-                elements={model.elements}
-                offered={
-                  keepsElsewhere
-                    ? model.elements
-                    : drawnOn(model.elements, onScreen)
-                }
-                elsewhere={elsewhereOf(model, onScreen, t)}
-                commit={commit}
-                refused={refused}
-                drafts={current}
-              />
-            )}
-          </Collapsible.Content>
-        </Collapsible.Root>
+        />
       )}
-    </>
+      {tagsShown && (
+        <TagsField
+          adding={words.addingOf('tag')}
+          adds={keepsTags}
+          onCommit={(tags) => {
+            commitDetails({ tags: [...tags] });
+          }}
+          tags={tagsOf(element)}
+        />
+      )}
+    </PanelPage>
   );
 }
 
-const leftOffEverywhere = ['links', 'tags'] as const;
+const leftOffEverywhere = ['links', 'tags', 'assumptions'] as const;
 
 function leftOff(element: Element) {
   return [
@@ -261,14 +285,7 @@ function assumptionHeld(
         field: draft.field,
         said: draft.said,
         text: draft.text,
-        ...(draft.status === undefined ? {} : { status: draft.status }),
       };
-}
-
-function holdsSecurityDraft(
-  drafts: ReadonlyMap<string, PropertyDraft>,
-): boolean {
-  return [...drafts.keys()].some((field) => !detailFields.has(field));
 }
 
 function propertyValue(
@@ -290,182 +307,4 @@ function propertyValue(
     return element.privilegeLevel;
   }
   return undefined;
-}
-
-function PropertyFields({
-  element,
-  elements,
-  offered,
-  elsewhere,
-  commit,
-  refused,
-  drafts,
-}: {
-  readonly element: Exclude<Element, { kind: 'text' }>;
-  readonly elements: readonly Element[];
-  readonly offered: readonly Element[];
-  readonly elsewhere: ReadonlyMap<ElementId, string>;
-  readonly commit: (properties: ElementProperties) => void;
-  readonly refused: (
-    field: string,
-  ) => (draft: RefusedDraft | undefined) => void;
-  readonly drafts: ReadonlyMap<string, PropertyDraft>;
-}) {
-  const { t } = useTranslator();
-
-  if (element.kind === 'actor') {
-    return (
-      <>
-        <BooleanProperty
-          label={t('fields.provides-authentication')}
-          value={element.providesAuthentication}
-          onCommit={(value) => {
-            commit({ kind: 'actor', providesAuthentication: value });
-          }}
-        />
-      </>
-    );
-  }
-  if (element.kind === 'process') {
-    return (
-      <>
-        <BooleanProperty
-          label={t('fields.handles-card-payments')}
-          value={element.handlesCardPayment}
-          onCommit={(value) => {
-            commit({ kind: 'process', handlesCardPayment: value });
-          }}
-        />
-        <BooleanProperty
-          label={t('fields.handles-goods-or-services')}
-          value={element.handlesGoodsOrServices}
-          onCommit={(value) => {
-            commit({ kind: 'process', handlesGoodsOrServices: value });
-          }}
-        />
-        <BooleanProperty
-          label={t('fields.web-application')}
-          value={element.isWebApplication}
-          onCommit={(value) => {
-            commit({ kind: 'process', isWebApplication: value });
-          }}
-        />
-        <TextProperty
-          fact="privilege-level"
-          value={element.privilegeLevel}
-          held={drafts.get('privilegeLevel')?.text}
-          onRefused={refused('privilegeLevel')}
-          onCommit={(value) => {
-            commit({ kind: 'process', privilegeLevel: value });
-          }}
-        />
-      </>
-    );
-  }
-  if (element.kind === 'store') {
-    return (
-      <>
-        <BooleanProperty
-          label={t('fields.log-store')}
-          value={element.isALog}
-          onCommit={(value) => {
-            commit({ kind: 'store', isALog: value });
-          }}
-        />
-        <BooleanProperty
-          label={t('fields.encrypted-storage')}
-          value={element.isEncrypted}
-          onCommit={(value) => {
-            commit({ kind: 'store', isEncrypted: value });
-          }}
-        />
-        <BooleanProperty
-          label={t('fields.signed-storage')}
-          value={element.isSigned}
-          onCommit={(value) => {
-            commit({ kind: 'store', isSigned: value });
-          }}
-        />
-        <BooleanProperty
-          label={t('fields.stores-credentials')}
-          value={element.storesCredentials}
-          onCommit={(value) => {
-            commit({ kind: 'store', storesCredentials: value });
-          }}
-        />
-        <BooleanProperty
-          label={t('fields.stores-inventory')}
-          value={element.storesInventory}
-          onCommit={(value) => {
-            commit({ kind: 'store', storesInventory: value });
-          }}
-        />
-      </>
-    );
-  }
-  if (element.kind === 'flow') {
-    return (
-      <>
-        <BooleanProperty
-          label={t('fields.encrypted-flow')}
-          value={element.isEncrypted}
-          onCommit={(value) => {
-            commit({ kind: 'flow', isEncrypted: value });
-          }}
-        />
-        <BooleanProperty
-          label={t('fields.public-network')}
-          value={element.isPublicNetwork}
-          onCommit={(value) => {
-            commit({ kind: 'flow', isPublicNetwork: value });
-          }}
-        />
-        <TextProperty
-          fact="protocol"
-          value={element.protocol}
-          held={drafts.get('protocol')?.text}
-          onRefused={refused('protocol')}
-          onCommit={(value) => {
-            commit({ kind: 'flow', protocol: value });
-          }}
-        />
-        <RelationshipProperty
-          relationship="crossed-trust-boundaries"
-          value={element.trustBoundaryIds}
-          choices={offered.filter(
-            (candidate) => candidate.kind === 'trust-boundary',
-          )}
-          elements={elements}
-          elsewhere={elsewhere}
-          onCommit={(value) => {
-            commit({ kind: 'flow', trustBoundaryIds: value });
-          }}
-        />
-      </>
-    );
-  }
-  return (
-    <>
-      <RelationshipProperty
-        relationship="contained-elements"
-        value={element.containedElements}
-        choices={offered.filter((candidate) => candidate.id !== element.id)}
-        elements={elements}
-        elsewhere={elsewhere}
-        onCommit={(value) => {
-          commit({ kind: 'trust-boundary', containedElements: value });
-        }}
-      />
-      <RelationshipProperty
-        relationship="crossing-flows"
-        value={element.crossingFlows}
-        choices={offered.filter((candidate) => candidate.kind === 'flow')}
-        elements={elements}
-        elsewhere={elsewhere}
-        onCommit={(value) => {
-          commit({ kind: 'trust-boundary', crossingFlows: value });
-        }}
-      />
-    </>
-  );
 }

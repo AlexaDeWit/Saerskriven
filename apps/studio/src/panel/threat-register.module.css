@@ -9,6 +9,7 @@
   display: flex;
   flex-direction: column;
   min-inline-size: min(24rem, 100% - var(--saer-space-3) * 2);
+  max-inline-size: 42rem;
   /* The bare term is the zoom cluster's height, as the panel's is. */
   max-block-size: calc(
     100% - var(--saer-space-3) * 2 - var(--saer-pane-block-start) -
@@ -26,6 +27,7 @@
 @media (max-width: 55rem) {
   .register {
     min-inline-size: calc(100% - var(--saer-space-3) * 2);
+    max-inline-size: none;
   }
 
   :root:has(.register) [data-pane]:not(.register) {
@@ -43,7 +45,6 @@
 }
 
 .heading {
-  flex: 1;
   min-inline-size: 0;
   margin: 0;
   font-size: 1rem;
@@ -56,35 +57,38 @@
   font-weight: normal;
 }
 
-.close,
-.details {
+.close {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  inline-size: 2rem;
   block-size: 2rem;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--saer-radius);
+  background: none;
+  color: var(--saer-colour-text);
+}
+
+.close:hover {
+  background: var(--saer-colour-surface);
+}
+
+.clear {
+  padding: var(--saer-space-1) var(--saer-space-2);
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
   background: var(--saer-colour-surface);
   color: var(--saer-colour-text);
-}
-
-.close {
-  inline-size: 2rem;
-}
-
-.details {
-  padding-inline: var(--saer-space-2);
   font: inherit;
 }
 
-/* The header row stays pinned while the rows scroll, and the browser's own
-   scrolling stops below it. Below the width every column needs, the table
-   scrolls sideways inside the register rather than squeezing a column. */
 .body {
   min-block-size: 0;
-  overflow: auto;
-  scroll-padding-block-start: calc(1lh + var(--saer-space-2) * 2 + 1px);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .empty {
@@ -102,7 +106,6 @@
 
 .table {
   inline-size: 100%;
-  min-inline-size: 42rem;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -115,26 +118,22 @@
   vertical-align: top;
 }
 
+/* The columns are named for a screen reader. Their values name themselves. */
+.columns {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
 .table th:first-child {
   padding-inline-start: var(--saer-space-3);
 }
 
-.titleColumn {
-  inline-size: 36%;
-}
-
-.elementsColumn {
-  inline-size: 28%;
-}
-
-.table thead th {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  background: var(--saer-colour-surface-raised);
-  color: var(--saer-colour-text-muted);
-  font-weight: 600;
-  white-space: nowrap;
+.named {
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 /* Each cell is a containing block, for the title's reach and the chosen
@@ -189,12 +188,15 @@
   background: none;
   color: var(--saer-colour-text);
   font: inherit;
-  font-weight: 600;
   text-align: start;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
-/* The title's control reaches over its whole cell. */
+.row[data-live] .choose {
+  font-weight: 600;
+}
+
+/* The title's control reaches over its whole cell, under the elements' own. */
 .choose::after {
   content: '';
   position: absolute;
@@ -208,14 +210,16 @@
 
 .elements {
   color: var(--saer-colour-text-muted);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .link {
+  position: relative;
+  z-index: 1;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--saer-colour-text);
+  color: inherit;
   font: inherit;
   text-align: start;
   text-decoration: underline;
@@ -236,9 +240,73 @@
 }
 
 .close:focus-visible,
-.details:focus-visible,
+.clear:focus-visible,
 .choose:focus-visible,
 .link:focus-visible {
   outline: var(--saer-focus-ring);
   outline-offset: var(--saer-focus-ring-offset);
+}
+
+/* At phone width a row folds: the number beside the title, then the severity,
+   the status and the elements in one line that wraps. The row itself holds
+   the title's reach and the chosen ring, since its cells no longer meet. */
+@media (max-width: 40rem) {
+  .row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saer-space-1) var(--saer-space-3);
+    padding: var(--saer-space-2) var(--saer-space-3);
+    padding-inline-start: calc(var(--saer-space-3) * 2 + 3ch);
+    border-block-end: 1px solid var(--saer-colour-border);
+  }
+
+  .table .row > *,
+  .table .row > :first-child {
+    position: static;
+    padding: 0;
+    border: 0;
+  }
+
+  .row:hover {
+    background: var(--saer-colour-surface);
+  }
+
+  .row:hover > *,
+  .row[data-chosen] > * {
+    background: none;
+  }
+
+  .table .row > .number {
+    position: absolute;
+    inset-inline-start: var(--saer-space-3);
+  }
+
+  .row > .named {
+    display: contents;
+  }
+
+  .choose {
+    flex-basis: 100%;
+  }
+
+  .elements {
+    order: 1;
+  }
+
+  .row[data-chosen] {
+    background: var(--saer-colour-accent-tint);
+  }
+
+  .row[data-chosen] > *::before {
+    content: none;
+  }
+
+  .row[data-chosen]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: var(--saer-focus-ring);
+    pointer-events: none;
+  }
 }

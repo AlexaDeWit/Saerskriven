@@ -22,7 +22,6 @@ import { inLocale } from '../messages/messages.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { present, undoable } from '../store/store.fixtures.js';
 import {
-  chooseExisting,
   chooseFrom,
   editorTimeout,
   foundRecords,
@@ -32,6 +31,7 @@ import {
   showThreatEditor,
   writeRecord,
 } from './panel.fixtures.js';
+import { AddWords, useAddingWords } from './adding.js';
 import { ElementAssumptions } from './element-assumptions.js';
 import type { RecordFieldMessage } from './records.js';
 import type { RefusedField } from './refusals.js';
@@ -68,17 +68,31 @@ const showOpened = async (
   await unfold();
 };
 
+type GroupProps = Pick<
+  Parameters<typeof ElementAssumptions>[0],
+  'held' | 'onHeld'
+>;
+
+function AssumptionsWithWord({ held, onHeld }: GroupProps) {
+  const words = useAddingWords();
+  return (
+    <>
+      <ElementAssumptions
+        adding={words.addingOf('assumption')}
+        elementId={processElement}
+        held={held}
+        onHeld={onHeld}
+      />
+      <AddWords adds={['assumption']} label="Add to Service" words={words} />
+    </>
+  );
+}
+
 const showGroup = (
   held?: RefusedField,
-  onHeld: (refused: RefusedField | undefined) => void = noop,
+  onHeld: GroupProps['onHeld'] = noop,
 ): void => {
-  render(
-    <ElementAssumptions
-      elementId={processElement}
-      held={held}
-      onHeld={onHeld}
-    />,
-  );
+  render(<AssumptionsWithWord held={held} onHeld={onHeld} />);
 };
 
 describe(
@@ -728,55 +742,51 @@ describe(
 );
 
 describe(
-  'a new row in a group that adds its own',
+  'the assumptions of an element, over the word that adds one',
   () => {
     beforeEach(() => {
       modelStore.setState(initialState(recordedModel), true);
       resetAnnouncements();
     });
 
-    it('takes focus, and leaves no record and no undo entry when it is left empty', async () => {
+    it('opens its one field on the word, writes nothing from an empty one, and is left off once the field is put away', async () => {
       const user = userEvent.setup();
       showGroup();
+      expect(screen.queryByRole('group', { name: /^Assumptions/u })).toBeNull();
 
       await user.click(button('Add assumption'));
-      expect(document.activeElement).toBe(textbox('Assumption 1'));
-      await user.tab();
+      expect(document.activeElement).toBe(
+        textbox('Find or write an assumption'),
+      );
+      await user.keyboard('{Enter}');
+      expect(present()).toBe(recordedModel);
+      await user.keyboard('{Escape}');
 
-      expect(
-        screen.queryByRole('textbox', { name: 'Assumption 1' }),
-      ).toBeNull();
+      expect(screen.queryByRole('group', { name: /^Assumptions/u })).toBeNull();
+      expect(document.activeElement).toBe(button('Add assumption'));
       expect(present()).toBe(recordedModel);
       expect(undoable()).toBe(0);
     });
 
-    it('holds a refused draft and stays open, and Add sends focus back into it', async () => {
+    it('reports a refused draft typed in the row it wrote by its field, and puts it back in that row', async () => {
       const user = userEvent.setup();
       const onHeld = vi.fn<(refused: RefusedField | undefined) => void>();
       showGroup(undefined, onHeld);
+      await writeRecord('assumption', 'Session tokens expire.');
+      const written = present();
+      const { id } = written.assumptions[1];
 
-      await user.click(button('Add assumption'));
-      await user.keyboard(`Pasted${softHyphen}prose`);
-      await user.click(button('Add assumption'));
-
-      expect(present()).toBe(recordedModel);
-      expect(document.activeElement).toBe(textbox('Assumption 1'));
-      expect(textbox('Assumption 1').getAttribute('aria-invalid')).toBe('true');
-      const reported = onHeld.mock.lastCall?.[0];
-      expect(reported?.text).toBe(`Pasted${softHyphen}prose`);
-      expect(reported?.field.startsWith('new-assumption/prose/')).toBe(true);
-    });
-
-    it('holds the status picked with its refused draft, and restores both', async () => {
-      const user = userEvent.setup();
-      const onHeld = vi.fn<(refused: RefusedField | undefined) => void>();
-      showGroup(undefined, onHeld);
-      await user.click(button('Add assumption'));
+      await user.clear(textbox('Assumption 1'));
       await user.keyboard(`Pasted${softHyphen}prose`);
       await user.tab();
-      await chooseFrom('Assumption 1 status', 'Valid');
+
+      expect(present()).toBe(written);
+      expect(textbox('Assumption 1').getAttribute('aria-invalid')).toBe('true');
       const reported = onHeld.mock.lastCall?.[0];
-      expect(reported?.status).toBe('valid');
+      expect(reported).toMatchObject({
+        field: `assumption/prose/${id}`,
+        text: `Pasted${softHyphen}prose`,
+      });
 
       cleanup();
       showGroup(reported);
@@ -784,46 +794,17 @@ describe(
       expect(screen.getByDisplayValue(`Pasted${softHyphen}prose`)).toBe(
         textbox('Assumption 1'),
       );
-      expect(
-        screen.getByRole('combobox', { name: 'Assumption 1 status' })
-          .textContent,
-      ).toContain('Valid');
-      expect(present()).toBe(recordedModel);
-    });
-
-    it('starts the record on the status chosen in it, and Discard leaves nothing', async () => {
-      const user = userEvent.setup();
-      showGroup();
-      await user.click(button('Add assumption'));
-      await user.keyboard('Session tokens expire.');
-      await user.click(button('Discard assumption 1'));
-
-      expect(
-        screen.queryByRole('textbox', { name: 'Assumption 1' }),
-      ).toBeNull();
-      expect(document.activeElement).toBe(button('Add assumption'));
-      expect(present()).toBe(recordedModel);
-
-      await user.click(button('Add assumption'));
-      await chooseFrom('Assumption 1 status', 'Valid');
-      await user.click(textbox('Assumption 1'));
-      await user.keyboard('Session tokens expire.');
-      await user.tab();
-
-      expect(present().assumptions.at(-1)).toMatchObject({
-        prose: 'Session tokens expire.',
-        status: 'valid',
-      });
-      expect(undoable()).toBe(1);
     });
 
     it('settles a refused draft once it is corrected, which keeps the record', async () => {
       const user = userEvent.setup();
       const onHeld = vi.fn<(refused: RefusedField | undefined) => void>();
       showGroup(undefined, onHeld);
-      await user.click(button('Add assumption'));
+      await writeRecord('assumption', 'Session tokens expire.');
+      await user.clear(textbox('Assumption 1'));
       await user.keyboard(`Pasted${softHyphen}prose`);
       await user.tab();
+      expect(onHeld.mock.lastCall?.[0]).toBeDefined();
 
       await user.clear(textbox('Assumption 1'));
       await user.keyboard('Pasted prose');
@@ -833,17 +814,12 @@ describe(
       expect(onHeld).toHaveBeenLastCalledWith(undefined);
     });
 
-    it('links an existing assumption chosen from its picker, which waits until one is', async () => {
-      const user = userEvent.setup();
+    it('puts an assumption it finds on the element, with focus on its row', async () => {
       showGroup();
-      const link = button('Link existing assumption');
-      expect(link.getAttribute('aria-disabled')).toBe('true');
-      await user.click(link);
-      expect(present()).toBe(recordedModel);
 
-      await chooseExisting('Existing assumption', 'Every editor is signed in.');
-      await user.click(link);
+      await linkRecord('assumption', 'Every editor is signed in.');
 
+      expect(present().assumptions).toHaveLength(1);
       expect(present().assumptions[0].elements).toEqual([processElement]);
       expect(document.activeElement).toBe(
         button('Assumption 1, Every editor is signed in.'),

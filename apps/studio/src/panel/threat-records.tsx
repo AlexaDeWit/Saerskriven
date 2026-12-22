@@ -1,4 +1,3 @@
-import { PlusIcon } from '@radix-ui/react-icons';
 import { withLinks } from '@saerskriven/model';
 import {
   useEffect,
@@ -16,9 +15,9 @@ import { useKeeps } from '../files/capabilities.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { dispatch, modelStore, useModelStore } from '../store/store.js';
+import type { RefusedDraft } from '../ui/text-field.js';
 import type { Adding } from './adding.js';
 import { marked, markedWithin } from './marked.js';
-import { PickExisting } from './pick-existing.js';
 import { RecordFinder } from './record-finder.js';
 import { RecordRow, type HeldText } from './record-row.js';
 import {
@@ -34,7 +33,6 @@ import {
   type RecordTarget,
   type ThreatRecord,
 } from './records.js';
-import type { RefusedText } from './refusals.js';
 import { useShownOrder } from './shown-order.js';
 import styles from './threat-panel.module.css';
 
@@ -42,19 +40,17 @@ type RecordGroupProps<Held extends ThreatRecord> = {
   readonly kind: RecordKind<Held>;
   readonly target: RecordTarget<Held>;
   readonly held: HeldText | undefined;
-  readonly refusals: ReadonlyMap<string, RefusedText>;
-  readonly adding?: Adding;
+  readonly refusals: ReadonlyMap<string, RefusedDraft>;
+  readonly adding: Adding;
   readonly onChange: () => void;
   readonly onRefused: (
-    changes: readonly (readonly [RecordFieldName, RefusedText | undefined])[],
+    changes: readonly (readonly [RecordFieldName, RefusedDraft | undefined])[],
   ) => void;
 };
 
 type FocusRequest =
-  | { readonly kind: 'text'; readonly recordId: string }
   | { readonly kind: 'row'; readonly recordId: string }
   | { readonly kind: 'written'; readonly recordId: string }
-  | { readonly kind: 'add' }
   | {
       readonly kind: 'unlinked';
       readonly index: number;
@@ -63,19 +59,17 @@ type FocusRequest =
     };
 
 /**
- * Edits records of one kind linked to a threat or the model.
- * A new row's first commit moves its refusal notes to the kept record.
+ * Edits records of one kind linked to a threat, an element or the model.
+ * What adds is elsewhere, so the group has no controls of its own to add
+ * with, only the one field that finds a record or writes one while `adding`
+ * is open, and it is left off while that is closed and it holds nothing.
  * Open rows stay open while mounted. Returning rows regain their old slots.
  * While the open file's format does not keep the kind as designed, the group
- * links no existing record and says so: a group of mitigations adds one
- * record and no more, with no title or status of its own, its status the one
- * the format reads back from the threat's, and a group of
- * assumptions adds none and is left off while it holds none. A mitigation
- * that already holds another status shows its status, offering that one and
- * the one the format reads back, so it can be kept or cleared.
- * With `adding`, the group has no controls of its own to add with, only the
- * one field that finds a record or writes one while that is open, and it is
- * left off while it is closed and the group is empty.
+ * finds no existing record and says so: a mitigation written there has no
+ * title or status of its own, its status the one the format reads back from
+ * the threat's. A mitigation that already holds another status shows its
+ * status, offering that one and the one the format reads back, so it can be
+ * kept or cleared.
  */
 export function RecordGroup<Held extends ThreatRecord>({
   kind,
@@ -96,43 +90,20 @@ export function RecordGroup<Held extends ThreatRecord>({
   const records = all.filter(target.holds);
   const linkable = linkableRecords(kind, all, target, threats, translator);
   const group = useRef<HTMLFieldSetElement>(null);
-  const [draft, setDraft] = useState<Held | undefined>(() => {
-    const heldField = recordFieldIn(held?.field, kind.noun);
-    const restored =
-      heldField === undefined ||
-      !heldField.pending ||
-      all.some(({ id }) => id === heldField.recordId)
-        ? undefined
-        : kind.restored(heldField.recordId, held?.status);
-    return restored === undefined ? undefined : target.attach(restored);
-  });
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => {
     const heldField = recordFieldIn(held?.field, kind.noun);
-    return new Set(
-      heldField === undefined || heldField.pending ? [] : [heldField.recordId],
-    );
+    return new Set(heldField === undefined ? [] : [heldField.recordId]);
   });
   const [added, setAdded] = useState<ReadonlySet<string>>(() => new Set());
   const focus = useRef<FocusRequest | undefined>(undefined);
   const focusedRow = useRef<string | undefined>(undefined);
-  const drafting =
-    draft !== undefined && !records.some(({ id }) => id === draft.id);
-  const listed = drafting ? [...records, draft] : records;
-  const isDraft = (record: Held): boolean => drafting && record.id === draft.id;
-  const rows = useShownOrder(listed);
+  const rows = useShownOrder(records);
   const shown = new Set<string>(rows.map(({ id }) => id));
   const refused = new Set(
     [...refusals.keys()].flatMap(
       (field) => recordFieldIn(field, kind.noun)?.recordId ?? [],
     ),
   );
-  const isOpen = (record: Held): boolean =>
-    isDraft(record) || opened.has(record.id);
-  const notesOf = (recordId: string) =>
-    [...refusals].flatMap(([name, refusal]) => {
-      const field = recordFieldIn(name, kind.noun);
-      return field?.recordId === recordId ? [{ field, refusal }] : [];
-    });
   const stale = [...refusals.keys(), held?.field ?? '']
     .filter((field) => isRecordField(field, kind.noun))
     .find(
@@ -157,7 +128,7 @@ export function RecordGroup<Held extends ThreatRecord>({
     focus.current = undefined;
     const control =
       request === undefined ? undefined : focusTarget(group.current, request);
-    if (request?.kind === 'unlinked' && adding && !control) {
+    if (request?.kind === 'unlinked' && !control) {
       adding.home();
     } else if (request?.kind === 'unlinked') {
       control?.focus({ preventScroll: true });
@@ -172,50 +143,21 @@ export function RecordGroup<Held extends ThreatRecord>({
       !(group.current?.contains(document.activeElement) ?? false)
     ) {
       focusedRow.current = undefined;
-      if (adding === undefined) {
-        group.current?.querySelector<HTMLElement>('[data-add-record]')?.focus();
-      } else {
-        adding.home();
-      }
+      adding.home();
     }
   });
 
   const commit =
-    (record: Held, part: RecordPart, position: number) =>
+    (record: Held, part: RecordPart) =>
     (text: string): void => {
       const next = editedRecord(kind, record, part, text);
-      if (next === undefined) {
-        return;
-      }
-      if (!isDraft(record)) {
+      if (next !== undefined) {
         dispatch(kind.replace(next));
-        return;
-      }
-      dispatch(kind.add(next));
-      if (
-        kind
-          .held(modelStore.getState().present)
-          .some(({ id }) => id === next.id)
-      ) {
-        setDraft(undefined);
-        setOpened((current) => withId(current, next.id));
-        setAdded((current) => withId(current, next.id));
-        onRefused(
-          notesOf(next.id).flatMap(({ field, refusal }) => [
-            [recordFieldName(field), undefined] as const,
-            [
-              recordFieldName({ ...field, pending: false }),
-              { said: refusal.said, text: refusal.text },
-            ] as const,
-          ]),
-        );
-        const { addedSaid } = kind;
-        announce((speak) => speak(addedSaid, { number: position }));
       }
     };
 
   const toggle = (record: Held): void => {
-    if (isOpen(record) && refused.has(record.id)) {
+    if (opened.has(record.id) && refused.has(record.id)) {
       return;
     }
     setOpened((current) =>
@@ -223,21 +165,6 @@ export function RecordGroup<Held extends ThreatRecord>({
         ? new Set([...current].filter((id) => id !== record.id))
         : withId(current, record.id),
     );
-  };
-
-  const left = (event: FocusEvent<HTMLElement>): void => {
-    const row = event.currentTarget;
-    if (
-      row.contains(event.relatedTarget) ||
-      [
-        ...row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-          'input, textarea',
-        ),
-      ].some(({ value }) => value !== '')
-    ) {
-      return;
-    }
-    setDraft(undefined);
   };
 
   const unlink = (record: Held, index: number): void => {
@@ -308,7 +235,7 @@ export function RecordGroup<Held extends ThreatRecord>({
     const number = records.length + 1;
     const { addedSaid } = kind;
     announce((speak) => speak(addedSaid, { number }));
-    adding?.onClose();
+    adding.onClose();
   };
 
   const statusesOf = (record: Held): readonly Held['status'][] => {
@@ -323,11 +250,7 @@ export function RecordGroup<Held extends ThreatRecord>({
         );
   };
 
-  const adds = designed || (kind.noun === 'mitigation' && listed.length === 0);
-  if (adding === undefined && !adds && listed.length === 0) {
-    return <NotKept features={[feature]} />;
-  }
-  if (adding !== undefined && !adding.open && listed.length === 0) {
+  if (!adding.open && records.length === 0) {
     return null;
   }
 
@@ -341,7 +264,6 @@ export function RecordGroup<Held extends ThreatRecord>({
         {rows.map((record, index) => (
           <RecordRow
             added={added.has(record.id)}
-            draft={isDraft(record)}
             elsewhere={target.elsewhere(record, threats, translator)}
             designed={designed}
             statuses={statusesOf(record)}
@@ -350,7 +272,6 @@ export function RecordGroup<Held extends ThreatRecord>({
               threats,
               translator,
             )}
-            foldable={!isDraft(record)}
             held={held}
             key={record.id}
             kind={kind}
@@ -358,37 +279,21 @@ export function RecordGroup<Held extends ThreatRecord>({
               kind: t(kind.title),
               number: index + 1,
             })}
-            open={isOpen(record)}
+            open={opened.has(record.id)}
             position={index + 1}
-            onBlur={left}
             onChange={onChange}
-            onCommit={(part) => commit(record, part, index + 1)}
+            onCommit={(part) => commit(record, part)}
             onRefused={(field, refusal) => {
               onRefused([[recordFieldName(field), refusal]]);
             }}
             onStatus={(status) => {
-              if (isDraft(record)) {
-                setDraft({ ...record, status });
-                onRefused(
-                  notesOf(record.id).map(
-                    ({ field, refusal }) =>
-                      [recordFieldName(field), { ...refusal, status }] as const,
-                  ),
-                );
-              } else {
-                dispatch(kind.setStatus(record, status));
-              }
+              dispatch(kind.setStatus(record, status));
             }}
             onLinks={(links) => {
               dispatch(kind.replace(withLinks(record, links)));
             }}
             onRemove={() => {
-              if (isDraft(record)) {
-                focus.current = { kind: 'add' };
-                setDraft(undefined);
-              } else {
-                unlink(record, index);
-              }
+              unlink(record, index);
             }}
             onToggle={() => {
               toggle(record);
@@ -396,14 +301,14 @@ export function RecordGroup<Held extends ThreatRecord>({
             record={record}
           />
         ))}
-        {(adding === undefined || listed.length > 0) && (
+        {records.length > 0 && (
           <NotKept
             features={
               kind.noun === 'mitigation' ? [feature, 'links'] : [feature]
             }
           />
         )}
-        {adding?.open === true && (
+        {adding.open && (
           <RecordFinder
             choices={
               designed
@@ -421,51 +326,6 @@ export function RecordGroup<Held extends ThreatRecord>({
             }}
             onWrite={write}
           />
-        )}
-        {adding === undefined && (
-          <div className={styles.addLink}>
-            {adds && (
-              <button
-                aria-label={t('fields.add-record', {
-                  kind: t(kind.nounMessage),
-                })}
-                className={styles.recordAction}
-                data-add-record
-                onClick={() => {
-                  if (drafting) {
-                    focusTarget(group.current, {
-                      kind: 'text',
-                      recordId: draft.id,
-                    })?.focus();
-                    return;
-                  }
-                  const attached = target.attach(kind.fresh());
-                  const fresh = designed
-                    ? attached
-                    : kind.inferred(attached, threats);
-                  focus.current = { kind: 'text', recordId: fresh.id };
-                  setDraft(fresh);
-                }}
-                type="button"
-              >
-                <PlusIcon aria-hidden="true" />
-                {t('panel.add')}
-              </button>
-            )}
-            {designed && linkable.length > 0 && (
-              <PickExisting
-                actionLabel={t(`fields.link-existing-${kind.noun}`)}
-                actionText={t('panel.link')}
-                choices={linkable.map(({ record, text }) => ({
-                  id: record.id,
-                  text,
-                }))}
-                fieldLabel={t(`fields.existing-${kind.noun}`)}
-                onPick={link}
-                reason={t(`fields.choose-existing-${kind.noun}-first`)}
-              />
-            )}
-          </div>
         )}
       </div>
     </fieldset>
@@ -487,17 +347,12 @@ function focusTarget(
       row?.querySelector<HTMLElement>('[data-record-toggle]')
     );
   }
-  if (focus.kind === 'text' || focus.kind === 'row') {
-    const row = markedWithin(group, 'recordRow', focus.recordId);
-    return (
-      (focus.kind === 'row'
-        ? row?.querySelector<HTMLElement>('[data-record-toggle]')
-        : undefined) ?? row?.querySelector<HTMLElement>('input, textarea')
-    );
-  }
-  const add = group?.querySelector<HTMLElement>('[data-add-record]');
-  if (focus.kind === 'add') {
-    return add;
+  if (focus.kind === 'row') {
+    return markedWithin(
+      group,
+      'recordRow',
+      focus.recordId,
+    )?.querySelector<HTMLElement>('[data-record-toggle]');
   }
   const rows = [
     ...(group?.querySelectorAll<HTMLElement>(marked.recordRow) ?? []),
@@ -507,8 +362,7 @@ function focusTarget(
     (focus.index > 0 ? rows.at(focus.index - 1) : undefined);
   return (
     row?.querySelector<HTMLElement>('[data-unlink-record]') ??
-    row?.querySelector<HTMLElement>('[data-record-toggle]') ??
-    add
+    row?.querySelector<HTMLElement>('[data-record-toggle]')
   );
 }
 

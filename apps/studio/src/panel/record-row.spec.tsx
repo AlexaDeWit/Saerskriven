@@ -19,11 +19,10 @@ import { dispatch, modelStore } from '../store/store.js';
 import {
   button,
   describedNumbers,
-  noop,
   numbersIn,
   textbox,
 } from '../ui/ui.fixtures.js';
-import { ElementAssumptions } from './element-assumptions.js';
+import { ElementPropertiesEditor } from './element-properties.js';
 import {
   editorTimeout,
   recordedThreat,
@@ -129,29 +128,19 @@ describe(
       ).toBeDefined();
     });
 
-    it('is the same group once Return keeps a new row and it draws its toggle', async () => {
-      const user = userEvent.setup();
-      render(
-        <ElementAssumptions
-          elementId={processElement}
-          held={undefined}
-          onHeld={noop}
-        />,
+    it('opens an assumption written on an element on its toggle, marked Added, with Unlink', async () => {
+      render(<ElementPropertiesEditor elementId={processElement} />);
+
+      await writeRecord('assumption', 'Session tokens expire.');
+
+      const row = recordRow('Assumption 1, Session tokens expire.');
+      expect(document.activeElement).toBe(
+        opened('Assumption 1, Session tokens expire.'),
       );
-      await user.click(button('Add assumption'));
-      const row = recordRow('Assumption 1', 'textbox');
-      expect(
-        within(row).queryByRole('button', { name: /^Assumption 1/u }),
-      ).toBeNull();
-      expect(
-        within(row).getByRole('button', { name: 'Discard assumption 1' }),
-      ).toBeDefined();
-      expect(addedMark(row)).toBeNull();
-
-      await user.keyboard('Session tokens expire.');
-      await user.tab();
-
-      expect(recordRow('Assumption 1, Session tokens expire.')).toBe(row);
+      expect(textbox('Assumption 1')).toHaveProperty(
+        'value',
+        'Session tokens expire.',
+      );
       expect(
         within(row).getByRole('button', { name: 'Unlink assumption 1' }),
       ).toBeDefined();

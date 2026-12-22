@@ -6,25 +6,24 @@ import {
   allowClipboard,
   attachments,
   canvasSurface,
-  chooseExisting,
   chooseInPanel,
-  existingField,
   existingList,
   editAnnouncement,
   expandThreat,
   nodeNamed,
+  linkRecord,
   modelPanel,
   openModelPanel,
-  offeredToLink,
   openShopperTakeover,
   openTwoDiagrams,
   panelControl,
   panelField,
+  recordFound,
   runFromMenu,
   selectByKeyboard,
   selectNode,
-  showDetails,
   storefront,
+  tabToNextControl,
   threatPanel,
   threatSummary,
   toggleAttachment,
@@ -44,8 +43,17 @@ const modelField = (
 const modelControl = (page: Page, name: string): Locator =>
   modelPanel(page).getByRole('button', { name, exact: true });
 
-const threatsTab = (page: Page): Locator =>
-  modelPanel(page).getByRole('tab', { name: /^Threats \d+$/u });
+const registerLine = (page: Page): Locator =>
+  modelPanel(page).getByRole('button', { name: /^Threat register \d/u });
+
+const listedThreats = (page: Page): Locator =>
+  modelPanel(page).locator('[data-threat-item]');
+
+const wholeModelHeading = (page: Page): Locator =>
+  modelPanel(page).getByRole('heading', {
+    name: 'Threats on the whole model',
+    exact: true,
+  });
 
 const foldedRecord = (page: Page, name: string): Locator =>
   modelPanel(page).getByRole('button', {
@@ -60,8 +68,7 @@ const cardCertification =
 const modelThreat = (page: Page, title: RegExp): Locator =>
   modelPanel(page).getByRole('button', { name: title });
 
-const existingAssumption = (page: Page): Locator =>
-  existingField(page, 'Existing assumption', modelPanel(page));
+const keptByHand = 'The model is kept true by hand.';
 
 const refundAbuse = /Refund policy abused/u;
 
@@ -135,7 +142,8 @@ test('the Register opens an unattached threat alone in the editor and its edit i
 
   await openModelPanel(page, refundAbuse);
 
-  await expect(modelPanel(page).locator('[data-threat-item]')).toHaveCount(1);
+  await expect(listedThreats(page)).toHaveCount(1);
+  await expect(wholeModelHeading(page)).toHaveCount(0);
   const loose = modelThreat(page, refundAbuse);
   await expect(loose).toHaveAccessibleName(/On no element$/u);
   await expect(loose).toHaveAttribute('aria-expanded', 'true');
@@ -161,25 +169,37 @@ test("detaching a threat's last element from the model's list removes the threat
   await takeOffElement(page);
 
   await expect(callback).toHaveCount(0);
-  await expect(threatsTab(page)).toHaveText(/1/u);
+  await expect(registerLine(page)).toContainText('Threat register 9');
   await expect(editAnnouncement(page)).toContainText('7');
 
   await runFromMenu(page, 'Undo');
   await openModelPanel(page, forgedCallback);
   await expect(callback).toBeVisible();
-  await expect(threatsTab(page)).toHaveText(/1/u);
+  await expect(registerLine(page)).toContainText('Threat register 10');
 });
 
-test('Add a threat on the model panel adds a threat that applies to the whole model, opened on its title, and one undo takes it back', async ({
+test('a threat written on the model panel applies to the whole model, opened on its description, and one undo takes it back', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
   await openModelPanel(page);
+  await expect(wholeModelHeading(page)).toBeVisible();
+  await expect(listedThreats(page)).toHaveCount(1);
 
-  await modelControl(page, 'Add a threat').click();
+  await addRecord(
+    page,
+    'threat',
+    'A backup is never restored',
+    undefined,
+    modelPanel(page),
+  );
 
-  await expect(modelField(page, 'textbox', 'Title')).toBeFocused();
-  await expect(threatsTab(page)).toHaveText(/2/u);
+  await expect(modelField(page, 'textbox', 'Description')).toBeFocused();
+  await expect(modelField(page, 'textbox', 'Title')).toHaveValue(
+    'A backup is never restored',
+  );
+  await expect(listedThreats(page)).toHaveCount(2);
+  await expect(registerLine(page)).toContainText('Threat register 11');
   await expect(
     modelPanel(page).getByRole('button', { name: /^12 /u, expanded: true }),
   ).toHaveAccessibleName(/Applies to the whole model$/u);
@@ -188,7 +208,8 @@ test('Add a threat on the model panel adds a threat that applies to the whole mo
   );
 
   await runFromMenu(page, 'Undo');
-  await expect(threatsTab(page)).toHaveText(/1/u);
+  await expect(listedThreats(page)).toHaveCount(1);
+  await expect(registerLine(page)).toContainText('Threat register 10');
   expect(await undoOffered(page)).toBe(false);
 });
 
@@ -208,12 +229,12 @@ test('a threat applied to the whole model stays when its last element is detache
   await takeOffElement(page);
 
   await expect(callback).toHaveAccessibleName(/Applies to the whole model$/u);
-  await expect(threatsTab(page)).toHaveText(/2/u);
+  await expect(registerLine(page)).toContainText('Threat register 10');
   await expect(editAnnouncement(page)).toContainText('7');
 
   await toggleAttachment(page, wholeModel);
   await expect(callback).toHaveCount(0);
-  await expect(threatsTab(page)).toHaveText(/1/u);
+  await expect(registerLine(page)).toContainText('Threat register 9');
   await expect(editAnnouncement(page)).toContainText('7');
   const next = modelThreat(page, cardData);
   await expect(next).toBeFocused();
@@ -222,7 +243,11 @@ test('a threat applied to the whole model stays when its last element is detache
   await runFromMenu(page, 'Undo');
   await openModelPanel(page, forgedCallback);
   await expect(callback).toHaveAccessibleName(/Applies to the whole model$/u);
-  await expect(threatsTab(page)).toHaveText(/2/u);
+  await modelControl(page, 'Close model panel').click();
+  await openModelPanel(page);
+  await expect(wholeModelHeading(page)).toBeVisible();
+  await expect(listedThreats(page)).toHaveCount(2);
+  await expect(callback).toBeVisible();
 });
 
 test('a threat applied to the whole model in one tab reads so in another, and an undo there takes it back in both', async ({
@@ -262,24 +287,19 @@ test('cutting an element of a threat that applies to the whole model and pasting
   await expect(nodeNamed(page, paymentGateway)).toHaveCount(1);
   await expect(threatSummary(page, cardData)).toHaveAccessibleName(/^4 /u);
   await openModelPanel(page, cardData);
-  await expect(threatsTab(page)).toHaveText(/1/u);
+  await expect(registerLine(page)).toContainText('Threat register 10');
   await expect(modelThreat(page, cardData)).toHaveCount(1);
   await expect(modelThreat(page, cardData)).toHaveAccessibleName(
     /Applies to the whole model On /u,
   );
 });
 
-test('Register Details opens by keyboard, and Escape, Close or M returns focus to the canvas', async ({
+test('the model panel opens on its register line, and Escape, Close or M returns focus to the canvas', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
-  await runFromMenu(page, 'Threat register');
-  const details = page
-    .getByRole('region', { name: 'Threat register', exact: true })
-    .getByRole('button', { name: 'Details', exact: true });
-  await details.focus();
-  await page.keyboard.press('Enter');
-  await expect(modelField(page, 'textbox', 'Title')).toBeFocused();
+  await openModelPanel(page);
+  await expect(registerLine(page)).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(modelPanel(page)).toHaveCount(0);
   await expect(canvasSurface(page)).toBeFocused();
@@ -290,21 +310,21 @@ test('Register Details opens by keyboard, and Escape, Close or M returns focus t
   await expect(canvasSurface(page)).toBeFocused();
 
   await openModelPanel(page);
+  await expect(registerLine(page)).toBeFocused();
   await page.keyboard.press(registeredChords['model-panel'][0]);
   await expect(modelPanel(page)).toHaveCount(0);
   await expect(canvasSurface(page)).toBeFocused();
 });
 
-test('M types into Title on Details, and closes the model panel again from outside a text field', async ({
+test('M types into the model title, and closes the model panel again from outside a text field', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
   const [shortcut] = registeredChords['model-panel'];
   await page.keyboard.press(shortcut);
-  await expect(threatsTab(page)).toBeFocused();
+  await expect(registerLine(page)).toBeFocused();
 
-  await showDetails(page, modelPanel(page));
-  const title = modelField(page, 'textbox', 'Title');
+  const title = modelField(page, 'textbox', 'Model title');
   const before = await title.inputValue();
   await title.focus();
   await page.keyboard.press('End');
@@ -320,66 +340,90 @@ test('M types into Title on Details, and closes the model panel again from outsi
   expect(await undoOffered(page)).toBe(false);
 
   await page.keyboard.press(shortcut);
-  await expect(threatsTab(page)).toBeFocused();
+  await expect(registerLine(page)).toBeFocused();
 });
 
-test('the title and the description commit as one undo step each, and Tab runs from Title through Description to the assumptions group', async ({
+test('Tab runs from the model title through the pane controls, the description, the register line and the threats on the whole model to the assumptions', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
   await openModelPanel(page);
-  await showDetails(page, modelPanel(page));
-  const title = modelField(page, 'textbox', 'Title');
-  const description = modelField(page, 'textbox', 'Description');
-  const before = {
-    title: await title.inputValue(),
-    description: await description.inputValue(),
-  };
+  await modelField(page, 'textbox', 'Model title').focus();
 
-  await title.focus();
-  await page.keyboard.press('Tab');
-  await expect(description).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(foldedRecord(page, cardCertification)).toBeFocused();
+  for (const next of [
+    modelControl(page, 'Actions for Two diagrams'),
+    modelControl(page, 'Close model panel'),
+    modelField(page, 'textbox', 'Model description'),
+    registerLine(page),
+    modelThreat(page, cardData),
+    foldedRecord(page, cardCertification),
+  ]) {
+    await tabToNextControl(page);
+    await expect(next).toBeFocused();
+  }
   await expect(
     modelPanel(page).getByRole('group', {
       name: /^Assumptions that apply to the model 2$/u,
     }),
   ).toBeVisible();
-
-  await replaceText(title, 'Two diagrams, retitled');
-  await expect(
-    modelPanel(page).getByRole('heading', { name: 'Two diagrams, retitled' }),
-  ).toBeVisible();
-  await replaceText(description, 'A small shop.');
-
-  await runFromMenu(page, 'Undo');
-  await expect(description).toHaveValue(before.description);
-  await expect(title).toHaveValue('Two diagrams, retitled');
-  await runFromMenu(page, 'Undo');
-  await expect(title).toHaveValue(before.title);
-  expect(await undoOffered(page)).toBe(false);
 });
 
 test(
-  'an assumption added from the empty row applies to the model, its status changes in place, and one undo takes each back',
+  'the title and the description commit as one undo step each',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await openModelPanel(page);
+    const title = modelField(page, 'textbox', 'Model title');
+    const description = modelField(page, 'textbox', 'Model description');
+    const before = {
+      title: await title.inputValue(),
+      description: await description.inputValue(),
+    };
+
+    await replaceText(title, 'Two diagrams, retitled');
+    await expect(
+      modelPanel(page).getByRole('heading', { name: 'Two diagrams, retitled' }),
+    ).toHaveCount(1);
+    await replaceText(description, 'A small shop.');
+
+    await runFromMenu(page, 'Undo');
+    await expect(description).toHaveValue(before.description);
+    await expect(title).toHaveValue('Two diagrams, retitled');
+    await runFromMenu(page, 'Undo');
+    await expect(title).toHaveValue(before.title);
+    expect(await undoOffered(page)).toBe(false);
+  },
+);
+
+test(
+  'an assumption written on the model panel applies to the model, its status changes in place, and one undo takes each back',
   { tag: '@phone' },
   async ({ page }) => {
     await openTwoDiagrams(page);
     expect(await undoOffered(page)).toBe(false);
     await openModelPanel(page);
-    await showDetails(page, modelPanel(page));
 
     const add = modelControl(page, 'Add assumption');
     await onScreenUnscrolled(page, add);
     await add.click();
-    const prose = modelField(page, 'textbox', 'Assumption 3');
-    await expect(prose).toBeFocused();
-    await onScreenUnscrolled(page, prose);
+    const finder = modelField(page, 'textbox', 'Find or write an assumption');
+    await expect(finder).toBeFocused();
+    await onScreenUnscrolled(page, finder);
 
-    await page.keyboard.type('The model is kept true by hand.');
-    await page.keyboard.press('Tab');
-    await expect(add).toBeFocused();
+    await page.keyboard.type(keptByHand);
+    await page.keyboard.press('Enter');
+    await expect(finder).toHaveCount(0);
+    await expect(
+      modelPanel(page).getByRole('button', {
+        name: `Assumption 3, ${keptByHand}`,
+        exact: true,
+        expanded: true,
+      }),
+    ).toBeFocused();
+    const prose = modelField(page, 'textbox', 'Assumption 3');
+    await expect(prose).toHaveValue(keptByHand);
+    await onScreenUnscrolled(page, prose);
     const status = modelField(page, 'combobox', 'Assumption 3 status');
     await expect(status).toContainText(/unconfirmed/iu);
     await onScreenUnscrolled(page, status);
@@ -403,7 +447,6 @@ test(
   async ({ page }) => {
     await openTwoDiagrams(page);
     await openModelPanel(page);
-    await showDetails(page, modelPanel(page));
     const headline = foldedRecord(page, cardCertification);
     await expect(headline).toBeVisible();
     expect(
@@ -442,11 +485,9 @@ test("applying a threat's assumption to the model keeps its threat link, and eac
   await addRecord(page, 'assumption', rotate);
 
   await openModelPanel(page);
-  await showDetails(page, modelPanel(page));
-  await chooseExisting(page, 'Existing assumption', rotate, modelPanel(page));
-  await modelControl(page, 'Link existing assumption').click();
+  await linkRecord(page, 'assumption', rotate, modelPanel(page));
   await expect(foldedRecord(page, `Assumption 3, ${rotate}`)).toBeFocused();
-  expect(await offeredToLink(page, existingAssumption(page), rotate)).toBe(
+  expect(await recordFound(page, 'assumption', rotate, modelPanel(page))).toBe(
     false,
   );
   await foldedRecord(page, `Assumption 3, ${rotate}`).click();
@@ -479,7 +520,6 @@ test("applying a threat's assumption to the model keeps its threat link, and eac
   await expect(panelField(page, 'textbox', 'Assumption 1')).toHaveCount(0);
 
   await openModelPanel(page);
-  await showDetails(page, modelPanel(page));
   await foldedRecord(page, `Assumption 3, ${rotate}`).click();
   const kept = modelField(page, 'textbox', 'Assumption 3');
   await expect(kept).toHaveValue(rotate);
@@ -488,7 +528,7 @@ test("applying a threat's assumption to the model keeps its threat link, and eac
   ).toHaveAccessibleDescription('');
   await modelControl(page, 'Unlink assumption 3').click();
   await expect(kept).toHaveCount(0);
-  expect(await offeredToLink(page, existingAssumption(page), rotate)).toBe(
+  expect(await recordFound(page, 'assumption', rotate, modelPanel(page))).toBe(
     false,
   );
 
@@ -500,18 +540,12 @@ test('an older assumption linked after an added one lands after it, and leaves a
   page,
 }) => {
   const older = 'Callers rotate their tokens.';
-  const added = 'The model is kept true by hand.';
   await openShopperTakeover(page);
   await addRecord(page, 'assumption', older);
 
   await openModelPanel(page);
-  await showDetails(page, modelPanel(page));
-  await modelControl(page, 'Add assumption').click();
-  await page.keyboard.type(added);
-  await page.keyboard.press('Tab');
-  await expect(modelControl(page, 'Add assumption')).toBeFocused();
-  await chooseExisting(page, 'Existing assumption', older, modelPanel(page));
-  await modelControl(page, 'Link existing assumption').click();
+  await addRecord(page, 'assumption', keptByHand, undefined, modelPanel(page));
+  await linkRecord(page, 'assumption', older, modelPanel(page));
 
   const rows = modelPanel(page).locator('[data-record-row]');
   const first = modelField(page, 'textbox', 'Assumption 3');
@@ -521,14 +555,14 @@ test('an older assumption linked after an added one lands after it, and leaves a
     expanded: false,
   });
   await expect(rows).toHaveCount(4);
-  await expect(first).toHaveValue(added);
+  await expect(first).toHaveValue(keptByHand);
   await expect(second).toBeFocused();
 
   await runFromMenu(page, 'Undo');
   await expect(rows).toHaveCount(3);
-  await expect(first).toHaveValue(added);
+  await expect(first).toHaveValue(keptByHand);
   await runFromMenu(page, 'Redo');
-  await expect(first).toHaveValue(added);
+  await expect(first).toHaveValue(keptByHand);
   await expect(second).toBeVisible();
 });
 
@@ -542,15 +576,17 @@ test('the model edited in one tab reaches another, which keeps its own selection
   const selected = await selectNode(other, storefront.catalogue);
 
   await openModelPanel(page);
-  await showDetails(page, modelPanel(page));
   await replaceText(
-    modelField(page, 'textbox', 'Title'),
+    modelField(page, 'textbox', 'Model title'),
     'Two diagrams, shared',
   );
-  await modelControl(page, 'Add assumption').click();
-  await page.keyboard.type('Both tabs read one model.');
-  await page.keyboard.press('Tab');
-  await expect(modelControl(page, 'Add assumption')).toBeFocused();
+  await addRecord(
+    page,
+    'assumption',
+    'Both tabs read one model.',
+    undefined,
+    modelPanel(page),
+  );
 
   await expect.poll(() => undoOffered(other)).toBe(true);
   await expect(selected).toHaveClass(/selected/u);
@@ -562,20 +598,19 @@ test('the model edited in one tab reaches another, which keeps its own selection
   await openModelPanel(other);
   await expect(
     modelPanel(other).getByRole('heading', { name: 'Two diagrams, shared' }),
-  ).toBeVisible();
-  await showDetails(other, modelPanel(other));
-  await expect(modelField(other, 'textbox', 'Title')).toHaveValue(
+  ).toHaveCount(1);
+  await expect(modelField(other, 'textbox', 'Model title')).toHaveValue(
     'Two diagrams, shared',
   );
   await expect(
     foldedRecord(other, 'Assumption 3, Both tabs read one model.'),
   ).toBeVisible();
   await replaceText(
-    modelField(other, 'textbox', 'Description'),
+    modelField(other, 'textbox', 'Model description'),
     'Edited in the other tab.',
   );
 
-  await expect(modelField(page, 'textbox', 'Description')).toHaveValue(
+  await expect(modelField(page, 'textbox', 'Model description')).toHaveValue(
     'Edited in the other tab.',
   );
   await expect(modelPanel(page)).toBeVisible();
@@ -590,13 +625,13 @@ test(
   async ({ page }) => {
     await openTwoDiagrams(page);
     await openModelPanel(page);
-    await showDetails(page, modelPanel(page));
-    await modelControl(page, 'Add assumption').click();
-    await page.keyboard.insertText(
+    await addRecord(
+      page,
+      'assumption',
       'Every caller of the proxy presents a token that it scopes to one tenant, and the proxy never forwards it.',
+      undefined,
+      modelPanel(page),
     );
-    await page.keyboard.press('Tab');
-    await expect(modelControl(page, 'Add assumption')).toBeFocused();
 
     const unlink = modelControl(page, 'Unlink assumption 3');
     await onScreen(unlink);

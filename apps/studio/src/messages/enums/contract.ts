@@ -27,7 +27,6 @@ export const enumMessages = {
   'noun-mitigation': text(),
   'noun-assumption': text(),
   'not-recorded': text(),
-  recorded: text(),
   yes: text(),
   no: text(),
   'colour-system': text(),

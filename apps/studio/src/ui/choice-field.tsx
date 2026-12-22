@@ -1,12 +1,5 @@
 import { Popover } from 'radix-ui';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import styles from './choice-field.module.css';
 import cursor from './cursor-row.module.css';
 import field from './enum-field.module.css';
@@ -23,7 +16,7 @@ import {
   optionName,
   type OptionText,
 } from './option-text.js';
-import { scrollBox } from './scroll-box.js';
+import { paneClearance, type Clearance } from './scroll-box.js';
 import { closestFirst } from './fuzzy-search.js';
 import { VisuallyHidden } from './visually-hidden.js';
 
@@ -33,104 +26,45 @@ export type Choice<Id extends string> = {
   readonly text: OptionText;
 };
 
-type ChoiceFieldProps<Id extends string> = {
-  readonly label: string;
-  readonly choices: readonly Choice<Id>[];
-  readonly value: Id | undefined;
-  readonly onCommit: (chosen: Id) => void;
-};
-
 type ChoicesFieldProps<Id extends string> = {
   readonly label: string;
   readonly choices: readonly Choice<Id>[];
   readonly chosen: ReadonlySet<Id>;
   readonly shown: string;
+  readonly none?: string;
   readonly onToggle: (id: Id) => void;
 };
 
-type ChoicePopoverProps<Id extends string> = {
-  readonly label: string;
-  readonly choices: readonly Choice<Id>[];
-  readonly chosen: ReadonlySet<Id>;
-  readonly several: boolean;
-  readonly shown: ReactNode;
-  readonly onChoose: (id: Id) => void;
-};
-
 /**
- * A button that opens a list of options under a filter, for a choice among
- * everything a model holds. It shows `label` until something is chosen, and
- * its name leads with it after. Opening it puts focus on the chosen option,
- * or else the first, and never on the filter, so a touch screen raises no
- * keyboard. Up and Down open it too. Text typed on the button or in the list
- * goes to the filter, which lists the options that match it, the closest
- * first. The list keeps to the sides and the top of the box the button
- * scrolls in, and has the window's room below, since that box can be shorter
- * than one option. In a window with no room for an option that way, it may
- * cover what is above the box. It never gets shorter while it is open, so the
- * filter stays where it is as it is typed in. An option takes focus as the list is placed, before it has
- * its height, so it is scrolled to a frame later.
- */
-export function ChoiceField<Id extends string>({
-  label,
-  choices,
-  value,
-  onCommit,
-}: ChoiceFieldProps<Id>) {
-  const chosen = choices.find(({ id }) => id === value);
-
-  return (
-    <ChoicePopover
-      choices={choices}
-      chosen={new Set(chosen === undefined ? [] : [chosen.id])}
-      label={label}
-      onChoose={onCommit}
-      several={false}
-      shown={
-        chosen === undefined ? undefined : <OptionLabel text={chosen.text} />
-      }
-    />
-  );
-}
-
-/**
- * The same list for a choice of several: each option goes in or out as it is
- * pressed, and the list stays open. The button reads as the text `shown`.
+ * A button that opens a list of options under a filter, for a choice of
+ * several among everything a model holds. Each option goes in or out as it is
+ * pressed, and the list stays open. The button reads as the text `shown`, with
+ * `label` before it for a screen reader. Opening it puts focus on the first
+ * chosen option, or else the first, and never on the filter, so a touch screen
+ * raises no keyboard. Up and Down open it too. Text typed on the button or in
+ * the list goes to the filter, which lists the options that match it, the
+ * closest first. With nothing to choose the list says `none` instead. It keeps
+ * to {@link paneClearance}, and never gets shorter while it is open, so the
+ * filter stays where it is as it is typed in. An option takes focus as the
+ * list is placed, before it has its height, so it is scrolled to a frame
+ * later.
  */
 export function ChoicesField<Id extends string>({
   label,
   choices,
   chosen,
   shown,
+  none,
   onToggle,
 }: ChoicesFieldProps<Id>) {
-  return (
-    <ChoicePopover
-      choices={choices}
-      chosen={chosen}
-      label={label}
-      onChoose={onToggle}
-      several
-      shown={shown}
-    />
-  );
-}
-
-function ChoicePopover<Id extends string>({
-  label,
-  choices,
-  chosen,
-  several,
-  shown,
-  onChoose,
-}: ChoicePopoverProps<Id>) {
   const [opened, setOpened] = useState<
     { readonly typed: string; readonly clear: Clearance } | undefined
   >(undefined);
   const trigger = useRef<HTMLButtonElement>(null);
+  const noneId = useId();
 
   const openWith = (typed: string): void => {
-    setOpened({ typed, clear: clearanceOf(trigger.current) });
+    setOpened({ typed, clear: paneClearance(trigger.current) });
   };
 
   const isOpen = opened !== undefined;
@@ -140,7 +74,7 @@ function ChoicePopover<Id extends string>({
     }
     const resized = (): void => {
       setOpened(
-        (held) => held && { ...held, clear: clearanceOf(trigger.current) },
+        (held) => held && { ...held, clear: paneClearance(trigger.current) },
       );
     };
     window.addEventListener('resize', resized);
@@ -161,9 +95,8 @@ function ChoicePopover<Id extends string>({
       open={isOpen}
     >
       <Popover.Trigger
-        className={several ? `${field.trigger} ${field.quiet}` : field.trigger}
+        className={`${field.trigger} ${field.quiet}`}
         data-choice-field=""
-        data-placeholder={shown === undefined ? '' : undefined}
         onKeyDown={(event) => {
           const typed = typedCharacter(event);
           if (
@@ -178,13 +111,7 @@ function ChoicePopover<Id extends string>({
         ref={trigger}
       >
         <span className={styles.shown}>
-          {shown === undefined ? (
-            label
-          ) : (
-            <>
-              <VisuallyHidden>{label}</VisuallyHidden> {shown}
-            </>
-          )}
+          <VisuallyHidden>{label}</VisuallyHidden> {shown}
         </span>
         <span aria-hidden="true" className={field.icon}>
           ▾
@@ -193,54 +120,28 @@ function ChoicePopover<Id extends string>({
       <Popover.Content
         {...filteredList.root}
         align="start"
+        aria-describedby={choices.length === 0 ? noneId : undefined}
         aria-label={label}
         className={styles.content}
         collisionPadding={opened?.clear}
         onOpenAutoFocus={focusOnOpening}
       >
-        <FilteredOptions
-          choices={choices}
-          chosen={chosen}
-          label={label}
-          onChoose={(id) => {
-            onChoose(id);
-            if (!several) {
-              setOpened(undefined);
-            }
-          }}
-          several={several}
-          typed={opened?.typed ?? ''}
-        />
+        {choices.length === 0 ? (
+          <p className={styles.none} id={noneId}>
+            {none}
+          </p>
+        ) : (
+          <FilteredOptions
+            choices={choices}
+            chosen={chosen}
+            label={label}
+            onToggle={onToggle}
+            typed={opened?.typed ?? ''}
+          />
+        )}
       </Popover.Content>
     </Popover.Root>
   );
-}
-
-type Clearance = {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-};
-
-const edgeGap = 4;
-
-const filterAndOneOption = 128;
-
-function clearanceOf(trigger: HTMLElement | null): Clearance {
-  const box = scrollBox(trigger)?.getBoundingClientRect();
-  const button = trigger?.getBoundingClientRect();
-  const top = box?.top ?? 0;
-  const roomiest = Math.max(
-    (button?.top ?? 0) - top,
-    window.innerHeight - (button?.bottom ?? 0),
-  );
-  return {
-    top: (roomiest < filterAndOneOption ? 0 : top) + edgeGap,
-    right: window.innerWidth - (box?.right ?? window.innerWidth) + edgeGap,
-    bottom: edgeGap,
-    left: (box?.left ?? 0) + edgeGap,
-  };
 }
 
 function focusOnOpening(event: Event): void {
@@ -258,7 +159,7 @@ function focusOnOpening(event: Event): void {
   const option = content.querySelector<HTMLElement>(
     '[data-list-item][tabindex="0"]',
   );
-  option?.focus({ preventScroll: true });
+  (option ?? content).focus({ preventScroll: true });
   requestAnimationFrame(() => {
     option?.scrollIntoView({ block: 'nearest' });
   });
@@ -268,10 +169,11 @@ function FilteredOptions<Id extends string>({
   label,
   choices,
   chosen,
-  several,
   typed,
-  onChoose,
-}: Omit<ChoicePopoverProps<Id>, 'shown'> & { readonly typed: string }) {
+  onToggle,
+}: Omit<ChoicesFieldProps<Id>, 'shown' | 'none'> & {
+  readonly typed: string;
+}) {
   const [query, setQuery] = useState(typed);
   const [reached, setReached] = useState<Id | undefined>(
     () => choices.find(({ id }) => chosen.has(id))?.id,
@@ -317,7 +219,7 @@ function FilteredOptions<Id extends string>({
                 setCursorOn(undefined);
               }}
               onChoose={() => {
-                onChoose(id);
+                onToggle(id);
               }}
               onFocus={() => {
                 setReached(id);
@@ -327,7 +229,6 @@ function FilteredOptions<Id extends string>({
                 setCursorOn(id);
               }}
               reached={id === tabStop}
-              several={several}
               text={text}
               underCursor={id === cursorOn}
             />
@@ -346,7 +247,6 @@ const keyedInList = (event: KeyboardEvent<HTMLElement>): void => {
 function Option({
   text,
   chosen,
-  several,
   reached,
   underCursor,
   onChoose,
@@ -356,7 +256,6 @@ function Option({
 }: {
   readonly text: OptionText;
   readonly chosen: boolean;
-  readonly several: boolean;
   readonly reached: boolean;
   readonly underCursor: boolean;
   readonly onChoose: () => void;
@@ -369,9 +268,8 @@ function Option({
     <li className={styles.row}>
       <button
         {...filteredList.item}
-        aria-current={chosen && !several ? 'true' : undefined}
         aria-labelledby={textId}
-        aria-pressed={several ? chosen : undefined}
+        aria-pressed={chosen}
         className={`${field.item} ${cursor.row} ${styles.option}`}
         data-highlighted={underCursor ? '' : undefined}
         data-state={chosen ? 'checked' : 'unchecked'}

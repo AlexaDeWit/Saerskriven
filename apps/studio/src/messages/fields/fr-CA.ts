@@ -3,6 +3,8 @@ import { fieldMessages } from './contract.js';
 
 export const fieldsFrCA = catalogue(fieldMessages)('fr-CA')({
   title: 'Titre',
+  'model-title': 'Titre du modèle',
+  'model-description': 'Description du modèle',
   description: 'Description',
   'description-of-actor': 'Description de l’acteur',
   'description-of-actor-named': 'Description de l’acteur « {name} »',
@@ -42,23 +44,11 @@ export const fieldsFrCA = catalogue(fieldMessages)('fr-CA')({
   'assumption-prose-field': 'Hypothèse {number}',
   'assumption-status-field': 'État de l’hypothèse {number}',
   'add-record': 'Ajouter une {kind}',
-  'existing-mitigation': 'Mesure existante',
-  'existing-assumption': 'Hypothèse existante',
-  'link-existing-mitigation': 'Lier une mesure existante',
-  'link-existing-assumption': 'Lier une hypothèse existante',
   'find-or-write-mitigation': 'Trouver ou écrire une mesure',
   'find-or-write-assumption': 'Trouver ou écrire une hypothèse',
-  'choose-existing-mitigation-first':
-    'Choisissez d’abord une mesure existante.',
-  'choose-existing-assumption-first':
-    'Choisissez d’abord une hypothèse existante.',
-  'discard-mitigation': 'Abandonner la mesure {number}',
-  'discard-assumption': 'Abandonner l’hypothèse {number}',
+  'find-or-write-threat': 'Trouver ou écrire une menace',
   'unlink-mitigation': 'Délier la mesure {number}',
   'unlink-assumption': 'Délier l’hypothèse {number}',
-  'existing-threat': 'Menace existante',
-  'attach-existing-threat': 'Rattacher une menace existante',
-  'choose-existing-threat-first': 'Choisissez d’abord une menace existante.',
   'applies-to-whole-model': 'S’applique au modèle entier',
   'provides-authentication': 'Fournit l’authentification',
   'handles-card-payments': 'Traite des paiements par carte',
@@ -76,24 +66,6 @@ export const fieldsFrCA = catalogue(fieldMessages)('fr-CA')({
   'crossed-trust-boundaries': 'Frontières de confiance franchies',
   'contained-elements': 'Éléments contenus',
   'crossing-flows': 'Flux qui la franchissent',
-  'recording-of-privilege-level': 'Consignation du niveau de privilège',
-  'recording-of-protocol': 'Consignation du protocole',
-  'recording-of-crossed-trust-boundaries':
-    'Consignation des frontières de confiance franchies',
-  'recording-of-contained-elements': 'Consignation des éléments contenus',
-  'recording-of-crossing-flows': 'Consignation des flux qui la franchissent',
-  'item-of-crossed-trust-boundaries':
-    'Frontière de confiance franchie {number}',
-  'item-of-contained-elements': 'Élément contenu {number}',
-  'item-of-crossing-flows': 'Flux {number} qui la franchit',
-  'remove-from-crossed-trust-boundaries':
-    'Retirer la frontière de confiance franchie {number}',
-  'remove-from-contained-elements': 'Retirer l’élément contenu {number}',
-  'remove-from-crossing-flows': 'Retirer le flux {number} qui la franchit',
-  'add-to-crossed-trust-boundaries':
-    'Ajouter aux frontières de confiance franchies',
-  'add-to-contained-elements': 'Ajouter aux éléments contenus',
-  'add-to-crossing-flows': 'Ajouter aux flux qui la franchissent',
   filter: 'Filtre',
   'no-match': 'Aucun résultat.',
   'matches-shown': {

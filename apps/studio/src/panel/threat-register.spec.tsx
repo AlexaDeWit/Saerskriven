@@ -27,14 +27,13 @@ import {
   twoDiagramModel,
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
-import { detailsTab, numbersIn, threatsTab } from '../ui/ui.fixtures.js';
+import { numbersIn } from '../ui/ui.fixtures.js';
 import { markedWithin } from './marked.js';
 import {
   chooseThreatAction,
   editorTimeout,
   listedThreats,
   toggleAttachment,
-  writeRecord,
 } from './panel.fixtures.js';
 import { ThreatOverlay } from './threat-overlay.js';
 import panelStyles from './threat-panel.module.css';
@@ -138,6 +137,33 @@ const modelSummary = (title: RegExp): HTMLElement =>
 const absentSummary = (title: RegExp): HTMLElement | null =>
   within(modelPanel()).queryByRole('button', { name: title });
 
+const registerLine = (): HTMLElement =>
+  within(modelPanel()).getByRole('button', { name: /^Threat register \d/u });
+
+const addThreat = (): HTMLElement =>
+  within(modelPanel()).getByRole('button', { name: 'Add threat' });
+
+const registeredCount = (): number => numbersIn(registerLine().textContent)[0];
+
+const onWholeModel = (): readonly Threat['id'][] =>
+  modelStore
+    .getState()
+    .present.threats.filter(({ appliesToModel }) => appliesToModel)
+    .map(({ id }) => id);
+
+const elementsUnder = (id: Threat['id']): HTMLElement => {
+  const elements = rowOf(id).cells[1].querySelector<HTMLElement>(
+    `.${registerStyles.elements}`,
+  );
+  if (elements === null) {
+    throw new TypeError(`no elements under ${id}`);
+  }
+  return elements;
+};
+
+const firstOption = (filter: HTMLElement): string | null =>
+  within(filter).getAllByRole('option')[0].textContent;
+
 const hideModelPanel = (): void => {
   act(() => {
     dispatch(Action.HideModelPanel());
@@ -236,7 +262,8 @@ describe(
         runRegistered('model-panel');
         const initial = [modelOnlyThreat, firstThreat, mitigatedThreat];
         expect(listedThreats(modelPanel())).toEqual(initial);
-        expect(numbersIn(threatsTab().textContent)).toEqual([3]);
+        expect(onWholeModel()).toHaveLength(3);
+        expect(registeredCount()).toBe(4);
         const removed = change === 'unlink' ? modelOnlyThreat : firstThreat;
         const remaining = initial.filter((id) => id !== removed);
         await user.click(
@@ -255,13 +282,14 @@ describe(
         expect(listedThreats(modelPanel())).toEqual(
           change === 'detach' ? [...remaining, firstThreat] : remaining,
         );
-        expect(numbersIn(threatsTab().textContent)).toEqual([2]);
+        expect(onWholeModel()).toHaveLength(2);
         if (change === 'detach') {
           await toggleAttachment('Reader');
         }
 
         expect(listedThreats(modelPanel())).toEqual(remaining);
-        expect(numbersIn(threatsTab().textContent)).toEqual([2]);
+        expect(onWholeModel()).toHaveLength(2);
+        expect(registeredCount()).toBe(3);
         expect(
           modelStore
             .getState()
@@ -271,15 +299,15 @@ describe(
         for (const expected of restored) {
           runRegistered('undo');
           expect(listedThreats(modelPanel())).toEqual(expected);
-          expect(numbersIn(threatsTab().textContent)).toEqual([
-            expected.length,
-          ]);
+          expect(registeredCount()).toBe(4);
+          expect(onWholeModel()).toHaveLength(expected.length);
         }
         for (const _ of restored) {
           runRegistered('redo');
           expect(listedThreats(modelPanel())).toEqual(remaining);
-          expect(numbersIn(threatsTab().textContent)).toEqual([2]);
+          expect(onWholeModel()).toHaveLength(2);
         }
+        expect(registeredCount()).toBe(3);
       },
     );
 
@@ -295,14 +323,14 @@ describe(
       await chooseThreatAction('Delete threat 4');
 
       expect(listedThreats(modelPanel())).toEqual([firstThreat]);
-      expect(numbersIn(threatsTab().textContent)).toEqual([2]);
+      expect(onWholeModel()).toHaveLength(2);
       expect(document.activeElement).toBe(modelSummary(/A reader edits/u));
       runRegistered('undo');
       expect(listedThreats(modelPanel())).toEqual([firstThreat]);
-      expect(numbersIn(threatsTab().textContent)).toEqual([3]);
+      expect(onWholeModel()).toHaveLength(3);
       runRegistered('redo');
       expect(listedThreats(modelPanel())).toEqual([firstThreat]);
-      expect(numbersIn(threatsTab().textContent)).toEqual([2]);
+      expect(onWholeModel()).toHaveLength(2);
     });
 
     it('keeps Model, element and Register collections distinct, and opens excluded threats for editing', async () => {
@@ -315,8 +343,8 @@ describe(
         modelOnlyThreat,
         mitigatedThreat,
       ]);
-      expect(numbersIn(threatsTab().textContent)).toEqual([2]);
-      expect(document.activeElement).toBe(threatsTab());
+      expect(onWholeModel()).toHaveLength(2);
+      expect(document.activeElement).toBe(registerLine());
 
       act(() => {
         dispatch(Action.Select({ elementIds: base.elements }));
@@ -357,7 +385,7 @@ describe(
         modelOnlyThreat,
         mitigatedThreat,
       ]);
-      expect(numbersIn(threatsTab().textContent)).toEqual([2]);
+      expect(onWholeModel()).toHaveLength(2);
     });
 
     it('holds an expanded editor and its refusal across leaving Model scope, reopening, and undo', async () => {
@@ -387,7 +415,7 @@ describe(
         modelOnlyThreat,
         mitigatedThreat,
       ]);
-      expect(numbersIn(threatsTab().textContent)).toEqual([1]);
+      expect(onWholeModel()).toHaveLength(1);
       expect(refusedDescription().getAttribute('aria-invalid')).toBe('true');
       runRegistered('model-panel');
       runRegistered('model-panel');
@@ -399,14 +427,13 @@ describe(
       await user.click(
         screen.getByRole('button', { name: 'Close threat register' }),
       );
-      await user.click(
-        within(modelPanel()).getByRole('button', { name: 'Add a threat' }),
-      );
+      await user.click(addThreat());
+      await user.keyboard('A build is replayed{Enter}');
       expect(document.activeElement).toBe(refusedDescription());
       expect(modelStore.getState().present.threats).toHaveLength(4);
       runRegistered('undo');
       runRegistered('undo');
-      expect(numbersIn(threatsTab().textContent)).toEqual([2]);
+      expect(onWholeModel()).toHaveLength(2);
       expect(refusedDescription().getAttribute('aria-invalid')).toBe('true');
       expect(document.activeElement).toBe(refusedDescription());
     });
@@ -430,10 +457,10 @@ describe(
       await user.click(
         within(modelPanel()).getByRole('textbox', { name: 'Title' }),
       );
-      expect(numbersIn(threatsTab().textContent)).toEqual([0]);
+      expect(onWholeModel()).toHaveLength(0);
       runRegistered('undo');
       expect(listedThreats(modelPanel())).toEqual([]);
-      expect(document.activeElement).toBe(threatsTab());
+      expect(document.activeElement).toBe(addThreat());
       runRegistered('redo');
       expect(listedThreats(modelPanel())).toEqual([modelOnlyThreat]);
       expect(document.activeElement).toBe(
@@ -452,7 +479,7 @@ describe(
       expect(modelStore.getState()).toBe(before);
     });
 
-    it('is a table of every threat in review order, under number, title, elements, severity and status', () => {
+    it('is a table of every threat in review order, under number, title, severity and status', () => {
       showStudio();
       openRegister();
 
@@ -460,7 +487,7 @@ describe(
         name: /^Threat register \d+$/u,
       });
       expect(within(table).getAllByRole('columnheader')).toEqual(
-        ['Number', 'Title', 'Elements', 'Severity', 'Status'].map((name) =>
+        ['Number', 'Title', 'Severity', 'Status'].map((name) =>
           within(table).getByRole('columnheader', { name }),
         ),
       );
@@ -475,19 +502,18 @@ describe(
       ).toBe(chooser(mitigatedThreat));
     });
 
-    it('reads No element for a threat on no element, and names the elements of every other', () => {
+    it('reads No element under the title of a threat on no element, and names the elements of every other under its own', () => {
       const { t } = activeTranslator();
       showStudio();
       openRegister();
 
-      expect(rowOf(looseThreat).cells[2].textContent).toBe(
+      expect(elementsUnder(looseThreat).textContent).toBe(
         t('panel.no-element'),
       );
       expect(within(rowOf(looseThreat)).getAllByRole('button')).toHaveLength(1);
       expect(
-        within(rowOf(mitigatedThreat))
+        within(elementsUnder(mitigatedThreat))
           .getAllByRole('button')
-          .slice(1)
           .map((link) => link.textContent),
       ).toEqual(['Models', 'Other reader']);
     });
@@ -501,24 +527,23 @@ describe(
       showStudio();
       openRegister();
 
-      expect(rowOf(looseThreat).cells[2].textContent).toBe(
+      expect(elementsUnder(looseThreat).textContent).toBe(
         t('panel.whole-model'),
       );
       expect(within(rowOf(looseThreat)).getAllByRole('button')).toHaveLength(1);
       expect(
-        rowOf(mitigatedThreat).cells[2].textContent?.indexOf(
+        elementsUnder(mitigatedThreat).textContent?.indexOf(
           t('panel.whole-model'),
         ),
       ).toBe(0);
       expect(
-        within(rowOf(mitigatedThreat))
+        within(elementsUnder(mitigatedThreat))
           .getAllByRole('button')
-          .slice(1)
           .map((link) => link.textContent),
       ).toEqual(['Models', 'Other reader']);
     });
 
-    it("opens a chosen row's threat on the model panel's Threats tab, landed at the top, and marks the row with focus left on it", async () => {
+    it("opens a chosen row's threat in the model panel, landed at the top, and marks the row with focus left on it", async () => {
       const user = userEvent.setup();
       const landed = landedAt();
       showStudio();
@@ -526,7 +551,6 @@ describe(
 
       await user.click(chooser(mitigatedThreat));
 
-      expect(threatsTab().getAttribute('aria-selected')).toBe('true');
       expect(
         modelSummary(/A model file is read past its bounds/u).getAttribute(
           'aria-expanded',
@@ -544,13 +568,12 @@ describe(
       expect(numbersIn(currentAnnouncement().message)).toEqual([3]);
     });
 
-    it('moves the open model panel from Details to Threats and from one open threat to the chosen one, landed at the top', async () => {
+    it('moves the open model panel from one open threat to the chosen one, landed at the top', async () => {
       const user = userEvent.setup();
       const landed = landedAt();
       showStudio();
       openRegister();
       await user.click(chooser(looseThreat));
-      await user.click(detailsTab());
       const body = modelPanel().querySelector(`.${panelStyles.body}`);
       if (body !== null) {
         body.scrollTop = 0;
@@ -558,7 +581,6 @@ describe(
 
       await user.click(chooser(mitigatedThreat));
 
-      expect(threatsTab().getAttribute('aria-selected')).toBe('true');
       expect(absentSummary(/A substituted dependency/u)).toBeNull();
       await waitFor(() => {
         expect(landed().at(-1)).toBe(200);
@@ -574,53 +596,38 @@ describe(
       expect(chooser(looseThreat).getAttribute('aria-current')).toBeNull();
     });
 
-    it.each([false, true])(
-      'opens model Details from the register with %s hidden panes, without changing the model',
-      async (hidden) => {
+    it.each([
+      ['beside it', false],
+      ['over it', true],
+    ])(
+      'opens on its first row from the register line of the model panel it is drawn %s, without changing the model',
+      async (_, over) => {
         const user = userEvent.setup();
-        if (hidden) {
+        if (over) {
           hidePanesUnderTheRegister();
         }
         showStudio();
         const before = modelStore.getState().present;
-        openRegister();
+        runRegistered('model-panel');
 
-        await user.click(
-          within(register()).getByRole('button', { name: 'Details' }),
-        );
+        await user.click(registerLine());
 
-        expect(registerShown()).toBeNull();
-        expect(detailsTab().getAttribute('aria-selected')).toBe('true');
-        expect(document.activeElement).toBe(
-          within(modelPanel()).getByRole('textbox', { name: 'Title' }),
-        );
+        expect(document.activeElement).toBe(chooser(looseThreat));
+        expect(modelStore.getState().modelPanel).toBe(true);
         expect(modelStore.getState().present).toBe(before);
+        expect(
+          within(register()).queryByRole('button', { name: 'Details' }),
+        ).toBeNull();
       },
     );
 
-    it('keeps a refused threat draft through Details opened from the register', async () => {
-      const user = userEvent.setup();
-      await showStudioHoldingARefusedDraft(user);
-
-      await user.click(
-        within(register()).getByRole('button', { name: 'Details' }),
-      );
-      await user.click(threatsTab());
-
-      expect(refusedDescription().getAttribute('aria-invalid')).toBe('true');
-      expect(
-        modelSummary(/A substituted dependency/u).getAttribute('aria-expanded'),
-      ).toBe('true');
-      expect(listedThreats(modelPanel())).toEqual([looseThreat]);
-    });
-
-    it('selects an element on another diagram from its name, closing the register', async () => {
+    it('selects an element on another diagram from its name under a title, closing the register', async () => {
       const user = userEvent.setup();
       showStudio();
       openRegister();
 
       await user.click(
-        within(rowOf(mitigatedThreat)).getByRole('button', {
+        within(elementsUnder(mitigatedThreat)).getByRole('button', {
           name: 'Other reader',
         }),
       );
@@ -646,6 +653,19 @@ describe(
       expect(document.activeElement).toBe(
         modelSummary(/A model file is read past its bounds/u),
       );
+    });
+
+    it('closes on Escape onto the line that opened it where the model panel has no threat open', async () => {
+      const user = userEvent.setup();
+      showStudio();
+      runRegistered('model-panel');
+      await user.click(registerLine());
+      expect(registerShown()).not.toBeNull();
+
+      await user.keyboard('{Escape}');
+
+      expect(registerShown()).toBeNull();
+      expect(document.activeElement).toBe(registerLine());
     });
 
     it('closes on Close, and hands focus back to where it was where no model panel shows', async () => {
@@ -727,9 +747,9 @@ describe(
       showStudio();
       openRegister();
 
-      const cells = rowOf(looseThreat).cells;
-      expect(cells[3].textContent).toBe(t(severityMessages.high));
-      expect(cells[4].textContent).toBe(t(statusMessages.open));
+      const { cells } = rowOf(looseThreat);
+      expect(cells[2].textContent).toBe(t(severityMessages.high));
+      expect(cells[3].textContent).toBe(t(statusMessages.open));
     });
 
     it.each([
@@ -804,7 +824,6 @@ describe(
       await user.click(chooser(mitigatedThreat));
 
       expect(registerShown()).toBeNull();
-      expect(threatsTab().getAttribute('aria-selected')).toBe('true');
       const opened = modelSummary(/A model file is read past its bounds/u);
       expect(opened.getAttribute('aria-expanded')).toBe('true');
       expect(document.activeElement).toBe(opened);
@@ -866,12 +885,6 @@ describe(
     });
 
     it.each([
-      [
-        'shows its Details tab',
-        async (user: ReturnType<typeof userEvent.setup>) => {
-          await user.click(detailsTab());
-        },
-      ],
       ['is closed', hideModelPanel],
       [
         "has given way to an element's panel",
@@ -883,18 +896,17 @@ describe(
         },
       ],
     ])(
-      'closes onto the refused text on the Threats tab where the model panel it hides %s',
+      'closes onto the refused text where the model panel it hides %s',
       async (_, leaveTheList) => {
         const user = userEvent.setup();
         hidePanesUnderTheRegister();
         await showStudioHoldingARefusedDraft(user);
-        await leaveTheList(user);
+        leaveTheList();
         openRegister();
 
         await user.click(chooser(mitigatedThreat));
 
         expect(registerShown()).toBeNull();
-        expect(threatsTab().getAttribute('aria-selected')).toBe('true');
         expect(document.activeElement).toBe(refusedDescription());
         expect(refusedDescription().getAttribute('aria-invalid')).toBe('true');
       },
@@ -906,7 +918,12 @@ describe(
       showStudio();
       openRegister();
       await user.click(chooser(looseThreat));
-      await writeRecord('assumption', 'Assumed');
+      const opened = markedWithin(modelPanel(), 'threatItem', looseThreat);
+      assert.isDefined(opened);
+      await user.click(
+        within(opened).getByRole('button', { name: 'Add assumption' }),
+      );
+      await user.keyboard('Assumed{Enter}');
       const assumed = within(modelPanel()).getByRole('textbox', {
         name: 'Assumption 1',
       });
@@ -952,7 +969,7 @@ describe(
         );
       });
       await showStudioHoldingARefusedDraft(user);
-      threatsTab().focus();
+      addThreat().focus();
       runRegistered('undo');
       runRegistered('redo');
       expect(absentSummary(/An added threat/u)).toBeNull();
@@ -984,18 +1001,18 @@ describe(
       expect(chooser(looseThreat).getAttribute('aria-current')).toBe('true');
     });
 
-    it('stays open beside a model panel that refuses the chosen row, on the tab it showed, and keeps the row an earlier choice marked', async () => {
+    it('stays open beside a model panel that refuses the chosen row, on the threat it showed, and keeps the row an earlier choice marked', async () => {
       const user = userEvent.setup();
       const showBoth = hidePanesUnderTheRegister();
       await showStudioHoldingARefusedDraft(user);
-      await user.click(detailsTab());
       showBoth();
       openRegister();
 
       await user.click(chooser(mitigatedThreat));
 
       expect(register()).toBeDefined();
-      expect(detailsTab().getAttribute('aria-selected')).toBe('true');
+      expect(listedThreats(modelPanel())).toEqual([looseThreat]);
+      expect(refusedDescription().getAttribute('aria-invalid')).toBe('true');
       expect(chooser(looseThreat).getAttribute('aria-current')).toBe('true');
       expect(chooser(mitigatedThreat).getAttribute('aria-current')).toBeNull();
       expect(document.activeElement).toBe(chooser(mitigatedThreat));
@@ -1049,7 +1066,7 @@ describe(
         within(filter)
           .getAllByRole('option')
           .map((option) => option.textContent),
-      ).toEqual(['All', 'Team A', 'release-2']);
+      ).toEqual(['Tag', 'Team A', 'release-2']);
 
       await user.selectOptions(filter, 'release-2');
       expect(listedRows()).toEqual([looseThreat, mitigatedThreat]);
@@ -1063,6 +1080,41 @@ describe(
 
       await user.selectOptions(filter, 'All');
       expect(listedRows()).toEqual(reviewed);
+    });
+
+    it('reads each filter as its own name until it is set, then offers All as the way back', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState({
+          ...registerModel,
+          threats: registerModel.threats.map((threat) =>
+            threat.id === mitigatedThreat
+              ? { ...threat, tags: ['Team A'] }
+              : threat,
+          ),
+        }),
+        true,
+      );
+      showStudio();
+      openRegister();
+      const filters = within(register()).getAllByRole('combobox');
+      expect(filters.map(firstOption)).toEqual(['Severity', 'Status', 'Tag']);
+
+      for (const [name, set] of [
+        ['Severity', 'Critical'],
+        ['Status', 'Mitigated'],
+        ['Tag', 'Team A'],
+      ]) {
+        const filter = within(register()).getByRole('combobox', { name });
+        await user.selectOptions(filter, set);
+        expect(filter).toHaveProperty('selectedOptions.0.textContent', set);
+        expect(firstOption(filter)).toBe('All');
+        expect(listedRows()).toEqual([mitigatedThreat]);
+
+        await user.selectOptions(filter, 'All');
+        expect(firstOption(filter)).toBe(name);
+        expect(listedRows()).toEqual(reviewed);
+      }
     });
 
     it('finds threats by what a row shows, in the register order, and combines Find with Status and Severity', async () => {

@@ -47,10 +47,23 @@
   display: flex;
   flex-direction: column;
   gap: var(--saer-space-3);
-  min-block-size: 0;
+  box-sizing: border-box;
+  min-block-size: 4rem;
   padding: var(--saer-space-3);
   overflow-y: auto;
   scrollbar-gutter: stable;
+}
+
+/* In a pane with little height, as under a long notice, the page scrolls as a
+   whole rather than leave its body no room. Text alone never scrolls by
+   itself, since nothing in it could take focus to scroll it from a keyboard. */
+.body:has([data-pinned]) {
+  min-block-size: 10rem;
+}
+
+.body:not(:has(a, button, input, select, textarea)) {
+  flex: none;
+  overflow: visible;
 }
 
 .tabList {
@@ -93,7 +106,7 @@
 .tabContent {
   display: flex;
   flex-direction: column;
-  gap: var(--saer-space-3);
+  min-block-size: 0;
   min-inline-size: 0;
 }
 
@@ -135,12 +148,10 @@
 }
 
 .instruction,
-.add,
 .recordAction {
   padding: var(--saer-space-2) var(--saer-space-3);
 }
 
-.add,
 .recordAction,
 .drawerToggle {
   border: 1px solid var(--saer-colour-border);
@@ -169,7 +180,6 @@
 .drawerToggle:focus-visible,
 .actions:focus-visible,
 .close:focus-visible,
-.add:focus-visible,
 .recordAction:focus-visible,
 .disclosure:focus-visible {
   outline: var(--saer-focus-ring);
@@ -557,23 +567,6 @@
   cursor: not-allowed;
 }
 
-.existing {
-  display: flex;
-  flex: 1 1 14rem;
-  align-items: center;
-  gap: var(--saer-space-2);
-  min-inline-size: 0;
-}
-
-.existing > :first-child {
-  flex: 1;
-  min-inline-size: 0;
-}
-
-.existing > :first-child [data-option-label] {
-  -webkit-line-clamp: 1;
-}
-
 .chevron {
   flex: none;
   align-self: center;
@@ -599,6 +592,10 @@
 }
 
 .adds {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -638,11 +635,131 @@
   color: var(--saer-colour-text-muted);
 }
 
+.barName {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barSummary {
+  flex: 1 0 auto;
+  color: var(--saer-colour-text-muted);
+  text-align: start;
+}
+
+/* A page's row of words, under the body that scrolls. */
+.pages {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.foot {
+  flex: none;
+  padding: var(--saer-space-2) var(--saer-space-3);
+  border-block-start: 1px solid var(--saer-colour-border);
+}
+
+.groupHeading {
+  margin: 0;
+  font-size: inherit;
+}
+
+.headingField {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.headingField textarea {
+  inline-size: 100%;
+}
+
+/* The way to the register, which reads as a line of text that leads there. */
+.registerLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-inline: calc(0px - var(--saer-space-3));
+  padding: var(--saer-space-2) var(--saer-space-3);
+  border: 0;
+  border-block: 1px solid var(--saer-colour-border);
+  background: none;
+  color: var(--saer-colour-text);
+  font: inherit;
+  text-align: start;
+}
+
+.registerLine:hover {
+  background: var(--saer-colour-surface);
+}
+
+.registerLine:focus-visible {
+  outline: var(--saer-focus-ring);
+  outline-offset: calc(0px - var(--saer-focus-ring-width));
+}
+
+.registerCounts {
+  color: var(--saer-colour-text-muted);
+}
+
+.factRows {
+  display: flex;
+  flex-direction: column;
+}
+
+.factRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--saer-space-3);
+  min-inline-size: 0;
+}
+
+.factValue {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: var(--saer-space-1);
+  min-inline-size: 0;
+}
+
+.factClear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--saer-radius);
+  background: none;
+  color: var(--saer-colour-text-muted);
+}
+
+.factClear:hover {
+  color: var(--saer-colour-text);
+}
+
+.factClear:focus-visible {
+  outline: var(--saer-focus-ring);
+  outline-offset: var(--saer-focus-ring-offset);
+}
+
 /* At phone width the panel would take a full inset from the room the fields
    have, so it narrows, as an open threat's content does at every width. */
 @media (max-width: 30rem) {
   .body {
-    padding-inline: var(--saer-space-2);
+    padding-inline: calc(var(--saer-space-2) + 1px);
+  }
+
+  .registerLine {
+    margin-inline: calc(0px - var(--saer-space-2) - 1px);
+    padding-inline: calc(var(--saer-space-2) + 1px);
   }
 
   .item[data-state='open'] {
@@ -665,23 +782,28 @@
 
   .drawerToggle {
     display: flex;
-    margin: var(--saer-space-2);
     min-block-size: 2.75rem;
     inline-size: auto;
     gap: var(--saer-space-2);
   }
 
+  /* Folded, the pane is a bar above the zoom cluster, as wide as the window,
+     where a thumb reaches it and the canvas keeps its sides. */
   .panel[data-mobile-open='false'] {
+    inset-block: auto
+      calc(var(--saer-space-3) * 2 + 2rem + var(--saer-space-1) * 2 + 2px);
+    inset-inline: var(--saer-space-2);
     inline-size: auto;
   }
 
   .panel[data-mobile-open='false'] .drawerToggle {
-    writing-mode: vertical-rl;
-    padding: var(--saer-space-2);
+    padding: var(--saer-space-2) var(--saer-space-3);
+    border: 0;
+    background: none;
   }
 
-  .panel[data-mobile-open='false'] .drawerToggle svg {
-    transform: rotate(180deg);
+  .panel[data-mobile-open='false'] .drawerToggle:focus-visible {
+    outline-offset: calc(0px - var(--saer-focus-ring-width));
   }
 
   .panel[data-mobile-open='false'] > :not(.drawerToggle),
@@ -701,6 +823,8 @@
     inset-inline-start: 0;
     inset-block-start: 0;
     inline-size: 2.75rem;
+    border: 0;
+    background: none;
   }
 
   .panel[data-mobile-open='true'] .panelHeader {

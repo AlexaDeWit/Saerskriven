@@ -218,18 +218,16 @@ describe('editedRecord', () => {
 });
 
 describe('record field names', () => {
-  it('give back the record of their own kind, and whether it was a pending row', () => {
+  it('give back the record and the part of their own kind', () => {
     const name = recordFieldName({
       noun: 'mitigation',
       part: 'title',
       recordId: 'mitigation/odd id',
-      pending: true,
     });
     expect(recordFieldIn(name, 'mitigation')).toEqual({
       noun: 'mitigation',
       part: 'title',
       recordId: 'mitigation/odd id',
-      pending: true,
     });
     expect(recordFieldIn(name, 'assumption')).toBeUndefined();
     expect(recordFieldIn('Description', 'mitigation')).toBeUndefined();

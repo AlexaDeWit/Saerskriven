@@ -1,11 +1,15 @@
 import { drawnAt } from '@saerskriven/model/fixtures';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { commandChord } from './chords.fixtures.js';
 import { audit } from './accessibility.fixtures.js';
 import { canvasSettled } from './canvas.fixtures.js';
 import {
+  addProperty,
   chooseByKeyboard,
   chooseInPanel,
+  existingField,
+  existingList,
+  existingOptions,
   openFile,
   panelControl,
   panelField,
@@ -17,13 +21,54 @@ import {
   twoDiagramsFile,
 } from './studio.fixtures.js';
 
-async function properties(page: Page, name: RegExp) {
+const browsing = 'browse the catalogue and fill a basket';
+
+const browse = /^browse the catalogue and fill a basket, flow/u;
+
+const details = async (page: Page, name: RegExp): Promise<void> => {
   await selectByKeyboard(page, name);
   await showDetails(page);
-  await threatPanel(page)
-    .getByRole('button', { name: 'Security properties' })
-    .click();
-}
+};
+
+const toAdd = (page: Page): Locator =>
+  threatPanel(page)
+    .getByRole('list', { name: 'Properties to add' })
+    .getByRole('button');
+
+const recordFlag = async (
+  page: Page,
+  label: string,
+  answer: 'Yes' | 'No',
+): Promise<void> => {
+  await addProperty(page, label);
+  const flag = panelField(page, 'combobox', label);
+  await expect(flag).toBeFocused();
+  await expect(flag).toContainText('Yes');
+  if (answer === 'No') {
+    await chooseInPanel(page, label, 'No');
+    await expect(flag).toContainText('No');
+  }
+};
+
+const recordRelationship = async (
+  page: Page,
+  label: string,
+  target: string,
+): Promise<void> => {
+  await addProperty(page, label);
+  const field = existingField(page, label);
+  await expect(field).toBeFocused();
+  await expect(field).toContainText('None');
+  await field.click();
+  const option = existingOptions(page).filter({
+    has: page.getByText(target, { exact: true }),
+  });
+  await option.click();
+  await expect(option).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(existingList(page)).toHaveCount(0);
+  await expect(field).toContainText(target);
+};
 
 test('edits every element kind and preserves security facts through save, undo, redo and reload', async ({
   page,
@@ -32,38 +77,45 @@ test('edits every element kind and preserves security facts through save, undo, 
   test.info().annotations.push({
     type: 'timeout',
     description:
-      'This scenario commits all 16 properties across five element kinds, then saves and reloads.',
+      'This scenario records all 16 properties across five element kinds, then saves and reloads.',
   });
   await openFile(page, twoDiagramsFile);
-  await properties(page, storefront.shopper);
-  const authentication = threatPanel(page).getByRole('combobox', {
-    name: 'Provides authentication',
-  });
-  await expect(authentication).toContainText('Not recorded');
-  await authentication.focus();
-  await chooseByKeyboard(page, 'ArrowDown');
+  await details(page, storefront.shopper);
+  const authentication = panelField(
+    page,
+    'combobox',
+    'Provides authentication',
+  );
+  await expect(authentication).toHaveCount(0);
+  await panelControl(page, 'Add property').focus();
+  await page.keyboard.press('Enter');
+  await expect(panelControl(page, 'Provides authentication')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(authentication).toBeFocused();
   await expect(authentication).toContainText('Yes');
-  await chooseInPanel(page, 'Provides authentication', 'No');
+  await chooseByKeyboard(page, 'ArrowDown');
+  await expect(authentication).toContainText('No');
 
-  await properties(page, storefront.webShop);
-  await chooseInPanel(page, 'Handles card payments', 'No');
-  await chooseInPanel(page, 'Handles goods or services', 'Yes');
-  await chooseInPanel(page, 'Web application', 'No');
-  await chooseInPanel(page, 'Privilege level recording', 'Recorded');
-  const privilege = threatPanel(page).getByRole('textbox', {
-    name: 'Privilege level',
-  });
+  await details(page, storefront.webShop);
+  await recordFlag(page, 'Handles card payments', 'No');
+  await recordFlag(page, 'Handles goods or services', 'Yes');
+  await recordFlag(page, 'Web application', 'No');
+  await addProperty(page, 'Privilege level');
+  const privilege = panelField(page, 'textbox', 'Privilege level');
+  await expect(privilege).toBeFocused();
   await privilege.fill('operator');
   await privilege.press('Enter');
-  await chooseInPanel(page, 'Privilege level recording', 'Not recorded');
+  await panelControl(page, 'Remove Privilege level').click();
+  await expect(privilege).toHaveCount(0);
+  await expect(panelControl(page, 'Add property')).toBeFocused();
   await page.keyboard.press(await commandChord(page, 'ControlOrMeta+z'));
   await expect(privilege).toHaveValue('operator');
   await page.keyboard.press(await commandChord(page, 'ControlOrMeta+Shift+z'));
   await expect(privilege).toHaveCount(0);
-  await chooseInPanel(page, 'Privilege level recording', 'Recorded');
+  await addProperty(page, 'Privilege level');
   await expect(privilege).toHaveValue('');
 
-  await properties(page, storefront.catalogue);
+  await details(page, storefront.catalogue);
   for (const label of [
     'Log store',
     'Encrypted storage',
@@ -71,44 +123,22 @@ test('edits every element kind and preserves security facts through save, undo, 
     'Stores credentials',
     'Stores inventory',
   ]) {
-    await chooseInPanel(page, label, 'No');
+    await recordFlag(page, label, 'No');
   }
   await chooseInPanel(page, 'Encrypted storage', 'Yes');
 
-  await properties(page, /^browse the catalogue and fill a basket, flow/u);
-  await chooseInPanel(page, 'Encrypted flow', 'Yes');
-  await chooseInPanel(page, 'Public network', 'No');
-  await chooseInPanel(page, 'Protocol recording', 'Recorded');
-  await threatPanel(page)
-    .getByRole('textbox', { name: 'Protocol' })
-    .fill('HTTPS');
-  await threatPanel(page)
-    .getByRole('textbox', { name: 'Protocol' })
-    .press('Enter');
-  await chooseInPanel(page, 'Crossed trust boundaries recording', 'Recorded');
-  await chooseInPanel(page, 'Add to crossed trust boundaries', 'Shop network');
-  await threatPanel(page)
-    .getByRole('group', { name: 'Crossed trust boundaries', exact: true })
-    .getByRole('button', { name: 'Add relationship' })
-    .click();
+  await details(page, browse);
+  await recordFlag(page, 'Encrypted flow', 'Yes');
+  await recordFlag(page, 'Public network', 'No');
+  await addProperty(page, 'Protocol');
+  const protocol = panelField(page, 'textbox', 'Protocol');
+  await protocol.fill('HTTPS');
+  await protocol.press('Enter');
+  await recordRelationship(page, 'Crossed trust boundaries', 'Shop network');
 
-  await properties(page, storefront.shopNetwork);
-  await chooseInPanel(page, 'Contained elements recording', 'Recorded');
-  await chooseInPanel(page, 'Add to contained elements', 'Catalogue');
-  await threatPanel(page)
-    .getByRole('group', { name: 'Contained elements', exact: true })
-    .getByRole('button', { name: 'Add relationship' })
-    .click();
-  await chooseInPanel(page, 'Crossing flows recording', 'Recorded');
-  await chooseInPanel(
-    page,
-    'Add to crossing flows',
-    'browse the catalogue and fill a basket',
-  );
-  await threatPanel(page)
-    .getByRole('group', { name: 'Crossing flows', exact: true })
-    .getByRole('button', { name: 'Add relationship' })
-    .click();
+  await details(page, storefront.shopNetwork);
+  await recordRelationship(page, 'Contained elements', 'Catalogue');
+  await recordRelationship(page, 'Crossing flows', browsing);
 
   const saved = await savedModel(page);
   const elements = drawnAt(saved);
@@ -148,16 +178,11 @@ test('edits every element kind and preserves security facts through save, undo, 
   });
   await page.reload();
   await canvasSettled(page);
-  await properties(page, /^browse the catalogue and fill a basket, flow/u);
-  await expect(
-    threatPanel(page).getByRole('textbox', { name: 'Protocol' }),
-  ).toHaveValue('HTTPS');
-  await expect(
-    threatPanel(page).getByRole('combobox', {
-      name: 'Crossed trust boundary 1',
-      exact: true,
-    }),
-  ).toContainText('Shop network');
+  await details(page, browse);
+  await expect(protocol).toHaveValue('HTTPS');
+  await expect(existingField(page, 'Crossed trust boundaries')).toContainText(
+    'Shop network',
+  );
 });
 
 test('edits the description and scope of a process and a note through undo, save and reload', async ({
@@ -171,32 +196,39 @@ test('edits the description and scope of a process and a note through undo, save
   const reason = panelField(page, 'textbox', 'Reason out of scope');
   await description.fill('Takes orders from the browser.');
   await description.press('Tab');
-  await expect(panelControl(page, 'Add link')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(panelField(page, 'textbox', 'New tag')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(panelControl(page, 'Add tag')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(flag).toBeFocused();
-  await expect(flag).toContainText('No');
+  for (const word of [
+    'Add property',
+    'Add assumption',
+    'Add link',
+    'Add tag',
+  ]) {
+    await expect(panelControl(page, word)).toBeFocused();
+    await page.keyboard.press('Tab');
+  }
+  await expect(flag).toHaveCount(0);
   await expect(reason).toHaveCount(0);
-  await chooseInPanel(page, 'Out of scope', 'Yes');
+  await addProperty(page, 'Out of scope');
+  await expect(flag).toBeFocused();
+  await expect(flag).toContainText('Yes');
   await reason.fill('Run by the payment provider.');
   await reason.press('Tab');
   await chooseInPanel(page, 'Out of scope', 'No');
+  await expect(flag).toHaveCount(0);
   await expect(reason).toHaveValue('Run by the payment provider.');
+  await expect(panelControl(page, 'Add property')).toBeFocused();
   await page.keyboard.press(await commandChord(page, 'ControlOrMeta+z'));
   await expect(flag).toContainText('Yes');
 
   await selectByKeyboard(page, /^Card note, text/u);
   await showDetails(page);
-  await expect(
-    threatPanel(page).getByRole('button', { name: 'Security properties' }),
-  ).toHaveCount(0);
   const note = panelField(page, 'textbox', 'Description of Card note');
   await note.fill('Agreed with the payments team.');
   await note.press('Tab');
-  await chooseInPanel(page, 'Out of scope', 'Yes');
+  await panelControl(page, 'Add property').click();
+  await expect(toAdd(page)).toHaveText(['Out of scope']);
+  await toAdd(page).click();
+  await expect(flag).toContainText('Yes');
+  await expect(panelControl(page, 'Add property')).toHaveCount(0);
 
   const elements = drawnAt(await savedModel(page));
   expect(
@@ -238,57 +270,48 @@ test('shows recorded and absent states at wide and narrow widths with accessible
 }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await openFile(page, twoDiagramsFile);
-  await properties(page, /^browse the catalogue and fill a basket, flow/u);
-  await chooseInPanel(page, 'Encrypted flow', 'No');
-  await chooseInPanel(page, 'Protocol recording', 'Recorded');
-  await chooseInPanel(page, 'Crossed trust boundaries recording', 'Recorded');
-  await chooseInPanel(page, 'Add to crossed trust boundaries', 'Shop network');
-  await threatPanel(page)
-    .getByRole('button', { name: 'Add relationship' })
-    .click();
-  await expect(
-    threatPanel(page).getByRole('combobox', { name: 'Public network' }),
-  ).toContainText('Not recorded');
-  await expect(
-    threatPanel(page).getByRole('textbox', { name: 'Protocol' }),
-  ).toHaveValue('');
+  await details(page, browse);
+  await recordFlag(page, 'Encrypted flow', 'No');
+  await addProperty(page, 'Protocol');
+  await recordRelationship(page, 'Crossed trust boundaries', 'Shop network');
+  await expect(panelField(page, 'combobox', 'Public network')).toHaveCount(0);
+  await expect(panelField(page, 'textbox', 'Protocol')).toHaveValue('');
+  await panelControl(page, 'Add property').click();
+  await expect(toAdd(page)).toHaveText(['Public network', 'Out of scope']);
   await audit(
     page,
-    'showing security properties at desktop width',
+    'showing recorded properties and those to add at desktop width',
     '[data-testid="threat-panel"]',
   );
+  await page.keyboard.press('Escape');
+  await expect(toAdd(page)).toHaveCount(0);
+  await expect(panelControl(page, 'Add property')).toBeFocused();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await properties(page, storefront.shopNetwork);
-  await chooseInPanel(page, 'Contained elements recording', 'Recorded');
-  await expect(
-    threatPanel(page).getByRole('combobox', {
-      name: 'Crossing flows recording',
-    }),
-  ).toContainText('Not recorded');
-  const target = threatPanel(page).getByRole('combobox', {
-    name: 'Add to contained elements',
-  });
-  await target.focus();
+  await details(page, storefront.shopNetwork);
+  await addProperty(page, 'Contained elements');
+  await expect(existingField(page, 'Crossing flows')).toHaveCount(0);
+  const contained = existingField(page, 'Contained elements');
+  await expect(contained).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(
-    page
-      .getByRole('option')
-      .filter({ has: page.getByText('Shop network', { exact: true }) }),
-  ).toHaveCount(0);
-  const dispatch = page.getByRole('option', {
-    name: 'Dispatch Shipping an order',
-    exact: true,
+  const dispatch = existingOptions(page).filter({
+    has: page.getByText('Dispatch', { exact: true }),
   });
   await expect(dispatch).toHaveCount(1);
   await expect(dispatch).toHaveAccessibleName('Dispatch Shipping an order');
+  await expect(
+    existingOptions(page).filter({
+      has: page.getByText('Shop network', { exact: true }),
+    }),
+  ).toHaveCount(0);
   await audit(
     page,
-    'showing a relationship listbox at phone width',
-    '[role="listbox"]',
+    'showing what a trust boundary can contain at phone width',
+    '[role="dialog"]',
   );
   await page.keyboard.press('Escape');
-  await expect(target).toBeFocused();
+  await expect(existingList(page)).toHaveCount(0);
+  await expect(contained).toBeFocused();
   const bounds = await threatPanel(page).boundingBox();
   expect(bounds).not.toBeNull();
   expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(390);
@@ -303,42 +326,21 @@ test('deletion and copying update declared relationships through the editor', as
   page,
 }) => {
   await openFile(page, twoDiagramsFile);
-  await properties(page, /^browse the catalogue and fill a basket, flow/u);
-  await chooseInPanel(page, 'Crossed trust boundaries recording', 'Recorded');
-  await chooseInPanel(page, 'Add to crossed trust boundaries', 'Shop network');
-  await threatPanel(page)
-    .getByRole('button', { name: 'Add relationship' })
-    .click();
-  await properties(page, storefront.shopNetwork);
-  await chooseInPanel(page, 'Contained elements recording', 'Recorded');
-  await chooseInPanel(page, 'Add to contained elements', 'Catalogue');
-  await threatPanel(page)
-    .getByRole('group', { name: 'Contained elements', exact: true })
-    .getByRole('button', { name: 'Add relationship' })
-    .click();
-  await chooseInPanel(page, 'Crossing flows recording', 'Recorded');
-  await chooseInPanel(
-    page,
-    'Add to crossing flows',
-    'browse the catalogue and fill a basket',
-  );
-  await threatPanel(page)
-    .getByRole('group', { name: 'Crossing flows', exact: true })
-    .getByRole('button', { name: 'Add relationship' })
-    .click();
+  await details(page, browse);
+  await recordRelationship(page, 'Crossed trust boundaries', 'Shop network');
+  await details(page, storefront.shopNetwork);
+  await recordRelationship(page, 'Contained elements', 'Catalogue');
+  await recordRelationship(page, 'Crossing flows', browsing);
 
   await selectByKeyboard(page, storefront.catalogue);
   await page.keyboard.press('Delete');
-  await properties(page, storefront.shopNetwork);
-  const contained = threatPanel(page).getByRole('combobox', {
-    name: 'Contained element 1',
-    exact: true,
-  });
-  await expect(contained).toHaveCount(0);
+  await details(page, storefront.shopNetwork);
+  const contained = existingField(page, 'Contained elements');
+  await expect(contained).toContainText('None');
   await page.keyboard.press(await commandChord(page, 'ControlOrMeta+z'));
   await expect(contained).toContainText('Catalogue');
   await page.keyboard.press(await commandChord(page, 'ControlOrMeta+Shift+z'));
-  await expect(contained).toHaveCount(0);
+  await expect(contained).toContainText('None');
 
   const boundary = page.locator('.react-flow__node[data-id="el-shop-network"]');
   await boundary.focus();

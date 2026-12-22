@@ -1,10 +1,8 @@
 import {
-  assumptionIdSchema,
   assumptionStatusSchema,
   generateAssumptionId,
   generateMitigationId,
   inNumberOrder,
-  mitigationIdSchema,
   mitigationStatusSchema,
   type Assumption,
   type ElementId,
@@ -14,7 +12,6 @@ import {
   type ThreatId,
 } from '@saerskriven/model';
 import { inferredMitigationStatus } from '@saerskriven/formats';
-import type { z } from 'zod';
 import type { StudioTranslator } from '../messages/catalogues.js';
 import {
   assumptionStatusMessages,
@@ -34,8 +31,7 @@ export type RecordPart = (typeof recordParts)[number];
 export type ThreatRecord = Mitigation | Assumption;
 
 /** Names one text field of one record, so a refused draft typed there can be put back. */
-export type RecordFieldName =
-  `${RecordNoun | `new-${RecordNoun}`}/${RecordPart}/${string}`;
+export type RecordFieldName = `${RecordNoun}/${RecordPart}/${string}`;
 
 type RecordNoun = 'mitigation' | 'assumption';
 
@@ -48,7 +44,7 @@ export type RecordFieldMessage =
   | 'fields.assumption-status-field';
 
 /**
- * One kind of record as a record group edits it. A fresh or restored record
+ * One kind of record as a record group edits it. A fresh record
  * links nothing until a {@link RecordTarget} attaches it. `inferred` gives an
  * attached record the status a format holding one text per threat reads it
  * back with, where the kind has one.
@@ -67,10 +63,6 @@ export type RecordKind<Held extends ThreatRecord> = {
   readonly statuses: readonly Held['status'][];
   readonly held: (model: Model) => readonly Held[];
   readonly fresh: () => Held;
-  readonly restored: (
-    id: string,
-    status: string | undefined,
-  ) => Held | undefined;
   readonly withText: (record: Held, part: RecordPart, text: string) => Held;
   readonly add: (record: Held) => Action;
   readonly replace: (record: Held) => Action;
@@ -103,11 +95,6 @@ export const mitigationKind: RecordKind<Mitigation> = {
   statuses: mitigationStatusSchema.options,
   held: (model) => model.mitigations,
   fresh: freshMitigation,
-  restored: restoredRecord(
-    mitigationIdSchema,
-    mitigationStatusSchema,
-    freshMitigation,
-  ),
   withText: (record, part, text) =>
     part === 'title' ? { ...record, title: text } : { ...record, prose: text },
   add: (mitigation) => Action.AddMitigation({ mitigation }),
@@ -141,11 +128,6 @@ export const assumptionKind: RecordKind<Assumption> = {
   statuses: assumptionStatusSchema.options,
   held: (model) => model.assumptions,
   fresh: freshAssumption,
-  restored: restoredRecord(
-    assumptionIdSchema,
-    assumptionStatusSchema,
-    freshAssumption,
-  ),
   withText: (record, part, text) =>
     part === 'prose' ? { ...record, prose: text } : record,
   add: (assumption) => Action.AddAssumption({ assumption }),
@@ -299,7 +281,7 @@ export function recordHeadline(record: ThreatRecord): string | undefined {
 }
 
 /**
- * The records of one kind that "Link existing" offers a target: every one
+ * The records of one kind offered to a target: every one
  * not already linked to it, each under a label a person can tell apart and
  * a line giving its status and the threats, by number, that hold it.
  */
@@ -323,25 +305,6 @@ export function linkableRecords<Held extends ThreatRecord>(
     record,
     text: { ...text, detail: recordDetail(kind, record, threats, translator) },
   }));
-}
-
-function restoredRecord<Held extends ThreatRecord>(
-  idSchema: Pick<z.ZodType<Held['id']>, 'safeParse'>,
-  statusSchema: Pick<z.ZodType<Held['status']>, 'safeParse'>,
-  fresh: () => Held,
-): RecordKind<Held>['restored'] {
-  return (id, status) => {
-    const parsed = idSchema.safeParse(id);
-    const record = fresh();
-    const restoredStatus = statusSchema.safeParse(status);
-    return parsed.success
-      ? {
-          ...record,
-          id: parsed.data,
-          status: restoredStatus.success ? restoredStatus.data : record.status,
-        }
-      : undefined;
-  };
 }
 
 function recordDetail<Held extends ThreatRecord>(
@@ -384,28 +347,20 @@ export function editedRecord<Held extends ThreatRecord>(
     : kind.withText(record, part, text);
 }
 
-/** One text field of one record, and whether that record is still an empty row the model does not hold. */
+/** One text field of one record. */
 export type RecordField = {
   readonly noun: RecordNoun;
   readonly part: RecordPart;
   readonly recordId: string;
-  readonly pending: boolean;
 };
 
-/**
- * The name a refused draft in one text field of one record is held under.
- * A pending row's name is marked, so a draft held for it reopens the row
- * where a draft held for a record the model has since dropped does not.
- */
+/** The name a refused draft in one text field of one record is held under. */
 export function recordFieldName({
   noun,
   part,
   recordId,
-  pending,
 }: RecordField): RecordFieldName {
-  return pending
-    ? `new-${noun}/${part}/${recordId}`
-    : `${noun}/${part}/${recordId}`;
+  return `${noun}/${part}/${recordId}`;
 }
 
 /** The record field a held name belongs to, where it names a record of this kind. */
@@ -413,12 +368,10 @@ export function recordFieldIn(
   field: string | undefined,
   noun: RecordNoun,
 ): RecordField | undefined {
-  for (const pending of [false, true]) {
-    for (const part of recordParts) {
-      const prefix = `${pending ? `new-${noun}` : noun}/${part}/`;
-      if (field?.startsWith(prefix) === true) {
-        return { noun, part, recordId: field.slice(prefix.length), pending };
-      }
+  for (const part of recordParts) {
+    const prefix = `${noun}/${part}/`;
+    if (field?.startsWith(prefix) === true) {
+      return { noun, part, recordId: field.slice(prefix.length) };
     }
   }
   return undefined;

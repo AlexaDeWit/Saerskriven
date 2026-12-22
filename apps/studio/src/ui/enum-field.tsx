@@ -1,17 +1,11 @@
-import {
-  useCallback,
-  useId,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Select } from 'radix-ui';
 
 import { CappedList } from './capped-list.js';
 import cursor from './cursor-row.module.css';
 import styles from './enum-field.module.css';
 import { OptionDetail, OptionLabel, type OptionText } from './option-text.js';
-import { scrollBox } from './scroll-box.js';
+import { paneClearance, type Clearance } from './scroll-box.js';
 
 /** Narrows a primitive choice to the declared options before committing. */
 export function enumCommitter<Value extends string>(
@@ -82,7 +76,8 @@ type EnumFieldProps<Value extends string> = {
 };
 
 /**
- * Commits a labelled choice within the containing scroll box. An empty
+ * Commits a labelled choice from a list that keeps to the sides and the top
+ * of the box the field scrolls in, with the window's room below. An empty
  * `shownLabel` hides the field label. A `quiet` one draws its choice as text,
  * after `mark` where one is given.
  */
@@ -99,17 +94,9 @@ export function EnumField<Value extends string>({
   ref,
 }: EnumFieldProps<Value>) {
   const triggerId = useId();
-  const [boundary, setBoundary] = useState<Element[]>([]);
-  const bound = useCallback(
-    (trigger: HTMLButtonElement | null) => {
-      const box = scrollBox(trigger);
-      setBoundary(box === null ? [] : [box]);
-      if (ref !== undefined) {
-        ref.current = trigger;
-      }
-    },
-    [ref],
-  );
+  const [clear, setClear] = useState<Clearance | undefined>(undefined);
+  const own = useRef<HTMLButtonElement>(null);
+  const trigger = ref ?? own;
   const item = (option: Value) => {
     const text = labelOf(option);
     return (
@@ -130,6 +117,11 @@ export function EnumField<Value extends string>({
         </label>
       )}
       <Select.Root
+        onOpenChange={(open) => {
+          if (open) {
+            setClear(paneClearance(trigger.current));
+          }
+        }}
         onValueChange={enumCommitter(options, onCommit)}
         value={value}
       >
@@ -139,14 +131,14 @@ export function EnumField<Value extends string>({
             quiet ? `${styles.trigger} ${styles.quiet}` : styles.trigger
           }
           id={triggerId}
-          ref={bound}
+          ref={trigger}
         >
           {mark}
           <Select.Value />
           <Select.Icon className={styles.icon}>▾</Select.Icon>
         </Select.Trigger>
         <CappedList
-          collisionBoundary={boundary}
+          collisionPadding={clear}
           contentClassName={styles.content}
           viewportClassName={styles.viewport}
         >

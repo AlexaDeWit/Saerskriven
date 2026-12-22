@@ -251,7 +251,7 @@ characters at its path. A tag means nothing to the model and changes no
 status, flag or coverage. A Threat Dragon save holds none and reports each
 element and threat whose tags it dropped, and an OTM import keeps the tags of
 its components, dataflows and threats, but not the project's. The studio edits
-tags in a [Tags field](studio.md#tags) and filters the threat register by one,
+tags in a [Tags group](studio.md#tags) and filters the threat register by one,
 `saer render --tag` keeps the register's threats that carry one, and
 `saer_change` takes them on a `put` of an element or a threat
 ([tags](mcp.md#tags)).
@@ -410,8 +410,8 @@ Copying a selection restricts the copied relationship lists to copied targets,
 matching threat links. Pasting remaps every retained target ID.
 The original model retains its full lists.
 
-The studio edits these values under **Security properties**
-([using the studio](studio.md#security-properties)).
+The studio edits these values as an element's
+[properties](studio.md#properties).
 
 ## Accents
 

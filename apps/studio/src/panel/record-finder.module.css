@@ -38,7 +38,7 @@
 
 .list {
   margin: 0;
-  max-block-size: 14rem;
+  max-block-size: 12rem;
   padding: var(--saer-space-1);
   list-style: none;
   overflow-y: auto;

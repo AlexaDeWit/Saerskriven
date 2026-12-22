@@ -13,7 +13,7 @@ stylesheet.
 | Module                                                         | What it holds                                                                                              |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `enum-field.tsx`                                               | `EnumField`, the listbox control                                                                           |
-| `choice-field.tsx`                                             | `ChoiceField`, a field that opens a list under a filter, for a choice among everything a model holds       |
+| `choice-field.tsx`                                             | `ChoicesField`, a line that opens a list under a filter, for a choice of several among all a model holds   |
 | `filter-field.tsx`, `filtered-list.ts`, `fuzzy-search.ts`      | The filter over a list, the keys between the two, and what a search matches and in what order              |
 | `option-text.tsx`, `scroll-box.ts`                             | An option's label, suffix and detail as every list draws them, and the box a field's list is placed within |
 | `capped-list.tsx`                                              | `CappedList`, the select overlay with a height cap and a cue at each cut edge                              |
@@ -114,15 +114,16 @@ below cannot hide it, and a `detail` line under the option. The trigger and
 each option draw at most two lines of their label, so a long label cannot grow
 the trigger past the room its listbox needs, and a caller can cut the trigger
 shorter. The accessible name is still the whole label, its suffix and its
-detail, in visible order. The listbox is placed and sized within the box the
-field scrolls in, the panel body, so it opens clear of the chrome card and the
-pane header. Radix hides the listbox's scrollbar, so where the options run past
+detail, in visible order. The listbox keeps to the sides and the top of the box
+the field scrolls in, the panel body, so it opens clear of the chrome card and
+the pane header, and has the window's room below it (`paneClearance`), since a
+pane that holds little is shorter than a list. Radix hides the listbox's scrollbar, so where the options run past
 that room a chevron at the cut edge says the list goes on, and scrolls it while
 a pointer rests on it. The trigger and the options draw a label in the case it
 arrives in, the catalogue's or its author's, so a value reads in the field as
 it does in the threat summary.
 
-`ChoiceField` is for a list as long as the model is. Radix's select matches
+`ChoicesField` is for a list as long as the model is. Radix's select matches
 typing against the start of a label and has no room for a text field, so this
 is a Radix popover instead: a button, and a filter over a list of buttons, the
 shape the Add existing element picker has. The two share the filter and its
@@ -132,9 +133,8 @@ key goes down, so it lands in the field and a touch screen raises no keyboard
 until the field is touched. `fuzzy-search.ts` ranks by how a word matched
 rather than by a score, so a loose match never stands above a sure one. The
 threat register keeps its own order, so it takes loose matches only where there
-is no other. `ChoicesField` is the same list for a choice of several: an option
-goes in or out as it is pressed and says which it is (`aria-pressed`), and the
-list stays open.
+is no other. An option goes in or out as it is pressed and says which it is
+(`aria-pressed`), and the list stays open.
 
 `EnumField`, `TextField` and `ProseField` take a `shownLabel` that draws a
 shorter label, or none, where the surroundings already say what the field is.

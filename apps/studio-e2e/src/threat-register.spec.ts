@@ -12,6 +12,7 @@ import {
   menuItem,
   openFallback,
   openTwoDiagrams,
+  panelControl,
   pinnedFacts,
   placeholder,
   runFromMenu,
@@ -40,8 +41,8 @@ const chooser = (page: Page, title: string): Locator =>
 const modelSummary = (page: Page, title: RegExp): Locator =>
   modelPanel(page).getByRole('button', { name: title });
 
-const modelThreatsTab = (page: Page): Locator =>
-  modelPanel(page).getByRole('tab', { name: /^Threats \d+$/u });
+const registerLine = (page: Page): Locator =>
+  modelPanel(page).getByRole('button', { name: /^Threat register \d/u });
 
 const denied = 'Shopper denies placing an order';
 
@@ -52,7 +53,7 @@ const wholeInModelPane = async (
   summary: Locator,
 ): Promise<boolean> => {
   const pane = await edgesOf(
-    modelPanel(page).locator(':scope > div:last-child'),
+    modelPanel(page).locator(':scope > div:last-child > div:first-child'),
   );
   const drawn = await pinnedFacts(summary);
   return drawn.top >= pane.top - 0.5 && drawn.bottom <= pane.bottom + 0.5;
@@ -87,9 +88,12 @@ test('R opens the register left of the panel, a chosen row opens its threat land
     '2',
     '6',
   ]);
-  await expect(row(page, refund).getByRole('cell').nth(1)).toHaveText(
-    'No element',
-  );
+  await expect(
+    row(page, refund)
+      .getByRole('cell')
+      .first()
+      .getByText('No element', { exact: true }),
+  ).toBeVisible();
   const beside = await edgesOf(threatPanel(page));
   const drawn = await edgesOf(register(page));
   expect(drawn.right).toBeLessThan(beside.left);
@@ -100,7 +104,6 @@ test('R opens the register left of the panel, a chosen row opens its threat land
   const opened = modelSummary(page, storefront.orderDenied);
   await expect(opened).toHaveAttribute('aria-expanded', 'true');
   await expect(modelPanel(page).locator('[data-threat-item]')).toHaveCount(1);
-  await expect(modelThreatsTab(page)).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => wholeInModelPane(page, opened)).toBe(true);
   await expect(register(page)).toBeVisible();
   await expect(chooser(page, denied)).toHaveAttribute('aria-current', 'true');
@@ -150,21 +153,18 @@ test("a flow's card under the register is off the Tab path, and Change flow sour
 
   await pressR(page);
   await expect(register(page)).toBeVisible();
-  for (const filter of [
-    register(page).getByRole('combobox', { name: 'Severity' }),
-    register(page).getByRole('combobox', { name: 'Status' }),
-    register(page).getByRole('textbox', { name: 'Find' }),
-  ]) {
-    await page.keyboard.press('Shift+Tab');
-    await expect(filter).toBeFocused();
-  }
-  await page.keyboard.press('Shift+Tab');
-  await expect(
+  for (const control of [
     register(page).getByRole('button', {
       name: 'Close threat register',
       exact: true,
     }),
-  ).toBeFocused();
+    register(page).getByRole('combobox', { name: 'Status' }),
+    register(page).getByRole('combobox', { name: 'Severity' }),
+    register(page).getByRole('textbox', { name: 'Find' }),
+  ]) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(control).toBeFocused();
+  }
   await page.keyboard.press('Shift+Tab');
   expect(
     await card.evaluate((section) => section.contains(document.activeElement)),
@@ -207,9 +207,8 @@ test('Escape hands focus back to the card control under the register that R was 
 test('R typed into a field stays in the field', async ({ page }) => {
   await openTwoDiagrams(page);
   await openModelPanel(page);
-  await showDetails(page, modelPanel(page));
   const title = modelPanel(page).getByRole('textbox', {
-    name: 'Title',
+    name: 'Model title',
     exact: true,
   });
   const before = await title.inputValue();
@@ -296,8 +295,7 @@ test(
     await onScreen(held);
     await expect(modelSummary(page, storefront.refundAbuse)).toHaveCount(0);
 
-    await test.step('no row is marked as the register opens again, and a row refused from the Details tab shows Threats', async () => {
-      await showDetails(page, modelPanel(page));
+    await test.step('no row is marked as the register opens again, and a row refused then keeps the refused text', async () => {
       await runFromMenu(page, 'Threat register');
       await expect(register(page)).toBeVisible();
       await expect(register(page).locator('[aria-current]')).toHaveCount(0);
@@ -305,10 +303,6 @@ test(
       await chooser(page, refund).click();
 
       await expect(register(page)).toHaveCount(0);
-      await expect(modelThreatsTab(page)).toHaveAttribute(
-        'aria-selected',
-        'true',
-      );
       await expect(held).toBeFocused();
       await expect(held).toHaveValue(`Draft${softHyphen}text`);
     });
@@ -335,6 +329,7 @@ test(
   async ({ page }) => {
     await openTwoDiagrams(page);
     await openModelPanel(page);
+    await expect(registerLine(page)).toBeFocused();
     await pressR(page);
     const covered = page.getByRole('region', {
       name: 'Model',
@@ -355,32 +350,65 @@ test(
     await page.keyboard.press('Escape');
     await expect(register(page)).toHaveCount(0);
     await expect(covered).toBeVisible();
-    expect(await inModelPanel()).toBe(true);
+    await expect(registerLine(page)).toBeFocused();
   },
 );
 
 test(
-  'Register Details opens model metadata with focus on its title',
+  'the register line of the model panel opens the register on its first row, and Close returns focus to the line',
   { tag: '@phone' },
   async ({ page }) => {
     await openTwoDiagrams(page);
-    await pressR(page);
+    await openModelPanel(page);
+    const line = registerLine(page);
+    await expect(line).toBeFocused();
+    await expect(line).toContainText('Threat register 10');
+    await expect(line).toContainText('Open 6');
+
+    await page.keyboard.press('Enter');
+
+    await expect(register(page)).toBeVisible();
+    await expect(
+      chooser(page, 'Account takeover by credential stuffing'),
+    ).toBeFocused();
+    await expect(rows(page)).toHaveCount(10);
 
     await register(page)
-      .getByRole('button', { name: 'Details', exact: true })
+      .getByRole('button', { name: 'Close threat register', exact: true })
       .click();
 
     await expect(register(page)).toHaveCount(0);
-    const title = modelPanel(page).getByRole('textbox', {
-      name: 'Title',
-      exact: true,
-    });
-    await expect(title).toBeFocused();
-    await expect(title).toHaveValue('Two diagrams');
-    await title.fill('Register model details');
-    await title.press('Tab');
-    await runFromMenu(page, 'Undo');
-    await expect(title).toHaveValue('Two diagrams');
+    await expect(line).toBeFocused();
+  },
+);
+
+test(
+  'a row folds its severity and status under its title, and the register has no sideways scrolling',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await pressR(page);
+    await expect(rows(page)).toHaveCount(10);
+
+    const scroller = await register(page)
+      .getByRole('table')
+      .evaluate((table) => {
+        let pane = table.parentElement;
+        while (pane !== null && getComputedStyle(pane).overflowY !== 'auto') {
+          pane = pane.parentElement;
+        }
+        return {
+          content: pane?.scrollWidth ?? Number.NaN,
+          room: pane?.clientWidth ?? Number.NaN,
+        };
+      });
+    expect(scroller.content).toBeLessThanOrEqual(scroller.room);
+
+    const title = await edgesOf(chooser(page, denied));
+    for (const mark of ['[data-severity]', '[data-status]']) {
+      const drawn = await edgesOf(row(page, denied).locator(mark));
+      expect(drawn.top).toBeGreaterThanOrEqual(title.bottom);
+    }
   },
 );
 
@@ -422,6 +450,7 @@ test(
     await openTwoDiagrams(page);
     await selectNode(page, storefront.shopper);
     await showDetails(page);
+    await panelControl(page, 'Add tag').click();
     const tags = threatPanel(page).getByRole('group', { name: /^Tags/u });
     await tags.getByRole('textbox', { name: 'New tag' }).fill('  web v2 ');
     await tags.getByRole('textbox', { name: 'New tag' }).press('Enter');

@@ -14,14 +14,12 @@ export type ThreatRequest = {
 export type HiddenChoice = 'opened' | 'refused';
 
 /** The model panel's focus target. */
-export type ListFocus = 'summary' | 'refusal' | 'details';
+export type ListFocus = 'summary' | 'refusal';
 
 /** The mounted editor answers requests without putting focus into model or undo state. */
 export type ModelList = {
   readonly open: (request: ThreatRequest) => void;
-  readonly showTab: () => void;
-  readonly showDetails: () => void;
-  readonly focus: (on: ListFocus) => void;
+  readonly focus: (on: ListFocus) => boolean;
   readonly hidden: (threatId: ThreatId) => HiddenChoice | undefined;
 };
 
@@ -59,11 +57,11 @@ export function hideModelPanel(): void {
   focusCanvas();
 }
 
-/** Focuses the Threats tab through `focusTab` where {@link toggleModelPanel} opened the panel now mounting. */
-export function takeModelPanelFocus(focusTab: () => void): void {
+/** Calls `focusFirst` where {@link toggleModelPanel} opened the panel now mounting. */
+export function takeModelPanelFocus(focusFirst: () => void): void {
   if (focusRequested) {
     focusRequested = false;
-    focusTab();
+    focusFirst();
   }
 }
 
@@ -91,21 +89,9 @@ export function settleArrivingThreat(): void {
   arriving = undefined;
 }
 
-/** Focuses the mounted editor, falling back to its Threats tab when no threat shows. */
+/** Focuses the refused field or open threat of the mounted editor, and answers whether it had one. */
 export function focusModelPanel(on: ListFocus): boolean {
-  const list = shownList();
-  list?.focus(on);
-  return list !== undefined;
-}
-
-/** Shows the Threats tab of the model panel where the panel shows. */
-export function showModelThreats(): void {
-  shownList()?.showTab();
-}
-
-/** Shows model metadata without replacing the chosen threat or its refused draft. */
-export function showModelDetails(): void {
-  shownList()?.showDetails();
+  return shownList()?.focus(on) ?? false;
 }
 
 /** Reads a covered editor's result from computed visibility, keeping the width rule in CSS. */

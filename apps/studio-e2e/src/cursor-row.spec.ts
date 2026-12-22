@@ -7,15 +7,19 @@ import {
 } from '@saerskriven/canvas';
 import { registeredChords } from './chords.fixtures.js';
 import {
+  addProperty,
   arrowTo,
   diagramSwitcher,
   existingField,
   existingList,
+  focusedExisting,
   menuButton,
   openShopperTakeover,
   openTwoDiagrams,
+  panelControl,
   panelField,
   selectByKeyboard,
+  showDetails,
   stepThroughOptions,
   storefront,
 } from './studio.fixtures.js';
@@ -109,15 +113,29 @@ const openMenuByKeyboard = async (page: Page): Promise<void> => {
 const pickers: readonly {
   readonly name: string;
   readonly open: (page: Page) => Promise<void>;
+  readonly row?: (page: Page) => Locator;
 }[] = [
   {
-    name: 'an Existing picker with nothing chosen yet',
+    name: 'the list of properties to add',
     open: async (page) => {
-      await openShopperTakeover(page);
-      await openByKeyboard(existingField(page, 'Existing threat'));
+      await openTwoDiagrams(page);
+      await selectByKeyboard(page, storefront.webShop);
+      await showDetails(page);
+      await openByKeyboard(panelControl(page, 'Add property'));
+    },
+    row: focusedExisting,
+  },
+  {
+    name: 'the list of a relationship with nothing in it yet',
+    open: async (page) => {
+      await openTwoDiagrams(page);
+      await selectByKeyboard(page, storefront.shopNetwork);
+      await showDetails(page);
+      await addProperty(page, 'Contained elements');
+      await openByKeyboard(existingField(page, 'Contained elements'));
       await expect(existingList(page)).toBeVisible();
       await expect(
-        existingList(page).locator('[aria-current="true"]'),
+        existingList(page).locator('[aria-pressed="true"]'),
       ).toHaveCount(0);
     },
   },
@@ -166,7 +184,7 @@ for (const picker of pickers) {
     page,
   }) => {
     await picker.open(page);
-    const row = cursorRow(page);
+    const row = (picker.row ?? cursorRow)(page);
     await expect(row).toHaveCount(1);
 
     await inEachScheme(page, row);

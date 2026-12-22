@@ -2,15 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 import { sharedModelInput } from '@saerskriven/model/fixtures';
 import {
   attachments,
-  existingField,
   existingList,
   existingOptions,
   expandPane,
   expandThreat,
+  foundRecords,
   nodeNamed,
   openModelDocument,
   openTwoDiagrams,
   panelControl,
+  recordFinder,
   runFromMenu,
   runFromThreat,
   selectByKeyboard,
@@ -29,28 +30,27 @@ const onCatalogue = async (page: Page): Promise<void> => {
   await selectNode(page, storefront.catalogue);
 };
 
-test('the threat attached to nothing is offered first, and attaching it is one undo step', async ({
+test('Add threat finds the threat attached to nothing first, and putting it on the element opens it as one undo step', async ({
   page,
 }) => {
   await onCatalogue(page);
-  const trigger = existingField(page, 'Existing threat');
-  await trigger.scrollIntoViewIfNeeded();
-  await trigger.click();
-  await expect(existingOptions(page).first()).toHaveAccessibleName(
+  await panelControl(page, 'Add threat').click();
+  await expect(foundRecords(page).first()).toHaveAccessibleName(
     `${unattached} threat 11, Severity: Low, Status: Open, attached to no element`,
   );
 
-  await existingOptions(page).first().click();
-  await expect(existingList(page)).toHaveCount(0);
-  await panelControl(page, 'Attach existing threat').click();
-  await expect(threatSummary(page, /Refund policy abused/u)).toBeVisible();
+  await foundRecords(page).first().click();
+  await expect(recordFinder(page)).toHaveCount(0);
+  const attached = threatSummary(page, storefront.refundAbuse);
+  await expect(attached).toHaveAttribute('aria-expanded', 'true');
+  await expect(attached).toBeFocused();
 
   await runFromMenu(page, 'Undo');
 
-  await expect(threatSummary(page, /Refund policy abused/u)).toHaveCount(0);
+  await expect(attached).toHaveCount(0);
 });
 
-test('an element put on a threat from its line can be taken off again', async ({
+test('an element put on a threat from its line can be taken off again, and Backspace on the closed line removes nothing', async ({
   page,
 }) => {
   await onCatalogue(page);
@@ -72,6 +72,9 @@ test('an element put on a threat from its line can be taken off again', async ({
   await expect(existingList(page)).toHaveCount(0);
   await expect(line).toBeFocused();
   await expect(line).not.toContainText('Order ledger');
+
+  await page.keyboard.press('Backspace');
+  await expect(nodeNamed(page, storefront.catalogue)).toHaveCount(1);
   await expect(threatSummary(page, listings)).toBeVisible();
 });
 
@@ -106,26 +109,28 @@ test('taking a threat off its last element removes it, and undo restores it', as
 });
 
 test(
-  'an element with no threat shows its first options whole in the short panel, and Backspace on the closed field removes nothing',
+  'an element with no threat shows the first threats found whole in the short panel, and Backspace on one of them removes nothing',
   { tag: '@phone' },
   async ({ page }) => {
     await openModelDocument(page, sharedModelInput);
     const customer = /^Customer, actor/u;
     await selectNode(page, customer);
     await expandPane(page);
-    const field = existingField(page, 'Existing threat');
-    await field.focus();
+    await panelControl(page, 'Add threat').click();
+
+    await expect(foundRecords(page).first()).toBeInViewport({ ratio: 1 });
+    const clipped = await recordFinder(page)
+      .getByRole('list')
+      .evaluate(
+        (list) =>
+          list.clientHeight <
+          (list.firstElementChild?.getBoundingClientRect().height ?? Infinity),
+      );
+    expect(clipped).toBe(false);
+
+    await page.keyboard.press('ArrowDown');
+    await expect(foundRecords(page).first()).toBeFocused();
     await page.keyboard.press('Backspace');
     await expect(nodeNamed(page, customer)).toHaveCount(1);
-
-    await field.click();
-
-    await expect(existingOptions(page).first()).toBeInViewport({ ratio: 1 });
-    const clipped = await existingList(page).evaluate(
-      (list) =>
-        list.clientHeight <
-        (list.firstElementChild?.getBoundingClientRect().height ?? Infinity),
-    );
-    expect(clipped).toBe(false);
   },
 );

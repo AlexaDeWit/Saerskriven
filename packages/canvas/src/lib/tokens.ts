@@ -428,6 +428,7 @@ ${colourBlock(lightPalette, '  ')}
   --saer-panel-cover: ${String(panelCover)}px;
   --saer-chrome-block-size: ${chromeCard};
   --saer-chrome-reports-block-size: 0px;
+  --saer-pane-bar: 0px;
   --saer-pane-block-start: calc(
     var(--saer-space-3) * 2 + var(--saer-chrome-block-size) +
       var(--saer-chrome-reports-block-size)

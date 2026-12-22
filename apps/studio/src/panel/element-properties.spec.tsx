@@ -10,22 +10,31 @@ import {
   sharedModel,
 } from '@saerskriven/model/fixtures';
 import { locales } from '@saerskriven/i18n';
-import { act, render, screen, within, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { StudioTranslator } from '../messages/catalogues.js';
-import { activeTranslator } from '../messages/locale.js';
 import { withLanguage } from '../messages/locale.fixtures.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
+import { newNote } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
+import { button, textbox } from '../ui/ui.fixtures.js';
 import {
   ElementPropertiesEditor,
   type ElementPropertyDrafts,
 } from './element-properties.js';
 import { chooseFrom, editorTimeout } from './panel.fixtures.js';
 
-const base = drawnFixture(validModelFixture);
+const base = drawnOnto(drawnFixture(validModelFixture), [
+  newNote('element-note', 'Rollout plan'),
+]);
 const flagCases = [
   ['element-customer', 'Provides authentication', 'providesAuthentication'],
   ['element-api', 'Handles card payments', 'handlesCardPayment'],
@@ -39,98 +48,232 @@ const flagCases = [
   ['element-order-flow', 'Encrypted flow', 'isEncrypted'],
   ['element-order-flow', 'Public network', 'isPublicNetwork'],
 ];
-const relationships = [
+const offeredProperties = [
+  ['element-customer', ['Provides authentication', 'Out of scope']],
+  [
+    'element-api',
+    [
+      'Handles card payments',
+      'Handles goods or services',
+      'Web application',
+      'Privilege level',
+      'Out of scope',
+    ],
+  ],
+  [
+    'element-db',
+    [
+      'Log store',
+      'Encrypted storage',
+      'Signed storage',
+      'Stores credentials',
+      'Stores inventory',
+    ],
+  ],
+  [
+    'element-order-flow',
+    [
+      'Encrypted flow',
+      'Public network',
+      'Protocol',
+      'Crossed trust boundaries',
+      'Out of scope',
+    ],
+  ],
+  [
+    'element-perimeter',
+    ['Contained elements', 'Crossing flows', 'Out of scope'],
+  ],
+  ['element-note', ['Out of scope']],
+] as const;
+const clearedByButton = [
+  [
+    'element-api',
+    'privilege-level',
+    {
+      'en-CA': ['Privilege level', 'Remove Privilege level'],
+      'fr-CA': ['Niveau de privilège', 'Retirer Niveau de privilège'],
+      sv: ['Behörighetsnivå', 'Ta bort Behörighetsnivå'],
+    },
+  ],
+  [
+    'element-order-flow',
+    'protocol',
+    {
+      'en-CA': ['Protocol', 'Remove Protocol'],
+      'fr-CA': ['Protocole', 'Retirer Protocole'],
+      sv: ['Protokoll', 'Ta bort Protokoll'],
+    },
+  ],
   [
     'element-order-flow',
     'crossed-trust-boundaries',
     {
-      'en-CA': ['Crossed trust boundary 1', 'Remove crossed trust boundary 1'],
-      'fr-CA': [
-        'Frontière de confiance franchie 1',
-        'Retirer la frontière de confiance franchie 1',
+      'en-CA': [
+        'Crossed trust boundaries None',
+        'Remove Crossed trust boundaries',
       ],
-      sv: ['Korsad förtroendegräns 1', 'Ta bort korsad förtroendegräns 1'],
+      'fr-CA': [
+        'Frontières de confiance franchies Aucun élément',
+        'Retirer Frontières de confiance franchies',
+      ],
+      sv: [
+        'Korsade förtroendegränser Inga',
+        'Ta bort Korsade förtroendegränser',
+      ],
     },
   ],
   [
     'element-perimeter',
     'contained-elements',
     {
-      'en-CA': ['Contained element 1', 'Remove contained element 1'],
-      'fr-CA': ['Élément contenu 1', 'Retirer l’élément contenu 1'],
-      sv: ['Innehållet objekt 1', 'Ta bort innehållet objekt 1'],
+      'en-CA': ['Contained elements None', 'Remove Contained elements'],
+      'fr-CA': ['Éléments contenus Aucun élément', 'Retirer Éléments contenus'],
+      sv: ['Innehållna objekt Inga', 'Ta bort Innehållna objekt'],
     },
   ],
   [
     'element-perimeter',
     'crossing-flows',
     {
-      'en-CA': ['Crossing flow 1', 'Remove crossing flow 1'],
-      'fr-CA': ['Flux 1 qui la franchit', 'Retirer le flux 1 qui la franchit'],
-      sv: ['Korsande flöde 1', 'Ta bort korsande flöde 1'],
+      'en-CA': ['Crossing flows None', 'Remove Crossing flows'],
+      'fr-CA': [
+        'Flux qui la franchissent Aucun élément',
+        'Retirer Flux qui la franchissent',
+      ],
+      sv: ['Korsande flöden Inga', 'Ta bort Korsande flöden'],
     },
   ],
 ] as const;
 const current = (id: string) =>
   drawnAt(modelStore.getState().present).find((element) => element.id === id);
 
-async function open(id: string, drafts?: ElementPropertyDrafts) {
-  const shown = render(
-    <ElementPropertiesEditor elementId={elementId(id)} drafts={drafts} />,
-  );
-  await userEvent.click(
-    screen.getByRole('button', {
-      name: activeTranslator().t('panel.security-properties'),
-    }),
-  );
-  return shown;
-}
+const open = (id: string, drafts?: ElementPropertyDrafts) =>
+  render(<ElementPropertiesEditor elementId={elementId(id)} drafts={drafts} />);
 
-async function recorded(
-  t: StudioTranslator['t'],
-  relationship: (typeof relationships)[number][1],
-) {
-  await chooseFrom(
-    t(`fields.recording-of-${relationship}`),
-    t('enums.recorded'),
-  );
-  return within(
-    screen.getByRole('group', { name: t(`fields.${relationship}`) }),
-  );
-}
+const toAdd = () =>
+  within(screen.getByRole('list', { name: 'Properties to add' }));
+
+const listedToAdd = () =>
+  toAdd()
+    .getAllByRole('button')
+    .map(({ textContent }) => textContent);
+
+const addProperty = async (label: string) => {
+  const user = userEvent.setup();
+  await user.click(button('Add property'));
+  await user.click(toAdd().getByRole('button', { name: label }));
+};
+
+const line = (label: string) =>
+  screen.getByRole('button', {
+    name: (name) => name.startsWith(`${label} `),
+  });
+
+const targets = (label: string) =>
+  within(screen.getByRole('list', { name: label }));
+
+const undo = () => {
+  act(() => {
+    dispatch(Action.Undo());
+  });
+};
 
 beforeEach(() => {
   modelStore.setState(initialState(base), true);
 });
 
 describe(
-  'element security controls',
+  'element properties',
   () => {
+    it('shows the description and the row of words alone while nothing else is recorded', () => {
+      open('element-customer');
+
+      expect(textbox('Description of Customer')).toHaveProperty(
+        'value',
+        'Places orders from a browser.',
+      );
+      expect(
+        screen
+          .getAllByRole('button')
+          .map((word) => word.getAttribute('aria-label')),
+      ).toEqual(['Add property', 'Add assumption', 'Add link', 'Add tag']);
+      expect(screen.getAllByRole('textbox')).toHaveLength(1);
+      expect(
+        screen
+          .getAllByRole('group')
+          .map((group) => group.getAttribute('aria-label')),
+      ).toEqual(['Add to Customer']);
+      expect(screen.queryAllByRole('combobox')).toEqual([]);
+    });
+
+    it.each(offeredProperties)(
+      'lists what %s can hold and has nothing recorded for',
+      async (id, labels) => {
+        open(id);
+        await userEvent.click(button('Add property'));
+
+        expect(listedToAdd()).toEqual(labels);
+        expect(document.activeElement).toBe(
+          toAdd().getByRole('button', { name: labels[0] }),
+        );
+      },
+    );
+
+    it('leaves a recorded property off the list, and the word off the row once everything is recorded', async () => {
+      open('element-customer');
+      await addProperty('Provides authentication');
+      await userEvent.click(button('Add property'));
+      expect(listedToAdd()).toEqual(['Out of scope']);
+
+      await userEvent.click(toAdd().getByRole('button'));
+
+      expect(screen.queryByRole('button', { name: 'Add property' })).toBeNull();
+      await chooseFrom('Provides authentication', 'Not recorded');
+      expect(document.activeElement).toBe(button('Add property'));
+    });
+
+    it('records from the keyboard, and Escape puts the list away recording nothing', async () => {
+      const user = userEvent.setup();
+      open('element-api');
+      button('Add property').focus();
+      await user.keyboard('{Enter}{ArrowDown}{Escape}');
+      expect(
+        screen.queryByRole('list', { name: 'Properties to add' }),
+      ).toBeNull();
+      expect(document.activeElement).toBe(button('Add property'));
+      expect(modelStore.getState().past).toHaveLength(0);
+
+      await user.keyboard('{Enter}{ArrowDown}{ArrowDown}{Enter}');
+
+      expect(current('element-api')).toHaveProperty('isWebApplication', true);
+      expect(document.activeElement).toBe(
+        screen.getByRole('combobox', { name: 'Web application' }),
+      );
+    });
+
     it.each(flagCases)(
-      'views, sets, changes and clears %s %s with undo and redo',
+      'records, changes and takes out %s %s with undo and redo',
       async (id, label, field) => {
-        await open(id);
-        expect(
-          screen.getByRole('combobox', { name: label }).textContent,
-        ).toContain('Not recorded');
-        await chooseFrom(label, 'Yes');
+        const flag = () => screen.queryByRole('combobox', { name: label });
+        open(id);
+        expect(flag()).toBeNull();
+        await addProperty(label);
         expect(current(id)).toHaveProperty(field, true);
+        expect(flag()?.textContent).toMatch(/^Yes\b/u);
+        expect(document.activeElement).toBe(flag());
         await chooseFrom(label, 'No');
         expect(current(id)).toHaveProperty(field, false);
         await chooseFrom(label, 'Not recorded');
         expect(current(id)).not.toHaveProperty(field);
-        act(() => {
-          dispatch(Action.Undo());
-        });
-        expect(
-          screen.getByRole('combobox', { name: label }).textContent,
-        ).toMatch(/^No\b/u);
+        expect(flag()).toBeNull();
+        expect(document.activeElement).toBe(button('Add property'));
+        undo();
+        expect(flag()?.textContent).toMatch(/^No\b/u);
         act(() => {
           dispatch(Action.Redo());
         });
-        expect(
-          screen.getByRole('combobox', { name: label }).textContent,
-        ).toContain('Not recorded');
+        expect(flag()).toBeNull();
         expect(modelStore.getState().past).toHaveLength(3);
       },
     );
@@ -142,77 +285,186 @@ describe(
       'distinguishes absent, empty and populated %s %s text',
       async (id, label, field) => {
         const user = userEvent.setup();
-        await open(id);
+        open(id);
         expect(screen.queryByRole('textbox', { name: label })).toBeNull();
-        await chooseFrom(`${label} recording`, 'Recorded');
+        await addProperty(label);
         expect(current(id)).toHaveProperty(field, '');
-        await user.type(
-          screen.getByRole('textbox', { name: label }),
-          'custom value{Enter}',
-        );
+        expect(document.activeElement).toBe(textbox(label));
+        await user.keyboard('custom value{Enter}');
         expect(current(id)).toHaveProperty(field, 'custom value');
         await user.tab();
         expect(modelStore.getState().past).toHaveLength(2);
-        await chooseFrom(`${label} recording`, 'Not recorded');
+        await user.click(button(`Remove ${label}`));
         expect(current(id)).not.toHaveProperty(field);
-        act(() => {
-          dispatch(Action.Undo());
-        });
-        expect(
-          screen.getByRole('textbox', { name: label }).getAttribute('value'),
-        ).toBe('custom value');
+        expect(screen.queryByRole('textbox', { name: label })).toBeNull();
+        expect(document.activeElement).toBe(button('Add property'));
+        expect(modelStore.getState().past).toHaveLength(3);
+        undo();
+        expect(textbox(label)).toHaveProperty('value', 'custom value');
       },
     );
+
+    it('leaves the list of properties one Tab stop, on the one last reached', async () => {
+      const user = userEvent.setup();
+      open('element-api');
+      await user.click(button('Add property'));
+      await user.keyboard('{ArrowDown}');
+
+      const stops = toAdd()
+        .getAllByRole('button')
+        .filter(({ tabIndex }) => tabIndex === 0);
+      expect(stops).toEqual([document.activeElement]);
+      expect(stops[0].textContent).toBe(listedToAdd()[1]);
+    });
+
+    it.each([
+      ['flag', 'element-api', 'Web application'],
+      ['text', 'element-api', 'Privilege level'],
+      ['relationship', 'element-order-flow', 'Crossed trust boundaries'],
+      ['scope', 'element-api', 'Out of scope'],
+    ])(
+      'hands focus to the add word when an undo takes out the %s holding it',
+      async (_, id, label) => {
+        open(id);
+        await addProperty(label);
+        expect(document.activeElement).not.toBe(button('Add property'));
+
+        undo();
+
+        expect(document.activeElement).toBe(button('Add property'));
+      },
+    );
+
+    it('hands focus to the add word when an undo hides the reason field holding it', async () => {
+      open('element-api');
+      await addProperty('Out of scope');
+      act(() => {
+        textbox('Reason out of scope').focus();
+      });
+
+      undo();
+
+      expect(document.activeElement).toBe(button('Add property'));
+    });
+
+    it('leaves focus on the property reached by leaving a reason that goes once it is cleared', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState(
+          redrawn(base, (element) =>
+            element.id === 'element-api'
+              ? { ...element, outOfScope: false, reasonOutOfScope: 'Hosted.' }
+              : element,
+          ),
+        ),
+        true,
+      );
+      open('element-api');
+      await addProperty('Privilege level');
+      await user.clear(textbox('Reason out of scope'));
+      fireEvent.blur(textbox('Reason out of scope'), {
+        relatedTarget: textbox('Privilege level'),
+      });
+
+      expect(
+        screen.queryByRole('textbox', { name: 'Reason out of scope' }),
+      ).toBeNull();
+      expect(document.activeElement).not.toBe(button('Add property'));
+    });
+
+    it('leaves focus where it is when an undo takes out a property that does not hold it', async () => {
+      const user = userEvent.setup();
+      open('element-api');
+      await addProperty('Web application');
+      await user.click(textbox('Description of Order API'));
+
+      undo();
+
+      expect(document.activeElement).toBe(textbox('Description of Order API'));
+    });
+
+    it('says so where a relationship has no target to choose, and Escape closes that list alone', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState({
+          ...base,
+          elements: base.elements.filter(
+            ({ kind }) => kind !== 'trust-boundary',
+          ),
+        }),
+        true,
+      );
+      open('element-order-flow');
+      await addProperty('Crossed trust boundaries');
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('dialog').textContent).toBe('No valid targets.');
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(line('Crossed trust boundaries'));
+    });
 
     it('retains refused text through closing and selection changes, and clears it when corrected', async () => {
       const drafts: ElementPropertyDrafts = new Map();
       const user = userEvent.setup();
-      const shown = await open('element-api', drafts);
-      await chooseFrom('Privilege level recording', 'Recorded');
-      await user.type(
-        screen.getByRole('textbox', { name: 'Privilege level' }),
-        `bad${softHyphen}{Enter}`,
+      const shown = open('element-api', drafts);
+      await addProperty('Privilege level');
+      await user.keyboard(`bad${softHyphen}{Enter}`);
+      expect(textbox('Privilege level').getAttribute('aria-invalid')).toBe(
+        'true',
       );
-      expect(
-        screen
-          .getByRole('textbox', { name: 'Privilege level' })
-          .getAttribute('aria-invalid'),
-      ).toBe('true');
       expect(current('element-api')).toHaveProperty('privilegeLevel', '');
       shown.unmount();
-      const elsewhere = await open('element-db', drafts);
+      const elsewhere = open('element-db', drafts);
       elsewhere.unmount();
-      render(
-        <ElementPropertiesEditor
-          elementId={elementId('element-api')}
-          drafts={drafts}
-        />,
+      open('element-api', drafts);
+      expect(textbox('Privilege level')).toHaveProperty(
+        'value',
+        `bad${softHyphen}`,
       );
-      expect(
-        screen
-          .getByRole('textbox', { name: 'Privilege level' })
-          .getAttribute('value'),
-      ).toBe(`bad${softHyphen}`);
-      await user.clear(
-        screen.getByRole('textbox', { name: 'Privilege level' }),
+      expect(textbox('Privilege level').getAttribute('aria-invalid')).toBe(
+        'true',
       );
-      await user.type(
-        screen.getByRole('textbox', { name: 'Privilege level' }),
-        'user{Enter}',
-      );
+      await user.clear(textbox('Privilege level'));
+      await user.type(textbox('Privilege level'), 'user{Enter}');
       expect(current('element-api')).toHaveProperty('privilegeLevel', 'user');
-      expect(
-        screen
-          .getByRole('textbox', { name: 'Privilege level' })
-          .getAttribute('aria-invalid'),
-      ).toBe('false');
+      expect(textbox('Privilege level').getAttribute('aria-invalid')).toBe(
+        'false',
+      );
+    });
+
+    it('retains an invalid draft when leaving its field opens another, and drops it once the property is taken out', async () => {
+      const drafts: ElementPropertyDrafts = new Map();
+      const user = userEvent.setup();
+      open('element-api', drafts);
+      await addProperty('Privilege level');
+      await user.keyboard(`bad${softHyphen}`);
+      await user.click(button('Add property'));
+      expect(listedToAdd()).not.toContain('Privilege level');
+      expect(textbox('Privilege level')).toHaveProperty(
+        'value',
+        `bad${softHyphen}`,
+      );
+      expect(textbox('Privilege level').getAttribute('aria-invalid')).toBe(
+        'true',
+      );
+      expect(current('element-api')).toHaveProperty('privilegeLevel', '');
+      expect(drafts.get(elementId('element-api'))?.size).toBe(1);
+
+      await user.click(button('Remove Privilege level'));
+      expect(drafts.get(elementId('element-api'))?.size).toBe(0);
+      undo();
+      expect(textbox('Privilege level')).toHaveProperty('value', '');
+      expect(textbox('Privilege level').getAttribute('aria-invalid')).toBe(
+        'false',
+      );
     });
 
     it.each([
       [
         'element-order-flow',
         'Crossed trust boundaries',
-        'crossed trust boundary',
         'trustBoundaryIds',
         'Service perimeter',
         'element-perimeter',
@@ -221,7 +473,6 @@ describe(
       [
         'element-perimeter',
         'Contained elements',
-        'contained element',
         'containedElements',
         'Order API',
         'element-api',
@@ -230,7 +481,6 @@ describe(
       [
         'element-perimeter',
         'Crossing flows',
-        'crossing flow',
         'crossingFlows',
         'Submit order',
         'element-order-flow',
@@ -238,45 +488,66 @@ describe(
       ],
     ])(
       'edits %s %s from valid targets and preserves recorded empty lists',
-      async (id, label, item, field, allowed, allowedId, excluded) => {
+      async (id, label, field, allowed, allowedId, excluded) => {
         const user = userEvent.setup();
-        await open(id);
-        await chooseFrom(`${label} recording`, 'Recorded');
+        open(id);
+        await addProperty(label);
         expect(current(id)).toHaveProperty(field, []);
-        await user.click(
-          screen.getByRole('combobox', {
-            name: `Add to ${label.toLowerCase()}`,
-          }),
-        );
-        expect(screen.getByRole('option', { name: allowed })).toBeDefined();
-        expect(screen.queryByRole('option', { name: excluded })).toBeNull();
-        await user.click(screen.getByRole('option', { name: allowed }));
-        const group = within(screen.getByRole('group', { name: label }));
-        await user.click(
-          group.getByRole('button', { name: 'Add relationship' }),
-        );
+        expect(document.activeElement).toBe(button(`${label} None`));
+        await user.click(button(`${label} None`));
+        expect(
+          targets(label).queryByRole('button', { name: excluded }),
+        ).toBeNull();
+        const option = targets(label).getByRole('button', { name: allowed });
+        expect(option.getAttribute('aria-pressed')).toBe('false');
+        await user.click(option);
         expect(current(id)).toHaveProperty(field, [allowedId]);
-        await user.click(
-          group.getByRole('button', { name: 'Add relationship' }),
-        );
-        expect(group.getAllByRole('button', { name: /^Remove/u })).toHaveLength(
-          2,
-        );
-        await user.click(
-          group.getByRole('button', { name: `Remove ${item} 1` }),
-        );
-        await user.click(
-          group.getByRole('button', { name: `Remove ${item} 1` }),
-        );
+        expect(option.getAttribute('aria-pressed')).toBe('true');
+        expect(button(`${label} ${allowed}`)).toBeDefined();
+        await user.click(option);
         expect(current(id)).toHaveProperty(field, []);
-        await chooseFrom(`${label} recording`, 'Not recorded');
+        expect(button(`${label} None`)).toBeDefined();
+        expect(modelStore.getState().past).toHaveLength(3);
+        await user.click(button(`Remove ${label}`));
         expect(current(id)).not.toHaveProperty(field);
-        act(() => {
-          dispatch(Action.Undo());
-        });
+        undo();
         expect(current(id)).toHaveProperty(field, []);
       },
     );
+
+    it('names a target held twice once, and takes it out whole as one undo step', async () => {
+      const [, api, db] = drawnAt(base);
+      modelStore.setState(
+        initialState(
+          redrawn(base, (element) =>
+            element.kind === 'trust-boundary' &&
+            element.id === 'element-perimeter'
+              ? { ...element, containedElements: [api.id, db.id, api.id] }
+              : element,
+          ),
+        ),
+        true,
+      );
+      const user = userEvent.setup();
+      open('element-perimeter');
+      await user.click(button('Contained elements Order API, Order database'));
+      const option = targets('Contained elements').getByRole('button', {
+        name: 'Order API',
+      });
+      await user.click(option);
+      expect(current('element-perimeter')).toHaveProperty('containedElements', [
+        db.id,
+      ]);
+      expect(modelStore.getState().past).toHaveLength(1);
+
+      await user.click(option);
+
+      expect(current('element-perimeter')).toHaveProperty('containedElements', [
+        db.id,
+        api.id,
+      ]);
+    });
+
     it('offers a flow left unlabelled among the crossing flows by its ends', async () => {
       act(() => {
         dispatch(
@@ -286,38 +557,31 @@ describe(
           }),
         );
       });
-      const user = userEvent.setup();
-      await open('element-perimeter');
-      await chooseFrom('Crossing flows recording', 'Recorded');
-      await user.click(
-        screen.getByRole('combobox', { name: 'Add to crossing flows' }),
-      );
+      open('element-perimeter');
+      await addProperty('Crossing flows');
+      await userEvent.click(line('Crossing flows'));
       expect(
-        screen.getByRole('option', {
+        targets('Crossing flows').getByRole('button', {
           name: 'Flow from Customer to a free point',
         }),
       ).toBeDefined();
     });
+
     it('offers an element of another diagram among the contained elements, naming that diagram beside it', async () => {
       modelStore.setState(
         { ...initialState(sharedModel), activeDiagram: diagramId('overview') },
         true,
       );
-      const user = userEvent.setup();
-      await open('payments-zone');
-      await user.click(
-        screen.getByRole('combobox', { name: 'Add to contained elements' }),
-      );
+      open('payments-zone');
+      await userEvent.click(line('Contained elements'));
       expect(
-        screen.getByRole('option', {
+        targets('Contained elements').getByRole('button', {
           name: 'Fraud check Payments',
         }),
       ).toBeDefined();
       expect(
-        screen
-          .getByRole('option', { name: 'Web app' })
-          .getAttribute('aria-describedby'),
-      ).toBeNull();
+        targets('Contained elements').getByRole('button', { name: 'Web app' }),
+      ).toBeDefined();
     });
 
     it('distinguishes same-named relationship targets by ID', async () => {
@@ -327,26 +591,27 @@ describe(
       };
       modelStore.setState(initialState(drawnOnto(base, [duplicate])), true);
       const user = userEvent.setup();
-      await open('element-perimeter');
-      await chooseFrom('Contained elements recording', 'Recorded');
-      await user.click(
-        screen.getByRole('combobox', { name: 'Add to contained elements' }),
-      );
+      open('element-perimeter');
+      await addProperty('Contained elements');
+      await user.click(line('Contained elements'));
       expect(
-        screen.getByRole('option', { name: 'Order API (element-api)' }),
+        targets('Contained elements').getByRole('button', {
+          name: 'Order API (element-api)',
+        }),
       ).toBeDefined();
       await user.click(
-        screen.getByRole('option', { name: 'Order API (element-duplicate)' }),
-      );
-      await user.click(
-        within(
-          screen.getByRole('group', { name: 'Contained elements' }),
-        ).getByRole('button', { name: 'Add relationship' }),
+        targets('Contained elements').getByRole('button', {
+          name: 'Order API (element-duplicate)',
+        }),
       );
       expect(current('element-perimeter')).toHaveProperty('containedElements', [
         'element-duplicate',
       ]);
+      expect(
+        button('Contained elements Order API (element-duplicate)'),
+      ).toBeDefined();
     });
+
     it('keeps final labels distinct when names imitate ID suffixes and numbered labels', async () => {
       const queue = { ...drawnAt(base)[1], name: 'Queue' };
       const added = [
@@ -374,180 +639,82 @@ describe(
         true,
       );
       const user = userEvent.setup();
-      await open('element-perimeter');
-      await chooseFrom('Contained elements recording', 'Recorded');
-      await user.click(
-        screen.getByRole('combobox', { name: 'Add to contained elements' }),
-      );
-      const options = screen.getAllByRole('option');
+      open('element-perimeter');
+      await addProperty('Contained elements');
+      await user.click(line('Contained elements'));
+      const options = targets('Contained elements').getAllByRole('button');
       expect(new Set(options.map((option) => option.textContent)).size).toBe(
         options.length,
       );
       await user.click(
-        screen.getByRole('option', { name: '2: Queue (element-api)' }),
+        targets('Contained elements').getByRole('button', {
+          name: '2: Queue (element-api)',
+        }),
       );
-      const add = within(
-        screen.getByRole('group', { name: 'Contained elements' }),
-      ).getByRole('button', { name: 'Add relationship' });
-      await user.click(add);
-      await chooseFrom('Add to contained elements', '7: Queue (element-api)');
-      await user.click(add);
+      await user.click(
+        targets('Contained elements').getByRole('button', {
+          name: '8: Queue (element-api)',
+        }),
+      );
       expect(current('element-perimeter')).toHaveProperty('containedElements', [
         'element-api',
         'element-lookalike',
       ]);
     });
 
-    it('keeps keyboard focus when a relationship changes and when its last row is removed', async () => {
+    it('keeps keyboard focus on a target as it goes in and out, on the line once its list closes, and on the add word once the property is taken out', async () => {
       const user = userEvent.setup();
-      await open('element-order-flow');
-      await chooseFrom('Crossed trust boundaries recording', 'Recorded');
-      await user.click(
-        screen.getByRole('button', { name: 'Add relationship' }),
-      );
-      await chooseFrom('Crossed trust boundary 1', 'Billing zone');
-      await waitFor(() => {
-        expect(document.activeElement).toBe(
-          screen.getByRole('combobox', { name: 'Crossed trust boundary 1' }),
-        );
+      open('element-order-flow');
+      await addProperty('Crossed trust boundaries');
+      await user.keyboard('{Enter}{ArrowDown}{Enter}');
+      expect(current('element-order-flow')).toHaveProperty('trustBoundaryIds', [
+        'element-billing-zone',
+      ]);
+      const option = targets('Crossed trust boundaries').getByRole('button', {
+        name: 'Billing zone',
       });
-      screen
-        .getByRole('button', { name: 'Remove crossed trust boundary 1' })
-        .focus();
+      expect(document.activeElement).toBe(option);
       await user.keyboard('{Enter}');
-      await waitFor(() => {
-        expect(document.activeElement).toBe(
-          screen.getByRole('button', { name: 'Add relationship' }),
-        );
-      });
       expect(current('element-order-flow')).toHaveProperty(
         'trustBoundaryIds',
         [],
       );
-    });
-    it('mounts fields on first opening and retains them through later collapses', async () => {
-      const user = userEvent.setup();
-      render(<ElementPropertiesEditor elementId={elementId('element-api')} />);
-      const trigger = screen.getByRole('button', {
-        name: 'Security properties',
-      });
-      const content = within(trigger.parentElement ?? trigger);
-      expect(content.queryAllByRole('combobox', { hidden: true })).toHaveLength(
-        0,
-      );
-      await user.click(trigger);
-      const controls = content.getAllByRole('combobox', { hidden: true });
-      expect(controls.length).toBeGreaterThan(0);
-      await user.click(trigger);
-      expect(content.queryAllByRole('combobox')).toHaveLength(0);
-      expect(content.getAllByRole('combobox', { hidden: true })).toEqual(
-        controls,
-      );
-    });
-
-    it('retains an invalid draft when leaving its field also collapses the disclosure', async () => {
-      const user = userEvent.setup();
-      await open('element-api');
-      await chooseFrom('Privilege level recording', 'Recorded');
-      await user.type(
-        screen.getByRole('textbox', { name: 'Privilege level' }),
-        `bad${softHyphen}`,
-      );
-      await user.click(
-        screen.getByRole('button', { name: 'Security properties' }),
-      );
+      expect(document.activeElement).toBe(option);
+      await user.keyboard('{Escape}');
       await waitFor(() => {
-        expect(
-          screen
-            .getByRole('button', { name: 'Security properties' })
-            .getAttribute('aria-expanded'),
-        ).toBe('true');
+        expect(document.activeElement).toBe(line('Crossed trust boundaries'));
       });
-      expect(
-        screen
-          .getByRole('textbox', { name: 'Privilege level' })
-          .getAttribute('value'),
-      ).toBe(`bad${softHyphen}`);
-      expect(
-        screen
-          .getByRole('textbox', { name: 'Privilege level' })
-          .getAttribute('aria-invalid'),
-      ).toBe('true');
-      expect(current('element-api')).toHaveProperty('privilegeLevel', '');
+      await user.tab();
+      expect(document.activeElement).toBe(
+        button('Remove Crossed trust boundaries'),
+      );
+      await user.keyboard('{Enter}');
+      expect(document.activeElement).toBe(button('Add property'));
     });
 
-    describe.each(locales)('a relationship row in %s', (locale) => {
+    describe.each(locales)('in %s', (locale) => {
       const t = inLocale(locale);
 
       withLanguage(locale);
 
-      it.each(relationships)(
-        'names the first of %s %s and its removal after that one item, in the singular',
-        async (id, relationship, names) => {
+      it.each(clearedByButton)(
+        'records %s %s from the list and names its row and its removal',
+        async (id, fact, names) => {
           const [row, removal] = names[locale];
-          await open(id);
-          const group = await recorded(t, relationship);
-          await userEvent.click(
-            group.getByRole('button', { name: t('panel.add-relationship') }),
+          const user = userEvent.setup();
+          open(id);
+          await user.click(button(t('panel.add-property')));
+          await user.click(
+            within(
+              screen.getByRole('list', { name: t('panel.properties-to-add') }),
+            ).getByRole('button', { name: t(`fields.${fact}`) }),
           );
-          expect(group.getByRole('combobox', { name: row })).toBeDefined();
-          expect(group.getByRole('button', { name: removal })).toBeDefined();
-        },
-      );
-    });
-
-    describe('in French', () => {
-      const french = inLocale('fr-CA');
-
-      withLanguage('fr-CA');
-
-      it.each([
-        ['element-api', 'privilege-level'],
-        ['element-order-flow', 'protocol'],
-      ] as const)(
-        'words the recording of %s %s in the message of that field, so no "de" lands before its label',
-        async (id, fact) => {
-          await open(id);
-          await chooseFrom(
-            french(`fields.recording-of-${fact}`),
-            french('enums.recorded'),
-          );
-          expect(
-            screen.getByRole('textbox', { name: french(`fields.${fact}`) }),
-          ).toBeDefined();
-        },
-      );
-
-      it.each(relationships)(
-        'words the recording of and the addition to %s %s in the messages of that relationship, so no "de" or "à" lands before its label',
-        async (id, relationship) => {
-          await open(id);
-          const group = await recorded(french, relationship);
-          expect(
-            group.getByRole('combobox', {
-              name: french(`fields.add-to-${relationship}`),
-            }),
-          ).toBeDefined();
-        },
-      );
-    });
-
-    describe('in Swedish', () => {
-      withLanguage('sv');
-
-      it.each([
-        ['element-api', 'Angivande av behörighetsnivå'],
-        ['element-order-flow', 'Angivande av protokoll'],
-        ['element-order-flow', 'Angivande av korsade förtroendegränser'],
-        ['element-perimeter', 'Angivande av innehållna objekt'],
-        ['element-perimeter', 'Angivande av korsande flöden'],
-      ])(
-        'names a recording control of %s "%s", its label in lower case',
-        async (id, recording) => {
-          await open(id);
-          expect(
-            screen.getByRole('combobox', { name: recording }),
-          ).toBeDefined();
+          const focused = document.activeElement;
+          expect([
+            ...screen.queryAllByRole('button', { name: row }),
+            ...screen.queryAllByRole('textbox', { name: row }),
+          ]).toEqual([focused]);
+          expect(button(removal)).toBeDefined();
         },
       );
     });

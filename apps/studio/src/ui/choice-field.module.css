@@ -25,6 +25,12 @@
   padding: var(--saer-space-2);
 }
 
+.none {
+  margin: 0;
+  padding: var(--saer-space-2) var(--saer-space-3);
+  color: var(--saer-colour-text-muted);
+}
+
 .list {
   margin: 0;
   list-style: none;

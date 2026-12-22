@@ -15,14 +15,19 @@ import {
   viewportTransform,
 } from './canvas.fixtures.js';
 import {
+  chromeCard,
   editAnnouncement,
   menuButton,
   menuItem,
   nodeNamed,
   openPlaceholder,
+  openTwoDiagrams,
   placeholder,
   selectByKeyboard,
+  selectNode,
+  storefront,
   threatPanel,
+  threatSummary,
 } from './studio.fixtures.js';
 
 test(
@@ -42,10 +47,7 @@ test(
       await actor.tap();
       await expect(actor).toHaveClass(/selected/u);
       const panel = threatPanel(page);
-      const expand = panel.getByRole('button', {
-        name: 'Expand pane',
-        exact: true,
-      });
+      const expand = panel.getByRole('button', { name: /Expand pane$/u });
       await expect(expand).toHaveAttribute('aria-expanded', 'false');
       if (expanded) {
         await expand.tap();
@@ -87,53 +89,87 @@ test(
 );
 
 test(
-  'selection leaves a high side drawer that expands and preserves drafts when collapsed',
+  'a selected element leaves a bar at the foot with its name and its threat counts, whose press unfolds the pane',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await selectNode(page, storefront.shopper);
+    const panel = threatPanel(page);
+    const bar = panel.getByRole('button', {
+      name: 'Shopper 1 threat, 1 open Expand pane',
+      exact: true,
+    });
+    await expect(bar).toHaveAttribute('aria-expanded', 'false');
+    await expect(threatSummary(page, storefront.takeover)).toHaveCount(0);
+
+    const folded = await screenBoxOf(panel);
+    const chrome = await screenBoxOf(chromeCard(page));
+    const zoom = await screenBoxOf(
+      page.getByRole('region', { name: 'Zoom and fit' }),
+    );
+    const width = page.viewportSize()?.width ?? 0;
+    expect(folded.x).toBeGreaterThanOrEqual(0);
+    expect(folded.x + folded.width).toBeLessThanOrEqual(width);
+    expect(folded.height).toBeLessThan(65);
+    expect(folded.y).toBeGreaterThan(chrome.y + chrome.height);
+    expect(boxesOverlap(folded, zoom)).toBe(false);
+
+    await bar.tap();
+
+    await expect(
+      panel.getByRole('button', { name: 'Collapse pane', exact: true }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    await expect(threatSummary(page, storefront.takeover)).toBeVisible();
+    await expect(bar).toHaveCount(0);
+  },
+);
+
+test(
+  'the pane of a selection keeps its drafts while folded, and T unfolds it on Add threat',
   { tag: '@phone-only' },
   async ({ page }) => {
     await openPlaceholder(page);
     await selectByKeyboard(page, placeholder.actor);
     const panel = threatPanel(page);
-    const expand = panel.getByRole('button', {
-      name: 'Expand pane',
+    const expand = panel.getByRole('button', { name: /Expand pane$/u });
+    const collapse = panel.getByRole('button', {
+      name: 'Collapse pane',
       exact: true,
     });
+    const add = panel.getByRole('button', { name: 'Add threat', exact: true });
     await expect(expand).toBeVisible();
     await expect(expand).toHaveAttribute('aria-expanded', 'false');
-    await expect(
-      panel.getByRole('button', { name: 'Add a threat', exact: true }),
-    ).toHaveCount(0);
-    const collapsed = await panel.boundingBox();
-    const chrome = await page.getByTestId('chrome-card').boundingBox();
-    expect(collapsed?.width).toBeLessThan(70);
-    expect(collapsed?.y).toBeLessThan(
-      (chrome?.y ?? 0) + (chrome?.height ?? 0) + 24,
-    );
+    await expect(add).toHaveCount(0);
     const viewport = await viewportTransform(page);
     await expand.tap();
-    await expect(
-      panel.getByRole('button', { name: 'Collapse pane', exact: true }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    await panel
-      .getByRole('button', { name: 'Add a threat', exact: true })
-      .tap();
-    const title = panel.getByRole('textbox', { name: 'Title', exact: true });
-    await title.fill('A retained draft');
-    await panel
-      .getByRole('button', { name: 'Collapse pane', exact: true })
-      .tap();
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+
+    await add.tap();
+    const finder = panel.getByRole('textbox', {
+      name: 'Find or write a threat',
+      exact: true,
+    });
+    await finder.fill('A retained draft');
+    await collapse.tap();
     await expect(expand).toBeVisible();
     await expand.tap();
+    await expect(finder).toHaveValue('A retained draft');
+
+    await finder.press('Enter');
+    const title = panel.getByRole('textbox', { name: 'Title', exact: true });
     await expect(title).toHaveValue('A retained draft');
+    await title.fill('A retained title');
+    await collapse.tap();
+    await expect(expand).toBeVisible();
+    await expand.tap();
+    await expect(title).toHaveValue('A retained title');
     expect(await viewportTransform(page)).toBe(viewport);
     await audit(page, 'expanded mobile threat drawer');
-    await panel
-      .getByRole('button', { name: 'Collapse pane', exact: true })
-      .tap();
+
+    await collapse.tap();
     await nodeNamed(page, placeholder.actor).focus();
     await page.keyboard.press('t');
-    await expect(
-      panel.getByRole('button', { name: 'Add a threat', exact: true }),
-    ).toBeFocused();
+    await expect(add).toBeFocused();
   },
 );
 

@@ -18,7 +18,7 @@ import { ownKeys } from './adding.js';
 import styles from './record-finder.module.css';
 
 type RecordFinderProps<Id extends string> = {
-  readonly noun: 'mitigation' | 'assumption';
+  readonly noun: 'mitigation' | 'assumption' | 'threat';
   readonly choices: readonly Choice<Id>[];
   readonly onPick: (id: Id) => void;
   readonly onWrite: (text: string) => void;

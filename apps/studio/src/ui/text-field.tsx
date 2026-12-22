@@ -126,6 +126,7 @@ type TextFieldProps = {
   readonly onChange?: () => void;
   readonly onCommit: (text: string) => void;
   readonly onRefused: (refused: RefusedDraft | undefined) => void;
+  readonly quiet?: boolean;
   readonly ref?: Ref<HTMLInputElement>;
 };
 
@@ -185,7 +186,7 @@ function controlProps(
  * accessible name and names the field in a refusal, and `shownLabel` replaces
  * the drawn label, an empty one drawing none. `placeholder` shows while the
  * field is empty. `held` opens the field on a refused draft instead of
- * `value`.
+ * `value`. A `quiet` one reads as text until it has focus.
  */
 export function TextField({
   label,
@@ -196,6 +197,7 @@ export function TextField({
   onChange,
   onCommit,
   onRefused,
+  quiet = false,
   ref,
 }: TextFieldProps) {
   const { t } = useTranslator();
@@ -220,7 +222,7 @@ export function TextField({
     >
       <input
         {...controlProps(named, shownLabel, fieldId, refusalId, refusal)}
-        className={styles.input}
+        className={quiet ? `${styles.input} ${styles.quiet}` : styles.input}
         onBlur={commit}
         onChange={(event) => {
           onChange?.();
@@ -241,7 +243,7 @@ export function TextField({
   );
 }
 
-type ProseFieldProps = Omit<TextFieldProps, 'ref'> & {
+type ProseFieldProps = Omit<TextFieldProps, 'ref' | 'quiet'> & {
   readonly compact?: boolean;
   readonly look?: 'field' | 'text' | 'title';
   readonly ref?: RefObject<HTMLTextAreaElement | null>;

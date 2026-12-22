@@ -1,15 +1,18 @@
 import { elementsById } from '@saerskriven/model';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useKeeps } from '../files/capabilities.js';
 import { MenuCommand } from '../files/menu-items.js';
+import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { useModelStore } from '../store/store.js';
+import { AddWords, useAddingWords } from './adding.js';
 import { AlsoOn } from './also-on.js';
 import { ElementActions } from './element-actions.js';
 import {
   ElementPropertiesEditor,
   type ElementPropertyDrafts,
 } from './element-properties.js';
-import { PanelFrame } from './panel-frame.js';
+import { PanelFrame, PanelPage } from './panel-frame.js';
 import { PanelTabContent, type PanelTab } from './panel-tabs.js';
 import { unconfirmedOn } from './records.js';
 import { ThreatList, type HeldDrafts } from './threat-list.js';
@@ -48,6 +51,10 @@ export function ThreatPanel({
   onCover,
 }: ThreatPanelProps) {
   const threatCount = useModelStore((state) => attachedThreats(state).length);
+  const openCount = useModelStore(
+    (state) =>
+      attachedThreats(state).filter(({ status }) => status === 'open').length,
+  );
   const unconfirmedCount = useModelStore((state) =>
     unconfirmedOn(state.present, subject.element.id),
   );
@@ -57,8 +64,15 @@ export function ThreatPanel({
   if (focusing && collapsed) {
     setCollapsed(false);
   }
-  const addControl = useRef<HTMLButtonElement>(null);
-  const { t } = useTranslator();
+  const words = useAddingWords();
+  const adding = words.addingOf('threat');
+  const { home } = adding;
+  const { t, locale } = useTranslator();
+  const keepsStrays = useKeeps('threats-on-boundaries-and-notes');
+  const keepsThreats =
+    keepsStrays ||
+    (subject.element.kind !== 'trust-boundary' &&
+      subject.element.kind !== 'text');
 
   if (focusing && tab !== 'threats') {
     setTab('threats');
@@ -68,9 +82,9 @@ export function ThreatPanel({
     if (!focusing) {
       return;
     }
-    addControl.current?.focus();
+    home();
     onFocused();
-  }, [focusing, onFocused]);
+  }, [focusing, home, onFocused]);
 
   const frame = {
     collapsed,
@@ -88,6 +102,7 @@ export function ThreatPanel({
   } as const;
 
   const { element } = subject;
+  const heading = elementHeading(element, elementsById(elements), t);
   return (
     <PanelFrame
       {...frame}
@@ -100,12 +115,32 @@ export function ThreatPanel({
         />
       }
       lastActions={<MenuCommand command="delete-from-model" />}
-      heading={elementHeading(element, elementsById(elements), t)}
+      heading={heading}
       subheading={<AlsoOn elementId={element.id} />}
+      summary={new Intl.ListFormat(locale, { type: 'unit' }).format([
+        t('panel.threat-count', { count: threatCount }),
+        ...(openCount > 0 ? [t('panel.open-count', { count: openCount })] : []),
+      ])}
       tabs={{ tab, onTab: setTab, threatCount, unconfirmedCount }}
     >
       <PanelTabContent tab={tab} value="threats">
-        <ThreatList drafts={drafts} element={element} home={addControl} />
+        <PanelPage
+          foot={
+            <AddWords
+              adds={keepsThreats ? ['threat'] : []}
+              label={t('panel.add-to', { name: heading })}
+              words={words}
+            >
+              <NotKept
+                features={
+                  keepsThreats ? [] : ['threats-on-boundaries-and-notes']
+                }
+              />
+            </AddWords>
+          }
+        >
+          <ThreatList adding={adding} drafts={drafts} element={element} />
+        </PanelPage>
       </PanelTabContent>
       <PanelTabContent tab={tab} value="details">
         <ElementPropertiesEditor

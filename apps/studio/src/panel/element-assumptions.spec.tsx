@@ -1,7 +1,11 @@
 import { elementOf, type ElementId } from '@saerskriven/model';
+import { softHyphen } from '@saerskriven/model/fixtures';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { resetAnnouncements } from '../canvas/announcements.js';
+import {
+  currentAnnouncement,
+  resetAnnouncements,
+} from '../canvas/announcements.js';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
 import {
@@ -25,8 +29,14 @@ import {
 import {
   chooseFrom,
   editorTimeout,
-  existingOptions,
+  linkRecord,
+  refusedProse,
+  writeRecord,
 } from './panel.fixtures.js';
+import {
+  ElementPropertiesEditor,
+  type ElementPropertyDrafts,
+} from './element-properties.js';
 import { ThreatPanel } from './threat-panel.js';
 
 const showPanel = (selection: ElementId): void => {
@@ -88,17 +98,19 @@ describe(
       cleanup();
     });
 
-    it('opens an empty row on Add, and its first commit adds one unconfirmed assumption on the element alone, which one undo removes', async () => {
+    it('writes one unconfirmed assumption on the element alone, open with focus on its row, which one undo removes', async () => {
       const user = userEvent.setup();
       showPanel(processElement);
       await showDetails(user);
+      expect(screen.queryByRole('group', { name: /^Assumptions/u })).toBeNull();
 
       await user.click(button('Add assumption'));
-      expect(document.activeElement).toBe(textbox('Assumption 1'));
+      expect(document.activeElement).toBe(
+        textbox('Find or write an assumption'),
+      );
       expect(present()).toBe(recordedModel);
 
-      await user.keyboard('The admin port listens on localhost only.');
-      await user.tab();
+      await user.keyboard('The admin port listens on localhost only.{Enter}');
 
       expect(present().assumptions.at(-1)).toMatchObject({
         prose: 'The admin port listens on localhost only.',
@@ -107,9 +119,74 @@ describe(
         elements: [processElement],
         appliesToModel: false,
       });
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', {
+          name: 'Assumption 1, The admin port listens on localhost only.',
+          expanded: true,
+        }),
+      );
+      expect(
+        screen.queryByRole('textbox', { name: 'Find or write an assumption' }),
+      ).toBeNull();
+      expect(currentAnnouncement().message).toBe('Assumption 1 added.');
       expect(undoable()).toBe(1);
       undo();
       expect(present()).toBe(recordedModel);
+    });
+
+    it('puts the field away on Escape with focus back on its word, writing nothing', async () => {
+      const user = userEvent.setup();
+      showPanel(processElement);
+      await showDetails(user);
+
+      await user.click(button('Add assumption'));
+      await user.keyboard('The admin port{Escape}');
+
+      expect(document.activeElement).toBe(button('Add assumption'));
+      expect(screen.queryByRole('group', { name: /^Assumptions/u })).toBeNull();
+      expect(present()).toBe(recordedModel);
+    });
+
+    it('keeps text the model refuses in the field, with the reason announced', async () => {
+      const user = userEvent.setup();
+      showPanel(processElement);
+      await showDetails(user);
+
+      await writeRecord('assumption', refusedProse);
+
+      const finder = textbox('Find or write an assumption');
+      expect(finder).toHaveProperty('value', refusedProse);
+      expect(finder.getAttribute('aria-invalid')).toBe('true');
+      expect(currentAnnouncement().message).toContain(
+        'Find or write an assumption',
+      );
+      expect(present()).toBe(recordedModel);
+    });
+
+    it('holds a refused edit of an assumption through a remount', async () => {
+      const user = userEvent.setup();
+      const drafts: ElementPropertyDrafts = new Map();
+      linkToProcess();
+      const before = present();
+      const editor = (
+        <ElementPropertiesEditor drafts={drafts} elementId={processElement} />
+      );
+      const shown = render(editor);
+      await user.click(foldedAssumption());
+      await user.click(textbox('Assumption 1'));
+      await user.keyboard(softHyphen);
+      await user.tab();
+      expect(textbox('Assumption 1').getAttribute('aria-invalid')).toBe('true');
+      shown.unmount();
+
+      render(editor);
+
+      expect(textbox('Assumption 1')).toHaveProperty(
+        'value',
+        `${recordedModel.assumptions[0].prose}${softHyphen}`,
+      );
+      expect(textbox('Assumption 1').getAttribute('aria-invalid')).toBe('true');
+      expect(present()).toBe(before);
     });
 
     it('links an existing assumption, keeping its threat links, and says on its row that a threat holds it too', async () => {
@@ -117,11 +194,7 @@ describe(
       showPanel(processElement);
       await showDetails(user);
 
-      await user.click(
-        screen.getByRole('button', { name: 'Existing assumption' }),
-      );
-      await user.click(existingOptions()[0]);
-      await user.click(button('Link existing assumption'));
+      await linkRecord('assumption', recordedModel.assumptions[0].prose);
 
       expect(present().assumptions).toMatchObject([
         {
@@ -130,7 +203,9 @@ describe(
           elements: [processElement],
         },
       ]);
+      expect(undoable()).toBe(1);
       expect(describedNumbers(foldedAssumption())).toEqual([1]);
+      expect(document.activeElement).toBe(foldedAssumption());
     });
 
     it('keeps an assumption on its threat when its element link goes', async () => {
@@ -205,9 +280,10 @@ describe(
       showPanel(actorElement);
       await showDetails(user);
 
-      expect(screen.queryByRole('button', { name: /^Assumption 1/u })).toBe(
-        null,
-      );
+      expect(
+        screen.queryByRole('button', { name: /^Assumption 1/u }),
+      ).toBeNull();
+      expect(screen.queryByRole('group', { name: /^Assumptions/u })).toBeNull();
       expect(button('Add assumption')).toBeDefined();
     });
   },

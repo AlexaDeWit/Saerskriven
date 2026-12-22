@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { audit } from './accessibility.fixtures.js';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 import {
+  addProperty,
+  addRecord,
   attachments,
   chooseFile,
   chooseInPanel,
@@ -16,19 +18,26 @@ import {
   handleOn,
   menuButton,
   menuItem,
+  modelPanel,
   nameField,
   nodeNamed,
   openFallback,
   openMenu,
+  openModelPanel,
   openPlaceholder,
   openShopperTakeover,
   openText,
   openTwoDiagrams,
   panelControl,
+  panelField,
   placeByClick,
   placeholder,
   savedFromMenu,
+  selectByKeyboard,
+  showDetails,
+  storefront,
   tabTo,
+  threatPanel,
   twoDiagrams,
 } from './studio.fixtures.js';
 
@@ -86,6 +95,102 @@ test('the studio carries no violation with the threat register open beside the m
   await audit(page, 'showing the threat register beside the model panel');
   await page.emulateMedia({ colorScheme: 'dark' });
   await audit(page, 'showing the threat register in the dark scheme');
+});
+
+test('the studio carries no violation with the threat register open alone, whole or filtered, in either scheme', async ({
+  page,
+}) => {
+  await openTwoDiagrams(page);
+  await page.keyboard.press(registeredChords['threat-register'][0]);
+  const register = page.getByRole('region', {
+    name: 'Threat register',
+    exact: true,
+  });
+  await expect(register.getByRole('table')).toBeVisible();
+
+  await audit(page, 'showing the threat register');
+  await register
+    .getByRole('combobox', { name: 'Severity' })
+    .selectOption('high');
+  await expect(
+    register.getByRole('button', { name: 'Refund policy abused', exact: true }),
+  ).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await audit(page, 'showing the filtered threat register in the dark scheme');
+});
+
+test("the studio carries no violation with the model's page open, a threat on the whole model open on it, or a threat being found for it, in either scheme", async ({
+  page,
+}) => {
+  await openTwoDiagrams(page);
+  await openModelPanel(page);
+  const model = modelPanel(page);
+  const threat = model.getByRole('button', {
+    name: /Card data disclosed in transit/u,
+  });
+  await expect(threat).toBeVisible();
+
+  await audit(page, "showing the model's page");
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await audit(page, "showing the model's page in the dark scheme");
+
+  await threat.click();
+  await expect(threat).toHaveAttribute('aria-expanded', 'true');
+  await audit(page, 'showing an open threat on the whole model');
+
+  await model.getByRole('button', { name: 'Add threat', exact: true }).click();
+  await expect(foundRecords(page, model).first()).toBeVisible();
+  await audit(page, 'finding a threat for the whole model');
+});
+
+test('the studio carries no violation with the Details of a flow empty, holding something of every kind, or offering properties to add', async ({
+  page,
+}) => {
+  await openTwoDiagrams(page);
+  await selectByKeyboard(
+    page,
+    /^browse the catalogue and fill a basket, flow/u,
+  );
+  await showDetails(page);
+  await audit(page, 'showing Details with nothing recorded');
+
+  for (const property of [
+    'Encrypted flow',
+    'Protocol',
+    'Crossed trust boundaries',
+    'Out of scope',
+  ]) {
+    await addProperty(page, property);
+  }
+  await panelField(page, 'textbox', 'Protocol').fill('HTTPS');
+  await panelField(page, 'textbox', 'Reason out of scope').fill(
+    'The browser team keeps its own model.',
+  );
+  await addRecord(page, 'assumption', 'The page is served over one origin.');
+  await threatPanel(page)
+    .getByRole('group', { name: /^Add to /u })
+    .getByRole('button', { name: 'Add link' })
+    .click();
+  await panelField(page, 'textbox', 'Label').fill('Catalogue design');
+  await panelField(page, 'textbox', 'Web address').fill(
+    'https://wiki.example.com/catalogue',
+  );
+  await page.keyboard.press('Enter');
+  await panelControl(page, 'Add tag').click();
+  await panelField(page, 'textbox', 'New tag').fill('checkout');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(panelControl(page, 'Remove tag checkout')).toBeVisible();
+
+  await audit(page, 'showing Details with something of every kind recorded');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await audit(page, 'showing recorded Details in the dark scheme');
+
+  await panelControl(page, 'Add property').click();
+  await expect(
+    threatPanel(page).getByRole('list', { name: 'Properties to add' }),
+  ).toBeVisible();
+  await audit(page, 'offering the properties to add');
 });
 
 test('the studio carries no violation with the panel open mid-drag', async ({
@@ -204,23 +309,43 @@ test('the studio carries no violation with the menu open', async ({ page }) => {
   await audit(page, 'showing the menu asking before it opens a file');
 });
 
-test('an open Existing list carries no violation with long labels', async ({
+test('the list of a relationship carries no violation, whole or with no match', async ({
   page,
 }) => {
-  await openShopperTakeover(page);
-  await existingField(page, 'Existing threat').click();
+  await openTwoDiagrams(page);
+  await selectByKeyboard(page, storefront.shopNetwork);
+  await showDetails(page);
+  await addProperty(page, 'Contained elements');
+  await existingField(page, 'Contained elements').click();
   await expect(existingList(page)).toBeVisible();
 
-  await audit(page, 'showing the open Existing threat list', '[role="dialog"]');
+  await audit(
+    page,
+    'showing the open Contained elements list',
+    '[role="dialog"]',
+  );
 
   await page.keyboard.type('zzz');
   await expect(existingList(page)).toHaveCount(0);
 
   await audit(
     page,
-    'showing the Existing threat filter with no match',
+    'showing the Contained elements filter with no match',
     '[role="dialog"]',
   );
+});
+
+test('the panel carries no violation while a threat is being found, or written with no match', async ({
+  page,
+}) => {
+  await openShopperTakeover(page);
+  await panelControl(page, 'Add threat').click();
+  await expect(foundRecords(page).first()).toBeVisible();
+  await audit(page, 'finding a threat');
+
+  await page.keyboard.type('zzz');
+  await expect(foundRecords(page)).toHaveCount(0);
+  await audit(page, 'writing a threat that nothing matches');
 });
 
 test('an open threat carries no violation with a record being found, or its list of elements open', async ({
