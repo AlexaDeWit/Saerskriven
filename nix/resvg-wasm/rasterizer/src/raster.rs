@@ -56,7 +56,10 @@ fn fall_back_to_first(fonts: &mut usvg::fontdb::Database) {
 }
 
 pub(crate) fn rasterize(svg: &[u8], long_edge: u32) -> Result<Raster, String> {
-    let tree = usvg::Tree::from_data(svg, &options()).map_err(|refusal| refusal.to_string())?;
+    let offered = FONTS.with_borrow(Arc::clone);
+    let fonts = usvg::FontdbResolver::new(move || offered);
+    let tree = usvg::Tree::from_data(svg, &usvg::Options::default(), &resolvers(&fonts))
+        .map_err(|refusal| refusal.to_string())?;
     let scale = scale_of(tree.size(), long_edge);
     let width = pixels(tree.size().width() * scale);
     let height = pixels(tree.size().height() * scale);
@@ -100,16 +103,16 @@ fn encoded(pixmap: tiny_skia::Pixmap) -> Result<Vec<u8>, png::EncodingError> {
 // default resolve_data takes a data URL's bytes as an image, and an SVG among
 // them as a nested document. Its default resolve_string treats any other href
 // as a file path, on a target with no syscall to reach one. Both answer None
-// here. These options do not reach the SVG glyphs of a face add_font took:
+// here. These resolvers do not reach the SVG glyphs of a face add_font took:
 // usvg parses each with its own defaults, so a data URL image in one resolves.
-fn options<'a>() -> usvg::Options<'a> {
-    let mut options = usvg::Options {
-        fontdb: FONTS.with_borrow(Arc::clone),
-        ..usvg::Options::default()
-    };
-    options.image_href_resolver.resolve_data = Box::new(|_mime, _data, _options| None);
-    options.image_href_resolver.resolve_string = Box::new(|_href, _options| None);
-    options
+fn resolvers(fonts: &usvg::FontdbResolver) -> usvg::Resolvers<'_> {
+    usvg::Resolvers {
+        image_href: usvg::ImageHrefResolver {
+            resolve_data: Box::new(|_mime, _data, _options, _resolvers| None),
+            resolve_string: Box::new(|_href, _options, _resolvers| None),
+        },
+        font: fonts,
+    }
 }
 
 fn scale_of(size: usvg::Size, long_edge: u32) -> f32 {
