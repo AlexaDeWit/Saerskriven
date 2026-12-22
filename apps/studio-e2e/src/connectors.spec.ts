@@ -23,7 +23,8 @@ import {
   runFromMenu,
   selectByKeyboard,
   selectNode,
-  stepThroughOptions,
+  flowTargets,
+  startFlow,
   storefront,
 } from './studio.fixtures.js';
 
@@ -107,9 +108,8 @@ test('the start-flow chord draws a flow from the selected element', async ({
   await openTwoDiagrams(page);
   await selectByKeyboard(page, storefront.webShop);
 
-  await page.keyboard.press(registeredChords['start-flow'][0]);
-  await expect(page.getByRole('listbox')).toBeVisible();
-  await stepThroughOptions(page, 'ArrowDown');
+  await startFlow(page);
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
 
   await expect(page.locator(flows)).toHaveCount(8);
@@ -121,11 +121,10 @@ test('escape cancels a flow the chord started and leaves the selection', async (
   await openTwoDiagrams(page);
   const selected = await selectByKeyboard(page, storefront.webShop);
 
-  await page.keyboard.press(registeredChords['start-flow'][0]);
-  await expect(page.getByRole('listbox')).toBeVisible();
+  await startFlow(page);
   await page.keyboard.press(registeredChords['select-tool'][1]);
 
-  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(flowTargets(page)).toHaveCount(0);
   await expect(page.locator(flows)).toHaveCount(7);
   await expect(selected).toHaveClass(/selected/u);
 });

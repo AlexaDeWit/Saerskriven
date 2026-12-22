@@ -15,6 +15,7 @@ import {
   diagramTitleField,
   featureCompleteFile,
   foundRecords,
+  flowTargets,
   handleOn,
   menuButton,
   menuItem,
@@ -35,6 +36,7 @@ import {
   savedFromMenu,
   selectByKeyboard,
   showDetails,
+  startFlow,
   storefront,
   tabTo,
   threatPanel,
@@ -381,7 +383,7 @@ test('the studio carries no violation with the diagram switcher open, or its tit
   await audit(page, 'editing the diagram title');
 });
 
-test('the studio carries no violation with an element selected, its connect listbox open, or a flow selected', async ({
+test('the studio carries no violation with an element selected, its list of flow targets open, or a flow selected', async ({
   page,
 }) => {
   await openPlaceholder(page);
@@ -392,12 +394,11 @@ test('the studio carries no violation with an element selected, its connect list
 
   await audit(page, 'showing a selected element and its handles');
 
-  await page.keyboard.press(registeredChords['start-flow'][0]);
-  await expect(page.getByRole('listbox')).toBeVisible();
+  await startFlow(page);
 
-  await audit(page, 'showing the open connect listbox', '[role="listbox"]');
+  await audit(page, 'showing the list a flow can run to');
 
-  await page.getByRole('option', { name: 'Store' }).press('Enter');
+  await flowTargets(page).getByRole('button', { name: 'Store' }).press('Enter');
   await expect(
     page.getByRole('group', {
       name: /^New flow, flow, from Actor to Store/u,

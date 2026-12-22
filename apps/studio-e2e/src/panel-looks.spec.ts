@@ -8,6 +8,7 @@ import {
   existingList,
   expandPane,
   expandThreat,
+  flowTargets,
   foundRecords,
   openMenu,
   openModelPanel,
@@ -20,6 +21,7 @@ import {
   selectionToolbar,
   selectNode,
   showDetails,
+  startFlow,
   storefront,
   threatPanel,
 } from './studio.fixtures.js';
@@ -91,8 +93,23 @@ test(
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('shortcut-reference')).toHaveCount(0);
 
-    await selectNode(page, storefront.webShop);
+    const webShop = await selectNode(page, storefront.webShop);
     await keep('An element selected');
+    await webShop.press('Shift+F10');
+    await expect(page.getByRole('menu')).toBeVisible();
+    await keep('Right-click menu of an element');
+    await closeMenu(page);
+    await page.keyboard.press(registeredChords['edit-geometry'][0]);
+    await expect(
+      page.getByRole('region', { name: 'Position and size' }),
+    ).toBeVisible();
+    await keep('Position and size');
+    await page.keyboard.press('Escape');
+    await startFlow(page);
+    await page.keyboard.press('ArrowDown');
+    await keep('Drawing a flow');
+    await page.keyboard.press('Escape');
+    await expect(flowTargets(page)).toHaveCount(0);
     await expandPane(page);
     await keep('Threats of an element');
     await openPanelActions(page);

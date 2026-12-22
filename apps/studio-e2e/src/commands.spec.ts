@@ -390,14 +390,14 @@ test('macOS uses Command shortcuts and Shift-Command-Z for redo', async ({
   await page.keyboard.press(registeredChords['reconnect-source'][0]);
   await expect(
     page
-      .getByRole('region', { name: 'Flow endpoint' })
+      .getByRole('region', { name: 'Change flow source' })
       .getByRole('combobox', { name: 'Source' }),
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await page.keyboard.press(registeredChords['reconnect-target'][0]);
   await expect(
     page
-      .getByRole('region', { name: 'Flow endpoint' })
+      .getByRole('region', { name: 'Change flow target' })
       .getByRole('combobox', { name: 'Target' }),
   ).toBeFocused();
   await page.keyboard.press('Escape');
