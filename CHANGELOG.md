@@ -7,12 +7,18 @@
 - **canvas,mcp:** route a diagram's flows at right angles ([#954](https://github.com/AlexaDeWit/Saerskriven/pull/954))
 - **canvas,mcp:** lay out a diagram's elements in layers inside its boundaries ([#955](https://github.com/AlexaDeWit/Saerskriven/pull/955), [#935](https://github.com/AlexaDeWit/Saerskriven/issues/935))
 - ⚠️ **formats,studio,mcp,cli:** capabilities follow the open file format, with a convert step ([#962](https://github.com/AlexaDeWit/Saerskriven/pull/962), [#959](https://github.com/AlexaDeWit/Saerskriven/issues/959))
-- **mcp:** batch forward references, relationship edits, compare and drawing checks ([#934](https://github.com/AlexaDeWit/Saerskriven/pull/934), [#924](https://github.com/AlexaDeWit/Saerskriven/issues/924), [#926](https://github.com/AlexaDeWit/Saerskriven/issues/926), [#923](https://github.com/AlexaDeWit/Saerskriven/issues/923), [#927](https://github.com/AlexaDeWit/Saerskriven/issues/927))
+- **cli,mcp:** batch forward references, relationship edits, compare and drawing checks ([#934](https://github.com/AlexaDeWit/Saerskriven/pull/934), [#924](https://github.com/AlexaDeWit/Saerskriven/issues/924), [#926](https://github.com/AlexaDeWit/Saerskriven/issues/926), [#923](https://github.com/AlexaDeWit/Saerskriven/issues/923), [#927](https://github.com/AlexaDeWit/Saerskriven/issues/927))
+  `saer compare` reports the records that two Saerskriven YAML models hold under
+  one id and that differ. It exits 3 where any does.
 - ⚠️ **mcp:** bound every read result to 16 KB, with a coverage summary and a paged register ([#947](https://github.com/AlexaDeWit/Saerskriven/pull/947), [#940](https://github.com/AlexaDeWit/Saerskriven/issues/940), [#938](https://github.com/AlexaDeWit/Saerskriven/issues/938), [#939](https://github.com/AlexaDeWit/Saerskriven/issues/939), [#937](https://github.com/AlexaDeWit/Saerskriven/issues/937))
 - **mcp:** navigate a large model by its structure ([#948](https://github.com/AlexaDeWit/Saerskriven/pull/948), [#941](https://github.com/AlexaDeWit/Saerskriven/issues/941), [#943](https://github.com/AlexaDeWit/Saerskriven/issues/943), [#942](https://github.com/AlexaDeWit/Saerskriven/issues/942), [#944](https://github.com/AlexaDeWit/Saerskriven/issues/944))
 - **mcp:** cut what the tool catalogue costs an agent ([#968](https://github.com/AlexaDeWit/Saerskriven/pull/968), [#965](https://github.com/AlexaDeWit/Saerskriven/issues/965))
 - ⚠️ **mcp:** group the tool catalogue by what an agent is doing ([#978](https://github.com/AlexaDeWit/Saerskriven/pull/978), [#975](https://github.com/AlexaDeWit/Saerskriven/issues/975))
-- **model,formats,studio,mcp,render:** assumptions on elements, links, and tags ([#956](https://github.com/AlexaDeWit/Saerskriven/pull/956), [#922](https://github.com/AlexaDeWit/Saerskriven/issues/922), [#928](https://github.com/AlexaDeWit/Saerskriven/issues/928), [#929](https://github.com/AlexaDeWit/Saerskriven/issues/929))
+- **model,formats,studio,mcp,cli,render:** assumptions on elements, links, and tags ([#956](https://github.com/AlexaDeWit/Saerskriven/pull/956), [#922](https://github.com/AlexaDeWit/Saerskriven/issues/922), [#928](https://github.com/AlexaDeWit/Saerskriven/issues/928), [#929](https://github.com/AlexaDeWit/Saerskriven/issues/929))
+  `saer render --tag` keeps the threats that carry a tag, or are on an element
+  that carries it, in a Markdown or PDF register. Saerskriven 0.11.0 and earlier
+  do not read links, tags or the elements of an assumption, and their studio
+  saves the file without them, so open such a file with 1.0.0 or later.
 - **studio:** make each row of the top card one Tab stop ([#932](https://github.com/AlexaDeWit/Saerskriven/pull/932), [#834](https://github.com/AlexaDeWit/Saerskriven/issues/834))
 - **studio:** find an item in the pickers and the register by typing ([#983](https://github.com/AlexaDeWit/Saerskriven/pull/983), [#980](https://github.com/AlexaDeWit/Saerskriven/issues/980), [#981](https://github.com/AlexaDeWit/Saerskriven/issues/981), [#982](https://github.com/AlexaDeWit/Saerskriven/issues/982))
 - **studio:** put each command on the thing it acts on ([#988](https://github.com/AlexaDeWit/Saerskriven/pull/988), [#984](https://github.com/AlexaDeWit/Saerskriven/issues/984))
@@ -40,22 +46,32 @@
   are removed. A share link already sent no longer opens a model in the hosted
   studio.
 - **mcp:** group the tool catalogue by what an agent is doing ([#978](https://github.com/AlexaDeWit/Saerskriven/pull/978), [#975](https://github.com/AlexaDeWit/Saerskriven/issues/975))
-  Eight tools replace the previous fifteen, and every name changes. A host
-  approval rule on an old name matches nothing, so update it.
+  Eight tools replace the thirteen of 0.11.0, and every name changes. A host
+  approval rule on an old name matches nothing, so update it. `saer_change`,
+  which replaces `saer_edit`, takes `changes` in place of `edits`, and creates,
+  patches and deletes records with `put` and `remove`.
   [The MCP documentation](https://github.com/AlexaDeWit/Saerskriven/blob/v1.0.0/docs/mcp.md#tools) gives the new
   name of each old tool.
 - **formats,studio,mcp,cli:** capabilities follow the open file format, with a convert step ([#962](https://github.com/AlexaDeWit/Saerskriven/pull/962), [#959](https://github.com/AlexaDeWit/Saerskriven/issues/959))
-  `saer_change`, which replaces `saer_edit`, refuses a batch that adds what the
-  Threat Dragon format does not keep to a Threat Dragon file. `saer_edit` wrote
-  the file and reported the loss. Convert the file with `saer_new` and
-  `action: import`, then change the converted file.
+  While a Threat Dragon file is open, the studio leaves off what that format
+  does not keep, such as links, tags, accents and new assumptions. Convert to a
+  Saerskriven model, in the menu, turns everything on again.
+  [The studio documentation](https://github.com/AlexaDeWit/Saerskriven/blob/v1.0.0/docs/studio.md)
+  lists what is left off.
+  `saer_change` refuses a batch that adds what the format does not keep to a
+  Threat Dragon file, where `saer_edit` wrote the file and reported the loss.
+  Convert the file with `saer_new` and `action: import`, then change the
+  converted file.
   `saer validate` on a Threat Dragon file prints a second line on standard
   output, which names what the format does not keep. Its exit code is unchanged.
 - **mcp:** bound every read result to 16 KB, with a coverage summary and a paged register ([#947](https://github.com/AlexaDeWit/Saerskriven/pull/947), [#940](https://github.com/AlexaDeWit/Saerskriven/issues/940), [#938](https://github.com/AlexaDeWit/Saerskriven/issues/938), [#939](https://github.com/AlexaDeWit/Saerskriven/issues/939), [#937](https://github.com/AlexaDeWit/Saerskriven/issues/937))
-  The `coverage` report of `saer_report` answers with a summary, and gives a
-  full list only for the `section` that names it. The `register` report,
-  `saer://register` and the `review_model` prompt give a paged overview table
-  when the whole register passes 16 KB.
+  The `coverage` report of `saer_report` answers with counts. Its `unanalyzed`,
+  `perElement` and `drawing` lists come back, paged, only for the `section` that
+  names them. To list the open threats, use `saer_find` with `type: threats` and
+  `status: open`. When the register passes 16 KB, the `register` report gives
+  its overview table, paged, and `saer://register` gives the first page alone.
+  The `review_model` prompt gives the overview table when the register does not
+  fit beside its coverage summary.
 
 ### ❤️ Thank You
 

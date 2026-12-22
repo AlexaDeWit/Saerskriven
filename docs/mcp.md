@@ -142,20 +142,24 @@ Eight tools are registered, grouped by what an agent is doing:
 | `saer_change_help` | Gives the fields and the rules of a kind of change, and reads no file       |
 | `saer_new`         | Writes a new model file, empty or converted from another format             |
 
-Every tool name changed from the previous release, which registered fifteen
-tools, so a host approval rule naming an old tool matches nothing and needs
-the new name:
+Every tool name changed from v0.11.0, which registered thirteen tools, so a
+host approval rule naming an old tool matches nothing and needs the new name:
 
-| Previous tools                                                       | Now                                                                            |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `saer_inspect`                                                       | `saer_overview`, which carries a coverage summary too                          |
-| `saer_search_elements`, `saer_search_threats`, `saer_search_records` | `saer_find` with `type` `elements`, `threats` or `records`                     |
-| `saer_get_element`, `saer_get_threat`                                | `saer_get`                                                                     |
-| `saer_register`, `saer_coverage`, `saer_validate`, `saer_compare`    | `saer_report` with `report` `register`, `coverage`, `divergences` or `compare` |
-| `saer_render_diagram`                                                | `saer_draw`                                                                    |
-| `saer_edit`                                                          | `saer_change`                                                                  |
-| `saer_create`, `saer_import`                                         | `saer_new` with `action` `create` or `import`                                  |
-| `saer_share_link`                                                    | None                                                                           |
+| Tools in v0.11.0                                                     | Now                                                                 |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `saer_inspect`                                                       | `saer_overview`, which carries a coverage summary too               |
+| `saer_search_elements`, `saer_search_threats`, `saer_search_records` | `saer_find` with `type` `elements`, `threats` or `records`          |
+| `saer_get_threat`                                                    | `saer_get`                                                          |
+| `saer_register`, `saer_coverage`, `saer_validate`                    | `saer_report` with `report` `register`, `coverage` or `divergences` |
+| `saer_render_diagram`                                                | `saer_draw`                                                         |
+| `saer_edit`                                                          | `saer_change`                                                       |
+| `saer_create`, `saer_import`                                         | `saer_new` with `action` `create` or `import`                       |
+| `saer_share_link`                                                    | None                                                                |
+
+`saer_change` takes its batch as `changes`, where `saer_edit` took `edits`. A
+`put` creates or patches a record and a `remove` deletes one, in place of an op
+for each kind of record edit ([put and remove](#put-and-remove)). The ops that
+change a drawing keep their names.
 
 The four that read a model and `saer_change_help` are annotated read-only.
 `saer_draw`, `saer_change` and `saer_new` are not, and of those only
@@ -454,7 +458,8 @@ sources read in December 2026, leave the output schema out of it and use it,
 where they use it at all, to check a result. So the input side is what an
 agent pays for in tokens, and the output schemas cost only bytes on the wire.
 
-Grouping the fifteen tools of the previous release into eight took the names,
+Grouping the tools into eight, from the thirteen of v0.11.0 and two added since,
+took the names,
 descriptions and input schemas from 86,208 bytes to 11,720, about 3,000
 tokens. `saer_change` advertises a change as its `op` and, for a `put` or a
 `remove`, its `record`, and nothing more. The call reads each change by the
