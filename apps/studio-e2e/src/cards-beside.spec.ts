@@ -64,7 +64,7 @@ test(
   { tag: '@phone-only' },
   async ({ page }) => {
     await openTwoDiagrams(page);
-    await selectByKeyboard(page, storefront.webShop);
+    const element = await selectByKeyboard(page, storefront.webShop);
 
     for (const { name, open } of cards) {
       await open(page);
@@ -77,6 +77,7 @@ test(
         page.viewportSize()?.width ?? 0,
       );
       expect(drawn.y + drawn.height).toBeLessThanOrEqual(bar.y);
+      expect(boxesOverlap(drawn, await screenBoxOf(element))).toBe(false);
       await page.keyboard.press('Escape');
     }
   },

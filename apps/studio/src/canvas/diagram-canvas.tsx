@@ -436,6 +436,7 @@ export function DiagramCanvas({
         placement.pointerUp(event);
       }}
       onTouchEndCapture={elementMenu.touchEnd}
+      onTouchMoveCapture={elementMenu.touchMove}
     >
       <style>{themedCanvasStylesheet}</style>
       <VisuallyHidden id={keyboardDescriptionId}>

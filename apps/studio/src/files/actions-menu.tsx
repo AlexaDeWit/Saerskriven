@@ -55,7 +55,8 @@ export function ActionsMenu({
 /**
  * The same menu opened at a point of the window, `at`, rather than from an
  * icon, for as long as it is mounted. Closing it calls `onClose`, and
- * `onReturn` to place focus where neither an item nor a press elsewhere has.
+ * `onReturn` to place focus where neither an item, a press elsewhere nor the
+ * same menu opened again has.
  */
 export function ActionsMenuAt({
   label,
@@ -71,7 +72,7 @@ export function ActionsMenuAt({
   readonly children: ReactNode;
 }) {
   const elsewhere = useCallback((): boolean => {
-    if (!focusOpenEditor() && !focusPlaced()) {
+    if (!focusOpenEditor() && document.activeElement === document.body) {
       onReturn();
     }
     return true;

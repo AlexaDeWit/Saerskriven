@@ -21,8 +21,9 @@ import {
   placeByClick,
   placeholder,
   selectNode,
+  startFlow,
+  flowTargets,
 } from './studio.fixtures.js';
-import { registeredChords } from './chords.fixtures.js';
 
 const drawnFlow = /^New flow, flow, from Actor to Store/u;
 
@@ -57,8 +58,8 @@ const expectSpanned = (outline: Box, frame: Box): void => {
 
 const drawFlow = async (page: Page): Promise<Locator> => {
   await selectNode(page, placeholder.actor);
-  await page.keyboard.press(registeredChords['start-flow'][0]);
-  await page.getByRole('option', { name: 'Store' }).press('Enter');
+  await startFlow(page);
+  await flowTargets(page).getByRole('button', { name: 'Store' }).press('Enter');
   const flow = nodeNamed(page, drawnFlow);
   await expect(flow).toHaveClass(/selected/u);
   return flow;

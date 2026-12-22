@@ -7,7 +7,7 @@ import {
   heldElements,
   processElement,
 } from '../store/store.fixtures.js';
-import { dispatch } from '../store/store.js';
+import { dispatch, modelStore } from '../store/store.js';
 import { openCanvas } from './canvas.fixtures.js';
 import { currentConnecting, startFlow } from './connecting.js';
 import { DiagramCanvas } from './diagram-canvas.js';
@@ -59,17 +59,58 @@ describe('FlowTargetChooser', () => {
     expect(currentConnecting().open).toBe(false);
   });
 
-  it('finds a target from what is typed on the list, and Enter on it draws the flow', async () => {
+  it('finds a target from what is typed on the list, and Enter draws the flow to the closest', async () => {
     const user = userEvent.setup();
     show();
 
     await user.keyboard('stud');
     expect(offered()).toEqual(['Studio']);
-    await user.keyboard('{ArrowDown}');
     expect(currentConnecting().towards).toBe(processElement);
     await user.keyboard('{Enter}');
 
     expect(heldElements()).toBe(7);
+  });
+
+  it('says so where there is nothing to draw a flow to', () => {
+    act(() => {
+      dispatch(
+        Action.RemoveElements({
+          elementIds: modelStore
+            .getState()
+            .present.elements.map(({ id }) => id)
+            .filter((id) => id !== actorElement),
+          decimals: undefined,
+        }),
+      );
+      dispatch(Action.Select({ elementIds: [actorElement] }));
+    });
+    show();
+
+    expect(card().textContent).toContain('nothing else to draw a flow to');
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('draws nothing on Enter while no target matches', async () => {
+    const user = userEvent.setup();
+    show();
+
+    await user.keyboard('zzz{Enter}');
+
+    expect(heldElements()).toBe(6);
+    expect(currentConnecting()).toMatchObject({
+      open: true,
+      towards: undefined,
+    });
+  });
+
+  it('keeps Escape after a press on its heading', async () => {
+    const user = userEvent.setup();
+    show();
+
+    await user.click(screen.getByRole('heading', { name: /^Flow from/u }));
+    await user.keyboard('{Escape}');
+
+    expect(currentConnecting().open).toBe(false);
   });
 
   it('ends the flow on Escape, on a press elsewhere, when focus leaves, and when its source goes', async () => {

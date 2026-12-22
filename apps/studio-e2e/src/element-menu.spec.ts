@@ -3,8 +3,10 @@ import { audit } from './accessibility.fixtures.js';
 import {
   canvasSettled,
   centreOf,
+  placeOf,
   screenBoxOf,
   touchDown,
+  touchFingers,
   touchSession,
   touchUp,
 } from './canvas.fixtures.js';
@@ -52,18 +54,40 @@ test('Shift+F10 opens it from the keyboard, and Rename puts the name in its fiel
   await expect(nameField(page, 'Web shop')).toBeFocused();
 });
 
-test('a long press opens it, and lifting the finger leaves it open', async ({
+test('a right click on another element while it is open moves it there', async ({
+  page,
+}) => {
+  await openTwoDiagrams(page);
+  await canvasSettled(page);
+
+  const shopper = nodeNamed(page, storefront.shopper);
+
+  await nodeNamed(page, storefront.webShop).click({ button: 'right' });
+  await expect(page.getByRole('menu', { name: /Web shop$/u })).toBeVisible();
+  await shopper.click({ button: 'right' });
+
+  const second = page.getByRole('menu', { name: /Shopper$/u });
+  await expect(second).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(shopper).toBeFocused();
+});
+
+test('a long press opens it, and the finger that opened it moves nothing and leaves it open', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
   await canvasSettled(page);
   const session = await touchSession(page);
-  const at = await centreOf(nodeNamed(page, storefront.webShop));
+  const webShop = nodeNamed(page, storefront.webShop);
+  const at = await centreOf(webShop);
 
   await touchDown(session, at, at);
   await expect(page.getByRole('menu')).toBeVisible();
+  const placed = await placeOf(webShop);
+  await touchFingers(session, 'touchMove', [[1, { x: at.x + 30, y: at.y }]]);
   await touchUp(session);
 
   await expect(page.getByRole('menu')).toBeVisible();
   await expect(menuItem(page, 'Rename')).toBeVisible();
+  expect(await placeOf(webShop)).toBe(placed);
 });

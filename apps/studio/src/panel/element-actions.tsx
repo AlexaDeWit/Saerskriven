@@ -11,10 +11,10 @@ import { renameable } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
 
 /**
- * The commands that edit the one selected element, as its panel's menu holds
- * and the one a right click opens on the canvas hold them. One that does not apply to the element is left out. Each opens a
- * field or a card over the canvas, which `onOpen` hears first, so a pane
- * can make way for it.
+ * The commands that edit the one selected element, which its panel's menu and
+ * the one a right click opens on the canvas both hold. One that does not apply
+ * to the element is left out. Each opens a field or a card over the canvas,
+ * which `onOpen` hears first, so a pane can make way for it.
  */
 export function ElementActions({
   element,

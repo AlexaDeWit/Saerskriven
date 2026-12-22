@@ -79,6 +79,23 @@ describe('ElementMenu', () => {
     });
   });
 
+  it('opens on a second element pressed while the first has its menu', async () => {
+    const user = userEvent.setup();
+    render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
+    await user.pointer({ keys: '[MouseRight]', target: node(actorElement) });
+    expect(screen.getByRole('menu', { name: /Reader$/u })).toBeDefined();
+
+    fireEvent.pointerDown(node(processElement), { button: 2 });
+    fireEvent.contextMenu(node(processElement));
+    await act(async () => {
+      await new Promise((settled) => {
+        setTimeout(settled, 20);
+      });
+    });
+
+    expect(screen.getByRole('menu', { name: /Studio$/u })).toBeDefined();
+  });
+
   it('keeps several selected and offers what acts on them all', () => {
     openCanvas([actorElement, processElement]);
     render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
@@ -138,8 +155,33 @@ describe('ElementMenu', () => {
       wait();
 
       expect(items()).toContain('Rename');
+      const moved = vi.fn<() => void>();
+      node(actorElement).addEventListener('touchmove', moved);
+      fireEvent.touchMove(node(actorElement));
+      expect(moved).not.toHaveBeenCalled();
       expect(fireEvent.touchEnd(node(actorElement))).toBe(false);
       expect(fireEvent.touchEnd(node(actorElement))).toBe(true);
+    });
+
+    it('opens nothing on a press held on a resize control', () => {
+      render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
+      act(() => {
+        dispatch(Action.Select({ elementIds: [actorElement] }));
+      });
+      const control = node(actorElement).querySelector(
+        '.react-flow__resize-control',
+      );
+      expect(control).not.toBeNull();
+
+      fireEvent.pointerDown(control ?? document.body, {
+        button: 0,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: 'touch',
+      });
+      wait();
+
+      expect(screen.queryByRole('menu')).toBeNull();
     });
 
     it('opens nothing on a press that moves or lets go', () => {

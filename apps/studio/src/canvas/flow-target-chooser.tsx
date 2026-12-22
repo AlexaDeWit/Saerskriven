@@ -49,7 +49,8 @@ import styles from './flow-target-chooser.module.css';
  * The list of what a started flow can run to, beside the element it runs from
  * and headed with its name. It is there only while the flow waits for its
  * target. The one the keyboard or the pointer is on is drawn on the canvas by
- * {@link FlowTargetPreview}. Escape ends the flow and hands focus back to the
+ * {@link FlowTargetPreview}, as is the closest to what is typed, which Enter
+ * chooses. Escape ends the flow and hands focus back to the
  * element, and a press or focus elsewhere ends it too.
  */
 export function FlowTargetChooser({
@@ -96,10 +97,12 @@ function TargetCard({
         : [{ ...labelledElement(element, known, t), kind: element.kind }];
     }),
   );
-  const shown = closestFirst(targets, query, ([, text]) => ({
-    name: optionName(text),
-    detail: undefined,
-  }));
+  const matching = (typed: string) =>
+    closestFirst(targets, typed, ([, text]) => ({
+      name: optionName(text),
+      detail: undefined,
+    }));
+  const shown = matching(query);
   const reached = shown.some(([{ id }]) => id === towards)
     ? towards
     : shown.at(0)?.[0].id;
@@ -148,14 +151,23 @@ function TargetCard({
           }
         }}
       >
-        <FilterField
-          matches={shown.length}
-          onChange={(next) => {
-            setQuery(next);
-            headTowards(undefined);
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (reached !== undefined) {
+              commitFlowTarget(reached, source.id);
+            }
           }}
-          query={query}
-        />
+        >
+          <FilterField
+            matches={shown.length}
+            onChange={(next) => {
+              setQuery(next);
+              headTowards(matching(next).at(0)?.[0].id);
+            }}
+            query={query}
+          />
+        </form>
         {targets.length === 0 && (
           <p className={styles.none}>{t('tools.no-flow-target')}</p>
         )}

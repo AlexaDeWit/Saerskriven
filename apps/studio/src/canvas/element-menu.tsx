@@ -41,18 +41,19 @@ type Press = {
 };
 
 /** Whether the primary button is down on something else, as Control on a Mac presses it to ask for the menu. */
-const midDrag = (
-  { buttons, ctrlKey }: MouseEvent<HTMLElement>,
-  touched: Press | undefined,
-): boolean => buttons % 2 === 1 && !ctrlKey && touched === undefined;
+const midDrag = ({ buttons, ctrlKey }: MouseEvent<HTMLElement>): boolean =>
+  buttons % 2 === 1 && !ctrlKey;
+
+const ownGesture = '.react-flow__resize-control, .react-flow__handle';
 
 /**
  * What opens the menu of a drawn element where it is: a right click, a long
  * press, which iOS gives no event of its own, or Shift+F10 on the one with
  * focus. An element that is not selected is selected alone first, and one of
  * several selected keeps them all. It opens in the select tool alone, and
- * `settle` puts back a gesture the press may have begun. A field keeps the
- * browser's own menu.
+ * `settle` puts back a gesture the press may have begun. The finger that
+ * opened it does nothing more until it lifts. A field keeps the browser's own
+ * menu.
  */
 export function useElementMenu(
   elements: ReadonlyMap<string, ElementId>,
@@ -94,22 +95,27 @@ export function useElementMenu(
         return;
       }
       const element = drawnElement(event.target, elements);
+      const touched = press.current !== undefined;
       if (
         element !== undefined &&
-        !midDrag(event, press.current) &&
+        (touched || !midDrag(event)) &&
         openAt({ element, x: event.clientX, y: event.clientY })
       ) {
+        held.current = touched;
         event.preventDefault();
       }
     },
     pointerDown: (event: PointerEvent<HTMLElement>): void => {
       release();
+      if (!event.isPrimary) {
+        return;
+      }
       held.current = false;
       const element = drawnElement(event.target, elements);
       if (
         element === undefined ||
         event.pointerType !== 'touch' ||
-        !event.isPrimary
+        (event.target instanceof Element && event.target.closest(ownGesture))
       ) {
         return;
       }
@@ -127,6 +133,11 @@ export function useElementMenu(
         pointerDistance(event, press.current.start) > longPressReach
       ) {
         release();
+      }
+    },
+    touchMove: (event: TouchEvent<HTMLElement>): void => {
+      if (held.current) {
+        event.stopPropagation();
       }
     },
     touchEnd: (event: TouchEvent<HTMLElement>): void => {

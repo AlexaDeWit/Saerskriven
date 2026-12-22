@@ -1,10 +1,16 @@
 import type { CanvasBounds } from '@saerskriven/canvas';
 import { useStore, useViewport } from '@xyflow/react';
-import { useId, useState, type ReactNode, type RefObject } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useMeasured } from '../ui/measure.js';
 import { besideBox } from './card-placement.js';
 import styles from './card-beside.module.css';
-import { clearOfPanel } from './viewport.js';
 
 /**
  * A card beside what it acts on, `bounds` in the diagram's own units: right of
@@ -30,8 +36,9 @@ export function CardBeside({
 }) {
   const { x, y, zoom } = useViewport();
   const width = useStore((state) => state.width);
-  const height = useStore((state) => state.height);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const room = useRef<HTMLDivElement>(null);
+  const [heights, setHeights] = useState({ top: 0, bottom: 0 });
   const headingId = useId();
   const detailId = useId();
   useMeasured(
@@ -46,6 +53,18 @@ export function CardBeside({
     },
     () => {},
   );
+  useMeasured(
+    room,
+    ({ offsetTop: top, offsetHeight }) => {
+      const bottom = top + offsetHeight;
+      setHeights((previous) =>
+        previous.top === top && previous.bottom === bottom
+          ? previous
+          : { top, bottom },
+      );
+    },
+    () => {},
+  );
   const { left, top } = besideBox(
     {
       minX: x + bounds.x * zoom,
@@ -54,31 +73,46 @@ export function CardBeside({
       maxY: y + (bounds.y + bounds.height) * zoom,
     },
     size,
-    clearOfPanel({ width, height }, panelCover),
+    { width: Math.max(width - panelCover, 0), ...heights },
   );
 
   return (
-    <section
-      aria-labelledby={
-        detail === undefined ? headingId : `${headingId} ${detailId}`
-      }
-      className={styles.card}
-      data-pane=""
-      ref={card}
-      style={{
-        left,
-        top: `clamp(var(--saer-pane-block-start), ${String(top)}px, max(var(--saer-pane-block-start), 100% - 4rem - var(--saer-pane-bar) - ${String(size.height)}px))`,
-      }}
-    >
-      <h2 className={styles.heading} id={headingId}>
-        {heading}
-      </h2>
-      {detail !== undefined && (
-        <p className={styles.detail} id={detailId}>
-          {detail}
-        </p>
-      )}
-      {children}
-    </section>
+    <>
+      <div className={styles.room} ref={room} />
+      <section
+        aria-labelledby={
+          detail === undefined ? headingId : `${headingId} ${detailId}`
+        }
+        className={styles.card}
+        data-pane=""
+        ref={card}
+        style={{ left, top }}
+      >
+        <div
+          className={styles.body}
+          onMouseDown={keepFocus}
+          role="presentation"
+        >
+          <h2 className={styles.heading} id={headingId}>
+            {heading}
+          </h2>
+          {detail !== undefined && (
+            <p className={styles.detail} id={detailId}>
+              {detail}
+            </p>
+          )}
+          {children}
+        </div>
+      </section>
+    </>
   );
 }
+
+const controls = 'input, select, button, label, a';
+
+/** A press on the card's own ground would leave its keys, Escape among them, to the page. */
+const keepFocus = (event: MouseEvent<HTMLElement>): void => {
+  if (event.target instanceof Element && !event.target.closest(controls)) {
+    event.preventDefault();
+  }
+};

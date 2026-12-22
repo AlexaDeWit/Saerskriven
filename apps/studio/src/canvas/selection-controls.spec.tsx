@@ -229,6 +229,17 @@ describe('SelectionControls', () => {
     expect(x.value).toBe('-128.998');
   });
 
+  it('steps an empty field from nought, and leaves an arrow key held with a modifier to the browser', () => {
+    opened('edit-geometry');
+    const x = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'X' });
+    fireEvent.change(x, { target: { value: '' } });
+
+    expect(fireEvent.keyDown(x, { key: 'ArrowUp', altKey: true })).toBe(true);
+    expect(x.value).toBe('');
+    fireEvent.keyDown(x, { key: 'ArrowUp' });
+    expect(x.value).toBe('1');
+  });
+
   it("shows a trust boundary curve's width and height and scales its points to them as one edit", () => {
     openCanvas([boundaryElement], curvedCanvasModel);
     const node = laidOutNode(boundaryElement);

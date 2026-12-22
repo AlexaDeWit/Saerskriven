@@ -36,6 +36,8 @@ import {
   threatPanel,
   toolButton,
   twoDiagramsFile,
+  startFlow,
+  flowTargets,
 } from './studio.fixtures.js';
 import { registeredChords } from './chords.fixtures.js';
 
@@ -298,8 +300,8 @@ test('a flow is drawn by keyboard alone, from the selected element', async ({
   await openPlaceholder(page);
 
   await selectNode(page, placeholder.actor);
-  await page.keyboard.press(registeredChords['start-flow'][0]);
-  await page.getByRole('option', { name: 'Store' }).press('Enter');
+  await startFlow(page);
+  await flowTargets(page).getByRole('button', { name: 'Store' }).press('Enter');
 
   await expect(page.locator('.react-flow__edge')).toHaveCount(2);
   await expect(editAnnouncement(page)).toBeEmpty();

@@ -6,7 +6,7 @@ import {
   sizeSchema,
   storedNumber,
 } from '@saerskriven/model';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { keeps } from '../files/capabilities.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
@@ -199,7 +199,7 @@ export function NumberField({
         }}
         onKeyDown={(event) => {
           const by = steps[event.key];
-          if (by !== undefined) {
+          if (by !== undefined && !chorded(event)) {
             event.preventDefault();
             change(stepped(value, by));
           }
@@ -214,7 +214,15 @@ const steps: Readonly<Partial<Record<string, number>>> = {
   ArrowDown: -1,
 };
 
+const chorded = ({
+  altKey,
+  ctrlKey,
+  metaKey,
+  shiftKey,
+}: KeyboardEvent<HTMLElement>): boolean =>
+  altKey || ctrlKey || metaKey || shiftKey;
+
 function stepped(value: string, by: number): string {
-  const typed = numeric(value);
+  const typed = value.trim() === '' ? 0 : numeric(value);
   return String(storedNumber(typed + by, decimalsOf(typed)));
 }

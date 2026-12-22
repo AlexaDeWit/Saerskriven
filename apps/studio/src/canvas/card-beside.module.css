@@ -1,5 +1,12 @@
-/* The foot keeps clear of the zoom cluster and, on a phone, of the folded
-   pane's bar above it. */
+/* What a card may stand in: under the chrome card, and clear of the zoom
+   cluster and, on a phone, of the folded pane's bar above it. */
+.room {
+  position: absolute;
+  inset-block: var(--saer-pane-block-start) calc(4rem + var(--saer-pane-bar));
+  inline-size: 0;
+  pointer-events: none;
+}
+
 .card {
   position: absolute;
   z-index: 3;
@@ -10,11 +17,14 @@
     100% - var(--saer-pane-block-start) - 4rem - var(--saer-pane-bar)
   );
   overflow: auto;
-  padding: var(--saer-space-3);
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
   background: var(--saer-colour-surface-raised);
   color: var(--saer-colour-text);
+}
+
+.body {
+  padding: var(--saer-space-3);
 }
 
 .heading {
@@ -29,7 +39,7 @@
 }
 
 @media (max-width: 40rem) {
-  :global(:root:has([data-mobile-open='false'])) .card {
+  :global(:root:has([data-mobile-open='false'])) :is(.card, .room) {
     --saer-pane-bar: calc(2.75rem + var(--saer-space-3));
   }
 }

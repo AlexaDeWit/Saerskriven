@@ -600,8 +600,9 @@ boundary, a Note or another flow.
 
 From the keyboard, select an element and run Start a flow: a list of targets
 opens beside it, headed with Flow from and its name. The arrow keys move through
-the list and typing narrows it, and the canvas draws the flow to the target the
-list is on. Enter draws the flow, and Escape cancels. A flow started this way
+the list and typing narrows it, and the canvas shows the flow to the target the
+list is on, or to the closest to what is typed. Enter draws it, and Escape
+cancels. A flow started this way
 follows the route at both ends.
 
 Select one flow to edit its route. While one flow is selected with the Select
@@ -1212,8 +1213,8 @@ Focus moves to the threat open in the model panel, and where none is, or without
 the model panel, back to where it was before the register opened.
 
 The register covers the cards over a selection, such as Reconnect flow, which
-Tab skips while it is open. Position and size, Change flow source and Change
-flow target close the register as they open their card.
+Tab skips while it is open. Position and size, Change flow source, Change flow
+target and Start a flow close the register as they open their card.
 
 ## Keyboard
 
@@ -1277,8 +1278,8 @@ Enter on a focused element selects it, and a second Enter edits its name.
 In the tools row, the accent bar and the selection's toolbar, Left and Right
 move to the next or previous button and Home and End to the first or last, so
 each row is one Tab stop ([Accessibility](#accessibility)). In the list of Add
-existing element, of a word that adds, of what a threat is on and of a
-relationship, Up, Down, Home and End do the same ([Finding an item in a list](#finding-an-item-in-a-list)).
+existing element, of what a flow can run to, of a word that adds, of what a
+threat is on and of a relationship, Up, Down, Home and End do the same ([Finding an item in a list](#finding-an-item-in-a-list)).
 
 ## Accessibility
 
