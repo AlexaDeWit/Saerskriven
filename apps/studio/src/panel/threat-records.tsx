@@ -16,8 +16,10 @@ import { useKeeps } from '../files/capabilities.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { dispatch, modelStore, useModelStore } from '../store/store.js';
+import type { Adding } from './adding.js';
 import { marked, markedWithin } from './marked.js';
 import { PickExisting } from './pick-existing.js';
+import { RecordFinder } from './record-finder.js';
 import { RecordRow, type HeldText } from './record-row.js';
 import {
   editedRecord,
@@ -41,6 +43,7 @@ type RecordGroupProps<Held extends ThreatRecord> = {
   readonly target: RecordTarget<Held>;
   readonly held: HeldText | undefined;
   readonly refusals: ReadonlyMap<string, RefusedText>;
+  readonly adding?: Adding;
   readonly onChange: () => void;
   readonly onRefused: (
     changes: readonly (readonly [RecordFieldName, RefusedText | undefined])[],
@@ -50,6 +53,7 @@ type RecordGroupProps<Held extends ThreatRecord> = {
 type FocusRequest =
   | { readonly kind: 'text'; readonly recordId: string }
   | { readonly kind: 'row'; readonly recordId: string }
+  | { readonly kind: 'written'; readonly recordId: string }
   | { readonly kind: 'add' }
   | {
       readonly kind: 'unlinked';
@@ -69,12 +73,16 @@ type FocusRequest =
  * assumptions adds none and is left off while it holds none. A mitigation
  * that already holds another status shows its status, offering that one and
  * the one the format reads back, so it can be kept or cleared.
+ * With `adding`, the group has no controls of its own to add with, only the
+ * one field that finds a record or writes one while that is open, and it is
+ * left off while it is closed and the group is empty.
  */
 export function RecordGroup<Held extends ThreatRecord>({
   kind,
   target,
   held,
   refusals,
+  adding,
   onChange,
   onRefused,
 }: RecordGroupProps<Held>) {
@@ -149,7 +157,9 @@ export function RecordGroup<Held extends ThreatRecord>({
     focus.current = undefined;
     const control =
       request === undefined ? undefined : focusTarget(group.current, request);
-    if (request?.kind === 'unlinked') {
+    if (request?.kind === 'unlinked' && adding && !control) {
+      adding.home();
+    } else if (request?.kind === 'unlinked') {
       control?.focus({ preventScroll: true });
       control?.scrollIntoView({ block: 'nearest' });
     } else {
@@ -162,7 +172,11 @@ export function RecordGroup<Held extends ThreatRecord>({
       !(group.current?.contains(document.activeElement) ?? false)
     ) {
       focusedRow.current = undefined;
-      group.current?.querySelector<HTMLElement>('[data-add-record]')?.focus();
+      if (adding === undefined) {
+        group.current?.querySelector<HTMLElement>('[data-add-record]')?.focus();
+      } else {
+        adding.home();
+      }
     }
   });
 
@@ -264,6 +278,39 @@ export function RecordGroup<Held extends ThreatRecord>({
     }
   };
 
+  const link = (id: string): void => {
+    const picked = linkable.find(({ record }) => record.id === id)?.record;
+    if (picked === undefined) {
+      return;
+    }
+    dispatch(target.link(picked));
+    focus.current = { kind: 'row', recordId: picked.id };
+  };
+
+  const write = (text: string): void => {
+    const attached = target.attach(kind.fresh());
+    const record = kind.withText(
+      designed ? attached : kind.inferred(attached, threats),
+      designed ? kind.parts[0] : 'prose',
+      text,
+    );
+    dispatch(kind.add(record));
+    if (
+      !kind
+        .held(modelStore.getState().present)
+        .some(({ id }) => id === record.id)
+    ) {
+      return;
+    }
+    setOpened((current) => withId(current, record.id));
+    setAdded((current) => withId(current, record.id));
+    focus.current = { kind: 'written', recordId: record.id };
+    const number = records.length + 1;
+    const { addedSaid } = kind;
+    announce((speak) => speak(addedSaid, { number }));
+    adding?.onClose();
+  };
+
   const statusesOf = (record: Held): readonly Held['status'][] => {
     if (designed) {
       return kind.statuses;
@@ -277,8 +324,11 @@ export function RecordGroup<Held extends ThreatRecord>({
   };
 
   const adds = designed || (kind.noun === 'mitigation' && listed.length === 0);
-  if (!adds && listed.length === 0) {
+  if (adding === undefined && !adds && listed.length === 0) {
     return <NotKept features={[feature]} />;
+  }
+  if (adding !== undefined && !adding.open && listed.length === 0) {
+    return null;
   }
 
   return (
@@ -346,61 +396,77 @@ export function RecordGroup<Held extends ThreatRecord>({
             record={record}
           />
         ))}
-        <NotKept
-          features={kind.noun === 'mitigation' ? [feature, 'links'] : [feature]}
-        />
-        <div className={styles.addLink}>
-          {adds && (
-            <button
-              aria-label={t('fields.add-record', {
-                kind: t(kind.nounMessage),
-              })}
-              className={styles.recordAction}
-              data-add-record
-              onClick={() => {
-                if (drafting) {
-                  focusTarget(group.current, {
-                    kind: 'text',
-                    recordId: draft.id,
-                  })?.focus();
-                  return;
-                }
-                const attached = target.attach(kind.fresh());
-                const fresh = designed
-                  ? attached
-                  : kind.inferred(attached, threats);
-                focus.current = { kind: 'text', recordId: fresh.id };
-                setDraft(fresh);
-              }}
-              type="button"
-            >
-              <PlusIcon aria-hidden="true" />
-              {t('panel.add')}
-            </button>
-          )}
-          {designed && linkable.length > 0 && (
-            <PickExisting
-              actionLabel={t(`fields.link-existing-${kind.noun}`)}
-              actionText={t('panel.link')}
-              choices={linkable.map(({ record, text }) => ({
-                id: record.id,
-                text,
-              }))}
-              fieldLabel={t(`fields.existing-${kind.noun}`)}
-              onPick={(id) => {
-                const picked = linkable.find(
-                  ({ record }) => record.id === id,
-                )?.record;
-                if (picked === undefined) {
-                  return;
-                }
-                dispatch(target.link(picked));
-                focus.current = { kind: 'row', recordId: picked.id };
-              }}
-              reason={t(`fields.choose-existing-${kind.noun}-first`)}
-            />
-          )}
-        </div>
+        {(adding === undefined || listed.length > 0) && (
+          <NotKept
+            features={
+              kind.noun === 'mitigation' ? [feature, 'links'] : [feature]
+            }
+          />
+        )}
+        {adding?.open === true && (
+          <RecordFinder
+            choices={
+              designed
+                ? linkable.map(({ record, text }) => ({ id: record.id, text }))
+                : []
+            }
+            noun={kind.noun}
+            onClose={() => {
+              adding.onClose();
+              adding.home();
+            }}
+            onPick={(id) => {
+              link(id);
+              adding.onClose();
+            }}
+            onWrite={write}
+          />
+        )}
+        {adding === undefined && (
+          <div className={styles.addLink}>
+            {adds && (
+              <button
+                aria-label={t('fields.add-record', {
+                  kind: t(kind.nounMessage),
+                })}
+                className={styles.recordAction}
+                data-add-record
+                onClick={() => {
+                  if (drafting) {
+                    focusTarget(group.current, {
+                      kind: 'text',
+                      recordId: draft.id,
+                    })?.focus();
+                    return;
+                  }
+                  const attached = target.attach(kind.fresh());
+                  const fresh = designed
+                    ? attached
+                    : kind.inferred(attached, threats);
+                  focus.current = { kind: 'text', recordId: fresh.id };
+                  setDraft(fresh);
+                }}
+                type="button"
+              >
+                <PlusIcon aria-hidden="true" />
+                {t('panel.add')}
+              </button>
+            )}
+            {designed && linkable.length > 0 && (
+              <PickExisting
+                actionLabel={t(`fields.link-existing-${kind.noun}`)}
+                actionText={t('panel.link')}
+                choices={linkable.map(({ record, text }) => ({
+                  id: record.id,
+                  text,
+                }))}
+                fieldLabel={t(`fields.existing-${kind.noun}`)}
+                onPick={link}
+                reason={t(`fields.choose-existing-${kind.noun}-first`)}
+              />
+            )}
+          </div>
+        )}
       </div>
     </fieldset>
   );
@@ -410,6 +476,17 @@ function focusTarget(
   group: HTMLFieldSetElement | null,
   focus: FocusRequest,
 ): HTMLElement | null | undefined {
+  if (focus.kind === 'written') {
+    const row = markedWithin(group, 'recordRow', focus.recordId);
+    return (
+      [
+        ...(row?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          'input, textarea',
+        ) ?? []),
+      ].find(({ value }) => value === '') ??
+      row?.querySelector<HTMLElement>('[data-record-toggle]')
+    );
+  }
   if (focus.kind === 'text' || focus.kind === 'row') {
     const row = markedWithin(group, 'recordRow', focus.recordId);
     return (

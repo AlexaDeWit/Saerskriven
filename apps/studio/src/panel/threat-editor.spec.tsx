@@ -1,15 +1,18 @@
 import { chooseFrom } from './panel.fixtures.js';
-import type { Threat } from '@saerskriven/model';
-import { screen } from '@testing-library/react';
+import type { ElementId, Threat } from '@saerskriven/model';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   firstThreat,
   processElement,
   recordedModel,
   sampleThreat,
+  secondThreat,
   storeElement,
 } from '../store/store.fixtures.js';
 import {
+  attachments,
+  chooseThreatAction,
   editorTimeout,
   recordedThreat,
   showThreatEditor,
@@ -32,6 +35,12 @@ const typeInto = async (field: string, text: string): Promise<void> => {
   await user.keyboard(text);
   await user.tab();
 };
+
+const groups = (): readonly (string | undefined)[] =>
+  screen
+    .queryAllByRole('group')
+    .filter((group) => group.querySelector(':scope > legend') !== null)
+    .map((group) => group.querySelector('legend')?.textContent.trim());
 
 describe(
   'ThreatEditor',
@@ -58,23 +67,27 @@ describe(
         expect(screen.getByRole('combobox', { name })).toBeDefined();
       }
       expect(
-        screen.getByRole('button', { name: 'Delete threat 1' }),
+        screen.getByRole('button', { name: 'Actions for threat 1' }),
       ).toBeDefined();
     });
 
-    it('runs its fields from the title down to Delete, severity and status below the records they are judged from', () => {
+    it('runs from the facts it is judged by down to the row that adds to it, each shown once', () => {
       showThreatEditor({ threat: recordedThreat(firstThreat) });
 
       const drawn = [
+        disclosure(),
         textbox('Title'),
+        screen.getByRole('combobox', { name: 'Severity' }),
+        screen.getByRole('combobox', { name: 'Status' }),
         screen.getByRole('combobox', { name: 'Category' }),
+        screen.getByRole('button', { name: 'Actions for threat 1' }),
         textbox('Description'),
         screen.getByRole('group', { name: 'Mitigations 1' }),
         screen.getByRole('group', { name: 'Assumptions 1' }),
-        screen.getByRole('combobox', { name: 'Severity' }),
-        screen.getByRole('combobox', { name: 'Status' }),
-        screen.getByRole('group', { name: 'Attached elements' }),
-        screen.getByRole('button', { name: 'Delete threat 1' }),
+        attachments(),
+        ...['mitigation', 'assumption', 'link', 'tag'].map((what) =>
+          screen.getByRole('button', { name: `Add ${what}` }),
+        ),
       ];
 
       expect(
@@ -88,11 +101,11 @@ describe(
       ).toBe(true);
     });
 
-    it('shows a raised flag beside Status as well as in its summary', () => {
+    it('shows a raised flag beside Status, and names its disclosure by it', () => {
       showThreatEditor({ threat: recordedThreat(firstThreat, 'mitigated') });
 
       const status = screen.getByRole('combobox', { name: 'Status' });
-      const beside = status.closest('[data-status-column]');
+      const beside = status.closest('[data-pinned]');
 
       expect(
         beside?.querySelector(
@@ -215,16 +228,70 @@ describe(
       ).toBe('true');
     });
 
-    it('says that deleting a threat several elements name takes it off all of them', () => {
+    it('says that deleting a threat several elements name takes it off all of them', async () => {
+      const user = userEvent.setup();
       showThreatEditor({
         threat: { ...sampleThreat, elements: [processElement, storeElement] },
       });
 
+      await user.click(
+        screen.getByRole('button', { name: 'Actions for threat 1' }),
+      );
+
       expect(
         describedNumbers(
-          screen.getByRole('button', { name: 'Delete threat 1' }),
+          screen.getByRole('menuitem', { name: 'Delete threat 1' }),
         ),
       ).toEqual([2]);
+    });
+
+    it('takes the threat off the element its list is for, and offers that nowhere else', async () => {
+      const onDetach = vi.fn<(elementId: ElementId) => void>();
+      showThreatEditor({ on: processElement, onDetach });
+      await chooseThreatAction('Take off this element');
+      expect(onDetach).toHaveBeenCalledExactlyOnceWith(processElement);
+
+      cleanup();
+      const user = userEvent.setup();
+      showThreatEditor({ on: undefined });
+      await user.click(
+        screen.getByRole('button', { name: 'Actions for threat 1' }),
+      );
+      expect(
+        screen.getAllByRole('menuitem').map(({ textContent }) => textContent),
+      ).toEqual(['Delete threat 1']);
+    });
+
+    it('draws no group that holds nothing, and one at a time is opened to add to it', async () => {
+      const user = userEvent.setup();
+      showThreatEditor({ threat: recordedThreat(secondThreat) });
+      const [on] = groups();
+      expect(groups()).toEqual([on]);
+
+      await user.click(screen.getByRole('button', { name: 'Add mitigation' }));
+      expect(groups()).toEqual(['Mitigations 0', on]);
+      await user.click(screen.getByRole('button', { name: 'Add tag' }));
+      expect(groups()).toEqual(['Tags', on]);
+      await user.keyboard('{Escape}');
+
+      expect(groups()).toEqual([on]);
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Add tag', expanded: false }),
+      );
+    });
+
+    it('keeps its title to one line: Return commits it, and a pasted line break is a space', async () => {
+      const user = userEvent.setup();
+      const onCommit = commits();
+      showThreatEditor({ onCommit });
+
+      await user.clear(textbox('Title'));
+      await user.paste('A reader\nedits a model');
+      await user.keyboard('{Enter}');
+
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith({
+        title: 'A reader edits a model',
+      });
     });
 
     it('takes the focus the panel sends into the title, and reports it', () => {

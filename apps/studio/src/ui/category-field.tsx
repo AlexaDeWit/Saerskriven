@@ -110,6 +110,7 @@ type CategoryFieldProps = {
   readonly value: ThreatCategory;
   readonly onCommit: (category: ThreatCategory) => void;
   readonly plot4ai?: boolean;
+  readonly quiet?: boolean;
 };
 
 /**
@@ -118,11 +119,13 @@ type CategoryFieldProps = {
  * and the methodology's own name. A custom category is offered as an option
  * of its own ahead of them, under the names its author typed. With `plot4ai`
  * false, the PLOT4ai pairs are left out, but for the one the threat holds.
+ * `quiet` draws it as text, with no label of its own.
  */
 export function CategoryField({
   value,
   onCommit,
   plot4ai = true,
+  quiet = false,
 }: CategoryFieldProps) {
   const { t } = useTranslator();
   const key = categoryKey(value);
@@ -147,6 +150,8 @@ export function CategoryField({
       labelOf={named}
       onCommit={categoryCommitter(onCommit)}
       options={options}
+      quiet={quiet}
+      shownLabel={quiet ? '' : undefined}
       value={key}
     />
   );

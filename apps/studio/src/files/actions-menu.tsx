@@ -12,7 +12,7 @@ import styles from './menu.module.css';
  * A menu of what acts on one thing, behind an icon beside that thing's name.
  * Closing it returns focus to the icon, unless an item opened an editor or a
  * picker, which takes it, or took the icon away with the thing, which leaves
- * focus to the canvas.
+ * focus where the item put it, or else to the canvas.
  */
 export function ActionsMenu({
   label,
@@ -29,7 +29,7 @@ export function ActionsMenu({
       return true;
     }
     const gone = trigger.current === null;
-    if (gone) {
+    if (gone && !focusPlaced()) {
       focusCanvas();
     }
     return gone;
@@ -61,6 +61,15 @@ export function ActionsMenu({
 /** The rule between two groups of a menu's items. */
 export function MenuRule() {
   return <DropdownMenu.Separator className={styles.rule} />;
+}
+
+function focusPlaced(): boolean {
+  const active = document.activeElement;
+  return (
+    active !== null &&
+    active !== document.body &&
+    active.closest('[role="menu"]') === null
+  );
 }
 
 function focusOpenEditor(): boolean {

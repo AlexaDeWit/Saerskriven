@@ -28,13 +28,17 @@ import {
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
+  attachments,
   chooseExisting,
+  chooseThreatAction,
   editorTimeout,
   existingOptions,
   listedThreats,
   refusedDraft,
   refusedProse,
+  toggleAttachment,
   typeRefusedProse,
+  writeRecord,
 } from './panel.fixtures.js';
 import type { HeldDraft } from './threat-list.js';
 import { ThreatPanel, type ThreatPanelProps } from './threat-panel.js';
@@ -159,13 +163,10 @@ describe(
       act(() => {
         readerThreat().click();
       });
-      const attachments = screen.getByRole('group', {
-        name: 'Attached elements',
-      });
-      expect(attachments.textContent).toContain(
+      expect(attachments().textContent).toContain(
         sampleElement(actorElement).name,
       );
-      expect(attachments.textContent).toContain(
+      expect(attachments().textContent).toContain(
         sampleElement(processElement).name,
       );
     });
@@ -216,13 +217,12 @@ describe(
       );
     });
 
-    it('attaches an element from the threat editor, as one undo step', async () => {
+    it('puts a threat on another element from its line, as one undo step', async () => {
       const user = userEvent.setup();
       showPanel(actorElement);
       await user.click(readerThreat());
 
-      await chooseExisting('Existing element', 'Studio');
-      await user.click(button('Attach existing element'));
+      await toggleAttachment('Studio');
 
       expect(present().threats[0].elements).toEqual([
         actorElement,
@@ -238,51 +238,39 @@ describe(
       expect(present().threats[0].elements).toEqual([actorElement]);
     });
 
-    it('leaves focus on the attachment above when the last one is detached', async () => {
-      const user = userEvent.setup();
-      shareThreat();
-      showPanel(actorElement);
-      await user.click(readerThreat());
-
-      await user.click(button('Detach Studio'));
-
-      expect(present().threats[0].elements).toEqual([actorElement]);
-      expect(document.activeElement).toBe(button('Detach Reader'));
-    });
-
-    it('detaches an element from a threat that names others, leaving the threat and focus on the next attachment', async () => {
+    it('takes a threat off another element, leaving it here with its list open', async () => {
       const user = userEvent.setup();
       shareThreat();
       showPanel(processElement);
       await user.click(readerThreat());
 
-      await user.click(button('Detach Reader'));
+      await toggleAttachment('Reader');
 
       expect(present().threats[0].elements).toEqual([processElement]);
       expect(threatsInStore()).toBe(1);
       expect(numbersIn(currentAnnouncement().message)).toEqual([1]);
-      expect(document.activeElement).toBe(button('Detach Studio'));
+      expect(document.activeElement?.closest('[role="dialog"]')).not.toBeNull();
     });
 
-    it('takes a threat off the list when the detach takes the element shown, keeping it on its other element, with focus on the add control', async () => {
+    it('takes a threat off the list with Take off this element, keeping it on its other element, with focus on the add control', async () => {
       const user = userEvent.setup();
       shareThreat();
       showPanel(actorElement);
       await user.click(readerThreat());
 
-      await user.click(button('Detach Reader'));
+      await chooseThreatAction('Take off this element');
 
       expect(present().threats[0].elements).toEqual([processElement]);
       expect(listed()).toEqual([]);
       expect(document.activeElement).toBe(addControl());
     });
 
-    it('removes the threat when the detach takes its last element, and one undo brings it back', async () => {
+    it('removes the threat when it comes off its last element, and one undo brings it back', async () => {
       const user = userEvent.setup();
       showPanel(actorElement);
       await user.click(readerThreat());
 
-      await user.click(button('Detach Reader'));
+      await toggleAttachment('Reader');
 
       expect(threatsInStore()).toBe(0);
       expect(undoable()).toBe(1);
@@ -467,7 +455,7 @@ describe(
         screen.getByRole('button', { name: /threat-open-critical/u }),
       );
 
-      await user.click(button('Delete threat 4'));
+      await chooseThreatAction('Delete threat 4');
 
       expect(document.activeElement).toBe(
         screen.getByRole('button', { name: /threat-open-low/u }),
@@ -497,7 +485,7 @@ describe(
       showPanel(actorElement);
       await addThreat(user);
 
-      await user.click(screen.getByRole('button', { name: 'Delete threat 2' }));
+      await chooseThreatAction('Delete threat 2');
 
       expect(threatsInStore()).toBe(1);
       expect(document.activeElement).toBe(readerThreat());
@@ -509,7 +497,7 @@ describe(
       showPanel(processElement);
       await addThreat(user);
 
-      await user.click(screen.getByRole('button', { name: 'Delete threat 2' }));
+      await chooseThreatAction('Delete threat 2');
 
       expect(threatsInStore()).toBe(1);
       expect(document.activeElement).toBe(addControl());
@@ -588,7 +576,7 @@ describe(
         canvas.focus();
       });
       runRegistered('redo');
-      await user.click(screen.getByRole('button', { name: 'Delete threat 2' }));
+      await chooseThreatAction('Delete threat 2');
       expect(document.activeElement).toBe(addControl());
 
       runRegistered('undo');
@@ -780,20 +768,21 @@ describe(
       );
     });
 
-    it('lets the threat collapse once refused text typed in a new record row is corrected in place, which keeps the record', async () => {
+    it('lets the threat collapse once refused text typed in a record is corrected in place', async () => {
       const user = userEvent.setup();
       showPanel(actorElement);
       await user.click(readerThreat());
-      await user.click(button('Add assumption'));
-      await user.keyboard(`Assumed${softHyphen}prose`);
-      await user.tab();
+      await writeRecord('assumption', 'Assumed');
+      await user.click(textbox('Assumption 1'));
+      await user.paste(softHyphen);
+      await user.click(readerThreat());
       expect(textbox('Assumption 1').getAttribute('aria-invalid')).toBe('true');
 
       await user.clear(textbox('Assumption 1'));
       await user.keyboard('Assumed prose');
       await user.click(readerThreat());
 
-      expect(present().assumptions).toHaveLength(1);
+      expect(present().assumptions).toMatchObject([{ prose: 'Assumed prose' }]);
       expect(readerThreat().getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -849,6 +838,31 @@ describe(
 
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      ['mitigation', 'Find or write a mitigation'],
+      ['link', 'Label'],
+      ['tag', 'New tag'],
+    ])(
+      'leaves Escape to the field that adds a %s, which it puts away',
+      async (what, name) => {
+        const user = userEvent.setup();
+        const onClose = vi.fn<() => void>();
+        showPanel(actorElement, { onClose });
+        await user.click(readerThreat());
+        await user.click(button(`Add ${what}`));
+        const field = document.activeElement;
+        expect(
+          field instanceof HTMLInputElement && field.labels?.[0]?.textContent,
+        ).toBe(name);
+
+        await user.keyboard('{Escape}');
+
+        expect(field?.isConnected).toBe(false);
+        expect(document.activeElement).toBe(button(`Add ${what}`));
+        expect(onClose).not.toHaveBeenCalled();
+      },
+    );
   },
   editorTimeout,
 );

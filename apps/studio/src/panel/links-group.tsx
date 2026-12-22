@@ -15,6 +15,7 @@ import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
+import { ownKeys, type Adding } from './adding.js';
 
 type Editing = number | 'new';
 
@@ -40,16 +41,20 @@ type Focus =
  * Add link the line saying why with Convert beside it, so it can clear what
  * the file does not keep and make no more; a removal hands focus to the
  * next Remove, or the one before, or Convert. Nothing here fetches a link.
+ * With `adding`, Add link is elsewhere, and the group is left off while it
+ * is empty and no link is being written.
  */
 export function LinksGroup({
   links,
   waiting = false,
   adds = true,
+  adding,
   onCommit,
 }: {
   readonly links: readonly Link[];
   readonly waiting?: boolean;
   readonly adds?: boolean;
+  readonly adding?: Adding;
   readonly onCommit: (links: readonly Link[]) => void;
 }) {
   const { t } = useTranslator();
@@ -60,17 +65,40 @@ export function LinksGroup({
   useEffect(() => {
     const request = focus.current;
     focus.current = undefined;
-    if (request !== undefined) {
-      focusIn(group.current, request)?.focus();
+    if (request === undefined) {
+      return;
+    }
+    const control = focusIn(group.current, request);
+    if (control) {
+      control.focus();
+    } else {
+      adding?.home();
     }
   });
+
+  const writing = adding?.open === true;
+  useEffect(() => {
+    if (writing) {
+      group.current
+        ?.querySelector<HTMLElement>(
+          '[data-link-form="new"] [data-link-field="label"]',
+        )
+        ?.focus();
+    }
+  }, [writing]);
 
   const close = (next: Focus): void => {
     focus.current = next;
     setEditing(undefined);
   };
-  const back = (at: Editing): Focus =>
-    at === 'new' ? { kind: 'add' } : { kind: 'edit', index: at };
+  const closeNew = (): void => {
+    if (adding === undefined) {
+      close({ kind: 'add' });
+    } else {
+      adding.onClose();
+      adding.home();
+    }
+  };
   const save = (at: Editing, link: Link): void => {
     const held = at === 'new' ? undefined : links[at];
     if (held?.label !== link.label || held.url !== link.url) {
@@ -80,13 +108,21 @@ export function LinksGroup({
           : links.map((kept, index) => (index === at ? link : kept)),
       );
     }
-    close(at === 'new' ? { kind: 'add' } : { kind: 'edit', index: at });
+    if (at === 'new') {
+      closeNew();
+    } else {
+      close({ kind: 'edit', index: at });
+    }
   };
   const remove = (index: number, link: Link): void => {
     onCommit(links.filter((_, kept) => kept !== index));
     announce((speak) => speak('panel.link-removed', { label: link.label }));
     close(adds ? { kind: 'add' } : { kind: 'removed', index });
   };
+
+  if (adding !== undefined && adds && !writing && links.length === 0) {
+    return null;
+  }
 
   return (
     <fieldset className={recordStyles.records} data-links-group="" ref={group}>
@@ -104,7 +140,7 @@ export function LinksGroup({
                 <LinkForm
                   held={link}
                   onCancel={() => {
-                    close(back(index));
+                    close({ kind: 'edit', index });
                   }}
                   onSave={(saved) => {
                     save(index, saved);
@@ -152,32 +188,32 @@ export function LinksGroup({
       )}
       {!adds ? (
         <NotKept features={['links']} />
-      ) : editing === 'new' ? (
+      ) : editing === 'new' || writing ? (
         <LinkForm
           held={undefined}
-          onCancel={() => {
-            close({ kind: 'add' });
-          }}
+          onCancel={closeNew}
           onSave={(saved) => {
             save('new', saved);
           }}
         />
       ) : (
-        <div className={recordStyles.addLink}>
-          <button
-            className={recordStyles.recordAction}
-            data-add-link=""
-            disabled={waiting}
-            onClick={() => {
-              focus.current = { kind: 'field', field: 'label' };
-              setEditing('new');
-            }}
-            type="button"
-          >
-            <PlusIcon aria-hidden="true" />
-            {t('panel.add-link')}
-          </button>
-        </div>
+        adding === undefined && (
+          <div className={recordStyles.addLink}>
+            <button
+              className={recordStyles.recordAction}
+              data-add-link=""
+              disabled={waiting}
+              onClick={() => {
+                focus.current = { kind: 'field', field: 'label' };
+                setEditing('new');
+              }}
+              type="button"
+            >
+              <PlusIcon aria-hidden="true" />
+              {t('panel.add-link')}
+            </button>
+          </div>
+        )
       )}
     </fieldset>
   );
@@ -245,11 +281,6 @@ function LinkForm({
       event.preventDefault();
       submit();
     }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      onCancel();
-    }
   };
   const fieldProps = (field: 'label' | 'url') => ({
     'aria-describedby': refusedIn === field ? refusalId : undefined,
@@ -260,7 +291,12 @@ function LinkForm({
   });
 
   return (
-    <div className={styles.form} data-link-form="" ref={form}>
+    <div
+      {...ownKeys(onCancel)}
+      className={styles.form}
+      data-link-form={held === undefined ? 'new' : 'held'}
+      ref={form}
+    >
       <label className={styles.field} htmlFor={labelId}>
         <span className={styles.fieldName}>{t('panel.link-label')}</span>
         <input

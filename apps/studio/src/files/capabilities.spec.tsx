@@ -277,7 +277,7 @@ describe('what the open file keeps', () => {
         name: t('panel.remove-tag', { tag: 'pci' }),
       }),
     ).toBeDefined();
-    const [threatLine] = screen.getAllByTestId('not-kept');
+    const threatLine = screen.getAllByTestId('not-kept').at(-1);
     expect(threatLine?.textContent).not.toContain('links');
     expect(threatLine?.textContent).not.toContain('tags');
     expect(
@@ -410,8 +410,7 @@ describe('what the open file keeps', () => {
     showThreatEditor({ threat: recordedThreat(secondThreat, 'mitigated') });
 
     await user.click(button('Add mitigation'));
-    await user.keyboard('Sign every session token');
-    await user.tab();
+    await user.keyboard('Sign every session token{Enter}');
 
     const state = modelStore.getState();
     expect(state.present.mitigations.at(-1)).toMatchObject({

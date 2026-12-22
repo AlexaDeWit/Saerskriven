@@ -186,18 +186,25 @@ export function attachableThreats(
 }
 
 /**
- * Offers unattached elements once each, with the title of the first diagram
- * that draws it.
+ * Every element a threat can be on, once each, with the title of the first
+ * diagram that draws it. Where `strays` is false, a trust boundary and a text
+ * are there only where they are among those `kept`.
  */
-export function attachableElements(
+export function threatPlaces(
   model: Pick<Model, 'elements' | 'diagrams'>,
-  threat: Threat,
+  kept: readonly ElementId[],
+  strays: boolean,
   t: StudioTranslator['t'],
 ): readonly Choice<ElementId>[] {
   const elements = elementsById(model.elements);
   return distinctTexts(
     firstDrawings(model)
-      .filter(({ element }) => !threat.elements.includes(element.id))
+      .filter(
+        ({ element }) =>
+          strays ||
+          kept.includes(element.id) ||
+          (element.kind !== 'trust-boundary' && element.kind !== 'text'),
+      )
       .map(({ element, diagram }) => ({
         ...labelledElement(element, elements, t),
         detail: diagramTitle(diagram.title, t),
@@ -281,7 +288,7 @@ function attachedElements(
     });
 }
 
-/** Flow labels stay stand-alone here, while Detach uses the shared flow phrase. */
+/** The elements a threat is on, each under a label a person can tell apart. */
 export function threatAttachments(
   model: Pick<Model, 'elements' | 'diagrams'>,
   threat: Threat,
@@ -289,19 +296,9 @@ export function threatAttachments(
 ): readonly {
   readonly id: ElementId;
   readonly label: string;
-  readonly detach: string;
 }[] {
   return distinctTexts(attachedElements(model, threat, t)).map(
-    ([{ id, label, flowPhrase }, text]) => ({
-      id,
-      label: optionName(text),
-      detach: t('fields.detach-element', {
-        element:
-          flowPhrase === undefined || text.label !== label
-            ? optionName(text)
-            : optionName({ label: flowPhrase, suffix: text.suffix }),
-      }),
-    }),
+    ([{ id }, text]) => ({ id, label: optionName(text) }),
   );
 }
 

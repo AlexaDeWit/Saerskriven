@@ -29,7 +29,13 @@ import {
 import { dispatch, modelStore } from '../store/store.js';
 import { detailsTab, numbersIn, threatsTab } from '../ui/ui.fixtures.js';
 import { markedWithin } from './marked.js';
-import { chooseFrom, editorTimeout, listedThreats } from './panel.fixtures.js';
+import {
+  chooseThreatAction,
+  editorTimeout,
+  listedThreats,
+  toggleAttachment,
+  writeRecord,
+} from './panel.fixtures.js';
 import { ThreatOverlay } from './threat-overlay.js';
 import panelStyles from './threat-panel.module.css';
 import { resetThreatRegister } from './threat-register-state.js';
@@ -242,22 +248,16 @@ describe(
         );
 
         if (change === 'delete') {
-          await user.click(
-            within(modelPanel()).getByRole('button', {
-              name: 'Delete threat 1',
-            }),
-          );
+          await chooseThreatAction('Delete threat 1');
         } else {
-          await chooseFrom('Applies to the whole model', 'No');
+          await toggleAttachment('The whole model');
         }
         expect(listedThreats(modelPanel())).toEqual(
           change === 'detach' ? [...remaining, firstThreat] : remaining,
         );
         expect(numbersIn(threatsTab().textContent)).toEqual([2]);
         if (change === 'detach') {
-          await user.click(
-            within(modelPanel()).getByRole('button', { name: 'Detach Reader' }),
-          );
+          await toggleAttachment('Reader');
         }
 
         expect(listedThreats(modelPanel())).toEqual(remaining);
@@ -292,9 +292,7 @@ describe(
       await user.click(
         screen.getByRole('button', { name: 'Close threat register' }),
       );
-      await user.click(
-        within(modelPanel()).getByRole('button', { name: 'Delete threat 4' }),
-      );
+      await chooseThreatAction('Delete threat 4');
 
       expect(listedThreats(modelPanel())).toEqual([firstThreat]);
       expect(numbersIn(threatsTab().textContent)).toEqual([2]);
@@ -908,14 +906,13 @@ describe(
       showStudio();
       openRegister();
       await user.click(chooser(looseThreat));
-      await user.click(
-        within(modelPanel()).getByRole('button', { name: 'Add assumption' }),
-      );
-      await user.keyboard(`Assumed${softHyphen}prose`);
-      await user.click(screen.getByRole('button', { name: 'Opener' }));
+      await writeRecord('assumption', 'Assumed');
       const assumed = within(modelPanel()).getByRole('textbox', {
         name: 'Assumption 1',
       });
+      await user.click(assumed);
+      await user.paste(softHyphen);
+      await user.click(screen.getByRole('button', { name: 'Opener' }));
       expect(assumed.getAttribute('aria-invalid')).toBe('true');
       openRegister();
 

@@ -26,6 +26,18 @@
   font: inherit;
 }
 
+.quiet {
+  gap: var(--saer-space-1);
+  padding: var(--saer-space-1);
+  border-color: transparent;
+  background: none;
+}
+
+.quiet:hover,
+.quiet[data-state='open'] {
+  border-color: var(--saer-colour-border);
+}
+
 .trigger:focus-visible {
   outline: var(--saer-focus-ring);
   outline-offset: var(--saer-focus-ring-offset);

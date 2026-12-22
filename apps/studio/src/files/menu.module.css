@@ -151,6 +151,12 @@
   color: var(--saer-colour-text-muted);
 }
 
+.detail {
+  flex-basis: 100%;
+  max-inline-size: 18rem;
+  color: var(--saer-colour-text-muted);
+}
+
 .chord {
   margin-inline-start: auto;
   color: var(--saer-colour-text-muted);

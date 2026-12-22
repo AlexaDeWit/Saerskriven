@@ -46,6 +46,8 @@ export const fieldsFrCA = catalogue(fieldMessages)('fr-CA')({
   'existing-assumption': 'Hypothèse existante',
   'link-existing-mitigation': 'Lier une mesure existante',
   'link-existing-assumption': 'Lier une hypothèse existante',
+  'find-or-write-mitigation': 'Trouver ou écrire une mesure',
+  'find-or-write-assumption': 'Trouver ou écrire une hypothèse',
   'choose-existing-mitigation-first':
     'Choisissez d’abord une mesure existante.',
   'choose-existing-assumption-first':
@@ -57,10 +59,6 @@ export const fieldsFrCA = catalogue(fieldMessages)('fr-CA')({
   'existing-threat': 'Menace existante',
   'attach-existing-threat': 'Rattacher une menace existante',
   'choose-existing-threat-first': 'Choisissez d’abord une menace existante.',
-  'existing-element': 'Élément existant',
-  'attach-existing-element': 'Rattacher un élément existant',
-  'choose-existing-element-first': 'Choisissez d’abord un élément existant.',
-  'detach-element': 'Détacher {element}',
   'applies-to-whole-model': 'S’applique au modèle entier',
   'provides-authentication': 'Fournit l’authentification',
   'handles-card-payments': 'Traite des paiements par carte',

@@ -58,3 +58,6 @@
   outline: var(--saer-focus-ring);
   outline-offset: var(--saer-focus-ring-offset);
 }
+.panel input:focus-visible {
+  outline-offset: -1px;
+}

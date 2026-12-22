@@ -35,7 +35,12 @@
   min-inline-size: 0;
 }
 
-.heading:focus-visible,
+/* Opening the list focuses its heading only so a screen reader starts there.
+   No key acts on it, so it draws no ring. */
+.heading:focus {
+  outline: none;
+}
+
 .close:focus-visible {
   outline: var(--saer-focus-ring);
   outline-offset: var(--saer-focus-ring-offset);

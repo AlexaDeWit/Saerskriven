@@ -4,7 +4,6 @@ import {
   focusedOption,
   openShopperTakeover,
   panelField,
-  scrollPaneTo,
   scrollCue,
   scrolledOffItsStart,
 } from './studio.fixtures.js';
@@ -14,9 +13,7 @@ const labelOf = async (option: Locator): Promise<string> =>
 
 const openNearTopEdge = async (page: Page): Promise<Locator> => {
   await openShopperTakeover(page);
-  const field = panelField(page, 'combobox', 'Category');
-  expect(await scrollPaneTo(field, 'top')).toBe(true);
-  return field;
+  return panelField(page, 'combobox', 'Category');
 };
 
 const first = (page: Page): Locator => page.getByRole('option').first();

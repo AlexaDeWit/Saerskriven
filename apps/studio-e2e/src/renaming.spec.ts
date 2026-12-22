@@ -12,6 +12,7 @@ import {
   type Point,
 } from './canvas.fixtures.js';
 import {
+  attachments,
   canvasSurface,
   expandThreat,
   menuButton,
@@ -20,7 +21,6 @@ import {
   openModelDocument,
   openPlaceholder,
   openTwoDiagrams,
-  panelControl,
   placeholder,
   runFromMenu,
   selectByKeyboard,
@@ -226,9 +226,9 @@ test('a flow left unlabelled draws no label, and the threat panel names it from 
 
   await expandThreat(page, /Unpublished listings readable/u);
 
-  await expect(
-    panelControl(page, 'Detach the flow from Web shop to Catalogue'),
-  ).toBeVisible();
+  await expect(attachments(page)).toContainText(
+    'Flow from Web shop to Catalogue',
+  );
 });
 
 const retentionNote = /^Retention, text/u;

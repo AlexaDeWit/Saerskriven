@@ -258,6 +258,8 @@ test('the complete shortcut reference opens by menu or key and returns focus', a
   await page.setViewportSize({ width: 480, height: 720 });
   await page.keyboard.press(registeredChords['shortcut-reference'][1]);
   await expect(reference).toBeVisible();
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS('outline-style', 'none');
   const narrowPanel = await reference.boundingBox();
   expect(narrowPanel?.height).toBeLessThanOrEqual(432);
   expect(narrowPanel?.y).toBeGreaterThan(250);

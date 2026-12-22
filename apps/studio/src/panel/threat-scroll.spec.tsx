@@ -26,6 +26,7 @@ function OpenThreat() {
             <Accordion.Trigger>Summary</Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Content>
+            <div data-pinned="">Facts</div>
             <input aria-label="First" />
             <input aria-label="Second" data-top="300" />
           </Accordion.Content>

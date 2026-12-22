@@ -22,6 +22,8 @@ import {
   viewportTransform,
 } from './canvas.fixtures.js';
 import {
+  addRecord,
+  attachments,
   beforeCanvas,
   chooseByKeyboard,
   chooseInPanel,
@@ -33,6 +35,7 @@ import {
   openPlaceholder,
   openTwoDiagrams,
   panelField,
+  pinnedFacts,
   placeholder,
   runFromMenu,
   scrollPaneTo,
@@ -43,7 +46,9 @@ import {
   threatPanel,
   threatSummary,
   menuItem,
+  recordFinder,
   runFromPanel,
+  runFromThreat,
 } from './studio.fixtures.js';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 
@@ -52,7 +57,7 @@ const replayed = /Session token replayed/u;
 const shopperWithLongThreats = (): Model => {
   const model = committedModel('two-diagrams.model.json');
   const takeover = threatIn(model, 'th-account-takeover');
-  const added = Array.from({ length: 8 }, (unused, index) => ({
+  const added = Array.from({ length: 24 }, (unused, index) => ({
     ...takeover,
     id: threatId(`th-shopper-${String(index)}`),
     number: model.lastIssuedThreatNumber + index + 1,
@@ -98,9 +103,10 @@ const insidePaneBody = async (
   return drawn.top >= body.top - 0.5 && drawn.bottom <= body.bottom + 0.5;
 };
 
-const atPaneTop = async (page: Page, target: Locator): Promise<boolean> =>
-  Math.abs((await edgesOf(target)).top - (await edgesOf(paneBody(page))).top) <=
-  1.5;
+const atPaneTop = async (page: Page, summary: Locator): Promise<boolean> =>
+  Math.abs(
+    (await pinnedFacts(summary)).top - (await edgesOf(paneBody(page))).top,
+  ) <= 1.5;
 
 const belowLongTakeover = async (page: Page): Promise<Locator> => {
   await openModelDocument(page, shopperWithLongThreats());
@@ -190,7 +196,7 @@ test(
     await openModelDocument(page, shopperWithLongThreats());
     await selectNode(page, storefront.shopper);
     await expandPane(page);
-    const lower = threatSummary(page, /Shopper threat 5/u);
+    const lower = threatSummary(page, /Shopper threat 9/u);
 
     await pressedPartlyClipped(page, lower, 'bottom');
 
@@ -220,8 +226,8 @@ test(
       body.scrollTop = body.scrollHeight;
     });
     const end = await edgesOf(item);
-    const summary = await edgesOf(below);
-    expect(summary.bottom).toBeLessThanOrEqual(end.bottom + 0.5);
+    const pinned = await pinnedFacts(below);
+    expect(pinned.bottom).toBeLessThanOrEqual(end.bottom + 0.5);
     if (end.bottom < (await edgesOf(paneBody(page))).top) {
       expect(await insidePaneBody(page, below)).toBe(false);
     }
@@ -229,13 +235,21 @@ test(
 );
 
 const focusPlacement = (summary: Locator) =>
-  summary.evaluate((header) => {
-    let body = header.parentElement;
+  summary.evaluate((button) => {
+    const header = button
+      .closest('[data-threat-item]')
+      ?.querySelector('[data-pinned]');
+    let body = button.parentElement;
     while (body !== null && getComputedStyle(body).overflowY !== 'auto') {
       body = body.parentElement;
     }
     const field = document.activeElement;
-    if (body === null || !(field instanceof HTMLElement)) {
+    if (
+      body === null ||
+      header === null ||
+      header === undefined ||
+      !(field instanceof HTMLElement)
+    ) {
       return undefined;
     }
     const view = body.getBoundingClientRect();
@@ -270,8 +284,13 @@ test(
     const below = await belowLongTakeover(page);
     await below.click();
     await expect.poll(() => atPaneTop(page, below)).toBe(true);
+    for (const title of ['Captcha after failures', 'Breached password check']) {
+      await threatPanel(page)
+        .getByRole('button', { name: new RegExp(`, ${title}$`, 'u') })
+        .click();
+    }
     await threatPanel(page)
-      .getByRole('textbox', { name: 'Title', exact: true })
+      .getByRole('button', { name: /^Actions for threat \d+$/u })
       .focus();
     const scrolledAt = new Set<number>();
 
@@ -373,9 +392,7 @@ test('undoing a threat just added from the keyboard hands focus to Add a threat,
   await page.keyboard.press(await commandChord(page, registeredChords.redo[0]));
 
   await expect(titleField(page)).toBeFocused();
-  await expect
-    .poll(() => atPaneTop(page, threatSummary(page, /New threat/u)))
-    .toBe(true);
+  await onScreen(titleField(page));
 });
 
 test('an element the panel would cover stays where it was drawn', async ({
@@ -553,9 +570,7 @@ test('a threat deleted in the panel leaves the canvas, and undo puts it back', a
   await expect(shopper).toHaveAccessibleName(/1 open threat/u);
 
   await threatSummary(page, storefront.takeover).click();
-  await threatPanel(page)
-    .getByRole('button', { name: 'Delete threat 1', exact: true })
-    .click();
+  await runFromThreat(page, 'Delete threat 1');
 
   await expect(editAnnouncement(page)).toContainText('1');
   await expect(threatSummary(page, storefront.takeover)).toHaveCount(0);
@@ -586,103 +601,60 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   await page.keyboard.type('Queue poisoning');
   await page.keyboard.press('Tab');
 
-  await expect(panelField(page, 'combobox', 'Category')).toBeFocused();
+  const severity = panelField(page, 'combobox', 'Severity');
+  await expect(severity).toBeFocused();
+  await chooseByKeyboard(page, 'ArrowUp');
+  await expect(severity).toContainText('Critical');
+
+  await page.keyboard.press('Tab');
+  await expect(panelField(page, 'combobox', 'Status')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const category = panelField(page, 'combobox', 'Category');
+  await expect(category).toBeFocused();
   await chooseByKeyboard(page, 'ArrowDown');
-  await expect(panelField(page, 'combobox', 'Category')).toContainText(
-    'Tampering',
-  );
+  await expect(category).toContainText('Tampering');
+
+  await page.keyboard.press('Tab');
+  const actions = threatPanel(page).getByRole('button', {
+    name: 'Actions for threat 12',
+    exact: true,
+  });
+  await expect(actions).toBeFocused();
 
   await page.keyboard.press('Tab');
   const description = panelField(page, 'textbox', 'Description');
   await expect(description).toBeFocused();
   await page.keyboard.type('The queue accepts a job nobody enqueued.');
 
-  const mitigations = threatPanel(page).getByRole('group', {
-    name: 'Mitigations',
-  });
   await page.keyboard.press('Tab');
+  await expect(attachments(page)).toBeFocused();
   await expect(
-    threatPanel(page)
-      .getByRole('group', { name: 'Links' })
-      .getByRole('button', { name: 'Add link', exact: true }),
-  ).toBeFocused();
-  const tags = threatPanel(page).getByRole('group', { name: 'Tags' });
-  await page.keyboard.press('Tab');
-  await expect(
-    tags.getByRole('textbox', { name: 'New tag', exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(
-    tags.getByRole('button', { name: 'Add tag', exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(
-    mitigations.getByRole('button', { name: 'Add mitigation', exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
-  const recordTitle = mitigations.getByRole('textbox', {
-    name: 'Mitigation 1 title',
-    exact: true,
-  });
-  await expect(recordTitle).toBeFocused();
-  await page.keyboard.type('Sign every job.');
-  await page.keyboard.press('Tab');
-  await expect(
-    mitigations.getByRole('textbox', {
-      name: 'Mitigation 1 description',
-      exact: true,
+    threatPanel(page).getByRole('group', {
+      name: /^(?:Mitigations|Assumptions|Links|Tags)/u,
     }),
+    'an empty group is left off',
+  ).toHaveCount(0);
+  for (const what of ['mitigation', 'assumption', 'link', 'tag']) {
+    await page.keyboard.press('Tab');
+    await expect(
+      threatPanel(page).getByRole('button', {
+        name: `Add ${what}`,
+        exact: true,
+      }),
+    ).toBeFocused();
+  }
+  for (const _ of ['link', 'assumption', 'mitigation']) {
+    await page.keyboard.press('Shift+Tab');
+  }
+  await page.keyboard.press('Enter');
+  await expect(recordFinder(page).getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('Sign every job.');
+  await page.keyboard.press('Enter');
+  await expect(
+    panelField(page, 'textbox', 'Mitigation 1 description'),
   ).toBeFocused();
-  await expect(description).toHaveValue(
-    'The queue accepts a job nobody enqueued.',
-  );
-
-  for (const [group, role, control] of [
-    ['Mitigations', 'button', 'Add link'],
-    ['Mitigations', 'button', 'Add mitigation'],
-    ['Mitigations', 'button', 'Existing mitigation'],
-    ['Mitigations', 'button', 'Link existing mitigation'],
-    ['Assumptions', 'button', 'Add assumption'],
-    ['Assumptions', 'button', 'Existing assumption'],
-    ['Assumptions', 'button', 'Link existing assumption'],
-  ] as const) {
-    await page.keyboard.press('Tab');
-    await expect(
-      threatPanel(page)
-        .getByRole('group', { name: group })
-        .getByRole(role, { name: control, exact: true }),
-    ).toBeFocused();
-  }
-
-  await page.keyboard.press('Tab');
-  await expect(panelField(page, 'combobox', 'Severity')).toBeFocused();
-  await chooseByKeyboard(page, 'ArrowUp');
-  await expect(panelField(page, 'combobox', 'Severity')).toContainText(
-    'Critical',
-  );
-
-  await page.keyboard.press('Tab');
-  await expect(panelField(page, 'combobox', 'Status')).toBeFocused();
-
-  for (const [group, role, control] of [
-    ['Attached elements', 'combobox', 'Applies to the whole model'],
-    ['Attached elements', 'button', 'Detach Label printer'],
-    ['Attached elements', 'button', 'Existing element'],
-    ['Attached elements', 'button', 'Attach existing element'],
-  ] as const) {
-    await page.keyboard.press('Tab');
-    await expect(
-      threatPanel(page)
-        .getByRole('group', { name: group })
-        .getByRole(role, { name: control, exact: true }),
-    ).toBeFocused();
-  }
-
-  await page.keyboard.press('Tab');
-  const remove = threatPanel(page).getByRole('button', {
-    name: 'Delete threat 12',
-  });
-  await expect(remove).toBeFocused();
+  const recordTitle = panelField(page, 'textbox', 'Mitigation 1 title');
+  await expect(recordTitle).toHaveValue('Sign every job.');
 
   await expect(threatSummary(page, /Queue poisoning/u)).toBeVisible();
   await expect(printer).toHaveAccessibleName(
@@ -690,18 +662,22 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   );
 
   await runFromMenu(page, 'Undo');
-  await expect(panelField(page, 'combobox', 'Severity')).toContainText(
-    'Undecided',
-  );
-  await runFromMenu(page, 'Undo');
   await expect(recordTitle).toHaveCount(0);
   await expect(description).toHaveValue(
     'The queue accepts a job nobody enqueued.',
   );
   await runFromMenu(page, 'Undo');
   await expect(description).toHaveValue('');
+  await runFromMenu(page, 'Undo');
+  await expect(category).toContainText('Spoofing');
+  await runFromMenu(page, 'Undo');
+  await expect(severity).toContainText('Undecided');
 
-  await remove.focus();
+  await actions.focus();
+  await page.keyboard.press('Enter');
+  await expect(menuItem(page, 'Take off this element')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menuItem(page, 'Delete threat 12')).toBeFocused();
   await page.keyboard.press('Enter');
 
   await expect(add).toBeFocused();
@@ -788,7 +764,9 @@ test('keyboard width changes preserve the viewport and persist across selection 
   await panAcross(page, normal.left - 10 - (await edgesOf(actor)).right);
   const before = await edgesOf(actor);
   const viewportBefore = await viewportTransform(page);
-  const actions = panel.getByRole('button', { name: /^Actions for /u });
+  const actions = panel.getByRole('button', {
+    name: /^Actions for (?!threat \d)/u,
+  });
   await actions.focus();
   await page.keyboard.press('Enter');
   await expect(menuItem(page, 'Rename')).toBeFocused();
@@ -829,7 +807,7 @@ test('keyboard width changes preserve the viewport and persist across selection 
 const scrollsInside = (field: Locator): Promise<boolean> =>
   field.evaluate((node) => node.scrollHeight > node.clientHeight + 1);
 
-test('prose starts at two lines and grows with its text without scrolling inside, and commits once through pane controls', async ({
+test('prose takes the lines its text does without scrolling inside, and commits once through pane controls', async ({
   page,
 }) => {
   await openPlaceholder(page);
@@ -849,8 +827,8 @@ test('prose starts at two lines and grows with its text without scrolling inside
   const lineHeight = await description.evaluate((node) =>
     Number.parseFloat(getComputedStyle(node).lineHeight),
   );
-  expect(initial.height).toBeGreaterThanOrEqual(lineHeight * 2);
-  expect(initial.height).toBeLessThan(lineHeight * 4);
+  expect(initial.height).toBeGreaterThanOrEqual(lineHeight);
+  expect(initial.height).toBeLessThan(lineHeight * 3);
   const prose = Array.from(
     { length: 80 },
     (_, index) => `Line ${String(index)} of a long threat description.`,
@@ -862,9 +840,7 @@ test('prose starts at two lines and grows with its text without scrolling inside
   expect(await scrollsInside(paneBody(page))).toBe(true);
   await runFromPanel(page, 'Widen pane');
   await expect(description).toHaveValue(prose);
-  await panel
-    .getByRole('button', { name: 'Add mitigation', exact: true })
-    .click();
+  await addRecord(page, 'mitigation', 'Sign every job');
   const recordInitial = await edgesOf(recordProse);
   expect(recordInitial.height).toBeGreaterThanOrEqual(lineHeight * 2);
   expect(recordInitial.height).toBeLessThan(lineHeight * 4);
@@ -881,6 +857,8 @@ test('prose starts at two lines and grows with its text without scrolling inside
   await expect(
     panel.getByRole('button', { name: 'Close threats' }),
   ).toBeVisible();
+  await runFromMenu(page, 'Undo');
+  await expect(recordProse).toHaveValue('');
   await runFromMenu(page, 'Undo');
   await expect(recordProse).toHaveCount(0);
   await runFromMenu(page, 'Undo');
@@ -909,9 +887,7 @@ test('prose keeps a manual resize after typing', async ({
   await expandPane(page);
   const panel = threatPanel(page);
   await panel.getByRole('button', { name: 'Add a threat' }).click();
-  await panel
-    .getByRole('button', { name: 'Add mitigation', exact: true })
-    .click();
+  await addRecord(page, 'mitigation', 'Sign every job');
   const recordProse = panel.getByRole('textbox', {
     name: 'Mitigation 1 description',
     exact: true,
@@ -991,7 +967,9 @@ test('the pane heading joins the Tab path only while its name overflows', async 
   await expandPane(page);
   const panel = threatPanel(page);
   const heading = panel.getByRole('heading', { level: 2 });
-  const actions = panel.getByRole('button', { name: /^Actions for /u });
+  const actions = panel.getByRole('button', {
+    name: /^Actions for (?!threat \d)/u,
+  });
   const close = panel.getByRole('button', { name: 'Close threats' });
   const narrow = await edgesOf(heading);
   expect(await scrollsInside(heading)).toBe(false);

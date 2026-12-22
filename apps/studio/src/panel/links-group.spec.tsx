@@ -23,6 +23,7 @@ import {
   recordedThreat,
   showThreatEditor,
 } from './panel.fixtures.js';
+import { ElementAssumptions } from './element-assumptions.js';
 import { ThreatPanel } from './threat-panel.js';
 import { threatCommitter } from './threats.js';
 
@@ -189,18 +190,57 @@ describe(
         threat: recordedThreat(firstThreat),
         onCommit: commit,
       });
-      await typeLink('Ticket', 'http://tracker.example.com/12');
+      const user = userEvent.setup();
+      await user.click(button('Add link'));
+      expect(document.activeElement).toBe(textbox('Label'));
+      await user.keyboard('Ticket');
+      await user.type(
+        textbox('Web address'),
+        'http://tracker.example.com/12{Enter}',
+      );
 
       expect(
         present().threats.find(({ id }) => id === firstThreat)?.links,
       ).toEqual([{ label: 'Ticket', url: 'http://tracker.example.com/12' }]);
       expect(undoable()).toBe(1);
+      expect(document.activeElement).toBe(button('Add link'));
+    });
+
+    it('keeps a mitigation being written when a link is removed, and a link being edited when another is added', async () => {
+      const held = { ...recordedThreat(firstThreat), links: [design] };
+      dispatch(Action.ReplaceThreat({ threat: held }));
+      showThreatEditor({ threat: held });
+      const user = userEvent.setup();
+
+      await user.click(button('Edit link Design page'));
+      await user.type(textbox('Label'), ' two');
+      await user.click(button('Add link'));
+      const [edited, added] = screen.getAllByRole('textbox', { name: 'Label' });
+      expect(document.activeElement).toBe(added);
+      await user.keyboard('Ticket{Escape}');
+      expect(added.isConnected).toBe(false);
+      expect(edited).toHaveProperty('value', 'Design page two');
+      await user.type(edited, '{Escape}');
+
+      await user.click(button('Add mitigation'));
+      await user.keyboard('Sign every token');
+      await user.click(button('Remove link Design page'));
+      expect(textbox('Find or write a mitigation')).toHaveProperty(
+        'value',
+        'Sign every token',
+      );
     });
 
     it('holds the place of the group in a new record row with Add link disabled', async () => {
       const user = userEvent.setup();
-      showThreatEditor({ threat: recordedThreat(firstThreat) });
-      await user.click(button('Add mitigation'));
+      render(
+        <ElementAssumptions
+          elementId={processElement}
+          held={undefined}
+          onHeld={noop}
+        />,
+      );
+      await user.click(button('Add assumption'));
 
       expect(
         within(linksGroup())

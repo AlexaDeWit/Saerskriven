@@ -62,8 +62,8 @@ export type RecordRowProps<Held extends ThreatRecord> = {
 
 /**
  * One record. Folded, it is one row: a toggle drawing its title, or the
- * start of its text, then its status, and a second line where it is on
- * other threats. Open, its name row carries the toggle that folds it, the
+ * start of its text, then its status at the end, and a line under it where it
+ * is on other threats. Open, its name row carries the toggle that folds it, the
  * Added mark once a new record is kept, the status and Unlink (Discard
  * while it is not yet kept), and its fields follow without labels of their
  * own, then its Links group, which waits until the record is kept. Where
@@ -142,6 +142,7 @@ export function RecordRow<Held extends ThreatRecord>({
       labelOf={(option) => t(kind.statusMessage(option))}
       onCommit={onStatus}
       options={statuses.length > 0 ? statuses : [record.status]}
+      quiet
       shownLabel=""
       value={record.status}
     />

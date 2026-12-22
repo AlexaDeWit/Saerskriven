@@ -1,17 +1,21 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { screenBoxOf } from './canvas.fixtures.js';
 import { nextFrame } from './frame-time.fixtures.js';
 import {
-  expandThreat,
+  addRecord,
   existingField,
   existingList,
   existingOptions,
+  expandThreat,
   focusedExisting,
+  foundRecords,
   openShopperTakeover,
+  openTwoDiagrams,
   panelControl,
   panelField,
+  recordFinder,
   runFromMenu,
   selectByKeyboard,
+  selectNode,
   storefront,
   threatPanel,
 } from './studio.fixtures.js';
@@ -37,33 +41,31 @@ const offered = {
 const linkedToggle = (page: Page): Locator =>
   threatPanel(page).getByRole('button', { name: /^Mitigation 2(?:,|$)/u });
 
-const openPicker = async (page: Page) => {
-  await openShopperTakeover(page);
-  const trigger = existingField(page, 'Existing mitigation');
-  await trigger.scrollIntoViewIfNeeded();
-  await expect(trigger).toBeInViewport({ ratio: 1 });
-  await page.mouse.move(0, 0);
-  return trigger;
+const finderField = (page: Page): Locator =>
+  recordFinder(page).getByRole('textbox');
+
+const openFinder = async (page: Page): Promise<void> => {
+  await panelControl(page, 'Add mitigation').click();
+  await expect(finderField(page)).toBeFocused();
 };
 
 test(
-  'a pointer links the first, middle and last mitigation offered, picked by name',
+  'a pointer puts the first, middle and last mitigation found on the threat, picked by name',
   { tag: '@phone' },
   async ({ page }) => {
-    const trigger = await openPicker(page);
+    await openShopperTakeover(page);
     const linked = linkedToggle(page);
 
     for (const [place, { name, toggle }] of Object.entries(offered)) {
       await test.step(place, async () => {
-        await trigger.scrollIntoViewIfNeeded();
-        await trigger.click();
-        const list = existingList(page);
-        await expect(list).toBeInViewport({ ratio: 1 });
+        await openFinder(page);
+        await expect(recordFinder(page)).toBeInViewport({ ratio: 1 });
 
-        await list.getByRole('button', { name }).click();
-        await expect(list).toHaveCount(0);
-        await panelControl(page, 'Link existing mitigation').click();
+        await foundRecords(page)
+          .and(page.getByRole('button', { name }))
+          .click();
 
+        await expect(recordFinder(page)).toHaveCount(0);
         await expect(linked).toHaveAccessibleName(toggle);
         await expect(linked).toBeFocused();
 
@@ -74,17 +76,17 @@ test(
   },
 );
 
-test('the keyboard links the last mitigation offered', async ({ page }) => {
-  const trigger = await openPicker(page);
-  await trigger.focus();
+test('the keyboard puts the last mitigation found on the threat', async ({
+  page,
+}) => {
+  await openShopperTakeover(page);
+  await panelControl(page, 'Add mitigation').focus();
   await page.keyboard.press('Enter');
-  await expect(existingList(page)).toBeVisible();
+  await expect(finderField(page)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(focusedExisting(page)).toHaveAccessibleName(offered.first.name);
   await page.keyboard.press('End');
   await expect(focusedExisting(page)).toHaveAccessibleName(offered.last.name);
-  await page.keyboard.press('Enter');
-  await expect(existingList(page)).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-  await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
 
   const linked = linkedToggle(page);
@@ -95,39 +97,43 @@ test('the keyboard links the last mitigation offered', async ({ page }) => {
   ).toHaveValue(offered.last.description);
 });
 
-const filterField = (page: Page): Locator =>
-  page.getByRole('dialog').getByRole('textbox', { name: 'Filter' });
-
 test(
-  'an opened list takes no text focus until something is typed, finds a mitigation through a slip in the middle of its title, and links it',
+  'the field finds a mitigation through a slip in the middle of its title, offers the text as a new one after it, and types on from the list',
   { tag: '@phone' },
   async ({ page }) => {
-    const trigger = await openPicker(page);
-    await trigger.click();
-    await expect(focusedExisting(page)).toHaveAccessibleName(
-      offered.first.name,
-    );
+    await openShopperTakeover(page);
+    await openFinder(page);
 
-    const { y } = await screenBoxOf(filterField(page));
     await page.keyboard.type('expirt');
-    await expect(filterField(page)).toBeFocused();
-    await expect(filterField(page)).toHaveValue('expirt');
-    await expect(existingOptions(page)).toHaveCount(1);
-    expect((await screenBoxOf(filterField(page))).y).toBeCloseTo(y, 0);
+    await expect(foundRecords(page)).toHaveCount(1);
+    await expect(
+      recordFinder(page).getByRole('button', {
+        name: 'New mitigation “expirt”',
+        exact: true,
+      }),
+    ).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await expect(focusedExisting(page)).toHaveAccessibleName(offered.last.name);
     await page.keyboard.press('Backspace');
-    await expect(filterField(page)).toBeFocused();
-    await expect(filterField(page)).toHaveValue('expir');
+    await expect(finderField(page)).toBeFocused();
+    await expect(finderField(page)).toHaveValue('expir');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
 
-    await expect(existingList(page)).toHaveCount(0);
-    await expect(trigger).toBeFocused();
-    await panelControl(page, 'Link existing mitigation').click();
+    await expect(recordFinder(page)).toHaveCount(0);
     await expect(linkedToggle(page)).toHaveAccessibleName(offered.last.toggle);
   },
 );
+
+const openPicker = async (page: Page): Promise<Locator> => {
+  await openTwoDiagrams(page);
+  await selectNode(page, storefront.catalogue);
+  const trigger = existingField(page, 'Existing threat');
+  await trigger.scrollIntoViewIfNeeded();
+  await expect(trigger).toBeInViewport({ ratio: 1 });
+  await page.mouse.move(0, 0);
+  return trigger;
+};
 
 test('a list opened again scrolls to the option chosen, and Escape leaves the panel open', async ({
   page,
@@ -135,12 +141,15 @@ test('a list opened again scrolls to the option chosen, and Escape leaves the pa
   const trigger = await openPicker(page);
   await trigger.focus();
   await page.keyboard.press('Enter');
+  const chosen = existingOptions(page).last();
   await page.keyboard.press('End');
+  await expect(chosen).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(trigger).toBeFocused();
   await page.keyboard.press('Enter');
 
-  await expect(focusedExisting(page)).toHaveAccessibleName(offered.last.name);
-  await expect(focusedExisting(page)).toBeInViewport({ ratio: 1 });
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
 
   await expect(existingList(page)).toHaveCount(0);
@@ -166,15 +175,15 @@ const scrollOf = async (
     return { top: box.scrollTop, end: box.scrollHeight - box.clientHeight };
   }, toEnd);
 
-test('a list scrolled to its end from the first mitigation offered stays at its end, and the last mitigation links from there', async ({
+test('a list scrolled to its end from the first threat offered stays at its end, and the last threat is chosen from there', async ({
   page,
 }) => {
   const trigger = await openPicker(page);
   await trigger.focus();
   await page.keyboard.press('Enter');
-  const list = existingList(page);
-  await expect(focusedExisting(page)).toHaveAccessibleName(offered.first.name);
-  const last = list.getByRole('button', { name: offered.last.name });
+  await expect(existingOptions(page).first()).toBeFocused();
+  const last = existingOptions(page).last();
+  const name = await last.locator('[data-option-label]').innerText();
   await expect(last).not.toBeInViewport({ ratio: 1 });
 
   const { end } = await scrollOf(last, true);
@@ -187,9 +196,8 @@ test('a list scrolled to its end from the first mitigation offered stays at its 
   await expect(last).toBeInViewport({ ratio: 1 });
 
   await last.click();
-  await expect(list).toHaveCount(0);
-  await panelControl(page, 'Link existing mitigation').click();
-  await expect(linkedToggle(page)).toHaveAccessibleName(offered.last.toggle);
+  await expect(existingList(page)).toHaveCount(0);
+  await expect(trigger).toContainText(name);
 });
 
 const suffixShownIn = async (holder: Locator): Promise<string> => {
@@ -212,16 +220,14 @@ const suffixShownIn = async (holder: Locator): Promise<string> => {
   return (await suffix.textContent()) ?? '';
 };
 
-test('two mitigations whose first lines match past the cut stay told apart in the list and the trigger', async ({
+test('two mitigations whose first lines match past the cut stay told apart in the list', async ({
   page,
 }) => {
   const shared =
     'Callers forward a bearer token that the proxy holds in memory for the life of the request, and the proxy never writes it to a log, a span or a cache.';
   await openShopperTakeover(page);
   for (const row of [2, 3]) {
-    await panelControl(page, 'Add mitigation').click();
-    await page.keyboard.insertText(shared);
-    await page.keyboard.press('Tab');
+    await addRecord(page, 'mitigation', shared);
     await expect(
       panelField(page, 'textbox', `Mitigation ${String(row)} description`),
     ).toBeFocused();
@@ -229,10 +235,8 @@ test('two mitigations whose first lines match past the cut stay told apart in th
 
   await selectByKeyboard(page, storefront.webShop);
   await expandThreat(page, storefront.basketPrice);
-  const trigger = existingField(page, 'Existing mitigation');
-  await trigger.scrollIntoViewIfNeeded();
-  await trigger.click();
-  const alike = existingOptions(page).filter({ hasText: shared });
+  await openFinder(page);
+  const alike = foundRecords(page).filter({ hasText: shared });
   await expect(alike).toHaveCount(2);
   const suffixes = [];
   for (const option of await alike.all()) {
@@ -240,8 +244,4 @@ test('two mitigations whose first lines match past the cut stay told apart in th
     suffixes.push(await suffixShownIn(option));
   }
   expect(new Set(suffixes).size).toBe(2);
-
-  await alike.last().click();
-  await expect(existingList(page)).toHaveCount(0);
-  expect(await suffixShownIn(trigger)).toBe(suffixes[1]);
 });

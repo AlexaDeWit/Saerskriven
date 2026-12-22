@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { audit } from './accessibility.fixtures.js';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 import {
+  attachments,
   chooseFile,
   chooseInPanel,
   existingField,
@@ -11,6 +12,7 @@ import {
   diagramSwitcher,
   diagramTitleField,
   featureCompleteFile,
+  foundRecords,
   handleOn,
   menuButton,
   menuItem,
@@ -22,6 +24,7 @@ import {
   openShopperTakeover,
   openText,
   openTwoDiagrams,
+  panelControl,
   placeByClick,
   placeholder,
   savedFromMenu,
@@ -201,23 +204,41 @@ test('the studio carries no violation with the menu open', async ({ page }) => {
   await audit(page, 'showing the menu asking before it opens a file');
 });
 
-test('the open Link existing list carries no violation with long record labels', async ({
+test('an open Existing list carries no violation with long labels', async ({
   page,
 }) => {
   await openShopperTakeover(page);
-  await existingField(page, 'Existing mitigation').click();
+  await existingField(page, 'Existing threat').click();
   await expect(existingList(page)).toBeVisible();
 
-  await audit(page, 'showing the open Link existing list', '[role="dialog"]');
+  await audit(page, 'showing the open Existing threat list', '[role="dialog"]');
 
   await page.keyboard.type('zzz');
   await expect(existingList(page)).toHaveCount(0);
 
   await audit(
     page,
-    'showing the Link existing filter with no match',
+    'showing the Existing threat filter with no match',
     '[role="dialog"]',
   );
+});
+
+test('an open threat carries no violation with a record being found, or its list of elements open', async ({
+  page,
+}) => {
+  await openShopperTakeover(page);
+  await audit(page, 'showing an open threat');
+
+  await panelControl(page, 'Add mitigation').click();
+  await expect(foundRecords(page).first()).toBeVisible();
+  await audit(page, 'finding a mitigation');
+  await page.keyboard.type('basket');
+  await audit(page, 'finding a mitigation by what is typed');
+  await page.keyboard.press('Escape');
+
+  await attachments(page).click();
+  await expect(existingList(page)).toBeVisible();
+  await audit(page, 'showing what a threat is on', '[role="dialog"]');
 });
 
 test('the studio carries no violation with the diagram switcher open, or its title field', async ({
