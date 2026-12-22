@@ -194,6 +194,16 @@
   padding: var(--saer-space-2) var(--saer-space-3);
 }
 
+.point {
+  position: fixed;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
 .actionsPanel {
   z-index: 2;
   background: var(--saer-colour-surface-raised);

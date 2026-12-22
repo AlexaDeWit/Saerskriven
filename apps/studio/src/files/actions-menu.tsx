@@ -45,16 +45,81 @@ export function ActionsMenu({
       >
         <DotsHorizontalIcon aria-hidden="true" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content
-        {...closeFocus}
-        {...panelPlacement}
-        align="end"
-        className={`${styles.panel} ${styles.actionsPanel}`}
-        tabIndex={0}
-      >
+      <MenuContent align="end" closeFocus={closeFocus}>
         {children}
-      </DropdownMenu.Content>
+      </MenuContent>
     </DropdownMenu.Root>
+  );
+}
+
+/**
+ * The same menu opened at a point of the window, `at`, rather than from an
+ * icon, for as long as it is mounted. Closing it calls `onClose`, and
+ * `onReturn` to place focus where neither an item nor a press elsewhere has.
+ */
+export function ActionsMenuAt({
+  label,
+  at,
+  onClose,
+  onReturn,
+  children,
+}: {
+  readonly label: string;
+  readonly at: { readonly x: number; readonly y: number };
+  readonly onClose: () => void;
+  readonly onReturn: () => void;
+  readonly children: ReactNode;
+}) {
+  const elsewhere = useCallback((): boolean => {
+    if (!focusOpenEditor() && !focusPlaced()) {
+      onReturn();
+    }
+    return true;
+  }, [onReturn]);
+  const closeFocus = useCloseFocus(elsewhere);
+
+  return (
+    <DropdownMenu.Root
+      modal={false}
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+      open
+    >
+      <DropdownMenu.Trigger
+        aria-label={label}
+        className={styles.point}
+        style={{ left: at.x, top: at.y }}
+        tabIndex={-1}
+      />
+      <MenuContent align="start" closeFocus={closeFocus}>
+        {children}
+      </MenuContent>
+    </DropdownMenu.Root>
+  );
+}
+
+function MenuContent({
+  align,
+  closeFocus,
+  children,
+}: {
+  readonly align: 'start' | 'end';
+  readonly closeFocus: ReturnType<typeof useCloseFocus>;
+  readonly children: ReactNode;
+}) {
+  return (
+    <DropdownMenu.Content
+      {...closeFocus}
+      {...panelPlacement}
+      align={align}
+      className={`${styles.panel} ${styles.actionsPanel}`}
+      tabIndex={0}
+    >
+      {children}
+    </DropdownMenu.Content>
   );
 }
 

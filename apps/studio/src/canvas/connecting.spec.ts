@@ -5,7 +5,8 @@ import {
   requestFlow,
 } from './canvas.fixtures.js';
 import {
-  chooserOpened,
+  endFlow,
+  headTowards,
   commitFlowTarget,
   currentConnecting,
   startFlow,
@@ -16,6 +17,8 @@ import {
   processElement,
 } from '../store/store.fixtures.js';
 
+const atRest = { open: false, from: undefined, towards: undefined };
+
 describe('startFlow', () => {
   it('opens the chooser on the selected element', () => {
     openCanvas([actorElement]);
@@ -25,6 +28,7 @@ describe('startFlow', () => {
     expect(currentConnecting()).toEqual({
       open: true,
       from: actorElement,
+      towards: undefined,
     });
   });
 
@@ -53,12 +57,11 @@ describe('commitFlowTarget', () => {
 
     expect(drew).toBe(true);
     expect(heldElements()).toBe(7);
-    expect(currentConnecting()).toEqual({ open: false, from: undefined });
+    expect(currentConnecting()).toEqual(atRest);
   });
 
-  it('leaves a choice made outside a flow to the Connect control', () => {
+  it('draws nothing where no flow is in progress', () => {
     openCanvas([actorElement]);
-    chooserOpened(true);
 
     const drew = commitFlowTarget(processElement);
 
@@ -67,14 +70,24 @@ describe('commitFlowTarget', () => {
   });
 });
 
-describe('chooserOpened', () => {
-  it('cancels a flow in progress when the chooser closes, drawing nothing', () => {
+describe('headTowards', () => {
+  it('holds the target the list is on until the flow ends', () => {
     openCanvas([actorElement]);
     startFlow();
 
-    chooserOpened(false);
+    headTowards(processElement);
+    expect(currentConnecting().towards).toBe(processElement);
 
-    expect(currentConnecting()).toEqual({ open: false, from: undefined });
+    endFlow();
+    expect(currentConnecting()).toEqual(atRest);
     expect(heldElements()).toBe(6);
+  });
+
+  it('holds nothing where no flow is in progress', () => {
+    openCanvas([actorElement]);
+
+    headTowards(processElement);
+
+    expect(currentConnecting()).toEqual(atRest);
   });
 });

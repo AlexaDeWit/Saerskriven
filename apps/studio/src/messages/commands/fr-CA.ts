@@ -93,6 +93,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-focus-canvas-item': 'Déplacer le focus entre les éléments du canevas',
   'key-select-canvas-item': 'Sélectionner l’élément ciblé',
   'key-edit-canvas-text': 'Modifier le texte sélectionné sur le canevas',
+  'key-open-element-menu': 'Ouvrir le menu de l’élément du canevas',
   'key-toggle-canvas-item':
     'Ajouter l’élément ciblé à la sélection ou l’en retirer',
   'key-move-selection': 'Déplacer la sélection de {units} unités',

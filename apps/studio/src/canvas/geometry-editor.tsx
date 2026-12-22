@@ -6,7 +6,7 @@ import {
   sizeSchema,
   storedNumber,
 } from '@saerskriven/model';
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { keeps } from '../files/capabilities.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
@@ -118,29 +118,30 @@ export function GeometryEditor({
   };
   return (
     <form onSubmit={commit}>
-      <h2>{t('commands.label-edit-geometry')}</h2>
-      {(['x', 'y'] as const).map((axis) => (
-        <NumberField
-          key={axis}
-          quantity={`axis-${axis}`}
-          value={position[axis]}
-          change={(value) => {
-            setPosition({ ...position, [axis]: value });
-          }}
-        />
-      ))}
-      {(['width', 'height'] as const)
-        .filter((axis) => axes?.[axis] === true)
-        .map((axis) => (
+      <div className={styles.fields}>
+        {(['x', 'y'] as const).map((axis) => (
           <NumberField
             key={axis}
-            quantity={axis}
-            value={size[axis]}
+            quantity={`axis-${axis}`}
+            value={position[axis]}
             change={(value) => {
-              setSize({ ...size, [axis]: value });
+              setPosition({ ...position, [axis]: value });
             }}
           />
         ))}
+        {(['width', 'height'] as const)
+          .filter((axis) => axes?.[axis] === true)
+          .map((axis) => (
+            <NumberField
+              key={axis}
+              quantity={axis}
+              value={size[axis]}
+              change={(value) => {
+                setSize({ ...size, [axis]: value });
+              }}
+            />
+          ))}
+      </div>
       {refused && <p>{t('canvas.geometry-invalid', range)}</p>}
       {axes !== undefined && <NotKept features={['small-sizes']} />}
       <div className={styles.actions}>
@@ -173,7 +174,7 @@ export function numeric(value: string): number {
 }
 
 /**
- * A number input between Decrease and Increase buttons that step it by one,
+ * A number with its name inside its box. ArrowUp and ArrowDown step it by one,
  * keeping the decimals the field is written with.
  */
 export function NumberField({
@@ -185,45 +186,33 @@ export function NumberField({
   readonly value: string;
   readonly change: (value: string) => void;
 }) {
-  const inputId = useId();
   const { t } = useTranslator();
-  const label = t(`tools.${quantity}`);
   return (
-    <div className={styles.field}>
-      <label htmlFor={inputId}>{label}</label>
-      <span>
-        <button
-          aria-label={t(`tools.decrease-${quantity}`)}
-          onClick={() => {
-            change(stepped(value, -1));
-          }}
-          type="button"
-        >
-          −
-        </button>
-        <input
-          id={inputId}
-          aria-label={label}
-          type="number"
-          step="any"
-          value={value}
-          onChange={(event) => {
-            change(event.target.value);
-          }}
-        />
-        <button
-          aria-label={t(`tools.increase-${quantity}`)}
-          onClick={() => {
-            change(stepped(value, 1));
-          }}
-          type="button"
-        >
-          +
-        </button>
-      </span>
-    </div>
+    <label className={styles.number}>
+      <span>{t(`tools.${quantity}`)}</span>
+      <input
+        type="number"
+        step="any"
+        value={value}
+        onChange={(event) => {
+          change(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          const by = steps[event.key];
+          if (by !== undefined) {
+            event.preventDefault();
+            change(stepped(value, by));
+          }
+        }}
+      />
+    </label>
   );
 }
+
+const steps: Readonly<Partial<Record<string, number>>> = {
+  ArrowUp: 1,
+  ArrowDown: -1,
+};
 
 function stepped(value: string, by: number): string {
   const typed = numeric(value);

@@ -1,5 +1,7 @@
+import { ReactFlowProvider } from '@xyflow/react';
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -69,7 +71,7 @@ const bothWaysToggle = () =>
   screen.getByRole('button', { name: 'Toggle bidirectional flow' });
 
 const opened = (form: CommandId) => {
-  render(<SelectionControls />);
+  render(<SelectionControls panelCover={0} />, { wrapper: ReactFlowProvider });
   runRegistered(form);
 };
 
@@ -92,7 +94,9 @@ describe('SelectionControls', () => {
         screen.getByRole('spinbutton', { name: 'X' }),
       );
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Increase X' }));
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'X' }), {
+      key: 'ArrowUp',
+    });
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Height' }), {
       target: { value: '90' },
     });
@@ -106,7 +110,7 @@ describe('SelectionControls', () => {
       size: { height: 90 },
     });
     expect(
-      screen.queryByRole('region', { name: 'Position and size' }),
+      screen.queryByRole('region', { name: /Position and size$/u }),
     ).toBeNull();
   });
 
@@ -209,15 +213,19 @@ describe('SelectionControls', () => {
     });
   });
 
-  it('steps a field by one at the decimals it is written with', () => {
+  it('steps a field by one from its arrow keys at the decimals it is written with', () => {
     opened('edit-geometry');
     const x = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'X' });
     fireEvent.change(x, { target: { value: '-128.998' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Increase X' }));
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'X' }), {
+      key: 'ArrowUp',
+    });
     expect(x.value).toBe('-127.998');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Decrease X' }));
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'X' }), {
+      key: 'ArrowDown',
+    });
     expect(x.value).toBe('-128.998');
   });
 
@@ -331,7 +339,7 @@ describe('SelectionControls', () => {
     fireEvent.click(apply);
     expect(modelStore.getState().present).toBe(canvasModel);
     expect(
-      screen.getByRole('region', { name: 'Position and size' }),
+      screen.getByRole('region', { name: /Position and size$/u }),
     ).toBeDefined();
 
     fireEvent.change(width, { target: { value: '1' } });
@@ -348,7 +356,9 @@ describe('SelectionControls', () => {
     );
     opened('edit-geometry');
     expect(screen.queryByRole('spinbutton', { name: 'Width' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Decrease Y' }));
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Y' }), {
+      key: 'ArrowDown',
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Apply geometry' }));
     expect(drawnAt(modelStore.getState().present)).toEqual(
       drawnAt(sampleModel).map((element) =>
@@ -366,6 +376,27 @@ describe('SelectionControls', () => {
       selectTool('hand');
     });
     expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  it('heads the card with what it acts on, and says what it does to it', () => {
+    opened('edit-geometry');
+    expect(
+      screen.getByRole('region', { name: 'Reader Position and size' }),
+    ).toBeDefined();
+
+    cleanup();
+    openCanvas([requestFlow]);
+    opened('reconnect-target');
+    expect(
+      screen.getByRole('region', { name: /Change flow target$/u }).textContent,
+    ).toContain(elementIn(canvasModel, requestFlow)?.name);
+
+    cleanup();
+    openCanvas([actorElement, processElement]);
+    opened('edit-geometry');
+    expect(
+      screen.getByRole('region', { name: '2 selected Position and size' }),
+    ).toBeDefined();
   });
 
   it('reports a flow-only geometry selection and ignores editor requests during placement', () => {
@@ -552,7 +583,9 @@ describe('SelectionControls', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Apply endpoint' }));
     expect(modelStore.getState().present).toBe(canvasModel);
-    expect(screen.getByRole('region', { name: 'Flow endpoint' })).toBeDefined();
+    expect(
+      screen.getByRole('region', { name: /Change flow source$/u }),
+    ).toBeDefined();
   });
 
   it('refuses a free endpoint typed past 1,000,000, and stores one at the bound', () => {
@@ -567,7 +600,9 @@ describe('SelectionControls', () => {
     fireEvent.change(y, { target: { value: '1000001' } });
     fireEvent.click(apply);
     expect(modelStore.getState().present).toBe(canvasModel);
-    expect(screen.getByRole('region', { name: 'Flow endpoint' })).toBeDefined();
+    expect(
+      screen.getByRole('region', { name: /Change flow source$/u }),
+    ).toBeDefined();
 
     fireEvent.change(y, { target: { value: '1000000' } });
     fireEvent.click(apply);
@@ -593,9 +628,10 @@ describe('FlowEndpointCommands', () => {
     );
     render(
       <>
-        <SelectionControls />
+        <SelectionControls panelCover={0} />
         <FlowEndpointCommands />
       </>,
+      { wrapper: ReactFlowProvider },
     );
     expect(
       screen.getByRole('button', { name: 'Change flow source' }),

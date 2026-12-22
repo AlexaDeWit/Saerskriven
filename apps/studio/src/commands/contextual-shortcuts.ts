@@ -129,6 +129,13 @@ const table = {
     shortcuts: enterKey,
     when: 'commands.key-when-only-selected',
   },
+  'open-element-menu': {
+    id: 'open-element-menu',
+    label: 'commands.key-open-element-menu',
+    situation: 'element',
+    shortcuts: [shift('F10')],
+    when: 'commands.key-when-canvas-item-focus',
+  },
   'toggle-canvas-item': {
     id: 'toggle-canvas-item',
     label: 'commands.key-toggle-canvas-item',

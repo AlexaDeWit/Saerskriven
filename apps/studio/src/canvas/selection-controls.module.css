@@ -1,13 +1,11 @@
-.panel,
 .endpoints {
   position: absolute;
   z-index: 2;
   inset-inline-start: var(--saer-space-3);
   inset-block-start: var(--saer-pane-block-start);
-  max-width: min(22rem, 90vw);
-  max-height: 65vh;
-  overflow: auto;
-  padding: var(--saer-space-3);
+  display: flex;
+  gap: var(--saer-space-1);
+  padding: var(--saer-space-1);
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
   background: var(--saer-colour-surface-raised);
@@ -17,47 +15,73 @@
   display: flex;
   gap: var(--saer-space-1);
 }
-.endpoints {
-  display: flex;
-  gap: var(--saer-space-1);
-  padding: var(--saer-space-1);
-}
-.panel {
-  z-index: 3;
-}
-.panel h2 {
-  font-size: var(--saer-font-size);
-  margin-block: 0 var(--saer-space-2);
+/* The end a flow takes and its side fill a line each. Numbers go two to a
+   line, each named inside its box. */
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--saer-space-2);
+  margin-block: var(--saer-space-3);
 }
 .field {
   display: flex;
   flex-direction: column;
+  grid-column: 1 / -1;
   gap: var(--saer-space-1);
-  margin-block-end: var(--saer-space-2);
 }
-.field span,
-.actions {
+.number {
   display: flex;
+  align-items: center;
   gap: var(--saer-space-2);
+  padding-inline-start: var(--saer-space-2);
 }
-.field input {
-  min-width: 0;
-  width: 8rem;
+.number > span {
+  color: var(--saer-colour-text-muted);
 }
-.panel button,
-.panel input,
-.panel select {
-  min-height: 2rem;
+.number input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2rem;
+  padding: var(--saer-space-1) var(--saer-space-1) var(--saer-space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  appearance: textfield;
+}
+.number input:focus-visible {
+  outline: none;
+}
+.number,
+.field select,
+.actions button {
+  min-block-size: 2rem;
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
   background: var(--saer-colour-surface);
   color: var(--saer-colour-text);
   font: inherit;
 }
-.panel :focus-visible {
+.number:has(:focus-visible) {
+  outline: var(--saer-focus-ring);
+  outline-offset: -1px;
+}
+.field select:focus-visible,
+.actions button:focus-visible {
   outline: var(--saer-focus-ring);
   outline-offset: var(--saer-focus-ring-offset);
 }
-.panel input:focus-visible {
-  outline-offset: -1px;
+.actions {
+  display: flex;
+  gap: var(--saer-space-2);
+}
+.actions button {
+  padding: var(--saer-space-1) var(--saer-space-3);
+}
+.actions button[type='button'] {
+  border-color: transparent;
+  background: none;
+}
+.actions button[type='button']:hover {
+  border-color: var(--saer-colour-border);
 }

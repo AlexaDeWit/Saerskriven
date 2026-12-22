@@ -1,4 +1,6 @@
-import type { DrawnElement } from '@saerskriven/model';
+import type { CanvasBounds } from '@saerskriven/canvas';
+import { elementsById, type DrawnElement } from '@saerskriven/model';
+import { useViewport } from '@xyflow/react';
 import {
   useEffect,
   useEffectEvent,
@@ -8,14 +10,23 @@ import {
 } from 'react';
 import { IconCommandButton } from '../commands/command-button.js';
 import type { CommandId } from '../commands/registry.js';
+import type { StudioTranslator } from '../messages/catalogues.js';
 import { useTranslator } from '../messages/locale.js';
 import { leaveThreatRegister } from '../panel/threat-register-state.js';
-import { selectedElementRecord } from '../store/selectors.js';
+import { elementHeading } from '../panel/threats.js';
+import {
+  elementById,
+  selectedElement,
+  selectedElementRecord,
+} from '../store/selectors.js';
 import type { State } from '../store/state.js';
 import { modelStore, useModelStore } from '../store/store.js';
+import { CardBeside } from './card-beside.js';
+import { useCoarsePointer } from './coarse-pointer.js';
 import { focusCanvas, focusElement } from './edits.js';
 import { EndpointEditor } from './endpoint-editor.js';
 import { GeometryEditor } from './geometry-editor.js';
+import { currentLayout, selectionBounds } from './layout.js';
 import {
   selectionControlEvent,
   focusSelectionControl,
@@ -35,10 +46,14 @@ type OpenControl = {
 
 /**
  * The non-modal position, size, and endpoint editors reached through
- * registered commands. One that opens closes the threat register, which
- * would cover it.
+ * registered commands, beside what they edit. One that opens closes the
+ * threat register, which would cover it.
  */
-export function SelectionControls() {
+export function SelectionControls({
+  panelCover,
+}: {
+  readonly panelCover: number;
+}) {
   const state = useModelStore((value) => value);
   const tool = useTool();
   const [held, setHeld] = useState<OpenControl | undefined>();
@@ -84,6 +99,7 @@ export function SelectionControls() {
     <SelectionEditor
       key={held.kind}
       control={held.kind}
+      panelCover={panelCover}
       state={state}
       close={close}
     />
@@ -187,15 +203,19 @@ function useSelectedElement(): DrawnElement | undefined {
 
 function SelectionEditor({
   control,
+  panelCover,
   state,
   close,
 }: {
   readonly control: SelectionControl;
+  readonly panelCover: number;
   readonly state: State;
   readonly close: () => void;
 }) {
   const root = useRef<HTMLElement>(null);
   const { t } = useTranslator();
+  const { zoom } = useViewport();
+  const coarse = useCoarsePointer();
   const onClose = useEffectEvent(close);
   useEffect(() => {
     const panel = root.current;
@@ -228,22 +248,50 @@ function SelectionEditor({
     };
   }, []);
   return (
-    <section
-      aria-label={t(
-        control === 'geometry'
-          ? 'commands.label-edit-geometry'
-          : 'tools.flow-endpoint',
-      )}
-      data-pane=""
-      data-selection-editor
-      className={styles.panel}
-      ref={root}
+    <CardBeside
+      bounds={editedBounds(state, control, zoom, coarse)}
+      card={root}
+      detail={t(controlLabels[control])}
+      heading={selectionHeading(state, t)}
+      panelCover={panelCover}
     >
-      {control === 'geometry' ? (
-        <GeometryEditor state={state} close={close} />
-      ) : (
-        <EndpointEditor state={state} side={control} close={close} />
-      )}
-    </section>
+      <div data-selection-editor="">
+        {control === 'geometry' ? (
+          <GeometryEditor state={state} close={close} />
+        ) : (
+          <EndpointEditor state={state} side={control} close={close} />
+        )}
+      </div>
+    </CardBeside>
   );
+}
+
+const controlLabels = {
+  geometry: 'commands.label-edit-geometry',
+  source: 'commands.label-reconnect-source',
+  target: 'commands.label-reconnect-target',
+} as const;
+
+function selectionHeading(state: State, t: StudioTranslator['t']): string {
+  const id = selectedElement(state);
+  const element = id === undefined ? undefined : elementById(state, id);
+  return element === undefined
+    ? t('tools.selected-count', { count: state.selection.length })
+    : elementHeading(element, elementsById(state.present.elements), t);
+}
+
+function editedBounds(
+  state: State,
+  control: SelectionControl,
+  zoom: number,
+  coarse: boolean,
+): CanvasBounds {
+  const layout = currentLayout(state);
+  const end =
+    control === 'geometry'
+      ? undefined
+      : layout.edges.find(({ id }) => state.selection.includes(id))?.[control];
+  return end === undefined
+    ? selectionBounds(layout, state.selection, { zoom, coarse })
+    : { ...end, width: 0, height: 0 };
 }

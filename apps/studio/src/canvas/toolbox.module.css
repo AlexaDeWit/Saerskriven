@@ -81,35 +81,3 @@
   width: 1rem;
   height: 1rem;
 }
-
-.flowTrigger,
-.content {
-  padding: var(--saer-space-2) var(--saer-space-3);
-  border: 1px solid var(--saer-colour-border);
-  border-radius: var(--saer-radius);
-  background: var(--saer-colour-surface-raised);
-  color: var(--saer-colour-text);
-  font: inherit;
-}
-
-.content {
-  box-sizing: border-box;
-  max-block-size: var(--radix-select-content-available-height);
-  padding: var(--saer-space-1);
-}
-
-.viewport {
-  display: flex;
-  flex-direction: column;
-  gap: var(--saer-space-1);
-}
-
-.item {
-  padding: var(--saer-space-2) var(--saer-space-3);
-  border-radius: var(--saer-radius);
-  user-select: none;
-}
-
-.flowTrigger {
-  margin-block-start: var(--saer-space-2);
-}

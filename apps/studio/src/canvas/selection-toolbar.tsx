@@ -60,6 +60,21 @@ export function SelectionToolbar({
   ) : null;
 }
 
+/** The items of the menu of what acts on several selected elements. */
+export function SelectionActions() {
+  return (
+    <>
+      <MenuCommand command="duplicate" />
+      <MenuCommand command="copy" />
+      <MenuCommand command="cut" />
+      <MenuCommand command="fit-selection" />
+      <MenuRule />
+      <MenuCommand command="delete" />
+      <MenuCommand command="delete-from-model" />
+    </>
+  );
+}
+
 function Toolbar({ panelCover }: { readonly panelCover: number }) {
   const { t } = useTranslator();
   const { zoom } = useViewport();
@@ -121,13 +136,7 @@ function Toolbar({ panelCover }: { readonly panelCover: number }) {
           className={toolbox.control}
           label={t('menu.selection-actions')}
         >
-          <MenuCommand command="duplicate" />
-          <MenuCommand command="copy" />
-          <MenuCommand command="cut" />
-          <MenuCommand command="fit-selection" />
-          <MenuRule />
-          <MenuCommand command="delete" />
-          <MenuCommand command="delete-from-model" />
+          <SelectionActions />
         </ActionsMenu>
       </div>
     </CanvasToolbar>
