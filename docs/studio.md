@@ -602,8 +602,7 @@ From the keyboard, select an element and run Start a flow: a list of targets
 opens beside it, headed with Flow from and its name. The arrow keys move through
 the list and typing narrows it, and the canvas shows the flow to the target the
 list is on, or to the closest to what is typed. Enter draws it, and Escape
-cancels. A flow started this way
-follows the route at both ends.
+cancels. A flow started this way follows the route at both ends.
 
 Select one flow to edit its route. While one flow is selected with the Select
 tool and no name or note is open for editing, the **Flow route** icon toolbar

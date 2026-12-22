@@ -180,6 +180,7 @@ describe('ElementMenu', () => {
         pointerType: 'touch',
       });
       wait();
+      fireEvent.contextMenu(control ?? document.body);
 
       expect(screen.queryByRole('menu')).toBeNull();
     });

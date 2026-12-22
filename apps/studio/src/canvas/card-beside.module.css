@@ -1,5 +1,14 @@
 /* What a card may stand in: under the chrome card, and clear of the zoom
-   cluster and, on a phone, of the folded pane's bar above it. */
+   cluster and, on a phone, of the folded pane's bar above it. The notices under
+   the chrome card take no room from it, as a long one would leave none, so a
+   card may stand over them. */
+.card,
+.room {
+  --saer-pane-block-start: calc(
+    var(--saer-space-3) * 2 + var(--saer-chrome-block-size)
+  );
+}
+
 .room {
   position: absolute;
   inset-block: var(--saer-pane-block-start) calc(4rem + var(--saer-pane-bar));

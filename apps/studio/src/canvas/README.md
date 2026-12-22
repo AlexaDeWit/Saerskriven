@@ -51,9 +51,10 @@ person can do with it is in [Using the studio](../../../../docs/studio.md).
 The shell mounts `toolbox.tsx` as row two of its chrome card
 (`../app/chrome.tsx`) and `accent-bar.tsx` as row three, and hangs
 `canvas-announcement.tsx` and `add-existing-picker.tsx` under that card. The
-first three read no React Flow hook, which is what lets the shell host them. The picker reads the viewport
-for the centre of the view, through the provider `../app/app.tsx` mounts
-around the shell, and only while it is open for Add existing element.
+first three read no React Flow hook, which is what lets the shell host them.
+The picker reads the viewport for the centre of the view, through the provider
+`../app/app.tsx` mounts around the shell, and only while it is open for Add
+existing element.
 The accent bar draws its swatches from the token properties with its own
 styles, so it does not depend on the canvas sheet being mounted.
 
@@ -61,12 +62,14 @@ styles, so it does not depend on the canvas sheet being mounted.
 
 The canvas fills the viewport, and the chrome card, the threat panel and the
 zoom cluster float inside it. The card's measured height, and the measured
-height of the notices under it, reach the panel and the
-selection controls through `--saer-pane-block-start`, with no space reserved for the hidden activity announcements.
+height of the notices under it, reach the panel and the toolbars through
+`--saer-pane-block-start`, with no space reserved for the hidden activity
+announcements.
 
 The cards over a selection sit in one layer beside `<ReactFlow>` rather than
 inside it, so the register makes them inert together and none scales with the
-zoom. `CardBeside` places one from the view transform and the element's bounds.
+zoom. `CardBeside` places one from the view transform and the element's bounds,
+over a notice where one is in the way.
 
 React Flow draws the graph-paper ground at the canvas package's grid spacing,
 and the studio supplies its grid and handle colours through React Flow's

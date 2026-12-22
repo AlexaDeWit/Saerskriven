@@ -28,7 +28,6 @@ const longPress = 500;
 
 const longPressReach = 10;
 
-/** The drawn element a menu was opened on, and where in the window. */
 type MenuPlace = {
   readonly element: ElementId;
   readonly x: number;
@@ -40,7 +39,6 @@ type Press = {
   readonly start: { readonly x: number; readonly y: number };
 };
 
-/** Whether the primary button is down on something else, as Control on a Mac presses it to ask for the menu. */
 const midDrag = ({ buttons, ctrlKey }: MouseEvent<HTMLElement>): boolean =>
   buttons % 2 === 1 && !ctrlKey;
 
@@ -52,8 +50,9 @@ const ownGesture = '.react-flow__resize-control, .react-flow__handle';
  * focus. An element that is not selected is selected alone first, and one of
  * several selected keeps them all. It opens in the select tool alone, and
  * `settle` puts back a gesture the press may have begun. The finger that
- * opened it does nothing more until it lifts. A field keeps the browser's own
- * menu.
+ * opened it does nothing more until it lifts. It stays shut for a second button
+ * pressed during a drag, and for a finger held on a resize or connection
+ * handle, whose gesture is its own. A field keeps the browser's own menu.
  */
 export function useElementMenu(
   elements: ReadonlyMap<string, ElementId>,
@@ -62,10 +61,12 @@ export function useElementMenu(
   const [place, setPlace] = useState<MenuPlace | undefined>(undefined);
   const press = useRef<Press | undefined>(undefined);
   const held = useRef(false);
+  const gripped = useRef(false);
 
   const release = useCallback((): void => {
     window.clearTimeout(press.current?.timer);
     press.current = undefined;
+    gripped.current = false;
   }, []);
   useEffect(() => release, [release]);
 
@@ -90,7 +91,7 @@ export function useElementMenu(
     }, []),
     release,
     contextMenu: (event: MouseEvent<HTMLElement>): void => {
-      if (place !== undefined) {
+      if (place !== undefined || gripped.current) {
         event.preventDefault();
         return;
       }
@@ -112,11 +113,14 @@ export function useElementMenu(
       }
       held.current = false;
       const element = drawnElement(event.target, elements);
+      if (element === undefined || event.pointerType !== 'touch') {
+        return;
+      }
       if (
-        element === undefined ||
-        event.pointerType !== 'touch' ||
-        (event.target instanceof Element && event.target.closest(ownGesture))
+        event.target instanceof Element &&
+        event.target.closest(ownGesture) !== null
       ) {
+        gripped.current = true;
         return;
       }
       const start = { x: event.clientX, y: event.clientY };

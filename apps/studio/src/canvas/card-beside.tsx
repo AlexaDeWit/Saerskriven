@@ -16,7 +16,8 @@ import styles from './card-beside.module.css';
  * A card beside what it acts on, `bounds` in the diagram's own units: right of
  * it, or else left, below or above, whichever side has the room first, and
  * always inside the canvas left of what `panelCover` says a pane covers. It
- * stays beside it as the view pans and zooms. `heading` names what it acts on
+ * stays beside it as the view pans and zooms. A press on its own ground leaves
+ * focus in it, so its keys go on being its own. `heading` names what it acts on
  * and `detail`, where given, says what it does to it.
  */
 export function CardBeside({
@@ -110,7 +111,6 @@ export function CardBeside({
 
 const controls = 'input, select, button, label, a';
 
-/** A press on the card's own ground would leave its keys, Escape among them, to the page. */
 const keepFocus = (event: MouseEvent<HTMLElement>): void => {
   if (event.target instanceof Element && !event.target.closest(controls)) {
     event.preventDefault();

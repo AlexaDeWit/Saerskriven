@@ -2,7 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { boxesOverlap, screenBoxOf } from './canvas.fixtures.js';
 import { registeredChords } from './chords.fixtures.js';
 import {
+  featureCompleteFile,
   flowTargets,
+  openFile,
   openTwoDiagrams,
   selectByKeyboard,
   startFlow,
@@ -82,6 +84,21 @@ test(
     }
   },
 );
+
+test('the card keeps its height while the notices of an opened file hang under the chrome card', async ({
+  page,
+}) => {
+  await openFile(page, featureCompleteFile);
+  await selectByKeyboard(page, /^Booking service, process/u);
+
+  await page.keyboard.press(registeredChords['edit-geometry'][0]);
+
+  const card = page.getByRole('region', { name: 'Position and size' });
+  await expect(
+    card.getByRole('button', { name: 'Apply geometry' }),
+  ).toBeInViewport({ ratio: 1 });
+  expect((await screenBoxOf(card)).height).toBeGreaterThan(150);
+});
 
 test('the flow a list is on is drawn before it is chosen, and goes on Escape', async ({
   page,
