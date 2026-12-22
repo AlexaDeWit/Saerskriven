@@ -19,7 +19,8 @@ type GlyphLookup = (codePoint: number) => boolean;
 /**
  * The characters of `source` that none of `fonts` holds a glyph for, each
  * once, in the order they appear. A PDF or a PNG set in those faces draws a
- * box for each. White space, control characters and the characters that draw
+ * box for each. A character whose composed form a face holds is drawn as that
+ * form. White space, control characters and the characters that draw
  * nothing are left out. A face this cannot read could hold any of them, so
  * with one among `fonts`, or with no face at all, it answers none.
  */
@@ -27,37 +28,45 @@ export function undrawnCharacters(
   source: string,
   fonts: readonly Uint8Array[],
 ): readonly string[] {
-  const lookups = fonts.map(glyphLookup);
-  if (lookups.length === 0 || lookups.includes(undefined)) {
-    return [];
-  }
-  return [...new Set(source)].filter(
-    (character) =>
-      !undrawable.test(character) &&
-      !lookups.some((holds) => holds?.(character.codePointAt(0) ?? 0)),
+  return Result.getOrElse(
+    Result.try(() => {
+      const lookups = fonts.map(glyphLookup);
+      return lookups.length === 0 || lookups.includes(undefined)
+        ? []
+        : [...new Set(source)].filter(
+            (character) =>
+              !undrawable.test(character) &&
+              !lookups.some(
+                (holds) => holds !== undefined && drawnBy(holds, character),
+              ),
+          );
+    }),
+    () => [],
+  );
+}
+
+function drawnBy(holds: GlyphLookup, character: string): boolean {
+  return [character, character.normalize()].some((form) =>
+    Array.from(form, (part) => part.codePointAt(0) ?? 0).every(holds),
   );
 }
 
 function glyphLookup(font: Uint8Array): GlyphLookup | undefined {
-  return Result.getOrUndefined(
-    Result.try((): GlyphLookup | undefined => {
-      const view = new DataView(font.buffer, font.byteOffset, font.byteLength);
-      const table = characterMap(view);
-      const lookups =
-        table === undefined
-          ? []
-          : unicodeSubtables(view, table).flatMap((at) => {
-              const format = view.getUint16(at);
-              if (format === 4) {
-                return [segmentLookup(view, at)];
-              }
-              return format === 12 ? [groupLookup(view, at)] : [];
-            });
-      return lookups.length === 0
-        ? undefined
-        : (codePoint) => lookups.some((holds) => holds(codePoint));
-    }),
-  );
+  const view = new DataView(font.buffer, font.byteOffset, font.byteLength);
+  const table = characterMap(view);
+  const lookups =
+    table === undefined
+      ? []
+      : unicodeSubtables(view, table).flatMap((at) => {
+          const format = view.getUint16(at);
+          if (format === 4) {
+            return [segmentLookup(view, at)];
+          }
+          return format === 12 ? [groupLookup(view, at)] : [];
+        });
+  return lookups.length === 0
+    ? undefined
+    : (codePoint) => lookups.some((holds) => holds(codePoint));
 }
 
 function characterMap(view: DataView): number | undefined {

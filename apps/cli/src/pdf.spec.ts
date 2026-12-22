@@ -1,6 +1,11 @@
 import { deepestProse, renderTypst } from '@saerskriven/render';
 import { Result } from 'effect';
-import { testDataPath } from '@saerskriven/model/fixtures';
+import {
+  mitigationOf,
+  modelFrom,
+  testDataPath,
+  threatOf,
+} from '@saerskriven/model/fixtures';
 import { copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -81,6 +86,66 @@ describe('Typst source compiled to a PDF', () => {
         deepestProse - 2,
       );
       expect(pageCount(Result.getOrThrow(await compiled(source)))).toBe(1);
+    },
+    compileTimeout,
+  );
+});
+
+const marked = (source: string): string =>
+  [
+    source
+      .replaceAll('#strong[#"Mitigations"]', '#metadata("")<label>$&')
+      .replaceAll(
+        '#saer-lead[#saer-badge(',
+        '#saer-lead[#metadata("")<status>#saer-badge(',
+      )
+      .replaceAll('#"alpha"', '#metadata("")<prose>#"alpha"')
+      .replaceAll('#strong[#"Elements"]', '#metadata("")<first>$&')
+      .replaceAll('#strong[#"Flags"]', '#metadata("")<last>$&'),
+    '#let pages(name) = query(name).map(it => it.location().page())',
+    '#context assert(pages(<label>).len() == 40 and pages(<label>).last() > 4)',
+    '#context assert.eq(pages(<label>), pages(<status>))',
+    '#context assert.eq(pages(<status>), pages(<prose>))',
+    '#context assert.eq(pages(<first>), pages(<last>))',
+  ].join('\n');
+
+describe('a register over several pages', () => {
+  const threats = Array.from({ length: 40 }, (_, index) =>
+    threatOf({
+      number: index + 1,
+      description: 'A line of prose. '.repeat((index * 7) % 23),
+    }),
+  );
+
+  const source = marked(
+    renderTypst(
+      {
+        ...modelFrom({ threats }),
+        mitigations: threats.map(({ id }) =>
+          mitigationOf({ id: `on-${id}`, threats: [id], prose: 'alpha' }),
+        ),
+      },
+      'en-CA',
+    ).typst,
+  );
+
+  it(
+    'ends no page between a label, a record and its prose, or within the facts of a threat',
+    async () => {
+      expect(refusal(await compiled(source))).toBe('the compile succeeded');
+    },
+    compileTimeout,
+  );
+
+  it.each([
+    ['labels that let go of what follows', 'sticky: true', 'sticky: false'],
+    ['facts free to break', '> area.height', '> 0pt'],
+  ])(
+    'would, with %s',
+    async (_, held, loose) => {
+      expect(refusal(await compiled(source.replace(held, loose)))).toContain(
+        'equality assertion failed',
+      );
     },
     compileTimeout,
   );

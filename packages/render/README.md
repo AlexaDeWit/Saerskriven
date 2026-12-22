@@ -73,7 +73,8 @@ there. Nothing here picks a locale for a caller. The goldens are en-CA.
 
 The locale words the framing: headings, column and field names, the labels of
 the model's stored values, the lines standing for absent content, the badge
-marks a drawing letters, and the unplaced-flow warning. What an author wrote
+marks a drawing letters, and the warnings of an unplaced flow and of
+characters no face draws. What an author wrote
 passes through as written: names, titles, descriptions, record prose, and a
 custom category with its methodology name. Ids, anchors (`threat-7`), the
 styled register's class names and the threat numbers stay the same in every
@@ -82,8 +83,8 @@ locale, and so do the model's YAML and JSON, which this package never writes.
 The catalogues live under [`src/messages`](src/messages), built on
 `@saerskriven/i18n` with the studio's compile rule, in three sections: `terms`
 for the stored values, the record-group headings and the badge marks,
-`register` for the rest of the register's framing, and `warning` for the
-unplaced-flow warning. A message lands in `en-CA.ts`, `fr-CA.ts` and `sv.ts`
+`register` for the rest of the register's framing, and `warning` for those
+two warnings. A message lands in `en-CA.ts`, `fr-CA.ts` and `sv.ts`
 in the same change, and the typecheck fails until all three have it with its
 declared parameters. An adjective agrees
 with the noun it qualifies: a severity with the severity field (sv

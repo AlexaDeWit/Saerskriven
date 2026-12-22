@@ -6,7 +6,8 @@ import {
 } from '@saerskriven/canvas';
 import type { Locale } from '@saerskriven/i18n';
 import type { Model } from '@saerskriven/model';
-import type { List, RootContent } from 'mdast';
+import { Result } from 'effect';
+import type { List, RootContent, Table } from 'mdast';
 import type { DiagramOptions } from './diagram-options.js';
 import type { RegisterOptions } from './register-options.js';
 import { badgeColour } from './register-badges.js';
@@ -17,7 +18,7 @@ const escapable = /["\\]|\p{Cc}/gu;
 
 const softBreaks = /\r?\n/gu;
 
-const badgeRise = 1;
+const badgeReach = 1;
 
 const leadDefinition =
   '#let saer-lead(lead) = block(sticky: true, below: 0.8em, lead)';
@@ -142,7 +143,7 @@ function typstOf(node: RootContent, theme: RenderTheme): string {
       return `#raw(${literal(node.value)})`;
     case 'link':
       if (node.data?.recordLink === true) {
-        return `#link(${literal(node.url)})[${inlineOf(node.children, theme)}]`;
+        return `#link(${literal(destination(node.url))})[${inlineOf(node.children, theme)}]`;
       }
       return node.data?.registerTarget === undefined
         ? addressed(
@@ -166,7 +167,7 @@ function typstOf(node: RootContent, theme: RenderTheme): string {
     case 'strong':
       return `#strong[${inlineOf(node.children, theme)}]`;
     case 'table':
-      return tableOf(node.children, theme);
+      return tableOf(node, theme);
     case 'tableCell':
       return `[${inlineOf(node.children, theme)}]`;
     case 'tableRow':
@@ -182,6 +183,13 @@ function typstOf(node: RootContent, theme: RenderTheme): string {
     default:
       return unwritten(node);
   }
+}
+
+function destination(url: string): string {
+  return Result.getOrElse(
+    Result.try(() => new URL(url).href),
+    () => url,
+  );
 }
 
 function unwritten(_node: never): string {
@@ -216,14 +224,19 @@ function listOf(list: List, theme: RenderTheme): string {
   ].join(', ')})`;
 }
 
-function tableOf(rows: readonly RootContent[], theme: RenderTheme): string {
+function tableOf({ children: rows, data }: Table, theme: RenderTheme): string {
   const [header] = rows;
   const columns =
     header !== undefined && header.type === 'tableRow'
       ? header.children.length
       : 1;
-  const [names, ...cells] = rows.map((row) => typstOf(row, theme));
-  return `#table(columns: ${String(columns)},\n${[`table.header(${names ?? ''})`, ...cells].join(',\n')},\n)`;
+  const written = rows.map((row) => typstOf(row, theme));
+  const [names = '', ...rest] = written;
+  const cells =
+    data?.registerOverview === true
+      ? [`table.header(${names})`, ...rest]
+      : written;
+  return `#table(columns: ${String(columns)},\n${cells.join(',\n')},\n)`;
 }
 
 function shown(value: string): string {
@@ -251,7 +264,7 @@ function badgeDefinition(theme: RenderTheme): string {
       ? 'tone'
       : `rgb(${literal(badgeTextColour(theme, theme.colours.text))})`;
   const ring = theme.badges.borderWidth / 2;
-  return `#let saer-badge(label, tone) = box(inset: (x: ${String(3 + ring)}pt), outset: (x: ${String(-ring)}pt, y: ${String(badgeRise)}pt), radius: 2pt, fill: ${fill}, stroke: (paint: tone, thickness: ${String(theme.badges.borderWidth)}pt), text(fill: ${lettering}, label))`;
+  return `#let saer-badge(label, tone) = box(inset: (x: ${String(3 + ring)}pt), outset: (x: ${String(-ring)}pt, y: ${String(badgeReach)}pt), radius: 2pt, fill: ${fill}, stroke: (paint: tone, thickness: ${String(theme.badges.borderWidth)}pt), text(fill: ${lettering}, label))`;
 }
 
 function hairline(theme: RenderTheme): string {

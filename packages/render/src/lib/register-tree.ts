@@ -83,6 +83,10 @@ declare module 'mdast' {
     readonly registerFacts?: true;
   }
 
+  interface TableData {
+    readonly registerOverview?: true;
+  }
+
   interface ParagraphData {
     readonly registerLead?: true;
   }
@@ -252,6 +256,7 @@ function overviewTable(
         ]),
       ),
     ],
+    data: { registerOverview: true },
   };
 }
 

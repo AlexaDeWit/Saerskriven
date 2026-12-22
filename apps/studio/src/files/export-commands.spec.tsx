@@ -7,6 +7,7 @@ import {
   parsedFixture,
 } from '@saerskriven/model/fixtures';
 import { renderRegister, renderSvg, renderTypst } from '@saerskriven/render';
+import { typstFontAssets } from '@saerskriven/render/build-assets';
 import { PdfFailure } from '@saerskriven/render/pdf';
 import {
   drawingFace,
@@ -15,6 +16,7 @@ import {
 } from '@saerskriven/render/png';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Result } from 'effect';
+import { readFileSync } from 'node:fs';
 import { activeTranslator, chooseLanguage } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import { initialState, FileLifecycle } from '../store/state.js';
@@ -352,6 +354,43 @@ describe('the studio exports', () => {
     );
     expect(bridge.writes[0]).toMatchObject({ name: 'model.pdf', text: '' });
     expect(bridge.writes[0].bytes).toEqual(bytes);
+  });
+
+  it('reports the characters a written PDF shows as boxes', async () => {
+    const fonts = typstFontAssets((reason) => {
+      throw new Error(reason);
+    }).map((face) => new Uint8Array(readFileSync(face.from)));
+    modelStore.setState(
+      openedState({
+        ...sampleModel,
+        metadata: { ...sampleModel.metadata, title: '\u6f22 Shop' },
+      }),
+      true,
+    );
+    const bridge = specBridge();
+    const result = session(
+      bridge,
+      specRenders({
+        pdfAssets: () =>
+          Promise.resolve(Result.succeed({ wasm: new Uint8Array(), fonts })),
+      }),
+    );
+
+    act(() => {
+      result.current.commands.pdf();
+    });
+
+    await waitFor(() => {
+      expect(result.current.notice).toBeDefined();
+    });
+    expect(bridge.writes).toHaveLength(1);
+    expect(worded(result.current.notice)).toEqual({
+      headline: activeTranslator().t('reports.undrawn', {
+        count: 1,
+        characters: '\u6f22',
+      }),
+      details: [],
+    });
   });
 
   it('draws the diagram on screen and writes the PNG as binary content', async () => {

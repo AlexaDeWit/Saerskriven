@@ -176,6 +176,28 @@ describe.skipIf(resvgUnbuilt)('a diagram rasterized in another locale', () => {
 });
 
 describe.skipIf(resvgUnbuilt)('the selected PNG theme', () => {
+  it("letters an outlined badge in its severity's colour", async () => {
+    const tone = '#112233';
+    const lettered = async (text: string) =>
+      Result.getOrThrow(
+        await renderPng(
+          twoDiagramsModel.diagrams[1],
+          twoDiagramsModel,
+          'en-CA',
+          {
+            assets: assetsLedBy(drawingFace),
+            theme: readThemeOverrides({
+              severity: { critical: tone, high: tone, medium: tone, low: tone },
+              badges: { style: 'outline', text },
+            }).theme,
+          },
+        ),
+      ).png;
+    const automatic = Buffer.from(await lettered('auto'));
+    expect(automatic).toEqual(Buffer.from(await lettered(tone)));
+    expect(automatic).not.toEqual(Buffer.from(await lettered('#ff0000')));
+  });
+
   it('applies font, badge, and background overrides to the raster', async () => {
     const base = await renderPng(
       twoDiagramsModel.diagrams[0],

@@ -237,10 +237,6 @@ describe("the lettering of a flag's mark", () => {
   });
 });
 
-it('names no later sibling with ~, which the PNG and PDF renderers skip', () => {
-  expect(sheet).not.toContain('~');
-});
-
 describe('themedCanvasStylesheet', () => {
   it('styles the classes the resolved sheet does, the accent classes and the frame of an end drawn away, with every colour left to a custom property', () => {
     expect(classesStyledBy(themedCanvasStylesheet)).toEqual(

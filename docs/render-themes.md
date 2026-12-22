@@ -91,8 +91,8 @@ A renderer API caller supplies any extra font bytes to its compiler or rasterize
 The bundled faces cover Latin, Greek, Cyrillic and Hebrew. A PDF or a PNG shows
 an empty box for any other character, such as a Japanese name or an emoji. The
 export is still written, and `saer render`, the studio and `saer_draw` say how
-many characters it lost and name the first few. SVG and Markdown carry the text
-itself, so their viewer draws it with its own fonts.
+many characters it lost and name the first few. For other scripts, use SVG,
+Markdown or the website register, whose viewer brings its own fonts.
 
 ## Portable Markdown and website styling
 

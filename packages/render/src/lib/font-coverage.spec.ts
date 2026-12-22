@@ -54,6 +54,10 @@ describe('undrawnCharacters', () => {
     );
   });
 
+  it('takes a character drawn through its composed form as drawn', () => {
+    expect(undrawnCharacters('\u212b \u212a', faces)).toEqual([]);
+  });
+
   it('reads the segments of a face, through its glyph array too', () => {
     expect(undrawnCharacters('ABCab\u{1f512}', [faceOf(segments)])).toEqual([
       'B',
@@ -80,9 +84,10 @@ describe('undrawnCharacters', () => {
   it.each([
     ['no face', []],
     ['a face it cannot read', [...faces, new Uint8Array([1, 2, 3])]],
+    ['a glyph array cut short', [faceOf(segments.slice(0, -4))]],
     ['a face with no Unicode table', [...faces, faceOf(segments, 1, 0)]],
     ['a table in a form it does not know', [...faces, faceOf(word(6, 0))]],
   ])('answers none with %s, since it cannot tell', (_, offered) => {
-    expect(undrawnCharacters('\u6f22', offered)).toEqual([]);
+    expect(undrawnCharacters('A\u6f22', offered)).toEqual([]);
   });
 });

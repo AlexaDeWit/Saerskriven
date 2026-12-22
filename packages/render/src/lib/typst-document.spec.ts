@@ -313,6 +313,12 @@ describe('the layout of the register', () => {
     );
   });
 
+  it("leaves an author's table without a header that must fit on one page", () => {
+    expect(proseOf('| a | b |\n| - | - |\n| 1 | 2 |')).toContain(
+      '#table(columns: 2,\n[#"a"], [#"b"],\n[#"1"], [#"2"],\n)',
+    );
+  });
+
   it("keeps a section's label, and a record's status, with what follows", () => {
     const lead = '#saer-lead[';
     expect(source).toContain(`${lead}#strong[#"Mitigations"]]`);
@@ -625,7 +631,7 @@ describe('the links of a record', () => {
 
   it('link each label to its address as a literal, with the host beside it', () => {
     expect(source).toContain(
-      '#link("https://example.com/a\\"b?c=1#d")[#"\\"quoted\\" #set [x] \\\\ $math$"]#" (example.com)"',
+      '#link("https://example.com/a%22b?c=1#d")[#"\\"quoted\\" #set [x] \\\\ $math$"]#" (example.com)"',
     );
     expect(source).toContain(
       '#link("http://wiki.test:8080/run")[#"Runbook"]#" (wiki.test:8080)"',
@@ -633,6 +639,21 @@ describe('the links of a record', () => {
     expect(source).toContain(
       '#link("https://audit.test/2026")[#"Audit"]#" (audit.test)"',
     );
+  });
+
+  it('write the address a link opens in ASCII, so no character of it is asked of a font', () => {
+    const [threat] = recordsModel([]).threats;
+    const written = sourceOf({
+      ...recordsModel([]),
+      threats: [
+        {
+          ...threat,
+          links: [{ label: 'Kanji', url: 'https://example.invalid/\u6f22' }],
+        },
+      ],
+    });
+    expect(written).toContain('#link("https://example.invalid/%E6%BC%A2")');
+    expect(written).not.toContain('\u6f22');
   });
 
   it('write no line of links where a record holds none', () => {
