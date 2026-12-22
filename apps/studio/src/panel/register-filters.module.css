@@ -43,5 +43,5 @@
 
 .control:focus-visible {
   outline: var(--saer-focus-ring);
-  outline-offset: var(--saer-focus-ring-offset);
+  outline-offset: -1px;
 }

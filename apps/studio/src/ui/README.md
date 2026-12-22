@@ -69,10 +69,13 @@ Activity announcements remain available to screen readers without taking space.
 
 A control never suppresses the focus indicator and never invents its own: it
 applies the focus tokens in `:focus-visible`, swapping the ring's colour only
-where the accent is the background it would be drawn on. A list or menu row
-draws the same ring on the row under the cursor, pointer or keyboard alike,
-over the accent's tint (`--saer-colour-accent-tint`), so the solid accent
-marks only a state that is switched on, such as the selected tool.
+where the accent is the background it would be drawn on. On a panel's text
+field the ring takes the place of the field's own border rather than standing
+outside it. A heading that takes focus only so a screen reader starts there
+draws none. A list or menu row draws a thinner line in the ring's colour round
+the row under the cursor, pointer or keyboard alike, over the accent's tint
+(`--saer-colour-accent-tint`), so the solid accent marks only a state that is
+switched on, such as the selected tool.
 
 ## Adding a control
 

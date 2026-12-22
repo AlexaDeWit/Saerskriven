@@ -17,10 +17,9 @@
   font: inherit;
 }
 
-.input:focus-visible,
-.option:focus-visible {
+.input:focus-visible {
   outline: var(--saer-focus-ring);
-  outline-offset: var(--saer-focus-ring-offset);
+  outline-offset: -1px;
 }
 
 .input[aria-invalid='true'] {
@@ -63,6 +62,11 @@
 .option:hover,
 .option:focus-visible {
   background: var(--saer-colour-accent-tint);
+}
+
+.option:focus-visible {
+  outline: 1px solid var(--saer-colour-accent);
+  outline-offset: -1px;
 }
 
 .fresh {
