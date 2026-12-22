@@ -17,6 +17,7 @@ import {
   reachesAt,
   screenBoxOf,
 } from './canvas.fixtures.js';
+import { registeredChords } from './chords.fixtures.js';
 
 const developmentModelKey = 'saerskrivenDevelopmentModel';
 
@@ -915,6 +916,16 @@ export const existingOptions = (page: Page): Locator =>
 /** The option of the open Existing list that holds focus. */
 export const focusedExisting = (page: Page): Locator =>
   page.locator('[data-list-item]:focus');
+
+/** The list of what a started flow can run to. */
+export const flowTargets = (page: Page): Locator =>
+  page.getByRole('list', { name: 'Flow target', exact: true });
+
+/** Starts a flow from the selected element and waits for its list to take focus. */
+export const startFlow = async (page: Page): Promise<void> => {
+  await page.keyboard.press(registeredChords['start-flow'][0]);
+  await expect(flowTargets(page).locator(':focus')).toHaveCount(1);
+};
 
 /** Follows real listbox focus because Radix marks aria-selected only for an already selected focused option. */
 export const focusedOption = (page: Page): Locator =>

@@ -93,6 +93,7 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'key-focus-canvas-item': 'Move focus between canvas items',
   'key-select-canvas-item': 'Select the focused item',
   'key-edit-canvas-text': 'Edit the selected canvas text',
+  'key-open-element-menu': 'Open the menu of the canvas item',
   'key-toggle-canvas-item': 'Add or remove the focused item from the selection',
   'key-move-selection': 'Move the selection by {units} units',
   'key-resize-selection': 'Move the chosen edge by {units} units',

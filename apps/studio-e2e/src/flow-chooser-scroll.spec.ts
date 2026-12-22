@@ -7,13 +7,12 @@ import {
 } from '@saerskriven/model';
 import { committedModel, elementId } from '@saerskriven/model/fixtures';
 import { edgesOf } from './canvas.fixtures.js';
-import { registeredChords } from './chords.fixtures.js';
 import {
-  focusedOption,
+  flowTargets,
+  focusedExisting,
   openModelDocument,
-  scrollCue,
-  scrolledOffItsStart,
   selectByKeyboard,
+  startFlow,
   storefront,
 } from './studio.fixtures.js';
 
@@ -47,60 +46,42 @@ const crowdedModel = (): Model => {
   };
 };
 
-const openChooser = async (page: Page): Promise<void> => {
+const listCapsAndScrolls = async (page: Page): Promise<void> => {
   await openModelDocument(page, crowdedModel());
   await selectByKeyboard(page, storefront.webShop);
-  await page.keyboard.press(registeredChords['start-flow'][0]);
-  await expect(page.getByRole('listbox')).toBeVisible();
-};
+  await startFlow(page);
+  const card = page.getByRole('region', { name: 'Flow from Web shop to' });
+  const window = page.viewportSize() ?? { width: 0, height: 0 };
+  const drawn = await edgesOf(card);
+  expect(drawn.left).toBeGreaterThanOrEqual(0);
+  expect(drawn.right).toBeLessThanOrEqual(window.width);
+  expect(drawn.bottom).toBeLessThanOrEqual(window.height);
 
-const scrolledOffItsEnd = async (page: Page): Promise<void> => {
-  await expect(async () => {
-    await page.keyboard.press('ArrowUp');
-    await expect(scrollCue(page, 'later')).toBeVisible({ timeout: 100 });
-  }).toPass({ intervals: [0], timeout: 5_000 });
-};
+  for (const key of ['End', 'Home']) {
+    await page.keyboard.press(key);
+    await expect(focusedExisting(page)).toBeInViewport({ ratio: 1 });
+  }
 
-const chooserCapsAndScrolls = async (page: Page): Promise<void> => {
-  await openChooser(page);
-  const list = page.getByRole('listbox');
-  await expect(scrollCue(page, 'later')).toBeVisible();
-  await expect(scrollCue(page, 'earlier')).toHaveCount(0);
-  const window = page.viewportSize();
-  expect((await edgesOf(list)).bottom).toBeLessThanOrEqual(
-    (window?.height ?? 0) + 0.5,
-  );
-
-  await expect(focusedOption(page)).toHaveCount(1);
-  await scrolledOffItsStart(page);
-  await expect(focusedOption(page)).toHaveCount(1);
-  expect((await edgesOf(focusedOption(page))).bottom).toBeLessThanOrEqual(
-    (await edgesOf(scrollCue(page, 'later'))).top + 0.5,
-  );
-
-  await page.keyboard.press('End');
-  await expect(scrollCue(page, 'later')).toHaveCount(0);
-  await scrolledOffItsEnd(page);
-  await expect(focusedOption(page)).toHaveCount(1);
-  expect((await edgesOf(focusedOption(page))).top).toBeGreaterThanOrEqual(
-    (await edgesOf(scrollCue(page, 'earlier'))).bottom - 0.5,
-  );
+  await page.keyboard.type('catal');
+  await expect(flowTargets(page).getByRole('listitem')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(card).toHaveCount(0);
 };
 
 test.describe('in a short window', () => {
   test.use({ viewport: { width: 1280, height: 400 } });
 
-  test('the Start a flow chooser stays inside the window, shows where it scrolls on, and keeps the keyboard cursor in view', async ({
+  test('the list of flow targets stays inside the window, and keeps the keyboard cursor in view', async ({
     page,
   }) => {
-    await chooserCapsAndScrolls(page);
+    await listCapsAndScrolls(page);
   });
 });
 
 test(
-  'the Start a flow chooser stays inside a phone window and keeps the keyboard cursor in view',
+  'the list of flow targets stays inside a phone window and keeps the keyboard cursor in view',
   { tag: '@phone' },
   async ({ page }) => {
-    await chooserCapsAndScrolls(page);
+    await listCapsAndScrolls(page);
   },
 );

@@ -11,3 +11,10 @@ export const strokeGlyph = (drawn: ReactNode): ReactNode => (
     {drawn}
   </svg>
 );
+
+/** The icon of each kind of element a flow can run between, as the toolbox draws its tool. */
+export const elementGlyphs = {
+  actor: strokeGlyph(<rect x="2.5" y="4" width="11" height="8" />),
+  process: strokeGlyph(<circle cx="8" cy="8" r="5.5" />),
+  store: strokeGlyph(<path d="M2.5 4h11M2.5 12h11" />),
+} as const;

@@ -2,7 +2,6 @@ import { expect, test as browserTest } from '@playwright/test';
 import { darkPalette, lightPalette, rgbColour } from '@saerskriven/canvas';
 import { sha256Of } from '@saerskriven/model/fixtures';
 import { pdfPageCount } from './exports.fixtures.js';
-import { registeredChords } from './chords.fixtures.js';
 import { savePicker, stubSavePicker } from './save-picker.fixtures.js';
 import {
   chooseFile,
@@ -22,6 +21,9 @@ import {
   storefront,
   twoDiagrams,
   twoDiagramsFile,
+  startFlow,
+  expandThreat,
+  panelField,
 } from './studio.fixtures.js';
 
 const test = browserTest.extend<{ violations: string[] }>({
@@ -123,9 +125,13 @@ test('the built policy allows menus, Select, downloads and render assets', async
   await openSwitcher(page);
   await diagramChoice(page, twoDiagrams.first.title).click();
   await selectByKeyboard(page, storefront.webShop);
-  await page.keyboard.press(registeredChords['start-flow'][0]);
+  await startFlow(page);
+  await page.keyboard.press('Escape');
+  await expandThreat(page, storefront.basketPrice);
+  await panelField(page, 'combobox', 'Category').click();
   await expect(page.getByRole('listbox')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
 
   await openMenu(page);
   await menuItem(page, 'Save as').click();

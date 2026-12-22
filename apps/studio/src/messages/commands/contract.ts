@@ -92,6 +92,7 @@ export const commandMessages = {
   'key-focus-canvas-item': text(),
   'key-select-canvas-item': text(),
   'key-edit-canvas-text': text(),
+  'key-open-element-menu': text(),
   'key-toggle-canvas-item': text(),
   'key-move-selection': text({ units: 'number' }),
   'key-resize-selection': text({ units: 'number' }),

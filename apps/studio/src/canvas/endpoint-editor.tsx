@@ -134,73 +134,74 @@ export function EndpointEditor({
   };
   return (
     <form onSubmit={commit}>
-      <h2>{t('tools.flow-endpoint')}</h2>
-      {flow === undefined ? (
-        <p>{t('tools.select-one-flow')}</p>
-      ) : (
-        <label className={styles.field}>
-          {end}
-          <select
-            aria-label={end}
-            value={target ?? freePoint}
-            onChange={(event) => {
-              setTarget(
-                event.target.value === freePoint
-                  ? freePoint
-                  : event.target.value === away
-                    ? away
-                    : options.find((node) => node.id === event.target.value)
-                        ?.id,
-              );
-            }}
-          >
-            <option value={freePoint}>{t('tools.free-position')}</option>
-            {away === undefined ? null : (
-              <option value={away}>
-                {t('tools.away-end', { name: awayName ?? away })}
-              </option>
-            )}
-            {options.map((node) => (
-              <option key={node.id} value={node.id}>
-                {isEmptyName(node.name) ? node.id : node.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {flow !== undefined && !positioned && (
-        <label className={styles.field}>
-          {t('tools.side')}
-          <select
-            aria-label={t('tools.side')}
-            value={anchor ?? ''}
-            onChange={(event) => {
-              setAnchor(
-                sides.find((candidate) => candidate === event.target.value),
-              );
-            }}
-          >
-            <option value="">{t('tools.automatic')}</option>
-            {sides.map((candidate) => (
-              <option key={candidate} value={candidate}>
-                {t(sideMessages[candidate])}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {flow !== undefined &&
-        positioned &&
-        (['x', 'y'] as const).map((axis) => (
-          <NumberField
-            key={axis}
-            quantity={`axis-${axis}`}
-            value={position[axis]}
-            change={(value) => {
-              setPosition({ ...position, [axis]: value });
-            }}
-          />
-        ))}
+      <div className={styles.fields}>
+        {flow === undefined ? (
+          <p>{t('tools.select-one-flow')}</p>
+        ) : (
+          <label className={styles.field}>
+            {end}
+            <select
+              aria-label={end}
+              value={target ?? freePoint}
+              onChange={(event) => {
+                setTarget(
+                  event.target.value === freePoint
+                    ? freePoint
+                    : event.target.value === away
+                      ? away
+                      : options.find((node) => node.id === event.target.value)
+                          ?.id,
+                );
+              }}
+            >
+              <option value={freePoint}>{t('tools.free-position')}</option>
+              {away === undefined ? null : (
+                <option value={away}>
+                  {t('tools.away-end', { name: awayName ?? away })}
+                </option>
+              )}
+              {options.map((node) => (
+                <option key={node.id} value={node.id}>
+                  {isEmptyName(node.name) ? node.id : node.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {flow !== undefined && !positioned && (
+          <label className={styles.field}>
+            {t('tools.side')}
+            <select
+              aria-label={t('tools.side')}
+              value={anchor ?? ''}
+              onChange={(event) => {
+                setAnchor(
+                  sides.find((candidate) => candidate === event.target.value),
+                );
+              }}
+            >
+              <option value="">{t('tools.automatic')}</option>
+              {sides.map((candidate) => (
+                <option key={candidate} value={candidate}>
+                  {t(sideMessages[candidate])}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {flow !== undefined &&
+          positioned &&
+          (['x', 'y'] as const).map((axis) => (
+            <NumberField
+              key={axis}
+              quantity={`axis-${axis}`}
+              value={position[axis]}
+              change={(value) => {
+                setPosition({ ...position, [axis]: value });
+              }}
+            />
+          ))}
+      </div>
       {refused && positioned && (
         <p>{t('canvas.position-invalid', coordinateRange)}</p>
       )}

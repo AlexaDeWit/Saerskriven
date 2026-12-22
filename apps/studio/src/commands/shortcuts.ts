@@ -48,6 +48,7 @@ const chordKeys = [
   'Escape',
   'F1',
   'F2',
+  'F10',
   'Tab',
   'Enter',
   'ArrowUp',

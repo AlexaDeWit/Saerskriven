@@ -93,6 +93,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-focus-canvas-item': 'Flytta fokus mellan objekt på arbetsytan',
   'key-select-canvas-item': 'Markera objektet med fokus',
   'key-edit-canvas-text': 'Redigera den markerade texten på arbetsytan',
+  'key-open-element-menu': 'Öppna menyn för objektet på arbetsytan',
   'key-toggle-canvas-item':
     'Lägg till objektet med fokus i markeringen eller ta bort det',
   'key-move-selection': 'Flytta markeringen {units} enheter',

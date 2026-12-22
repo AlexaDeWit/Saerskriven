@@ -21,6 +21,7 @@ export {
 export {
   boxElementStrokeInsets,
   ElementGlyph,
+  FlowGlyph,
   type BoxElementKind,
 } from './lib/glyphs.js';
 export {

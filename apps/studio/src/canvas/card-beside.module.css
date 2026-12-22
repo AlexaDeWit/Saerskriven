@@ -1,0 +1,54 @@
+/* What a card may stand in: under the chrome card, and clear of the zoom
+   cluster and, on a phone, of the folded pane's bar above it. The notices under
+   the chrome card take no room from it, as a long one would leave none, so a
+   card may stand over them. */
+.card,
+.room {
+  --saer-pane-block-start: calc(
+    var(--saer-space-3) * 2 + var(--saer-chrome-block-size)
+  );
+}
+
+.room {
+  position: absolute;
+  inset-block: var(--saer-pane-block-start) calc(4rem + var(--saer-pane-bar));
+  inline-size: 0;
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  inline-size: 17rem;
+  max-inline-size: calc(100% - var(--saer-space-2) * 2);
+  max-block-size: calc(
+    100% - var(--saer-pane-block-start) - 4rem - var(--saer-pane-bar)
+  );
+  overflow: auto;
+  border: 1px solid var(--saer-colour-border);
+  border-radius: var(--saer-radius);
+  background: var(--saer-colour-surface-raised);
+  color: var(--saer-colour-text);
+}
+
+.body {
+  padding: var(--saer-space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  margin: 0;
+  color: var(--saer-colour-text-muted);
+}
+
+@media (max-width: 40rem) {
+  :global(:root:has([data-mobile-open='false'])) :is(.card, .room) {
+    --saer-pane-bar: calc(2.75rem + var(--saer-space-3));
+  }
+}

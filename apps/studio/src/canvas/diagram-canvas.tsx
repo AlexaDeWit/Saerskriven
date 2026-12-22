@@ -60,10 +60,12 @@ import {
 } from './edits.js';
 import { CurvePointControls } from './curve-point-controls.js';
 import { useCurvePoints } from './curve-points.js';
+import { ElementMenu, useElementMenu } from './element-menu.js';
 import { useFlowBends } from './flow-bends.js';
 import { FlowBendControls } from './flow-bend-controls.js';
 import { FlowBlockSurface, FlowBlockTarget } from './flow-block-layer.js';
 import { FlowFocusPaint } from './flow-focus-paint.js';
+import { FlowTargetChooser, FlowTargetPreview } from './flow-target-chooser.js';
 import { FocusPan } from './focus-pan.js';
 import { useGroupDrag } from './group-drag.js';
 import { commandOnItem } from './item-focus.js';
@@ -104,6 +106,7 @@ const panMouseButtons: number[] = [1];
 const itemKeys = [
   'select-canvas-item',
   'edit-canvas-text',
+  'open-element-menu',
   'toggle-canvas-item',
   'move-selection',
   'move-selection-far',
@@ -112,6 +115,7 @@ const itemKeys = [
 const flowKeys = [
   'select-canvas-item',
   'edit-canvas-text',
+  'open-element-menu',
   'toggle-canvas-item',
 ] as const;
 
@@ -252,6 +256,13 @@ export function DiagramCanvas({
     liveEdges.onNodesChange,
   );
 
+  const elementMenu = useElementMenu(elements, () => {
+    backgroundSelection.cancel();
+    groupDrag.cancel();
+    boxSelection.cancel();
+    nodeDrag.cancel();
+  });
+
   const onConnect = (connection: Connection): void => {
     applyConnection(connection, elements);
   };
@@ -260,6 +271,7 @@ export function DiagramCanvas({
     if (paneShield.pointerDown(event)) {
       return;
     }
+    elementMenu.pointerDown(event);
     backgroundSelection.down(event);
     liveEdges.rebase();
     if (groupDrag.down(event)) {
@@ -290,7 +302,10 @@ export function DiagramCanvas({
   };
 
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (commandOnItem(event, elements, commandSurface)) {
+    if (
+      commandOnItem(event, elements, commandSurface) ||
+      elementMenu.keyDown(event)
+    ) {
       return;
     }
     const selects = pressesContextualShortcut(
@@ -394,11 +409,13 @@ export function DiagramCanvas({
       }
       data-testid="canvas-container"
       onClickCapture={onCanvasClickCapture}
+      onContextMenu={elementMenu.contextMenu}
       onKeyDownCapture={onKeyDownCapture}
       onMouseDownCapture={(event) => {
         groupDrag.mouseDown(event);
       }}
       onPointerCancelCapture={(event) => {
+        elementMenu.release();
         paneShield.cancel();
         backgroundSelection.cancel();
         groupDrag.cancel();
@@ -407,15 +424,19 @@ export function DiagramCanvas({
       }}
       onPointerDownCapture={onPointerDownCapture}
       onPointerMoveCapture={(event) => {
+        elementMenu.pointerMove(event);
         backgroundSelection.move(event);
         groupDrag.move(event);
         placement.pointerMove(event);
       }}
       onPointerUpCapture={(event) => {
+        elementMenu.release();
         backgroundSelection.up(event);
         groupDrag.up(event);
         placement.pointerUp(event);
       }}
+      onTouchEndCapture={elementMenu.touchEnd}
+      onTouchMoveCapture={elementMenu.touchMove}
     >
       <style>{themedCanvasStylesheet}</style>
       <VisuallyHidden id={keyboardDescriptionId}>
@@ -477,6 +498,7 @@ export function DiagramCanvas({
       >
         <Background gap={gridSpacing} variant={BackgroundVariant.Lines} />
         <PlacementPreview preview={placement.preview} />
+        <FlowTargetPreview />
         <FlowBlockSurface onReady={setBlockSurface} />
         <FlowBendControls bends={bends} panelCover={panelCover} />
         <SelectionToolbar panelCover={panelCover} />
@@ -488,9 +510,11 @@ export function DiagramCanvas({
         <ZoomCluster />
       </ReactFlow>
       <div className={styles.cards} inert={registerOpen}>
-        <SelectionControls />
+        <SelectionControls panelCover={panelCover} />
+        <FlowTargetChooser panelCover={panelCover} />
         <BoundaryShapeCommands />
       </div>
+      <ElementMenu onClose={elementMenu.close} place={elementMenu.place} />
       <ThreatRegister cover={panelCover} />
       <ThreatOverlay onCover={setPanelCover} />
     </div>

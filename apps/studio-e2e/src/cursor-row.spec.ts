@@ -5,7 +5,6 @@ import {
   rgbColour,
   type Palette,
 } from '@saerskriven/canvas';
-import { registeredChords } from './chords.fixtures.js';
 import {
   addProperty,
   arrowTo,
@@ -20,6 +19,7 @@ import {
   panelField,
   selectByKeyboard,
   showDetails,
+  startFlow,
   stepThroughOptions,
   storefront,
 } from './studio.fixtures.js';
@@ -169,12 +169,11 @@ const pickers: readonly {
     },
   },
   {
-    name: 'the flow target chooser',
+    name: 'the list of flow targets',
     open: async (page) => {
       await openTwoDiagrams(page);
       await selectByKeyboard(page, storefront.webShop);
-      await page.keyboard.press(registeredChords['start-flow'][0]);
-      await expect(page.getByRole('listbox')).toBeVisible();
+      await startFlow(page);
     },
   },
 ];

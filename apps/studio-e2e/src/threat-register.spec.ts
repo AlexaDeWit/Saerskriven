@@ -175,8 +175,7 @@ test("a flow's card under the register is off the Tab path, and Change flow sour
 
   await expect(register(page)).toHaveCount(0);
   const endpoint = page.getByRole('region', {
-    name: 'Flow endpoint',
-    exact: true,
+    name: 'Change flow source',
   });
   await expect(endpoint).toBeVisible();
   await expect

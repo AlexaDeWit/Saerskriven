@@ -15,6 +15,9 @@
   pointer-events: none;
 }
 
+/* Over the card beside an element while a menu or a picker of its own is in
+   use, and under that card otherwise. */
+.chrome:focus-within,
 .chrome:has([role='menu']) {
   z-index: 4;
 }

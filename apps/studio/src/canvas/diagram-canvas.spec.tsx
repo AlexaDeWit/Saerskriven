@@ -1,3 +1,4 @@
+import { ReactFlowProvider } from '@xyflow/react';
 import {
   canvasClassNames,
   canvasInteractionClassNames,
@@ -1398,7 +1399,7 @@ describe('DiagramCanvas', () => {
   it('holds the selection cards inert while the threat register covers them, and a card a command opens closes the register', () => {
     openCanvas([requestFlow]);
     resetThreatRegister();
-    render(<DiagramCanvas />);
+    render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
     expect(reconnect().closest('[inert]')).toBeNull();
 
     act(() => {
@@ -1417,6 +1418,8 @@ describe('DiagramCanvas', () => {
       screen.queryByRole('region', { name: 'Threat register' }),
     ).toBeNull();
     expect(reconnect().closest('[inert]')).toBeNull();
-    expect(screen.getByRole('region', { name: 'Flow endpoint' })).toBeDefined();
+    expect(
+      screen.getByRole('region', { name: /Change flow source$/u }),
+    ).toBeDefined();
   });
 });

@@ -181,10 +181,12 @@ test('geometry fields support movement and resizing, cancellation, and one undo 
     panel.getByRole('spinbutton', { name: 'X', exact: true }),
   ).toBeFocused();
   await audit(page, 'showing the geometry fields');
-  await panel.getByRole('button', { name: 'Increase X', exact: true }).click();
   await panel
-    .getByRole('button', { name: 'Increase width', exact: true })
-    .click();
+    .getByRole('spinbutton', { name: 'X', exact: true })
+    .press('ArrowUp');
+  await panel
+    .getByRole('spinbutton', { name: 'Width', exact: true })
+    .press('ArrowUp');
   await panel.getByRole('button', { name: 'Apply geometry' }).click();
   await expect(actor).toBeFocused();
   const after = await savedModel(page);
@@ -229,7 +231,7 @@ test('reconnection uses keyboard controls and preserves flow identity, bends, an
   await expect(page.locator('.react-flow__node')).toHaveCount(3);
   await selectByKeyboard(page, placeholder.records);
   await page.keyboard.press(registeredChords['reconnect-source'][0]);
-  const panel = page.getByRole('region', { name: 'Flow endpoint' });
+  const panel = page.getByRole('region', { name: 'Change flow source' });
   const source = panel.getByRole('combobox', { name: 'Source' });
   await expect(source).toBeFocused();
   await source.press('End');
@@ -314,15 +316,15 @@ for (const { fixture, duplicated, retargeted } of [
     await page.keyboard.press(registeredChords['edit-geometry'][0]);
     const geometry = page.getByRole('region', { name: 'Position and size' });
     await geometry
-      .getByRole('button', { name: 'Increase X', exact: true })
-      .click();
+      .getByRole('spinbutton', { name: 'X', exact: true })
+      .press('ArrowUp');
     await geometry
-      .getByRole('button', { name: 'Increase width', exact: true })
-      .click();
+      .getByRole('spinbutton', { name: 'Width', exact: true })
+      .press('ArrowUp');
     await geometry.getByRole('button', { name: 'Apply geometry' }).click();
     await selectByKeyboard(page, retargeted);
     await page.keyboard.press(registeredChords['reconnect-target'][0]);
-    const endpoint = page.getByRole('region', { name: 'Flow endpoint' });
+    const endpoint = page.getByRole('region', { name: 'Change flow target' });
     const target = endpoint.getByRole('combobox', { name: 'Target' });
     await target.selectOption({ index: 0 });
     await endpoint.getByRole('button', { name: 'Apply endpoint' }).click();

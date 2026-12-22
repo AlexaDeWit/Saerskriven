@@ -3,7 +3,6 @@ import { drawnElements } from '@saerskriven/model';
 import { expect, test } from '@playwright/test';
 import { canvasClassNames } from '@saerskriven/canvas';
 import { committedText, drawnAt } from '@saerskriven/model/fixtures';
-import { registeredChords } from './chords.fixtures.js';
 import { differingPaths, identified } from './differing-paths.fixtures.js';
 import { dragBy, placeOf } from './canvas.fixtures.js';
 import {
@@ -22,6 +21,8 @@ import {
   selectByKeyboard,
   threatPanel,
   dismissConvertOffer,
+  startFlow,
+  flowTargets,
 } from './studio.fixtures.js';
 
 const addedTitle = 'Paper archive holds records nobody filed';
@@ -58,9 +59,9 @@ test('opens a Threat Dragon file, edits it on both surfaces, and saves a valid, 
 
   await placeByClick(page, 'Store', /^New store, store/u);
   await page.keyboard.press('Enter');
-  await page.keyboard.press(registeredChords['start-flow'][0]);
-  await page
-    .getByRole('option', { name: 'Booking service', exact: true })
+  await startFlow(page);
+  await flowTargets(page)
+    .getByRole('button', { name: 'Booking service', exact: true })
     .click();
   await expect(page.locator('.react-flow__edge')).toHaveCount(4);
 
