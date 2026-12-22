@@ -56,6 +56,7 @@ export function specRenders(
           width: 2,
           height: 1,
           unplaced: renderSvg(diagram, model, locale).unplaced,
+          undrawn: [],
         }),
       ),
     ...overrides,

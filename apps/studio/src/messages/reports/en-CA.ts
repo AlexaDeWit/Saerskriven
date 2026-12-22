@@ -28,6 +28,11 @@ export const reportsEnCA = catalogue(reportMessages)('en-CA')({
     'A flow endpoint names an element the canvas draws as no box, so its flow is not in the drawing.',
   'unplaced-source': 'The source of flow {flow} names {element}.',
   'unplaced-target': 'The target of flow {flow} names {element}.',
+  undrawn: {
+    one: 'The bundled fonts cannot draw {count} character, which shows as an empty box: {characters}',
+    other:
+      'The bundled fonts cannot draw {count} characters, which show as empty boxes: {characters}',
+  },
   'svg-file': 'SVG image',
   'png-file': 'PNG image',
   'markdown-file': 'Markdown document',

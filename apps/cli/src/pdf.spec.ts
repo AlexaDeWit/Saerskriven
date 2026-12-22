@@ -36,9 +36,10 @@ const document = (body: string): string =>
     body,
   ].join('\n');
 
-const compiled = (source: string) => compilePdf(source, builtAssets);
+const compiled = async (source: string) =>
+  Result.map(await compilePdf(source, builtAssets), ({ pdf }) => pdf);
 
-const refusal = (outcome: Result.Result<Uint8Array, string>): string =>
+const refusal = (outcome: Result.Result<unknown, string>): string =>
   Result.match(outcome, {
     onFailure: (reason) => reason,
     onSuccess: () => 'the compile succeeded',
@@ -85,6 +86,19 @@ describe('Typst source compiled to a PDF', () => {
   );
 });
 
+describe('characters no bundled face holds', () => {
+  it(
+    'are named beside the PDF, each once',
+    async () => {
+      const { undrawn } = Result.getOrThrow(
+        await compilePdf(document('#"Å → \u6f22 \u2713 \u6f22"'), builtAssets),
+      );
+      expect(undrawn).toEqual(['\u6f22', '\u2713']);
+    },
+    compileTimeout,
+  );
+});
+
 describe('an install with the module and no font face', () => {
   const bareDirectory = scratchDirectory('no-font');
   copyFileSync(
@@ -106,7 +120,7 @@ describe('an install with the module and no font face', () => {
         join(builtAssets, 'LiberationSans-Regular.ttf'),
         join(bareDirectory, 'LiberationSans-Regular.ttf'),
       );
-      const pdf = Result.getOrThrow(
+      const { pdf } = Result.getOrThrow(
         await compilePdf(document('#"a document"'), bareDirectory),
       );
       expect(Buffer.from(pdf.subarray(0, 5)).toString('latin1')).toBe('%PDF-');
@@ -134,10 +148,13 @@ describe('the hostile fixture', () => {
         'heading',
         'image',
         'let',
+        'link',
         'list',
         'page',
         'raw',
         'saer-badge',
+        'saer-facts',
+        'saer-lead',
         'set',
         'show',
         'strong',

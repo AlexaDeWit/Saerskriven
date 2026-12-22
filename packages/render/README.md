@@ -47,7 +47,9 @@ describes the approximation rules.
 
 [`typst-document.ts`](src/lib/typst-document.ts): `renderTypst(model, locale,
 theme)` walks it into Typst, so what a PDF says and what a Markdown file says
-cannot drift.
+cannot drift. The PDF links each number in the overview to its section, repeats
+the overview's header on every page it reaches, and keeps a section's label, a
+record's status and a threat's facts on the page of what follows them.
 
 Typst markup is a language, and threat prose is untrusted: `#` calls a
 function, so a title reaching the source as markup could read a file. No value
@@ -138,6 +140,12 @@ bundle, and `apps/studio` fetches the same build-time assets. The Node-only
 `@saerskriven/render/build-assets` subpath
 ([`build-assets.ts`](src/build-assets.ts)) names the compiler module and the
 five font files, so the CLI and the studio cannot choose different faces.
+
+`undrawnCharacters(source, fonts)` ([`font-coverage.ts`](src/lib/font-coverage.ts)),
+on the main entry, names the characters of a Typst or SVG source that none of
+the faces holds, which the PDF or PNG shows as empty boxes. A caller asks for
+them beside `compilePdf`, and `renderPng` answers them as `undrawn`.
+`renderUndrawnWarning(undrawn, locale)` words them.
 
 ## An SVG document as a PNG
 

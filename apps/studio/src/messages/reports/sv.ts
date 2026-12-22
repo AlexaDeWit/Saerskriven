@@ -29,6 +29,11 @@ export const reportsSv = catalogue(reportMessages)('sv')({
     'En flödesände anger ett objekt som arbetsytan inte ritar som en ruta, så flödet finns inte med i ritningen.',
   'unplaced-source': 'Källan för flöde {flow} anger {element}.',
   'unplaced-target': 'Målet för flöde {flow} anger {element}.',
+  undrawn: {
+    one: 'De medföljande typsnitten kan inte rita {count} tecken, som visas som en tom ruta: {characters}',
+    other:
+      'De medföljande typsnitten kan inte rita {count} tecken, som visas som tomma rutor: {characters}',
+  },
   'svg-file': 'SVG-bild',
   'png-file': 'PNG-bild',
   'markdown-file': 'Markdown-dokument',

@@ -15,6 +15,7 @@ import {
 } from '@saerskriven/model';
 import {
   diagramOptionsSchema,
+  listedCharacters,
   renderUnplacedWarning,
 } from '@saerskriven/render';
 import {
@@ -95,6 +96,12 @@ const unplacedSchema = z.object({
   element: elementIdSchema,
 });
 
+const undrawnSchema = z
+  .object({ count: z.int().positive(), characters: z.string() })
+  .describe(
+    'Characters the bundled fonts cannot draw, which show as empty boxes: how many, and the first few.',
+  );
+
 const writtenImageSchema = z.object({
   file: z.string(),
   uri: z.string(),
@@ -114,6 +121,7 @@ export const renderDiagramResultSchema = readingSchema.extend({
     bytes: z.int().positive(),
   }),
   unplaced: z.array(unplacedSchema),
+  undrawn: undrawnSchema.optional(),
   written: writtenImageSchema.optional(),
 });
 
@@ -162,6 +170,11 @@ export function renderDrawing(result: RenderDiagramResult): readonly string[] {
       ? []
       : [`written: ${escapedForTerminal(result.written.file)}`]),
     ...unplacedLines(result.unplaced),
+    ...(result.undrawn === undefined
+      ? []
+      : [
+          `undrawn characters: ${String(result.undrawn.count)}, which the bundled fonts cannot draw and which show as empty boxes: ${result.undrawn.characters}`,
+        ]),
   ];
 }
 
@@ -310,6 +323,14 @@ function resultOf(
       side: endpoint.side,
       element: endpoint.element,
     })),
+    ...(drawing.undrawn.length === 0
+      ? {}
+      : {
+          undrawn: {
+            count: drawing.undrawn.length,
+            characters: listedCharacters(drawing.undrawn),
+          },
+        }),
     ...(written === undefined ? {} : { written }),
   };
 }

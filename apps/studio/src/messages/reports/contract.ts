@@ -1,4 +1,4 @@
-import { text } from '@saerskriven/i18n';
+import { plural, text } from '@saerskriven/i18n';
 
 const endpoint = { flow: 'text', element: 'text' } as const;
 
@@ -31,6 +31,7 @@ export const reportMessages = {
   unplaced: text(),
   'unplaced-source': text(endpoint),
   'unplaced-target': text(endpoint),
+  undrawn: plural('count', { characters: 'text' }),
   'svg-file': text(),
   'png-file': text(),
   'markdown-file': text(),

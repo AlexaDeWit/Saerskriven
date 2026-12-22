@@ -7,10 +7,13 @@ import type { Locale } from '@saerskriven/i18n';
 import type { Diagram, Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import type { DiagramOptions } from './lib/diagram-options.js';
+import { undrawnCharacters } from './lib/font-coverage.js';
 import { renderSvg } from './lib/svg-document.js';
 import { rasterizeSvg, type ResvgAssets, type ResvgFailure } from './resvg.js';
 
 export { ResvgFailure } from './resvg-failures.js';
+
+const unshownTitle = /<title>[^<]*<\/title>/u;
 
 /** Default raster size on the longer edge, in pixels. */
 export const defaultLongEdge = 1568;
@@ -45,12 +48,16 @@ export type PngOptions = DiagramOptions & {
   readonly theme?: RenderTheme;
 };
 
-/** PNG bytes, pixel dimensions, and undrawn flow endpoints. */
+/**
+ * PNG bytes, pixel dimensions, undrawn flow endpoints, and the characters
+ * {@link undrawnCharacters} finds no glyph for in the faces.
+ */
 export type PngImage = {
   readonly png: Uint8Array;
   readonly width: number;
   readonly height: number;
   readonly unplaced: readonly UnplacedEndpoint[];
+  readonly undrawn: readonly string[];
 };
 
 /**
@@ -76,5 +83,9 @@ export async function renderPng(
     width: image.width,
     height: image.height,
     unplaced: drawn.unplaced,
+    undrawn: undrawnCharacters(
+      drawn.svg.replace(unshownTitle, ''),
+      options.assets.fonts,
+    ),
   }));
 }

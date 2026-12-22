@@ -19,6 +19,7 @@ import {
   markdownOptionsSchema,
   renderSvg,
   renderTypst,
+  renderUndrawnWarning,
   renderUnplacedWarning,
   type ThemeRead,
 } from '@saerskriven/render';
@@ -233,7 +234,12 @@ async function compiled(
   });
   return Result.match(await compilePdf(source.typst, assets), {
     onFailure: (reason) => usageError(lines(`error: ${reason}`)),
-    onSuccess: (pdf) => written(out, pdf, unplacedWarning(source.unplaced)),
+    onSuccess: ({ pdf, undrawn }) =>
+      written(
+        out,
+        pdf,
+        unplacedWarning(source.unplaced) + undrawnWarning(undrawn),
+      ),
   });
 }
 
@@ -315,13 +321,21 @@ async function raster(
     {
       onFailure: (reason) => usageError(lines(`error: ${reason}`)),
       onSuccess: (image) =>
-        written(out, image.png, unplacedWarning(image.unplaced)),
+        written(
+          out,
+          image.png,
+          unplacedWarning(image.unplaced) + undrawnWarning(image.undrawn),
+        ),
     },
   );
 }
 
 function unplacedWarning(unplaced: readonly UnplacedEndpoint[]): string {
   return renderUnplacedWarning(unplaced, 'en-CA');
+}
+
+function undrawnWarning(undrawn: readonly string[]): string {
+  return renderUndrawnWarning(undrawn, 'en-CA');
 }
 
 function written(

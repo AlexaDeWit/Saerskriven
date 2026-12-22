@@ -30,6 +30,12 @@ export const reportsFrCA = catalogue(reportMessages)('fr-CA')({
     'Une extrémité de flux désigne un élément que le canevas ne dessine pas comme une boîte, alors ce flux n’est pas dans le dessin.',
   'unplaced-source': 'La source du flux {flow} désigne {element}.',
   'unplaced-target': 'La destination du flux {flow} désigne {element}.',
+  undrawn: {
+    one: 'Les polices fournies ne peuvent pas dessiner {count} caractère, remplacé par une case vide : {characters}',
+    many: 'Les polices fournies ne peuvent pas dessiner {count} de caractères, remplacés par des cases vides : {characters}',
+    other:
+      'Les polices fournies ne peuvent pas dessiner {count} caractères, remplacés par des cases vides : {characters}',
+  },
   'svg-file': 'Image SVG',
   'png-file': 'Image PNG',
   'markdown-file': 'Document Markdown',

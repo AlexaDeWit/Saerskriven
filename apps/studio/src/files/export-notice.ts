@@ -1,4 +1,4 @@
-import type { SvgDocument } from '@saerskriven/render';
+import { listedCharacters, type SvgDocument } from '@saerskriven/render';
 import { Data } from 'effect';
 import { assetFailureLine, type AssetFailure } from '../asset-failure.js';
 import type { Speaker } from '../messages/said.js';
@@ -8,12 +8,17 @@ type UnplacedFlow = SvgDocument['unplaced'][number];
 
 /**
  * A report from the last export, as data the report region words. Every
- * variant but `Unplaced` is a refusal, which stands until dismissed or
- * replaced. A reason, a compiler sentence or a rasterizer sentence is the
- * text a browser or a compiler raised, and stays a literal line.
+ * variant but `Incomplete` is a refusal, which stands until dismissed or
+ * replaced. `Incomplete` is a written export that left a flow out, or holds
+ * characters no bundled face draws, or both. A reason, a compiler sentence or
+ * a rasterizer sentence is the text a browser or a compiler raised, and stays
+ * a literal line.
  */
 export type ExportNotice = Data.TaggedEnum<{
-  Unplaced: { readonly unplaced: readonly UnplacedFlow[] };
+  Incomplete: {
+    readonly unplaced: readonly UnplacedFlow[];
+    readonly undrawn: readonly string[];
+  };
   WriteRefused: { readonly reason: string };
   AssetsUnavailable: {
     readonly reader: 'compiler' | 'rasterizer';
@@ -29,7 +34,7 @@ export const ExportNotice = Data.taggedEnum<ExportNotice>();
 
 /** Whether a notice reports a refused export rather than a written one. */
 export function isRefusal(notice: ExportNotice): boolean {
-  return !ExportNotice.$is('Unplaced')(notice);
+  return !ExportNotice.$is('Incomplete')(notice);
 }
 
 /** An export notice in the reader's language, with ids and raised text unchanged. */
@@ -38,17 +43,20 @@ export function describeExportNotice(
   notice: ExportNotice,
 ): NoticeText {
   return ExportNotice.$match(notice, {
-    Unplaced: ({ unplaced }) => ({
-      headline: t('reports.unplaced'),
-      details: unplaced.map(({ flow, side, element }) =>
+    Incomplete: ({ unplaced, undrawn }) => {
+      const lost = undrawn.length === 0 ? [] : [undrawnLine(t, undrawn)];
+      const left = unplaced.map(({ flow, side, element }) =>
         t(
           side === 'source'
             ? 'reports.unplaced-source'
             : 'reports.unplaced-target',
           { flow, element },
         ),
-      ),
-    }),
+      );
+      return left.length === 0
+        ? { headline: lost.join(''), details: [] }
+        : { headline: t('reports.unplaced'), details: [...left, ...lost] };
+    },
     WriteRefused: ({ reason }) => ({
       headline: t('reports.write-refused'),
       details: [reason],
@@ -70,5 +78,12 @@ export function describeExportNotice(
       headline: t('reports.draw-refused'),
       details: [sentence],
     }),
+  });
+}
+
+function undrawnLine(t: Speaker, undrawn: readonly string[]): string {
+  return t('reports.undrawn', {
+    count: undrawn.length,
+    characters: listedCharacters(undrawn),
   });
 }
