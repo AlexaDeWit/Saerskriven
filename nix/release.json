@@ -1,18 +1,18 @@
 {
-  "version": "0.11.0",
+  "version": "1.0.0",
   "binaryName": "saer",
   "assets": {
     "x86_64-linux": {
       "target": "x86_64-unknown-linux-gnu",
-      "hash": "032d908ff447e72d3ae800d84f5ae6fedbfba3721d37f2fb389ef48adb065cb6"
+      "hash": "4a114eddd5a2bee80abbb1aba83938c996e67aa1d60c30960d04bb76f2d23c3f"
     },
     "aarch64-linux": {
       "target": "aarch64-unknown-linux-gnu",
-      "hash": "b3e70e36b0234156e3850c4767d6dec32299fd7c5c9c3f03f3ad7ebabce08c50"
+      "hash": "e7e3b5833eed0d64174c508a7f1f08e7acce047cbf43d46f4868b02b33027199"
     },
     "aarch64-darwin": {
       "target": "aarch64-apple-darwin",
-      "hash": "5b5102437c80013f0b93a1531727dac82e12bb4fffcae34853d83f748c198e96"
+      "hash": "e4ac2597d35c7a952fcff86efc2c73115be23eb61ed2a2db8a717812d4a4aa3a"
     }
   }
 }
