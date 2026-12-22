@@ -65,10 +65,14 @@ export function TagsField({
       input.current?.focus();
     }
   }, [asked]);
-
-  const close = (): void => {
+  const [wasAsked, setWasAsked] = useState(asked);
+  if (wasAsked !== asked) {
+    setWasAsked(asked);
     setDraft('');
     setRefusal(undefined);
+  }
+
+  const close = (): void => {
     adding?.onClose();
     adding?.home();
   };

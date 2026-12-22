@@ -42,6 +42,7 @@
           "{projectRoot}/test-output/playwright/output",
           "{projectRoot}/test-output/playwright/report",
           "{projectRoot}/test-output/playwright/blob",
+          "{projectRoot}/test-output/playwright/looks",
           "{projectRoot}/test-output/pages-site"
         ]
       },

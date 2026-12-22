@@ -167,6 +167,20 @@ describe(
       expect(screen.queryByLabelText('New tag')).toBeNull();
       expect(document.activeElement).toBe(button('Add tag'));
     });
+
+    it('drops a tag typed but not added once another word is pressed', async () => {
+      showThreatEditor({ threat: recordedThreat(firstThreat) });
+      const user = userEvent.setup();
+      await user.click(button('Add tag'));
+      await user.keyboard(' {Enter}');
+      expect(tagInput().getAttribute('aria-invalid')).toBe('true');
+      await user.keyboard('release');
+      await user.click(button('Add mitigation'));
+      await user.click(button('Add tag'));
+
+      expect(tagInput()).toHaveProperty('value', '');
+      expect(tagInput().getAttribute('aria-invalid')).toBe('false');
+    });
   },
   editorTimeout,
 );
