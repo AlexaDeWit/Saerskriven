@@ -151,19 +151,21 @@ export function labelledElement(
 }
 
 /**
- * The threats "Attach existing" offers one element: every threat the register
- * holds that does not already name it, the ones attached to no element first,
- * each under a label a person can tell apart and a line giving its number,
+ * The threats offered one element, or the model where `elementId` names none:
+ * every threat the register holds that is not already on it, the ones
+ * attached to no element first, each under a label a person can tell apart and a line giving its number,
  * severity, status, and that it applies to the model, or else that it hangs
  * off nothing, where it does.
  */
-export function attachableThreats(
+export function offeredThreats(
   registered: readonly Threat[],
-  elementId: ElementId,
+  elementId: ElementId | undefined,
   { t }: StudioTranslator,
 ): readonly Choice<ThreatId>[] {
-  const offered = registered.filter(
-    (threat) => !threat.elements.includes(elementId),
+  const offered = registered.filter((threat) =>
+    elementId === undefined
+      ? !threat.appliesToModel
+      : !threat.elements.includes(elementId),
   );
   const detachedFirst = [
     ...offered.filter((threat) => threat.elements.length === 0),

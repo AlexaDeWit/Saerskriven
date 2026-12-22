@@ -34,9 +34,7 @@ type Focus =
  * link is edited in place, in a label field and an address field, and Save
  * commits the whole list once, so each add, edit and removal is one undo
  * step. A link the model refuses stays in its fields with the reason under
- * them. A `waiting` group, in a new record row, holds its place with Add
- * link disabled until the record is kept, so keeping it moves nothing under
- * the pointer. A group that `adds` nothing, while the open file's format
+ * them. A group that `adds` nothing, while the open file's format
  * keeps no links, shows the links held with Remove alone, and in place of
  * Add link the line saying why with Convert beside it, so it can clear what
  * the file does not keep and make no more; a removal hands focus to the
@@ -46,13 +44,11 @@ type Focus =
  */
 export function LinksGroup({
   links,
-  waiting = false,
   adds = true,
   adding,
   onCommit,
 }: {
   readonly links: readonly Link[];
-  readonly waiting?: boolean;
   readonly adds?: boolean;
   readonly adding?: Adding;
   readonly onCommit: (links: readonly Link[]) => void;
@@ -202,7 +198,6 @@ export function LinksGroup({
             <button
               className={recordStyles.recordAction}
               data-add-link=""
-              disabled={waiting}
               onClick={() => {
                 focus.current = { kind: 'field', field: 'label' };
                 setEditing('new');

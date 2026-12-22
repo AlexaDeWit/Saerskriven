@@ -4,7 +4,7 @@ import {
   ChevronRightIcon,
 } from '@radix-ui/react-icons';
 import type { Link } from '@saerskriven/model';
-import { useId, useState, type FocusEvent } from 'react';
+import { useId, useState } from 'react';
 import { useKeeps, useStaysShown } from '../files/capabilities.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
@@ -20,16 +20,15 @@ import {
   type ThreatRecord,
 } from './records.js';
 import { LinksGroup } from './links-group.js';
-import type { RefusedField, RefusedText } from './refusals.js';
+import type { RefusedField } from './refusals.js';
 import styles from './threat-panel.module.css';
 
 /** A refused draft held for a record group, by the field it was typed in. */
-export type HeldText = Pick<RefusedField, 'field' | 'text' | 'status'>;
+export type HeldText = Pick<RefusedField, 'field' | 'text'>;
 
 /**
  * One row of a record group: its record, how the row is drawn, and what its
- * controls report. `foldable` rows draw a toggle in place of the name, and
- * `elsewhere` and `elsewhereCounted` are the open and folded lines saying
+ * controls report. `elsewhere` and `elsewhereCounted` are the open and folded lines saying
  * where else the record is. `statuses` are the statuses its status control
  * offers, and none leaves the control off.
  */
@@ -38,8 +37,6 @@ export type RecordRowProps<Held extends ThreatRecord> = {
   readonly record: Held;
   readonly name: string;
   readonly position: number;
-  readonly draft: boolean;
-  readonly foldable: boolean;
   readonly open: boolean;
   readonly added: boolean;
   readonly elsewhere: string | undefined;
@@ -48,12 +45,11 @@ export type RecordRowProps<Held extends ThreatRecord> = {
   readonly statuses: readonly Held['status'][];
   readonly held: HeldText | undefined;
   readonly onToggle: () => void;
-  readonly onBlur: (event: FocusEvent<HTMLElement>) => void;
   readonly onChange: () => void;
   readonly onCommit: (part: RecordPart) => (text: string) => void;
   readonly onRefused: (
     field: RecordField,
-    refusal: RefusedText | undefined,
+    refusal: RefusedDraft | undefined,
   ) => void;
   readonly onStatus: (status: Held['status']) => void;
   readonly onLinks: (links: readonly Link[]) => void;
@@ -64,25 +60,22 @@ export type RecordRowProps<Held extends ThreatRecord> = {
  * One record. Folded, it is one row: a toggle drawing its title, or the
  * start of its text, then its status at the end, and a line under it where it
  * is on other threats. Open, its name row carries the toggle that folds it, the
- * Added mark once a new record is kept, the status and Unlink (Discard
- * while it is not yet kept), and its fields follow without labels of their
- * own, then its Links group, which waits until the record is kept. Where
+ * Added mark on a record written here, the status and Unlink, and its fields
+ * follow without labels of their own, then its Links group. Where
  * `designed` is false, the open file's format does not keep the kind as
  * designed, so an empty title is left off, and so is an empty Links group
  * where the format keeps no links; one that holds some only removes. The status shows once `statuses` offers
  * one, and stays while the row is mounted, offering the status the record
  * holds where `statuses` comes to offer none, so a status cleared to the one
  * the format keeps leaves focus where it was. The toggle is named alike in
- * both states, by the record's name and its headline. The row is a group with no name: its toggle, or a new row's
- * fields, already carry the record's name.
+ * both states, by the record's name and its headline. The row is a group with no name, since its
+ * toggle already carries the record's.
  */
 export function RecordRow<Held extends ThreatRecord>({
   kind,
   record,
   name,
   position,
-  draft,
-  foldable,
   open,
   added,
   elsewhere,
@@ -91,7 +84,6 @@ export function RecordRow<Held extends ThreatRecord>({
   statuses,
   held,
   onToggle,
-  onBlur,
   onChange,
   onCommit,
   onRefused,
@@ -126,12 +118,7 @@ export function RecordRow<Held extends ThreatRecord>({
     onChange,
     onCommit: onCommit(part),
     onRefused: (refusal: RefusedDraft | undefined) => {
-      onRefused(
-        { noun: kind.noun, part, recordId: record.id, pending: draft },
-        refusal !== undefined && draft
-          ? { ...refusal, status: record.status }
-          : refusal,
-      );
+      onRefused({ noun: kind.noun, part, recordId: record.id }, refusal);
     },
     value: textOf(record, part),
   });
@@ -150,22 +137,15 @@ export function RecordRow<Held extends ThreatRecord>({
   const remove = (
     <button
       aria-describedby={elsewhere === undefined ? undefined : sharedId}
-      aria-label={t(`fields.${draft ? 'discard' : 'unlink'}-${kind.noun}`, {
+      aria-label={t(`fields.unlink-${kind.noun}`, {
         number: position,
       })}
       className={styles.unlink}
-      data-unlink-record={draft ? undefined : true}
+      data-unlink-record
       onClick={onRemove}
-      onMouseDown={
-        draft
-          ? (event) => {
-              event.preventDefault();
-            }
-          : undefined
-      }
       type="button"
     >
-      {t(draft ? 'panel.discard' : 'panel.unlink')}
+      {t('panel.unlink')}
     </button>
   );
   const fields = kind.parts
@@ -181,24 +161,16 @@ export function RecordRow<Held extends ThreatRecord>({
     );
 
   return (
-    <div
-      className={styles.record}
-      data-record-row={record.id}
-      onBlur={draft ? onBlur : undefined}
-    >
+    <div className={styles.record} data-record-row={record.id}>
       <fieldset className={styles.recordFields}>
         <div className={styles.recordHead} data-folded={open ? undefined : ''}>
-          {foldable ? (
-            <RecordToggle
-              describedBy={line === undefined ? undefined : sharedId}
-              headline={recordHeadline(record)}
-              name={name}
-              onToggle={onToggle}
-              open={open}
-            />
-          ) : (
-            <span className={styles.recordName}>{name}</span>
-          )}
+          <RecordToggle
+            describedBy={line === undefined ? undefined : sharedId}
+            headline={recordHeadline(record)}
+            name={name}
+            onToggle={onToggle}
+            open={open}
+          />
           {added && (
             <span className={styles.added} data-added="">
               <CheckIcon aria-hidden="true" />
@@ -217,12 +189,7 @@ export function RecordRow<Held extends ThreatRecord>({
         )}
         {open && fields}
         {open && linksShown && (
-          <LinksGroup
-            adds={keepsLinks}
-            links={links}
-            onCommit={onLinks}
-            waiting={draft}
-          />
+          <LinksGroup adds={keepsLinks} links={links} onCommit={onLinks} />
         )}
       </fieldset>
     </div>

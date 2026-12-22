@@ -363,24 +363,21 @@ export const selectionToolbar = (page: Page, count: number): Locator =>
 export const modelPanel = (page: Page): Locator =>
   page.getByRole('region', { name: 'Model', exact: true });
 
-/** Opens one threat through the Register, or the model controls through its Details action. */
+/** Opens one threat through the Register, or the model's page from the menu. */
 export const openModelPanel = async (
   page: Page,
   threat?: string | RegExp,
 ): Promise<void> => {
-  await runFromMenu(page, 'Threat register');
-  const register = page.getByRole('region', {
-    name: 'Threat register',
-    exact: true,
-  });
   if (threat === undefined) {
-    await register
-      .getByRole('button', { name: 'Details', exact: true })
-      .click();
-    await modelPanel(page)
-      .getByRole('tab', { name: /^Threats \d+$/u })
-      .click();
+    if ((await modelPanel(page).count()) === 0) {
+      await runFromMenu(page, 'Model');
+    }
   } else {
+    await runFromMenu(page, 'Threat register');
+    const register = page.getByRole('region', {
+      name: 'Threat register',
+      exact: true,
+    });
     await register.getByRole('button', { name: threat, exact: true }).click();
     if (await register.isVisible()) {
       await page.keyboard.press('Escape');
@@ -664,8 +661,7 @@ export const expandPane = async (
   panel: Locator = threatPanel(page),
 ): Promise<void> => {
   const expand = panel.getByRole('button', {
-    name: 'Expand pane',
-    exact: true,
+    name: /Expand pane$/u,
   });
   if (await expand.isVisible()) {
     await expand.click();
@@ -768,65 +764,89 @@ export const openShopperTakeover = async (page: Page): Promise<void> => {
   await expandThreat(page, storefront.takeover);
 };
 
-/** The field the open threat's row of words has open, which finds a record or writes one. */
-export const recordFinder = (page: Page): Locator =>
-  threatPanel(page).locator('[data-record-finder]');
+/** The words a pane's rows can add with a field that finds one the model holds or writes it. */
+export type Found = 'threat' | 'mitigation' | 'assumption';
+
+/** The field a row of words has open, which finds a record or writes one. */
+export const recordFinder = (
+  page: Page,
+  region: Locator = threatPanel(page),
+): Locator => region.locator('[data-record-finder]');
 
 /** The records that field finds in the model. */
-export const foundRecords = (page: Page): Locator =>
-  recordFinder(page).getByRole('listitem').getByRole('button');
+export const foundRecords = (
+  page: Page,
+  region: Locator = threatPanel(page),
+): Locator =>
+  recordFinder(page, region).getByRole('listitem').getByRole('button');
 
 const openFinder = async (
   page: Page,
-  kind: 'mitigation' | 'assumption',
+  kind: Found,
+  region: Locator,
 ): Promise<void> => {
-  await panelControl(page, `Add ${kind}`).click();
-  await expect(recordFinder(page).getByRole('textbox')).toBeFocused();
+  await region
+    .getByRole('button', { name: `Add ${kind}`, exact: true })
+    .click();
+  await expect(recordFinder(page, region).getByRole('textbox')).toBeFocused();
 };
 
-/** Writes a new record on the open threat, with a description where one is given. */
+/** Writes a new record or threat, with a description where one is given. */
 export const addRecord = async (
   page: Page,
-  kind: 'mitigation' | 'assumption',
+  kind: Found,
   text: string,
   description?: string,
+  region: Locator = threatPanel(page),
 ): Promise<void> => {
-  await openFinder(page, kind);
+  await openFinder(page, kind, region);
   await page.keyboard.insertText(text);
   await page.keyboard.press('Enter');
-  await expect(recordFinder(page)).toHaveCount(0);
+  await expect(recordFinder(page, region)).toHaveCount(0);
   if (description !== undefined) {
     await page.keyboard.insertText(description);
     await page.keyboard.press('Tab');
   }
 };
 
-/** Puts a record the model holds on the open threat, by its exact visible label. */
+/** Puts a record or threat the model holds where its field was opened, by its exact visible label. */
 export const linkRecord = async (
   page: Page,
-  kind: 'mitigation' | 'assumption',
+  kind: Found,
   label: string | RegExp,
+  region: Locator = threatPanel(page),
 ): Promise<void> => {
-  await openFinder(page, kind);
-  await foundRecords(page)
+  await openFinder(page, kind, region);
+  await foundRecords(page, region)
     .filter({ has: page.getByText(label, { exact: true }) })
     .click();
-  await expect(recordFinder(page)).toHaveCount(0);
+  await expect(recordFinder(page, region)).toHaveCount(0);
 };
 
-/** Whether the open threat's field finds a record of `label`. */
+/** Whether the field finds a record or threat of `label`. */
 export const recordFound = async (
   page: Page,
-  kind: 'mitigation' | 'assumption',
-  label: string,
+  kind: Found,
+  label: string | RegExp,
+  region: Locator = threatPanel(page),
 ): Promise<boolean> => {
-  await openFinder(page, kind);
-  const found = await foundRecords(page)
+  await openFinder(page, kind, region);
+  const found = await foundRecords(page, region)
     .filter({ has: page.getByText(label, { exact: true }) })
     .count();
   await page.keyboard.press('Escape');
-  await expect(recordFinder(page)).toHaveCount(0);
+  await expect(recordFinder(page, region)).toHaveCount(0);
   return found > 0;
+};
+
+/** Records one more property of the selected element, by its label, leaving focus on it. */
+export const addProperty = async (page: Page, label: string): Promise<void> => {
+  await panelControl(page, 'Add property').click();
+  const offered = threatPanel(page).getByRole('list', {
+    name: 'Properties to add',
+  });
+  await offered.getByRole('button', { name: label, exact: true }).click();
+  await expect(offered).toHaveCount(0);
 };
 
 /** The line that names what the open threat is on. */
@@ -895,39 +915,6 @@ export const existingOptions = (page: Page): Locator =>
 /** The option of the open Existing list that holds focus. */
 export const focusedExisting = (page: Page): Locator =>
   page.locator('[data-list-item]:focus');
-
-/** Chooses an exact visible label from the list an Existing field opens. */
-export const chooseExisting = async (
-  page: Page,
-  field: string,
-  option: string | RegExp,
-  region: Locator = threatPanel(page),
-): Promise<void> => {
-  await existingField(page, field, region).click();
-  await existingOptions(page)
-    .filter({ has: page.getByText(option, { exact: true }) })
-    .click();
-  await expect(existingList(page)).toHaveCount(0);
-};
-
-/** Checks an exact visible record label, then dismisses the list. A missing field offers nothing. */
-export const offeredToLink = async (
-  page: Page,
-  existing: Locator,
-  label: string,
-): Promise<boolean> => {
-  if ((await existing.count()) === 0) {
-    return false;
-  }
-  await existing.click();
-  await expect(existingList(page)).toBeVisible();
-  const found = await existingOptions(page)
-    .filter({ has: page.getByText(label, { exact: true }) })
-    .count();
-  await page.keyboard.press('Escape');
-  await expect(existingList(page)).toHaveCount(0);
-  return found > 0;
-};
 
 /** Follows real listbox focus because Radix marks aria-selected only for an already selected focused option. */
 export const focusedOption = (page: Page): Locator =>

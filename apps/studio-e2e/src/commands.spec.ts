@@ -22,11 +22,12 @@ import {
   openMenu,
   openPlaceholder,
   openTwoDiagrams,
+  panelControl,
+  panelField,
   placeholder,
   savedByKey,
   savedFromMenu,
   selectNode,
-  threatPanel,
   twoDiagramsFile,
 } from './studio.fixtures.js';
 
@@ -144,14 +145,13 @@ test('a shortcut waits while a name is being typed, and saving and undo do not',
 }) => {
   await openFallback(page);
   await selectNode(page, placeholder.actor);
-  await threatPanel(page).getByRole('button', { name: 'Add a threat' }).click();
-  const title = threatPanel(page).getByRole('textbox', { name: 'Title' });
-  await expect(title).toBeFocused();
+  await panelControl(page, 'Add threat').click();
+  const name = panelField(page, 'textbox', 'Find or write a threat');
+  await expect(name).toBeFocused();
 
-  await page.keyboard.press('Control+a');
   await page.keyboard.type('actor');
   await page.keyboard.press(registeredChords['shortcut-reference'][0]);
-  await expect(title).toHaveValue('actor?');
+  await expect(name).toHaveValue('actor?');
   await expect(
     page.getByRole('region', { name: 'Keyboard shortcuts' }),
   ).toHaveCount(0);
@@ -161,8 +161,14 @@ test('a shortcut waits while a name is being typed, and saving and undo do not',
   ).toHaveCount(0);
   await page.keyboard.press(registeredChords.delete[0]);
 
-  await expect(title).toHaveValue('actor?');
+  await expect(name).toHaveValue('actor?');
   await expect(elementNodes(page)).toHaveCount(2);
+
+  await page.keyboard.press('Enter');
+  const title = panelField(page, 'textbox', 'Title');
+  await expect(title).toHaveValue('actor?');
+  await title.focus();
+  await page.keyboard.type('!');
 
   const written = await savedByKey(
     page,
@@ -175,9 +181,7 @@ test('a shortcut waits while a name is being typed, and saving and undo do not',
 
   await expectFileShown(page, 'threat-model.yaml', 'Saerskriven YAML');
   await expect(menuButton(page)).toHaveAccessibleName(/unsaved changes/u);
-  await expect(
-    threatPanel(page).getByRole('textbox', { name: 'Title' }),
-  ).toHaveCount(0);
+  await expect(title).toHaveCount(0);
 });
 
 test('every control says which key runs it: beside a menu item, and as a note beside a bare button', async ({

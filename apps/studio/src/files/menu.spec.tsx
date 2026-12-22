@@ -49,7 +49,6 @@ import { toggleModelPanel } from '../panel/panel-focus.js';
 import { ThreatOverlay } from '../panel/threat-overlay.js';
 import { resetThreatRegister } from '../panel/threat-register-state.js';
 import { ThreatRegister } from '../panel/threat-register.js';
-import { threatsTab } from '../ui/ui.fixtures.js';
 import {
   Menu,
   burger,
@@ -59,6 +58,9 @@ import {
   openMenu,
   type User,
 } from './menu.fixtures.js';
+
+const registerLine = (): HTMLElement =>
+  screen.getByRole('button', { name: /^Threat register \d/u });
 
 const openExportMenu = async (user: User): Promise<void> => {
   await openMenu(user);
@@ -413,7 +415,7 @@ describe('what the studio says about the file', () => {
     ).not.toBe(0);
   });
 
-  it('opens the model panel with focus on its Threats tab', async () => {
+  it('opens the model panel with focus on its register line', async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -426,11 +428,11 @@ describe('what the studio says about the file', () => {
 
     await waitFor(() => {
       expect(screen.queryByRole('menu')).toBeNull();
-      expect(document.activeElement).toBe(threatsTab());
+      expect(document.activeElement).toBe(registerLine());
     });
   });
 
-  it('leaves focus on the Threats tab that Model took before the closed menu returned focus to its button', async () => {
+  it('leaves focus on the register line that Model took before the closed menu returned focus to its button', async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -445,15 +447,15 @@ describe('what the studio says about the file', () => {
     act(() => {
       toggleModelPanel();
     });
-    const tab = threatsTab();
-    expect(document.activeElement).toBe(tab);
+    const line = registerLine();
+    expect(document.activeElement).toBe(line);
     await act(async () => {
       await new Promise((settled) => {
         setTimeout(settled, 10);
       });
     });
 
-    expect(document.activeElement).toBe(tab);
+    expect(document.activeElement).toBe(line);
   });
 
   it('opens the threat register with focus on its first row as the menu closes', async () => {

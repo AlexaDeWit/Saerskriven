@@ -1,16 +1,12 @@
 import type { ThreatId } from '@saerskriven/model';
 import { flushSync } from 'react-dom';
 import { focusCanvas } from '../canvas/edits.js';
-import { Action } from '../store/actions.js';
-import { dispatch } from '../store/store.js';
 import { externalStore } from '../ui/external-store.js';
 import { handlerSlot } from '../ui/handler-slot.js';
 import {
   focusModelPanel,
   hiddenInModelPanel,
   openInModelPanel,
-  showModelDetails,
-  showModelThreats,
   type ListFocus,
 } from './panel-focus.js';
 
@@ -71,17 +67,6 @@ export function closeThreatRegister(): void {
   closeOnto('summary');
 }
 
-/** Opens model metadata from the register and focuses its title after the register closes. */
-export function detailsFromThreatRegister(): void {
-  flushSync(() => {
-    dispatch(Action.ShowModelPanel());
-  });
-  flushSync(() => {
-    showModelDetails();
-  });
-  closeOnto('details');
-}
-
 /** Closes the register where it is open, and leaves focus to the caller. */
 export function leaveThreatRegister(): void {
   if (!open) {
@@ -116,12 +101,7 @@ export function resetThreatRegister(): void {
 
 function closeOnto(on: ListFocus): void {
   const returning = opener;
-  flushSync(() => {
-    leaveThreatRegister();
-    if (on === 'refusal') {
-      showModelThreats();
-    }
-  });
+  flushSync(leaveThreatRegister);
   if (focusModelPanel(on)) {
     return;
   }

@@ -34,6 +34,7 @@ import {
   openModelDocument,
   openPlaceholder,
   openTwoDiagrams,
+  panelControl,
   panelField,
   pinnedFacts,
   placeholder,
@@ -92,7 +93,7 @@ const shopperWithLongThreats = (): Model => {
 };
 
 const paneBody = (page: Page): Locator =>
-  threatPanel(page).locator(':scope > div:last-child');
+  threatPanel(page).getByRole('tabpanel').locator(':scope > div:first-child');
 
 const insidePaneBody = async (
   page: Page,
@@ -315,6 +316,12 @@ const badgeTone = (node: Locator): Locator =>
 const titleField = (page: Page): Locator =>
   panelField(page, 'textbox', 'Title');
 
+const descriptionField = (page: Page): Locator =>
+  panelField(page, 'textbox', 'Description');
+
+const threatFinder = (page: Page): Locator =>
+  recordFinder(page).getByRole('textbox', { name: 'Find or write a threat' });
+
 const panAcross = async (page: Page, by: number): Promise<void> => {
   const pane = await screenBoxOf(page.locator('.react-flow__pane'), 'the pane');
   const from = { x: pane.x + 24, y: pane.y + pane.height / 2 };
@@ -356,7 +363,7 @@ test('T hands the panel the keyboard, and the two Escapes give it back and clear
   await openPlaceholder(page);
   const actor = await selectByKeyboard(page, placeholder.actor);
   await expandPane(page);
-  const add = threatPanel(page).getByRole('button', { name: 'Add a threat' });
+  const add = panelControl(page, 'Add threat');
   await expect(actor).toBeFocused();
 
   await page.keyboard.press(registeredChords['focus-threats'][0]);
@@ -372,17 +379,20 @@ test('T hands the panel the keyboard, and the two Escapes give it back and clear
   await expect(actor).not.toHaveClass(/selected/u);
 });
 
-test('undoing a threat just added from the keyboard hands focus to Add a threat, and redo hands it back to its Title', async ({
+test('undoing a threat just added from the keyboard hands focus to Add threat, and redo hands it back to its Title', async ({
   page,
 }) => {
   await openPlaceholder(page);
   await selectByKeyboard(page, placeholder.actor);
   await expandPane(page);
-  const add = threatPanel(page).getByRole('button', { name: 'Add a threat' });
+  const add = panelControl(page, 'Add threat');
   await page.keyboard.press(registeredChords['focus-threats'][0]);
   await expect(add).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(titleField(page)).toBeFocused();
+  await expect(threatFinder(page)).toBeFocused();
+  await page.keyboard.type('Queue poisoning');
+  await page.keyboard.press('Enter');
+  await expect(descriptionField(page)).toBeFocused();
 
   await page.keyboard.press(await commandChord(page, registeredChords.undo[0]));
 
@@ -392,6 +402,7 @@ test('undoing a threat just added from the keyboard hands focus to Add a threat,
   await page.keyboard.press(await commandChord(page, registeredChords.redo[0]));
 
   await expect(titleField(page)).toBeFocused();
+  await expect(titleField(page)).toHaveValue('Queue poisoning');
   await onScreen(titleField(page));
 });
 
@@ -448,7 +459,7 @@ test('a draft the model refused comes back when its element is selected again, o
   await openPlaceholder(page);
   const actor = await selectNode(page, placeholder.actor);
   await expandPane(page);
-  await threatPanel(page).getByRole('button', { name: 'Add a threat' }).click();
+  await addRecord(page, 'threat', 'Queue poisoning');
   await titleField(page).fill(`Soft${softHyphen}hyphen`);
   await titleField(page).press('Enter');
   await expect(titleField(page)).toHaveAttribute('aria-invalid', 'true');
@@ -478,32 +489,41 @@ test('a draft the model refused comes back when its element is selected again, o
   });
 });
 
-test('Add a threat adds nothing while a threat holds refused text, and moves focus to that text, by pointer and from the keyboard', async ({
+test('Add threat writes nothing while a threat holds refused text, and moves focus to that text, by pointer and from the keyboard', async ({
   page,
 }) => {
   await openPlaceholder(page);
   const actor = await selectNode(page, placeholder.actor);
-  const add = threatPanel(page).getByRole('button', { name: 'Add a threat' });
+  const add = panelControl(page, 'Add threat');
   const threatsTab = threatPanel(page).getByRole('tab', {
     name: /^Threats \d+$/u,
   });
-  await add.click();
+  await addRecord(page, 'threat', 'Queue poisoning');
   await titleField(page).fill(`Soft${softHyphen}hyphen`);
+  await titleField(page).press('Enter');
   const counted = (await threatsTab.textContent()) ?? '';
 
   await add.click();
+  await expect(threatFinder(page)).toBeFocused();
+  await page.keyboard.type('Job replayed');
+  await recordFinder(page)
+    .getByRole('button', { name: 'New threat “Job replayed”', exact: true })
+    .click();
 
   await expect(titleField(page)).toBeFocused();
   await expect(titleField(page)).toHaveValue(`Soft${softHyphen}hyphen`);
   await expect(titleField(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(threatsTab).toHaveText(counted);
 
-  await test.step('from the keyboard, where Focus threats lands on Add a threat', async () => {
+  await test.step('from the keyboard, where Focus threats lands on Add threat', async () => {
     await titleField(page).press(registeredChords['select-tool'][1]);
     await expect(actor).toBeFocused();
     await page.keyboard.press(registeredChords['focus-threats'][0]);
     await expect(add).toBeFocused();
 
+    await page.keyboard.press('Enter');
+    await expect(threatFinder(page)).toBeFocused();
+    await page.keyboard.type('Job replayed');
     await page.keyboard.press('Enter');
 
     await expect(titleField(page)).toBeFocused();
@@ -522,9 +542,9 @@ test('a threat added in the panel reaches the canvas as a badge, and its severit
     page.getByRole('heading', { name: 'Web shop', exact: true }),
   ).toBeVisible();
 
-  await threatPanel(page).getByRole('button', { name: 'Add a threat' }).click();
+  await addRecord(page, 'threat', 'Queue poisoning');
 
-  await expect(titleField(page)).toBeFocused();
+  await expect(descriptionField(page)).toBeFocused();
   await expect(editAnnouncement(page)).toBeEmpty();
   await expect(
     nodeNamed(page, 'Web shop, process, 1 open threat, severity not assessed'),
@@ -590,11 +610,19 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   await canvasSettled(page);
   const printer = await selectNode(page, /^Label printer, process/u);
   await expandPane(page);
-  const add = threatPanel(page).getByRole('button', { name: 'Add a threat' });
+  const add = panelControl(page, 'Add threat');
 
   await add.focus();
   await page.keyboard.press('Enter');
+  await expect(threatFinder(page)).toBeFocused();
+  await page.keyboard.type('Queue');
+  await page.keyboard.press('Enter');
 
+  const description = descriptionField(page);
+  await expect(description).toBeFocused();
+  for (const _ of ['actions', 'category', 'status', 'severity', 'title']) {
+    await page.keyboard.press('Shift+Tab');
+  }
   const title = titleField(page);
   await expect(title).toBeFocused();
   await title.press('Control+a');
@@ -622,7 +650,6 @@ test('every field of a threat is reachable and editable from the keyboard, add a
   await expect(actions).toBeFocused();
 
   await page.keyboard.press('Tab');
-  const description = panelField(page, 'textbox', 'Description');
   await expect(description).toBeFocused();
   await page.keyboard.type('The queue accepts a job nobody enqueued.');
 
@@ -709,7 +736,7 @@ test('collapsed summaries expose severity and status without an empty content st
   await selectNode(page, placeholder.actor);
   await expandPane(page);
   const panel = threatPanel(page);
-  await panel.getByRole('button', { name: 'Add a threat' }).click();
+  await addRecord(page, 'threat', 'New threat');
   const summary = threatSummary(page, /New threat/u);
   await expect(summary).toHaveAccessibleName(
     /Severity: Undecided.*Status: Open/u,
@@ -814,7 +841,7 @@ test('prose takes the lines its text does without scrolling inside, and commits 
   await selectNode(page, placeholder.actor);
   await expandPane(page);
   const panel = threatPanel(page);
-  await panel.getByRole('button', { name: 'Add a threat' }).click();
+  await addRecord(page, 'threat', 'Queue poisoning');
   const description = panel.getByRole('textbox', {
     name: 'Description',
     exact: true,
@@ -886,7 +913,7 @@ test('prose keeps a manual resize after typing', async ({
   await selectNode(page, placeholder.actor);
   await expandPane(page);
   const panel = threatPanel(page);
-  await panel.getByRole('button', { name: 'Add a threat' }).click();
+  await addRecord(page, 'threat', 'Queue poisoning');
   await addRecord(page, 'mitigation', 'Sign every job');
   const recordProse = panel.getByRole('textbox', {
     name: 'Mitigation 1 description',
@@ -1057,6 +1084,7 @@ test('a long element name leaves the pane heading and editor reachable', async (
   const panel = threatPanel(page);
   const heading = panel.getByRole('heading', { level: 2 });
   await expandPane(page);
+  await expect(heading).toHaveAttribute('tabindex', '0');
   await panel.getByRole('button', { name: 'Collapse pane' }).focus();
   await page.keyboard.press('Tab');
   await expect(heading).toBeFocused();
@@ -1068,14 +1096,9 @@ test('a long element name leaves the pane heading and editor reachable', async (
   await expect(
     panel.getByRole('button', { name: 'Collapse pane' }),
   ).toBeFocused();
-  await panel.getByRole('button', { name: 'Add a threat' }).click();
-  await expect(titleField(page)).toBeFocused();
-  await titleField(page).fill('A threat under a long element name');
-  await titleField(page).press('Enter');
-  const description = panel.getByRole('textbox', {
-    name: 'Description',
-    exact: true,
-  });
+  await addRecord(page, 'threat', 'A threat under a long element name');
+  const description = descriptionField(page);
+  await expect(description).toBeFocused();
   await description.fill('The editor remains reachable.');
   await panel.getByRole('button', { name: 'Close threats' }).click();
   await expect(panel).toHaveCount(0);

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { commandChord, registeredChords } from './chords.fixtures.js';
 import {
+  addProperty,
   attachments,
   closeMenu,
   existingList,
@@ -9,13 +10,16 @@ import {
   expandThreat,
   foundRecords,
   openMenu,
+  openModelPanel,
   openPanelActions,
   openPlaceholder,
   openTwoDiagrams,
   panelControl,
   recordFinder,
+  runFromMenu,
   selectionToolbar,
   selectNode,
+  showDetails,
   storefront,
   threatPanel,
 } from './studio.fixtures.js';
@@ -64,7 +68,7 @@ const drawSheet = async (
 };
 
 test(
-  "the menus, the shortcut list and an element's threats open, and are drawn on one sheet",
+  "the menus, the shortcut list, an element's pane, the model's and the register open, and are drawn on one sheet",
   { tag: '@phone' },
   async ({ page }, testInfo) => {
     const { looks, keep } = looksOf(page);
@@ -88,6 +92,7 @@ test(
     await expect(page.getByTestId('shortcut-reference')).toHaveCount(0);
 
     await selectNode(page, storefront.webShop);
+    await keep('An element selected');
     await expandPane(page);
     await keep('Threats of an element');
     await openPanelActions(page);
@@ -114,6 +119,25 @@ test(
       .click();
     await expect(page.getByRole('menu')).toBeVisible();
     await keep('Menu of a threat');
+    await closeMenu(page);
+
+    await showDetails(page);
+    await addProperty(page, 'Out of scope');
+    await keep('Details of an element');
+    await panelControl(page, 'Add property').click();
+    await expect(
+      threatPanel(page).getByRole('list', { name: 'Properties to add' }),
+    ).toBeVisible();
+    await keep('Adding a property');
+    await page.keyboard.press('Escape');
+
+    await openModelPanel(page);
+    await keep('The model');
+    await runFromMenu(page, 'Threat register');
+    await expect(
+      page.getByRole('region', { name: 'Threat register' }),
+    ).toBeVisible();
+    await keep('Threat register');
 
     const width = testInfo.project.name === 'phone' ? 'phone' : 'desktop';
     await drawSheet(

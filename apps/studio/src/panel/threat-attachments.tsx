@@ -1,11 +1,11 @@
 import type { ElementId, Threat } from '@saerskriven/model';
-import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useKeeps, useStaysShown } from '../files/capabilities.js';
 import { useTranslator } from '../messages/locale.js';
 import { elementsAndDiagrams } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
 import { ChoicesField, type Choice } from '../ui/choice-field.js';
+import { useEverHeld } from './ever-held.js';
 import { useShownOrder } from './shown-order.js';
 import styles from './threat-panel.module.css';
 import { threatAttachments, threatPlaces } from './threats.js';
@@ -47,7 +47,12 @@ export function AttachmentLine({
     useKeeps('model-wide-threats') || threat.appliesToModel,
     threat.id,
   );
-  const places = threatPlaces(model, useHeldBy(threat), keepsStrays, t);
+  const places = threatPlaces(
+    model,
+    useEverHeld(threat.id, threat.elements),
+    keepsStrays,
+    t,
+  );
   const on = new Set<Place>([
     ...(threat.appliesToModel ? [wholeModel] : []),
     ...threat.elements,
@@ -89,14 +94,4 @@ export function AttachmentLine({
       />
     </fieldset>
   );
-}
-
-function useHeldBy({ id, elements }: Threat): readonly ElementId[] {
-  const [held, setHeld] = useState({ id, elements });
-  const before = held.id === id ? held.elements : [];
-  const joined = elements.filter((element) => !before.includes(element));
-  if (held.id !== id || joined.length > 0) {
-    setHeld({ id, elements: [...before, ...joined] });
-  }
-  return [...before, ...joined];
 }

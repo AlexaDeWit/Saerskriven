@@ -1,4 +1,8 @@
-import { ArrowRightIcon, Cross1Icon } from '@radix-ui/react-icons';
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  Cross1Icon,
+} from '@radix-ui/react-icons';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { closingOn } from '../commands/binding.js';
 import {
@@ -17,7 +21,9 @@ import styles from './threat-panel.module.css';
 type PanelFrameProps = {
   readonly label: string;
   readonly heading: string;
+  readonly headingField?: ReactNode;
   readonly subheading?: ReactNode;
+  readonly summary?: string;
   readonly closeLabel: string;
   readonly closeShortcut: ContextualShortcutId;
   readonly testId?: string;
@@ -39,14 +45,19 @@ const widthLabel = (
   wide ? 'panel.restore-pane-width' : 'panel.widen-pane';
 
 /**
- * A scrolling pane with a collapsible drawer at phone widths. Its heading has
- * a menu of `actions`, the pane's width and, under a rule, `lastActions`, and
- * is followed by `subheading` where one is given.
+ * A pane of one or more {@link PanelPage}s. At phone width it folds into a bar
+ * at the foot of the window, which names what the pane is on and gives
+ * `summary`, and covers none of the canvas beside it. Its heading has a menu of `actions`, the pane's width and, under a
+ * rule, `lastActions`, and is followed by `subheading` where one is given.
+ * `headingField` takes the heading's place where what heads the pane is
+ * edited there.
  */
 export function PanelFrame({
   label,
   heading,
+  headingField,
   subheading,
+  summary,
   closeLabel,
   closeShortcut,
   testId,
@@ -80,9 +91,14 @@ export function PanelFrame({
   useMeasured(
     panel,
     (node, parent) => {
+      const bar = node.querySelector<HTMLElement>(
+        '[data-drawer-toggle][aria-expanded="false"]',
+      );
       onCover?.(
-        (parent?.getBoundingClientRect().right ?? 0) -
-          node.getBoundingClientRect().left,
+        bar !== null && bar.offsetParent !== null
+          ? 0
+          : (parent?.getBoundingClientRect().right ?? 0) -
+              node.getBoundingClientRect().left,
       );
     },
     () => {
@@ -117,27 +133,42 @@ export function PanelFrame({
       {collapsed !== undefined && (
         <button
           data-drawer-toggle
-          aria-label={t(
-            !collapsed ? 'panel.collapse-pane' : 'panel.expand-pane',
-          )}
           aria-expanded={!collapsed}
           aria-controls={bodyId}
+          aria-label={collapsed ? undefined : t('panel.collapse-pane')}
           className={styles.drawerToggle}
           onClick={onToggleCollapsed}
           type="button"
         >
-          <ArrowRightIcon aria-hidden="true" />
-          {collapsed && label}
+          {collapsed ? (
+            <>
+              <span className={styles.barName}>{heading}</span>{' '}
+              <span className={styles.barSummary}>{summary}</span>{' '}
+              <VisuallyHidden>{t('panel.expand-pane')}</VisuallyHidden>
+              <ChevronUpIcon aria-hidden="true" />
+            </>
+          ) : (
+            <ChevronDownIcon aria-hidden="true" />
+          )}
         </button>
       )}
       <header className={styles.panelHeader}>
-        <h2
-          className={styles.heading}
-          ref={headingNode}
-          tabIndex={headingOverflows ? 0 : -1}
-        >
-          {heading}
-        </h2>
+        {headingField === undefined ? (
+          <h2
+            className={styles.heading}
+            ref={headingNode}
+            tabIndex={headingOverflows ? 0 : -1}
+          >
+            {heading}
+          </h2>
+        ) : (
+          <div className={styles.headingField}>
+            <VisuallyHidden>
+              <h2>{heading}</h2>
+            </VisuallyHidden>
+            {headingField}
+          </div>
+        )}
         <ActionsMenu
           className={
             actions === undefined
@@ -166,15 +197,30 @@ export function PanelFrame({
       {tabs !== undefined && (
         <PanelTabList
           threatCount={tabs.threatCount}
-          threatsTab={tabs.threatsTab}
           unconfirmedCount={tabs.unconfirmedCount}
         />
       )}
-      <div className={styles.body} id={bodyId}>
+      <div className={styles.pages} id={bodyId}>
         {children}
       </div>
     </section>
   );
 
   return tabs === undefined ? frame : <PanelTabs frame={frame} tabs={tabs} />;
+}
+
+/** A page of a pane: a body that scrolls, over `foot`, the row that adds to it. */
+export function PanelPage({
+  foot,
+  children,
+}: {
+  readonly foot: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <>
+      <div className={styles.body}>{children}</div>
+      <div className={styles.foot}>{foot}</div>
+    </>
+  );
 }

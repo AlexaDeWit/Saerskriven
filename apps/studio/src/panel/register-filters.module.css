@@ -1,35 +1,38 @@
 .filters {
   display: flex;
-  flex-basis: 100%;
+  flex: 1 1 20rem;
   flex-wrap: wrap;
-  gap: var(--saer-space-2) var(--saer-space-3);
+  align-items: center;
+  gap: var(--saer-space-2);
   min-inline-size: 0;
 }
 
 .filter {
   display: flex;
   align-items: center;
-  gap: var(--saer-space-2);
   min-inline-size: 0;
 }
 
 /* Find takes a line of its own where the filters leave it no room. */
 .find {
-  flex: 1 1 14rem;
+  position: relative;
+  flex: 1 1 9rem;
 }
 
-.name {
-  flex: none;
+.find > svg {
+  position: absolute;
+  inset-inline-start: var(--saer-space-2);
   color: var(--saer-colour-text-muted);
-  font-weight: 600;
+  pointer-events: none;
 }
 
 .control {
+  flex: 1;
   box-sizing: border-box;
   min-inline-size: 0;
   max-inline-size: 100%;
   block-size: 2rem;
-  padding-inline: var(--saer-space-2);
+  padding-inline: calc(var(--saer-space-2) * 2 + 15px) var(--saer-space-2);
   border: 1px solid var(--saer-colour-border);
   border-radius: var(--saer-radius);
   background: var(--saer-colour-surface);
@@ -37,11 +40,50 @@
   font: inherit;
 }
 
-.find > .control {
-  flex: 1;
+.control::placeholder {
+  color: var(--saer-colour-text-muted);
+  opacity: 1;
 }
 
-.control:focus-visible {
+.word {
+  box-sizing: border-box;
+  max-inline-size: 11rem;
+  block-size: 2rem;
+  padding-inline: var(--saer-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--saer-radius);
+  background: none;
+  color: var(--saer-colour-text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+/* The list a select opens is drawn on its own ground. */
+.word > option {
+  background: var(--saer-colour-surface);
+}
+
+.word:hover {
+  border-color: var(--saer-colour-border);
+}
+
+.word[data-set] {
+  font-weight: 600;
+}
+
+.control:focus-visible,
+.word:focus-visible {
   outline: var(--saer-focus-ring);
   outline-offset: -1px;
+}
+
+@media (max-width: 40rem) {
+  .filters {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .find {
+    flex-basis: 100%;
+  }
 }

@@ -250,26 +250,11 @@ test('the pseudo-locale shows no app text outside the catalogues', async ({
   await page.keyboard.press('Escape');
 
   await menuButton(page).click();
-  await menuItem(page, pseudoText('Threat register')).click();
-  const register = page.getByRole('region', {
-    name: pseudoText('Threat register'),
-    exact: true,
-  });
-  await expect(register).toBeVisible();
-  await register
-    .getByRole('button', { name: pseudoText('Details'), exact: true })
-    .click();
-  const model = page.getByRole('region', {
-    name: pseudoText('Model'),
-    exact: true,
-  });
-  await expect(model).toBeVisible();
-  await model.getByRole('tab', { name: pseudoText('Threats') }).click();
-  await scanned(page, 'on the model panel Threats tab', found);
-  await model
-    .getByRole('tab', { name: pseudoText('Details'), exact: true })
-    .click();
-  await scanned(page, 'on the model panel Details tab', found);
+  await menuItem(page, pseudoText('Model')).click();
+  await expect(
+    page.getByRole('region', { name: pseudoText('Model'), exact: true }),
+  ).toBeVisible();
+  await scanned(page, 'on the model panel', found);
 
   await selectNode(page, /^Web shop, /u);
   const threats = page.getByRole('region', { name: pseudoText('Threats') });
@@ -280,6 +265,16 @@ test('the pseudo-locale shows no app text outside the catalogues', async ({
   await basketPrice.click();
   await expect(basketPrice).toHaveAttribute('aria-expanded', 'true');
   await scanned(page, 'in the threat panel', found);
+  await threats
+    .getByRole('tab', { name: pseudoText('Details'), exact: true })
+    .click();
+  await threats
+    .getByRole('button', { name: pseudoText('Add property'), exact: true })
+    .click();
+  await expect(
+    threats.getByRole('list', { name: pseudoText('Properties to add') }),
+  ).toBeVisible();
+  await scanned(page, 'on the Details tab of the threat panel', found);
 
   await diagramSwitcher(page).click();
   await expect(page.getByRole('menu')).toBeVisible();

@@ -7,12 +7,14 @@ import { registeredChords } from './chords.fixtures.js';
 import { differingPaths, identified } from './differing-paths.fixtures.js';
 import { dragBy, placeOf } from './canvas.fixtures.js';
 import {
+  addRecord,
   chooseInPanel,
   expectFileShown,
   featureCompleteFile,
   menuButton,
   openFile,
   openMenu,
+  panelField,
   placeByClick,
   readBack,
   runFromMenu,
@@ -63,12 +65,9 @@ test('opens a Threat Dragon file, edits it on both surfaces, and saves a valid, 
   await expect(page.locator('.react-flow__edge')).toHaveCount(4);
 
   const archive = await selectByKeyboard(page, /^Paper archive, store/u);
-  await threatPanel(page).getByRole('button', { name: 'Add a threat' }).click();
-  const title = threatPanel(page).getByRole('textbox', { name: 'Title' });
-  await expect(title).toBeFocused();
-  await title.press('Control+a');
-  await page.keyboard.type(addedTitle);
-  await title.press('Enter');
+  await addRecord(page, 'threat', addedTitle);
+  await expect(panelField(page, 'textbox', 'Title')).toHaveValue(addedTitle);
+  await expect(panelField(page, 'textbox', 'Description')).toBeFocused();
   await chooseInPanel(page, 'Severity', 'Critical');
 
   await expect(archive).toHaveAccessibleName(

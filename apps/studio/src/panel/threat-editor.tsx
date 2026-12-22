@@ -4,14 +4,13 @@ import {
   type ElementId,
   type Threat,
 } from '@saerskriven/model';
-import { ChevronRightIcon, PlusIcon } from '@radix-ui/react-icons';
+import { ChevronRightIcon } from '@radix-ui/react-icons';
 import { Accordion } from 'radix-ui';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { ActionsMenu } from '../files/actions-menu.js';
 import { useKeeps, useStaysShown } from '../files/capabilities.js';
 import { MenuItem } from '../files/menu-items.js';
 import { NotKept } from '../files/not-kept.js';
-import type { StudioTranslator } from '../messages/catalogues.js';
 import { useTranslator } from '../messages/locale.js';
 import { CategoryField } from '../ui/category-field.js';
 import { SeverityField } from '../ui/severity-field.js';
@@ -24,14 +23,14 @@ import { assumptionKind, mitigationKind, threatTarget } from './records.js';
 import { draftIn, useRefusals, type RefusedField } from './refusals.js';
 import { LinksGroup } from './links-group.js';
 import { TagsField } from './tags-field.js';
-import type { Adding } from './adding.js';
+import { AddWords, useAddingWords } from './adding.js';
 import { AttachmentLine } from './threat-attachments.js';
 import { FlagMarks, SeverityDot, StatusGlyph } from './threat-marks.js';
 import { RecordGroup } from './threat-records.js';
 import { ThreatSummary } from './threat-summary.js';
 
 /** Focus after adding or deleting a threat. */
-export type EditorFocus = 'title' | 'disclosure';
+export type EditorFocus = 'title' | 'description' | 'disclosure';
 
 /** The threat, panel element and callbacks for edits and refused drafts. */
 export type ThreatEditorProps = {
@@ -63,11 +62,15 @@ export function ThreatEditor({
   ...fields
 }: ThreatEditorProps) {
   const titleField = useRef<HTMLTextAreaElement>(null);
+  const descriptionField = useRef<HTMLTextAreaElement>(null);
   const disclosure = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (focus === 'title') {
       titleField.current?.focus();
+    }
+    if (focus === 'description') {
+      descriptionField.current?.focus();
     }
     if (focus === 'disclosure') {
       disclosure.current?.focus();
@@ -93,6 +96,7 @@ export function ThreatEditor({
       <Accordion.Content>
         <OpenThreat
           {...fields}
+          descriptionField={descriptionField}
           on={on}
           threat={threat}
           titleField={titleField}
@@ -101,10 +105,6 @@ export function ThreatEditor({
     </Accordion.Item>
   );
 }
-
-const addable = ['mitigation', 'assumption', 'link', 'tag'] as const;
-
-type Addable = (typeof addable)[number];
 
 /**
  * An open threat: the facts it is judged by in a heading that stays pinned
@@ -120,6 +120,7 @@ function OpenThreat({
   on,
   held,
   titleField,
+  descriptionField,
   onChange,
   onCommit,
   onRefusal,
@@ -129,6 +130,7 @@ function OpenThreat({
   onDelete,
 }: Omit<ThreatEditorProps, 'focus' | 'onFocused'> & {
   readonly titleField: RefObject<HTMLTextAreaElement | null>;
+  readonly descriptionField: RefObject<HTMLTextAreaElement | null>;
 }) {
   const { t } = useTranslator();
   const { refusals, note, refused } = useRefusals(onRefusal);
@@ -142,22 +144,9 @@ function OpenThreat({
     holds(state, 'mitigations', threat),
   );
   const assumed = useModelStore((state) => holds(state, 'assumptions', threat));
-  const [open, setOpen] = useState<Addable | undefined>(undefined);
-  const row = useRef<HTMLDivElement>(null);
+  const words = useAddingWords();
+  const { addingOf } = words;
   const spread = threat.elements.length;
-
-  const addingOf = (what: Addable): Adding => ({
-    open: open === what,
-    onClose: () => {
-      setOpen(undefined);
-    },
-    home: () => {
-      (
-        row.current?.querySelector<HTMLElement>(`[data-add="${what}"]`) ??
-        row.current?.querySelector<HTMLElement>('button')
-      )?.focus();
-    },
-  });
 
   return (
     <>
@@ -244,6 +233,7 @@ function OpenThreat({
           }}
           onRefused={refused('Description')}
           placeholder={t('fields.description')}
+          ref={descriptionField}
           shownLabel=""
           value={threat.description}
         />
@@ -295,28 +285,11 @@ function OpenThreat({
           onModelLink={onModelLink}
           threat={threat}
         />
-        <div className={styles.adds} ref={row}>
-          {addable
-            .filter((what) => takes[what])
-            .map((what) => {
-              const said = addWords(what, t);
-              return (
-                <button
-                  aria-expanded={open === what}
-                  aria-label={said.name}
-                  className={styles.addWord}
-                  data-add={what}
-                  key={what}
-                  onClick={() => {
-                    setOpen(open === what ? undefined : what);
-                  }}
-                  type="button"
-                >
-                  <PlusIcon aria-hidden="true" />
-                  {said.word}
-                </button>
-              );
-            })}
+        <AddWords
+          adds={threatAddable.filter((what) => takes[what])}
+          label={t('panel.add-to-threat', { number: threat.number })}
+          words={words}
+        >
           <NotKept
             features={[
               ...(linksShown ? [] : (['links'] as const)),
@@ -327,32 +300,18 @@ function OpenThreat({
               'model-wide-threats',
             ]}
           />
-        </div>
+        </AddWords>
       </div>
     </>
   );
 }
 
-function addWords(
-  what: Addable,
-  t: StudioTranslator['t'],
-): { readonly word: string; readonly name: string } {
-  if (what === 'link') {
-    return { word: t('panel.link-word'), name: t('panel.add-link') };
-  }
-  if (what === 'tag') {
-    return { word: t('panel.tag-word'), name: t('panel.add-tag') };
-  }
-  const { title, nounMessage } =
-    what === 'mitigation' ? mitigationKind : assumptionKind;
-  return {
-    word: t(title),
-    name: t('fields.add-record', { kind: t(nounMessage) }),
-  };
-}
+const threatAddable = ['mitigation', 'assumption', 'link', 'tag'] as const;
 
 /** What can be added to a threat while the open file keeps it, a threat's one mitigation included. */
-function useAddable(threat: Threat): Readonly<Record<Addable, boolean>> {
+function useAddable(
+  threat: Threat,
+): Readonly<Record<(typeof threatAddable)[number], boolean>> {
   const mitigated = useModelStore((state) =>
     holds(state, 'mitigations', threat),
   );

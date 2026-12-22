@@ -19,8 +19,6 @@ import {
   announceRefusal,
   resetAnnouncements,
 } from '../canvas/announcements.js';
-import { keeps } from '../files/capabilities.js';
-import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import { elementById } from '../store/selectors.js';
@@ -33,6 +31,7 @@ import {
 } from '../store/store.js';
 import { inReviewOrder } from '../ui/review-order.js';
 import { refusedFieldSelector } from '../ui/text-field.js';
+import type { Adding } from './adding.js';
 import { marked, markedWithin } from './marked.js';
 import {
   arrivingThreat,
@@ -42,14 +41,14 @@ import {
   type ListFocus,
   type ThreatRequest,
 } from './panel-focus.js';
-import { PickExisting } from './pick-existing.js';
+import { RecordFinder } from './record-finder.js';
 import type { RefusedField } from './refusals.js';
 import { useShownOrder } from './shown-order.js';
 import { ThreatEditor, type EditorFocus } from './threat-editor.js';
 import styles from './threat-panel.module.css';
 import { useThreatScroll, type ThreatScroll } from './threat-scroll.js';
 import {
-  attachableThreats,
+  offeredThreats,
   attachedThreats,
   attachSaid,
   detachSaid,
@@ -74,27 +73,20 @@ type ListControls = {
   readonly held: HeldDraft | undefined;
   readonly attach: (threatId: ThreatId, on: Element) => boolean;
   readonly open: (threatId: ThreatId, focus: EditorFocus) => void;
-  readonly focus: (on: ListFocus) => void;
+  readonly focus: (on: ListFocus) => boolean;
 };
 
-/** `home` receives focus after the last threat leaves, and requests reveal the editor's tab. */
+/** The element or, for none, the model whose threats these are, and what adds to them, which receives focus after the last one leaves. */
 export type ThreatListProps = {
   readonly element: Element | undefined;
   readonly drafts: HeldDrafts;
-  readonly home: RefObject<HTMLButtonElement | null>;
-  readonly onRequested?: () => void;
-  readonly onDetails?: () => void;
+  readonly adding: Adding;
 };
 
 /** Edits contextual threats or a Register choice while retaining refused drafts. */
-export function ThreatList({
-  element,
-  drafts,
-  home,
-  onRequested,
-  onDetails,
-}: ThreatListProps) {
+export function ThreatList({ element, drafts, adding }: ThreatListProps) {
   const on = element?.id;
+  const { home } = adding;
   const listed = element === undefined ? registeredThreats : attachedThreats;
   const contextual = element === undefined ? modelThreats : attachedThreats;
   const threats = useModelStore(useShallow(listed));
@@ -170,14 +162,7 @@ export function ThreatList({
   );
 
   const focusOn = useCallback(
-    (where: ListFocus) => {
-      if (where === 'details') {
-        home.current
-          ?.closest('[data-pane]')
-          ?.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden]) input')
-          ?.focus();
-        return;
-      }
+    (where: ListFocus): boolean => {
       const target =
         (where === 'refusal'
           ? list.current?.querySelector<HTMLElement>(refusedFieldSelector)
@@ -193,14 +178,14 @@ export function ThreatList({
         target.closest('[hidden]') === null
       ) {
         target.focus();
-      } else {
-        home.current?.focus();
+        return true;
       }
+      return false;
     },
-    [expanded, home],
+    [expanded],
   );
 
-  useHistoryFocus(home, listed, restore);
+  useHistoryFocus(adding, listed, restore);
 
   useRequestedThreats({
     listsModel: element === undefined,
@@ -211,8 +196,6 @@ export function ThreatList({
     scroll,
     show: choose,
     focus: focusOn,
-    onRequested,
-    onDetails,
   });
 
   const open = (threatId: ThreatId, kind: EditorFocus): void => {
@@ -231,7 +214,7 @@ export function ThreatList({
       setChosen((previous) => (previous === undefined ? undefined : next));
     }
     if (next === undefined) {
-      home.current?.focus();
+      home();
     } else {
       setFocus({ kind: 'disclosure', threatId: next });
     }
@@ -310,59 +293,65 @@ export function ThreatList({
     show(threats.find((threat) => threat.id === value)?.id ?? '');
   };
 
+  const chosenAlone = chosen !== undefined;
+
   return (
     <>
-      <AddThreat
-        addControl={element === undefined ? undefined : home}
-        element={element}
-        list={{ held, attach, open, focus: focusOn }}
-      />
       {drawn.length === 0 ? (
-        <p className={styles.instruction}>
-          {t(
-            element === undefined
-              ? 'panel.no-model-threats'
-              : 'panel.no-threats',
-          )}
-        </p>
+        element !== undefined &&
+        !adding.open && (
+          <p className={styles.instruction}>{t('panel.no-threats')}</p>
+        )
       ) : (
-        <Accordion.Root
-          className={styles.list}
-          collapsible
-          onBlur={scroll.leave}
-          onFocus={scroll.follow}
-          onKeyDown={scroll.tab}
-          onPointerDown={scroll.press}
-          onValueChange={expand}
-          ref={list}
-          type="single"
-          value={expanded}
-        >
-          {drawn.map((threat) => (
-            <ThreatEditor
-              focus={focusIn(focus, threat)}
-              held={held?.threatId === threat.id ? held : undefined}
-              key={threat.id}
-              onAttach={(elementId) => {
-                const target = elementById(modelStore.getState(), elementId);
-                if (target !== undefined) {
-                  attach(threat.id, target);
-                }
-              }}
-              onChange={resetAnnouncements}
-              onCommit={threatCommitter(dispatch, threat)}
-              onDelete={() => {
-                remove(threat);
-              }}
-              onDetach={detach(threat)}
-              onFocused={focused}
-              onModelLink={linkToModel(threat)}
-              onRefusal={refused(threat)}
-              on={on}
-              threat={threat}
-            />
-          ))}
-        </Accordion.Root>
+        <>
+          {element === undefined && !chosenAlone && (
+            <h3 className={styles.groupHeading}>{t('panel.model-threats')}</h3>
+          )}
+          <Accordion.Root
+            className={styles.list}
+            collapsible
+            onBlur={scroll.leave}
+            onFocus={scroll.follow}
+            onKeyDown={scroll.tab}
+            onPointerDown={scroll.press}
+            onValueChange={expand}
+            ref={list}
+            type="single"
+            value={expanded}
+          >
+            {drawn.map((threat) => (
+              <ThreatEditor
+                focus={focusIn(focus, threat)}
+                held={held?.threatId === threat.id ? held : undefined}
+                key={threat.id}
+                onAttach={(elementId) => {
+                  const target = elementById(modelStore.getState(), elementId);
+                  if (target !== undefined) {
+                    attach(threat.id, target);
+                  }
+                }}
+                onChange={resetAnnouncements}
+                onCommit={threatCommitter(dispatch, threat)}
+                onDelete={() => {
+                  remove(threat);
+                }}
+                onDetach={detach(threat)}
+                onFocused={focused}
+                onModelLink={linkToModel(threat)}
+                onRefusal={refused(threat)}
+                on={on}
+                threat={threat}
+              />
+            ))}
+          </Accordion.Root>
+        </>
+      )}
+      {adding.open && (
+        <AddThreat
+          adding={adding}
+          element={element}
+          list={{ held, attach, open, focus: focusOn }}
+        />
       )}
     </>
   );
@@ -371,86 +360,61 @@ export function ThreatList({
 function AddThreat({
   element,
   list,
-  addControl,
+  adding,
 }: {
   readonly element: Element | undefined;
   readonly list: ListControls;
-  readonly addControl: RefObject<HTMLButtonElement | null> | undefined;
+  readonly adding: Adding;
 }) {
   const number = useModelStore(nextNumber);
-  const feature =
-    element === undefined
-      ? 'model-wide-threats'
-      : element.kind === 'trust-boundary' || element.kind === 'text'
-        ? 'threats-on-boundaries-and-notes'
-        : undefined;
-  const adds = useModelStore(
-    (state) => feature === undefined || keeps(state, feature),
-  );
-  const { t } = useTranslator();
+  const registered = useModelStore((state) => state.present.threats);
+  const translator = useTranslator();
+  const { t } = translator;
 
-  if (!adds && feature !== undefined) {
-    return <NotKept features={[feature]} />;
-  }
+  const pick = (threatId: ThreatId): void => {
+    if (heldOnAnother(list.held, threatId)) {
+      list.focus('refusal');
+      return;
+    }
+    const put =
+      element === undefined
+        ? applyToModel(threatId)
+        : list.attach(threatId, element);
+    if (put) {
+      adding.onClose();
+      list.open(threatId, 'disclosure');
+    }
+  };
 
-  const add = (): void => {
-    const threat = freshThreat(number, element?.id, t);
+  const write = (title: string): void => {
+    const threat = { ...freshThreat(number, element?.id, t), title };
     if (heldOnAnother(list.held, threat.id)) {
       list.focus('refusal');
       return;
     }
     dispatch(Action.AddThreat({ threat }));
     if (threatIn(threat.id) !== undefined) {
-      list.open(threat.id, 'title');
+      adding.onClose();
+      list.open(threat.id, 'description');
     }
   };
 
   return (
-    <div className={styles.addLink}>
-      <button
-        className={styles.add}
-        onClick={add}
-        ref={addControl}
-        type="button"
-      >
-        {t('panel.add-threat')}
-      </button>
-      {element !== undefined && (
-        <AttachExisting element={element} list={list} />
-      )}
-    </div>
+    <RecordFinder
+      choices={offeredThreats(registered, element?.id, translator)}
+      noun="threat"
+      onClose={() => {
+        adding.onClose();
+        adding.home();
+      }}
+      onPick={pick}
+      onWrite={write}
+    />
   );
 }
 
-function AttachExisting({
-  element,
-  list,
-}: {
-  readonly element: Element;
-  readonly list: ListControls;
-}) {
-  const registered = useModelStore((state) => state.present.threats);
-  const translator = useTranslator();
-  const { t } = translator;
-  const attachable = attachableThreats(registered, element.id, translator);
-
-  return attachable.length === 0 ? null : (
-    <PickExisting
-      actionLabel={t('fields.attach-existing-threat')}
-      actionText={t('panel.attach')}
-      choices={attachable}
-      fieldLabel={t('fields.existing-threat')}
-      onPick={(threatId) => {
-        if (
-          list.attach(threatId, element) &&
-          !heldOnAnother(list.held, threatId)
-        ) {
-          list.open(threatId, 'disclosure');
-        }
-      }}
-      reason={t('fields.choose-existing-threat-first')}
-    />
-  );
+function applyToModel(threatId: ThreatId): boolean {
+  return changedModel(Action.LinkThreatToModel({ threatId }));
 }
 
 function attach(threatId: ThreatId, target: Element): boolean {
@@ -495,9 +459,7 @@ type RequestedThreats = {
   readonly list: RefObject<HTMLElement | null>;
   readonly scroll: ThreatScroll;
   readonly show: (threatId: ThreatId) => void;
-  readonly focus: (on: ListFocus) => void;
-  readonly onRequested: (() => void) | undefined;
-  readonly onDetails: (() => void) | undefined;
+  readonly focus: (on: ListFocus) => boolean;
 };
 
 function useRequestedThreats({
@@ -509,8 +471,6 @@ function useRequestedThreats({
   scroll,
   show,
   focus,
-  onRequested,
-  onDetails,
 }: RequestedThreats): void {
   const answered = useRef(false);
 
@@ -538,16 +498,9 @@ function useRequestedThreats({
         if (heldOnAnother(held, threatId)) {
           return;
         }
-        onRequested?.();
         show(threatId);
         scroll.land(threatId);
         opened();
-      },
-      showTab: () => {
-        onRequested?.();
-      },
-      showDetails: () => {
-        onDetails?.();
       },
       focus,
       hidden: (threatId) => {
@@ -561,21 +514,11 @@ function useRequestedThreats({
         return threatId === expanded ? 'opened' : undefined;
       },
     });
-  }, [
-    expanded,
-    focus,
-    held,
-    list,
-    listsModel,
-    onDetails,
-    onRequested,
-    scroll,
-    show,
-  ]);
+  }, [expanded, focus, held, list, listsModel, scroll, show]);
 }
 
 function useHistoryFocus(
-  home: RefObject<HTMLElement | null>,
+  { home, atHome }: Adding,
   listed: (state: State) => readonly Threat[],
   restore: (threatId: ThreatId) => void,
 ): void {
@@ -585,7 +528,7 @@ function useHistoryFocus(
   useEffect(() => {
     if (toHome.current) {
       toHome.current = false;
-      home.current?.focus();
+      home();
     }
   });
 
@@ -599,7 +542,7 @@ function useHistoryFocus(
         const holder = listed(modelStore.getState()).find(
           ({ id }) => id === item,
         );
-        const onHome = active !== null && active === home.current;
+        const onHome = atHome();
         return () => {
           const present = listed(modelStore.getState());
           const restored = present.find(({ id }) => id === undone.current);
@@ -617,6 +560,6 @@ function useHistoryFocus(
           }
         };
       }),
-    [home, listed, restore],
+    [atHome, listed, restore],
   );
 }

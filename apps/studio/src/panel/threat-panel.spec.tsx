@@ -7,7 +7,7 @@ import {
   type ThreatStatus,
 } from '@saerskriven/model';
 import { Result } from 'effect';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   currentAnnouncement,
@@ -15,10 +15,11 @@ import {
 } from '../canvas/announcements.js';
 import { runRegistered } from '../commands/commands.fixtures.js';
 import { Action } from '../store/actions.js';
-import { initialState } from '../store/state.js';
+import { FileLifecycle, initialState } from '../store/state.js';
 import {
   actorElement,
   firstThreat,
+  foreignSource,
   present,
   processElement,
   sampleElement,
@@ -28,11 +29,12 @@ import {
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
+  addThreatWord,
   attachments,
-  chooseExisting,
   chooseThreatAction,
   editorTimeout,
-  existingOptions,
+  foundRecords,
+  linkRecord,
   listedThreats,
   refusedDraft,
   refusedProse,
@@ -43,7 +45,6 @@ import {
 import type { HeldDraft } from './threat-list.js';
 import { ThreatPanel, type ThreatPanelProps } from './threat-panel.js';
 import {
-  addControl,
   button,
   describedNumbers,
   detailsTab,
@@ -58,7 +59,12 @@ import {
   softHyphen,
   threatId,
 } from '@saerskriven/model/fixtures';
-import { canvasModel, requestFlow } from '../canvas/canvas.fixtures.js';
+import {
+  boundaryElement,
+  canvasModel,
+  noteElement,
+  requestFlow,
+} from '../canvas/canvas.fixtures.js';
 import { activeTranslator } from '../messages/locale.js';
 
 const panelProps = (
@@ -145,8 +151,30 @@ const withReviewedThreats = (): void => {
 const listed = (): readonly (string | undefined)[] =>
   listedThreats(screen.getByTestId('threat-panel'));
 
-const addThreat = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(addControl());
+const writtenTitle = 'A forged session token';
+
+const addThreat = (): Promise<void> => writeRecord('threat', writtenTitle);
+
+const threatFinder = (): HTMLElement => textbox('Find or write a threat');
+
+const threatsPage = () =>
+  within(screen.getByRole('tabpanel', { name: /^Threats/u }));
+
+const showInThreatDragon = (
+  selection: ElementId,
+  props: Partial<ThreatPanelProps> = {},
+): void => {
+  modelStore.setState(
+    {
+      ...initialState(canvasModel),
+      file: FileLifecycle.Opened({ name: 'model.json', source: foreignSource }),
+    },
+    true,
+  );
+  showPanel(selection, {
+    subject: { kind: 'element', element: heldElement(canvasModel, selection) },
+    ...props,
+  });
 };
 
 describe(
@@ -171,22 +199,26 @@ describe(
       );
     });
 
-    it('attaches a threat the register already holds, as one undo step', async () => {
-      const user = userEvent.setup();
+    it('puts a threat it finds on the element, as one undo step, open with focus on its disclosure', async () => {
       showPanel(processElement);
 
-      await chooseExisting('Existing threat', sampleThreat.title);
-      await user.click(button('Attach existing threat'));
+      await linkRecord('threat', sampleThreat.title);
 
       expect(present().threats[0].elements).toEqual([
         actorElement,
         processElement,
       ]);
+      expect(threatsInStore()).toBe(1);
       expect(undoable()).toBe(1);
       expect(numbersIn(currentAnnouncement().message)).toEqual([1]);
+      expect(
+        screen.queryByRole('textbox', { name: 'Find or write a threat' }),
+      ).toBeNull();
+      expect(document.activeElement).toBe(readerThreat());
+      expect(readerThreat().getAttribute('aria-expanded')).toBe('true');
     });
 
-    it('offers a threat attached to nothing before the threats attached elsewhere', async () => {
+    it('offers a threat attached to nothing before the threats attached elsewhere, and none the element already holds', async () => {
       const user = userEvent.setup();
       const loose: Threat = {
         ...sampleThreat,
@@ -195,26 +227,34 @@ describe(
         title: 'A threat that arrived attached to nothing',
         elements: [],
       };
+      const held: Threat = {
+        ...sampleThreat,
+        id: threatId('threat-held'),
+        number: 3,
+        title: 'A threat the element already holds',
+        elements: [processElement],
+      };
       modelStore.setState(
         initialState({
           ...sampleModel,
-          threats: [...sampleModel.threats, loose],
-          lastIssuedThreatNumber: 2,
+          threats: [...sampleModel.threats, held, loose],
+          lastIssuedThreatNumber: 3,
         }),
         true,
       );
       showPanel(processElement);
 
-      await user.click(screen.getByRole('button', { name: 'Existing threat' }));
+      await user.click(addThreatWord());
 
-      expect(existingOptions()[0]).toBe(
-        screen
-          .getByText(loose.title, {
-            selector: '[data-option-label]',
-            exact: true,
-          })
-          .closest('button'),
-      );
+      expect(document.activeElement).toBe(threatFinder());
+      expect(
+        within(foundRecords())
+          .getAllByRole('button')
+          .map((option) => option.textContent),
+      ).toEqual([
+        expect.stringContaining(loose.title),
+        expect.stringContaining(sampleThreat.title),
+      ]);
     });
 
     it('puts a threat on another element from its line, as one undo step', async () => {
@@ -252,7 +292,7 @@ describe(
       expect(document.activeElement?.closest('[role="dialog"]')).not.toBeNull();
     });
 
-    it('takes a threat off the list with Take off this element, keeping it on its other element, with focus on the add control', async () => {
+    it('takes a threat off the list with Take off this element, keeping it on its other element, with focus on the Add threat word', async () => {
       const user = userEvent.setup();
       shareThreat();
       showPanel(actorElement);
@@ -262,7 +302,7 @@ describe(
 
       expect(present().threats[0].elements).toEqual([processElement]);
       expect(listed()).toEqual([]);
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
     });
 
     it('removes the threat when it comes off its last element, and one undo brings it back', async () => {
@@ -275,7 +315,7 @@ describe(
       expect(threatsInStore()).toBe(0);
       expect(undoable()).toBe(1);
       expect(numbersIn(currentAnnouncement().message)).toEqual([1]);
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
 
       act(() => {
         dispatch(Action.Undo());
@@ -296,30 +336,34 @@ describe(
 
       expect(threatsTab().getAttribute('aria-selected')).toBe('true');
       expect(detailsTab().getAttribute('aria-selected')).toBe('false');
-      expect(addControl()).toBeDefined();
+      expect(addThreatWord()).toBeDefined();
       expect(
         screen.queryByRole('textbox', { name: 'Description of Reader' }),
       ).toBeNull();
     });
 
-    it('holds the element description, scope and security properties on Details', async () => {
+    it('holds the element description on Details, and offers its scope and its properties to record there', async () => {
       const user = userEvent.setup();
       showPanel(actorElement);
 
       await user.click(detailsTab());
 
       expect(textbox('Description of Reader')).toBeDefined();
-      expect(
-        screen.getByRole('combobox', { name: 'Out of scope' }),
-      ).toBeDefined();
-      expect(button('Security properties')).toBeDefined();
-      expect(screen.queryByRole('button', { name: 'Add a threat' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Add threat' })).toBeNull();
       expect(
         screen.queryByRole('button', { name: /A reader edits/u }),
       ).toBeNull();
+
+      await user.click(button('Add property'));
+
+      expect(
+        within(screen.getByRole('list', { name: 'Properties to add' }))
+          .getAllByRole('button')
+          .map((option) => option.textContent),
+      ).toEqual(['Provides authentication', 'Out of scope']);
     });
 
-    it('moves between its tabs from the keyboard as a tab list does', async () => {
+    it('moves between its tabs from the keyboard as a tab list does, then on to the threats and the word that adds one', async () => {
       const user = userEvent.setup();
       showPanel(actorElement);
       act(() => {
@@ -333,8 +377,10 @@ describe(
       expect(document.activeElement).toBe(threatsTab());
       expect(threatsTab().getAttribute('aria-selected')).toBe('true');
       await user.keyboard('{Tab}');
+      expect(document.activeElement).toBe(readerThreat());
+      await user.keyboard('{Tab}');
 
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
     });
 
     it('keeps an open threat open through a visit to Details', async () => {
@@ -349,11 +395,10 @@ describe(
     });
 
     it('counts the threats on its Threats tab as one is added', async () => {
-      const user = userEvent.setup();
       showPanel(processElement);
       expect(numbersIn(threatsTab().textContent)).toEqual([0]);
 
-      await addThreat(user);
+      await addThreat();
 
       expect(numbersIn(threatsTab().textContent)).toEqual([1]);
     });
@@ -424,7 +469,6 @@ describe(
     });
 
     it('holds its order while it is open, and sorts again when it opens next', async () => {
-      const user = userEvent.setup();
       withReviewedThreats();
       showPanel(actorElement);
       const shown = listed();
@@ -436,7 +480,7 @@ describe(
           }),
         );
       });
-      await addThreat(user);
+      await addThreat();
 
       expect(listed()).toEqual([...shown, present().threats.at(-1)?.id]);
       cleanup();
@@ -466,24 +510,32 @@ describe(
       showPanel(processElement);
 
       expect(screen.queryByText(sampleModel.threats[0].title)).toBeNull();
-      expect(addControl()).toBeDefined();
+      expect(
+        screen.getByText('No threats are recorded against this element.'),
+      ).toBeDefined();
+      expect(addThreatWord()).toBeDefined();
     });
 
-    it('adds a threat to the selected element, focused on its title without a duplicate message', async () => {
-      const user = userEvent.setup();
+    it('writes a threat on the selected element with Enter, as one undo step, focused on its description without a duplicate message', async () => {
       showPanel(processElement);
 
-      await addThreat(user);
+      await addThreat();
 
       expect(threatsInStore()).toBe(2);
-      expect(document.activeElement).toBe(titleField());
+      expect(present().threats.at(-1)).toMatchObject({
+        title: writtenTitle,
+        elements: [processElement],
+        appliesToModel: false,
+      });
+      expect(undoable()).toBe(1);
+      expect(titleField()).toHaveProperty('value', writtenTitle);
+      expect(document.activeElement).toBe(textbox('Description'));
       expect(currentAnnouncement().message).toBe('');
     });
 
     it('deletes a threat, moving focus to the one that takes its place', async () => {
-      const user = userEvent.setup();
       showPanel(actorElement);
-      await addThreat(user);
+      await addThreat();
 
       await chooseThreatAction('Delete threat 2');
 
@@ -492,26 +544,24 @@ describe(
       expect(numbersIn(currentAnnouncement().message)).toEqual([2]);
     });
 
-    it('deletes the last threat of an element, moving focus to the add control', async () => {
-      const user = userEvent.setup();
+    it('deletes the last threat of an element, moving focus to the Add threat word', async () => {
       showPanel(processElement);
-      await addThreat(user);
+      await addThreat();
 
       await chooseThreatAction('Delete threat 2');
 
       expect(threatsInStore()).toBe(1);
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
     });
 
-    it('hands focus to the add control when an undo takes away the threat holding it, and back to its title on redo', async () => {
-      const user = userEvent.setup();
+    it('hands focus to the Add threat word when an undo takes away the threat holding it, and back to its title on redo', async () => {
       showPanel(processElement);
-      await addThreat(user);
+      await addThreat();
 
       runRegistered('undo');
 
       expect(threatsInStore()).toBe(1);
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
 
       runRegistered('redo');
 
@@ -522,7 +572,7 @@ describe(
     it('leaves focus in another threat when an undo or redo takes away the threat just added', async () => {
       const user = userEvent.setup();
       showPanel(actorElement);
-      await addThreat(user);
+      await addThreat();
       await user.click(readerThreat());
       const kept = titleField();
       await user.click(kept);
@@ -543,7 +593,7 @@ describe(
       render(<button type="button">Canvas</button>);
       const canvas = screen.getByRole('button', { name: 'Canvas' });
       showPanel(processElement);
-      await addThreat(user);
+      await addThreat();
       act(() => {
         canvas.focus();
       });
@@ -555,7 +605,7 @@ describe(
 
       await user.click(titleField());
       runRegistered('undo');
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
       act(() => {
         canvas.focus();
       });
@@ -566,23 +616,22 @@ describe(
     });
 
     it('forgets an undone threat that came back while focus was elsewhere', async () => {
-      const user = userEvent.setup();
       render(<button type="button">Canvas</button>);
       const canvas = screen.getByRole('button', { name: 'Canvas' });
       showPanel(processElement);
-      await addThreat(user);
+      await addThreat();
       runRegistered('undo');
       act(() => {
         canvas.focus();
       });
       runRegistered('redo');
       await chooseThreatAction('Delete threat 2');
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
 
       runRegistered('undo');
 
       expect(threatsInStore()).toBe(2);
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
     });
 
     it('commits a severity change as one undoable step', async () => {
@@ -621,44 +670,56 @@ describe(
       expect(textbox('Description').getAttribute('aria-invalid')).toBe('true');
     });
 
-    it('keeps a refused draft on screen where a threat the register already holds is attached, and leaves that threat collapsed', async () => {
+    it('puts no threat it finds on the element while another holds a refused draft, moves focus to the field holding it, and puts it on once the text is cleared', async () => {
       const user = userEvent.setup();
       showPanel(processElement);
-      await addThreat(user);
+      await addThreat();
       await typeRefusedProse(user);
+      await user.tab();
+      resetAnnouncements();
+      const before = present();
 
-      await chooseExisting('Existing threat', sampleThreat.title);
-      await user.click(button('Attach existing threat'));
+      await linkRecord('threat', sampleThreat.title);
+
+      expect(present()).toBe(before);
+      expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(refusedDraft());
+      expect(currentAnnouncement().message).toBe('');
+
+      await user.clear(refusedDraft());
+      await user.click(within(foundRecords()).getByRole('button'));
 
       expect(present().threats[0].elements).toEqual([
         actorElement,
         processElement,
       ]);
-      expect(readerThreat().getAttribute('aria-expanded')).toBe('false');
-      expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(readerThreat());
+      expect(readerThreat().getAttribute('aria-expanded')).toBe('true');
     });
 
-    it('keeps a refused draft on screen where a redo brings another threat back, with focus left on the add control', async () => {
+    it('keeps a refused draft on screen where a redo brings another threat back, with focus left on the Add threat word', async () => {
       const user = userEvent.setup();
       showPanel(actorElement);
-      await addThreat(user);
+      await addThreat();
       await user.click(readerThreat());
       await typeRefusedProse(user);
-      await user.click(screen.getByRole('button', { name: /New threat/u }));
+      await user.click(
+        screen.getByRole('button', { name: new RegExp(writtenTitle, 'u') }),
+      );
       runRegistered('undo');
       expect(threatsInStore()).toBe(1);
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
 
       runRegistered('redo');
 
       expect(threatsInStore()).toBe(2);
       expect(
         screen
-          .getByRole('button', { name: /New threat/u })
+          .getByRole('button', { name: new RegExp(writtenTitle, 'u') })
           .getAttribute('aria-expanded'),
       ).toBe('false');
       expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
     });
 
     it('adds nothing while another threat holds a refused draft, moves focus to the field holding it and says nothing more, and adds again once the text is cleared', async () => {
@@ -671,7 +732,7 @@ describe(
       resetAnnouncements();
       const before = present();
 
-      await addThreat(user);
+      await addThreat();
 
       expect(present()).toBe(before);
       expect(refusedDraft().getAttribute('aria-invalid')).toBe('true');
@@ -683,11 +744,14 @@ describe(
       expect(currentAnnouncement().message).toBe('');
 
       await user.clear(refusedDraft());
-      await addThreat(user);
+      expect(threatFinder()).toHaveProperty('value', writtenTitle);
+      await user.click(threatFinder());
+      await user.keyboard('{Enter}');
 
       expect(threatsInStore()).toBe(2);
       expect(readerThreat().getAttribute('aria-expanded')).toBe('false');
-      expect(document.activeElement).toBe(titleField());
+      expect(titleField()).toHaveProperty('value', writtenTitle);
+      expect(document.activeElement).toBe(textbox('Description'));
     });
 
     it('hands a refused draft to the map it was given, keyed by the threat it was typed on', async () => {
@@ -801,10 +865,10 @@ describe(
       rerender(<ThreatPanel {...props} focusing />);
 
       expect(threatsTab().getAttribute('aria-selected')).toBe('true');
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
     });
 
-    it('moves focus to its first control when it is asked for, and not before', () => {
+    it('moves focus to the Add threat word when it is asked for, and not before', () => {
       const focused = vi.fn<() => void>();
       const props = panelProps({
         onFocused: focused,
@@ -819,7 +883,7 @@ describe(
 
       rerender(<ThreatPanel {...props} focusing />);
 
-      expect(document.activeElement).toBe(addControl());
+      expect(document.activeElement).toBe(addThreatWord());
       expect(focused).toHaveBeenCalled();
     });
 
@@ -840,6 +904,90 @@ describe(
     });
 
     it.each([
+      ['trust boundary', boundaryElement],
+      ['note', noteElement],
+    ])(
+      'stands the line saying what is not kept in place of the Add threat word on a %s of a Threat Dragon file',
+      (_, selection) => {
+        showInThreatDragon(selection);
+
+        expect(screen.queryByRole('button', { name: 'Add threat' })).toBeNull();
+        expect(threatsPage().getByTestId('not-kept').textContent).toContain(
+          activeTranslator().t('enums.feature-threats-on-boundaries-and-notes'),
+        );
+      },
+    );
+
+    it('takes the focus asked for on the row itself where a Threat Dragon file leaves the word off it', () => {
+      showInThreatDragon(boundaryElement, { focusing: true });
+
+      expect(
+        within(screen.getByRole('group', { name: /^Add to / })).getByTestId(
+          'not-kept',
+        ),
+      ).toBeDefined();
+      expect(document.activeElement).toBe(
+        screen.getByRole('group', { name: /^Add to / }),
+      );
+    });
+
+    it('offers the Add threat word on a node of a Threat Dragon file, and on a trust boundary of any other', () => {
+      showInThreatDragon(actorElement);
+      expect(addThreatWord()).toBeDefined();
+      expect(threatsPage().queryByTestId('not-kept')).toBeNull();
+
+      cleanup();
+      modelStore.setState(initialState(canvasModel), true);
+      showPanel(boundaryElement, {
+        subject: {
+          kind: 'element',
+          element: heldElement(canvasModel, boundaryElement),
+        },
+      });
+      expect(addThreatWord()).toBeDefined();
+      expect(threatsPage().queryByTestId('not-kept')).toBeNull();
+    });
+
+    it('folds into a bar naming the element, its threats and how many are open, and unfolds from it', async () => {
+      const user = userEvent.setup();
+      withReviewedThreats();
+      showPanel(actorElement);
+      const bar = button('Reader 4 threats, 2 open Expand pane');
+      expect(bar.getAttribute('aria-expanded')).toBe('false');
+
+      await user.click(bar);
+
+      expect(button('Collapse pane').getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+      expect(screen.queryByRole('button', { name: /Expand pane/u })).toBeNull();
+
+      await user.click(button('Collapse pane'));
+
+      expect(button('Reader 4 threats, 2 open Expand pane')).toBeDefined();
+    });
+
+    it('leaves the open count off its bar while no threat is open, and follows the threats as they change', () => {
+      showPanel(actorElement);
+      expect(button('Reader 1 threat, 1 open Expand pane')).toBeDefined();
+
+      act(() => {
+        dispatch(
+          Action.ReplaceThreat({
+            threat: { ...sampleThreat, status: 'mitigated' },
+          }),
+        );
+      });
+      expect(button('Reader 1 threat Expand pane')).toBeDefined();
+
+      act(() => {
+        dispatch(Action.RemoveThreat({ threatId: firstThreat }));
+      });
+      expect(button('Reader 0 threats Expand pane')).toBeDefined();
+    });
+
+    it.each([
+      ['threat', 'Find or write a threat'],
       ['mitigation', 'Find or write a mitigation'],
       ['link', 'Label'],
       ['tag', 'New tag'],

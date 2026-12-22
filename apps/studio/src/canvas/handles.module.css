@@ -172,6 +172,11 @@
   :global(:root:has([data-mobile-open='true'])) .routePanel {
     visibility: hidden;
   }
+
+  /* The folded pane's bar, which the toolbar stays above. */
+  :global(:root:has([data-mobile-open='false'])) .routePanel {
+    --saer-pane-bar: calc(2.75rem + var(--saer-space-3));
+  }
 }
 
 @media (forced-colors: active) {

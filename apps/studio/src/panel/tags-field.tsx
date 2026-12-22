@@ -35,7 +35,7 @@ export function TagsField({
 }: {
   readonly tags: readonly string[];
   readonly adds?: boolean;
-  readonly adding?: Adding;
+  readonly adding: Adding;
   readonly onCommit: (tags: readonly string[]) => void;
 }) {
   const { t } = useTranslator();
@@ -58,8 +58,8 @@ export function TagsField({
     }
   });
 
-  const writing = adds && (adding === undefined || adding.open);
-  const asked = adding?.open === true;
+  const asked = adding.open;
+  const writing = adds && asked;
   useEffect(() => {
     if (asked) {
       input.current?.focus();
@@ -73,8 +73,8 @@ export function TagsField({
   }
 
   const close = (): void => {
-    adding?.onClose();
-    adding?.home();
+    adding.onClose();
+    adding.home();
   };
 
   const add = (): void => {
@@ -100,7 +100,7 @@ export function TagsField({
     if (writing) {
       input.current?.focus();
     } else if (adds && tags.length === 1) {
-      adding?.home();
+      adding.home();
     } else {
       removed.current = tags.indexOf(tag);
     }
@@ -112,7 +112,7 @@ export function TagsField({
     }
   };
 
-  if (adding !== undefined && adds && !writing && tags.length === 0) {
+  if (adds && !writing && tags.length === 0) {
     return null;
   }
 
@@ -146,10 +146,7 @@ export function TagsField({
       )}
       {!adds && <NotKept features={['tags']} />}
       {writing && (
-        <div
-          {...(adding === undefined ? {} : ownKeys(close))}
-          className={styles.add}
-        >
+        <div {...ownKeys(close)} className={styles.add}>
           <label className={styles.field} htmlFor={inputId}>
             <span className={styles.fieldName}>{t('panel.new-tag')}</span>
             <input
@@ -186,7 +183,7 @@ export function TagsField({
             type="button"
           >
             <PlusIcon aria-hidden="true" />
-            {t(adding === undefined ? 'panel.add-tag' : 'panel.add')}
+            {t('panel.add')}
           </button>
         </div>
       )}

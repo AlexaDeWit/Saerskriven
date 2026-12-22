@@ -55,7 +55,12 @@ const tagInput = (): HTMLElement =>
 const typeTag = async (tag: string): Promise<void> => {
   const user = userEvent.setup();
   await user.type(tagInput(), tag);
-  await user.click(button('Add tag'));
+  await user.click(within(tagsGroup()).getByRole('button', { name: 'Add' }));
+};
+
+const addTag = async (tag: string): Promise<void> => {
+  await userEvent.click(button('Add tag'));
+  await typeTag(tag);
 };
 
 const elementTags = () =>
@@ -82,7 +87,8 @@ describe(
 
     it('adds a tag on the Details tab, trimmed, as one undo step, and keeps the field for the next', async () => {
       await showDetails(processElement);
-      await typeTag('  v2  ');
+      expect(screen.queryByRole('group', { name: /^Tags/u })).toBeNull();
+      await addTag('  v2  ');
 
       expect(elementTags()).toEqual(['v2']);
       expect(undoable()).toBe(1);
@@ -98,7 +104,7 @@ describe(
 
     it('suggests the tags the model uses that the element does not carry', async () => {
       await showDetails(processElement);
-      await typeTag('release-2');
+      await addTag('release-2');
 
       const options = [
         ...tagsGroup().querySelectorAll<HTMLOptionElement>('datalist option'),
@@ -108,7 +114,7 @@ describe(
 
     it('adds a tag the element carries once, and refuses one of white space alone with the reason under it', async () => {
       await showDetails(processElement);
-      await typeTag('v2');
+      await addTag('v2');
       await typeTag('v2 ');
 
       expect(elementTags()).toEqual(['v2']);
@@ -125,7 +131,7 @@ describe(
 
     it('refuses a tag past 64 characters', async () => {
       await showDetails(processElement);
-      await typeTag('a'.repeat(65));
+      await addTag('a'.repeat(65));
 
       expect(elementTags()).toBeUndefined();
       expect(
@@ -136,7 +142,7 @@ describe(
     it('removes a tag as one undo step and shows markup as text', async () => {
       const user = userEvent.setup();
       await showDetails(processElement);
-      await typeTag('<img src=x onerror=alert(1)>');
+      await addTag('<img src=x onerror=alert(1)>');
       expect(tagsGroup().querySelector('img')).toBeNull();
 
       await user.click(button('Remove tag <img src=x onerror=alert(1)>'));
@@ -146,6 +152,23 @@ describe(
         'Tag <img src=x onerror=alert(1)> removed.',
       );
       expect(document.activeElement).toBe(tagInput());
+    });
+
+    it('puts the group away once its last tag is removed, with focus on the word that adds one', async () => {
+      const user = userEvent.setup();
+      await showDetails(processElement);
+      await user.click(button('Add tag'));
+      await user.keyboard('v2{Enter}v3{Enter}{Escape}');
+      expect(elementTags()).toEqual(['v2', 'v3']);
+      expect(document.activeElement).toBe(button('Add tag'));
+
+      await user.click(button('Remove tag v2'));
+      expect(document.activeElement).toBe(button('Remove tag v3'));
+      await user.click(button('Remove tag v3'));
+
+      expect(elementTags()).toBeUndefined();
+      expect(screen.queryByRole('group', { name: /^Tags/u })).toBeNull();
+      expect(document.activeElement).toBe(button('Add tag'));
     });
 
     it('adds a tag to a threat through the threat editor, pressing Enter', async () => {

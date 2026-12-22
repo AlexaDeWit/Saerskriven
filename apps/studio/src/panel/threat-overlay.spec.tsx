@@ -12,9 +12,9 @@ import {
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { focusThreatPanel, toggleModelPanel } from './panel-focus.js';
-import { chooseAction } from './panel.fixtures.js';
+import { addThreatWord, chooseAction } from './panel.fixtures.js';
 import { ThreatOverlay } from './threat-overlay.js';
-import { addControl, detailsTab, threatsTab } from '../ui/ui.fixtures.js';
+import { detailsTab, textbox } from '../ui/ui.fixtures.js';
 import { softHyphen } from '@saerskriven/model/fixtures';
 
 const panel = () => screen.queryByRole('region', { name: 'Threats' });
@@ -26,6 +26,9 @@ const showModelPanel = (): void => {
 };
 
 const modelPanel = () => screen.queryByRole('region', { name: 'Model' });
+
+const registerLine = (): HTMLElement =>
+  screen.getByRole('button', { name: /^Threat register \d+/u });
 
 const description = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Description' });
@@ -74,7 +77,7 @@ describe('ThreatOverlay', () => {
     expect(
       screen.getByRole('tab', { selected: true }).textContent,
     ).not.toContain('Details');
-    expect(addControl()).toBeDefined();
+    expect(addThreatWord()).toBeDefined();
   });
 
   it('takes the panel away again when the selection clears', () => {
@@ -104,7 +107,7 @@ describe('ThreatOverlay', () => {
     act(() => {
       expect(focusThreatPanel()).toBe(true);
     });
-    expect(document.activeElement).toBe(addControl());
+    expect(document.activeElement).toBe(addThreatWord());
 
     await user.keyboard('{Escape}');
     expect(panel()).toBeNull();
@@ -114,7 +117,7 @@ describe('ThreatOverlay', () => {
       expect(focusThreatPanel()).toBe(true);
     });
 
-    expect(document.activeElement).toBe(addControl());
+    expect(document.activeElement).toBe(addThreatWord());
   });
 
   it('stays closed while the element it was closed on is edited', async () => {
@@ -245,15 +248,13 @@ describe('ThreatOverlay', () => {
     await chooseAction(user, 'Widen pane');
     expect(modelPanel()?.getAttribute('data-wide')).toBe('true');
 
-    await user.click(detailsTab());
-    await user.click(screen.getByRole('textbox', { name: 'Description' }));
+    await user.click(textbox('Model description'));
     await user.keyboard(`Pasted${softHyphen}prose`);
-    await user.click(screen.getByRole('textbox', { name: 'Title' }));
+    await user.click(textbox('Model title'));
     act(() => {
       dispatch(Action.HideModelPanel());
     });
     showModelPanel();
-    await user.click(detailsTab());
 
     expect(
       screen
@@ -293,7 +294,7 @@ describe('ThreatOverlay', () => {
       </>,
     );
     showModelPanel();
-    await user.click(threatsTab());
+    await user.click(textbox('Model title'));
     await user.keyboard('{Escape}');
     expect(document.activeElement).toBe(screen.getByTestId('canvas'));
 
@@ -303,7 +304,7 @@ describe('ThreatOverlay', () => {
     expect(document.activeElement).toBe(screen.getByTestId('canvas'));
   });
 
-  it('focuses the Threats tab when the toggle opens the model panel, and hands focus to the canvas when it closes it', () => {
+  it('focuses the line that leads to the threat register when the toggle opens the model panel, which has no tabs, and hands focus to the canvas when it closes it', () => {
     render(
       <>
         <div className="react-flow" data-testid="canvas" tabIndex={-1} />
@@ -322,8 +323,8 @@ describe('ThreatOverlay', () => {
     act(() => {
       toggleModelPanel();
     });
-    expect(document.activeElement).toBe(threatsTab());
-    expect(threatsTab().getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(registerLine());
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
   it('closes the model panel on Escape, which Focus threats does not open again', async () => {
@@ -334,7 +335,7 @@ describe('ThreatOverlay', () => {
     });
     expect(focusThreatPanel()).toBe(false);
 
-    await user.click(threatsTab());
+    await user.click(textbox('Model title'));
     await user.keyboard('{Escape}');
 
     expect(modelPanel()).toBeNull();
@@ -346,9 +347,9 @@ describe('ThreatOverlay', () => {
     const shown = render(<ThreatOverlay />);
     select(processElement);
     await user.click(detailsTab());
-    await user.click(
-      screen.getByRole('button', { name: 'Security properties' }),
-    );
+    expect(
+      screen.queryByRole('combobox', { name: 'Web application' }),
+    ).toBeNull();
     const labels = vi.spyOn(panelSelectors, 'elementHeading');
     for (let frame = 0; frame < 20; frame += 1)
       shown.rerender(<ThreatOverlay />);

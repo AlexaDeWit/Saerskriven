@@ -76,7 +76,7 @@ export function CanvasToolbar({
         ref={toolbar}
         style={{
           left: `clamp(8px, ${String(left)}px, calc(100% - ${String(size.width + 8)}px))`,
-          top: `clamp(var(--saer-pane-block-start), ${String(top)}px, calc(100% - ${String(size.height + 64)}px))`,
+          top: `clamp(var(--saer-pane-block-start), ${String(top)}px, calc(100% - ${String(size.height + 64)}px - var(--saer-pane-bar)))`,
         }}
         tabIndex={-1}
       >

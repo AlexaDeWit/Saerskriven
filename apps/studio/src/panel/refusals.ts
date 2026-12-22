@@ -6,15 +6,12 @@ const textFields = ['Title', 'Description'] as const;
 
 type TextFieldName = (typeof textFields)[number] | RecordFieldName;
 
-/** A refused draft, and the status picked in the empty record row it was typed in, if it was typed in one. */
-export type RefusedText = RefusedDraft & { readonly status?: string };
-
 /** A refused draft with the field it was typed in, which is what puts it back. */
-export type RefusedField = RefusedText & { readonly field: TextFieldName };
+export type RefusedField = RefusedDraft & { readonly field: TextFieldName };
 
-type Refusals = ReadonlyMap<TextFieldName, RefusedText>;
+type Refusals = ReadonlyMap<TextFieldName, RefusedDraft>;
 
-type RefusalChange = readonly [TextFieldName, RefusedText | undefined];
+type RefusalChange = readonly [TextFieldName, RefusedDraft | undefined];
 
 /** The draft held for `field`, where the held refusal was typed there. */
 export function draftIn(

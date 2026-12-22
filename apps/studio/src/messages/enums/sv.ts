@@ -24,7 +24,6 @@ export const enumsSv = catalogue(enumMessages)('sv')({
   'noun-mitigation': 'åtgärd',
   'noun-assumption': 'antagande',
   'not-recorded': 'Ej angivet',
-  recorded: 'Angivet',
   yes: 'Ja',
   no: 'Nej',
   'colour-system': 'System',

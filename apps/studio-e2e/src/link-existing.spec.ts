@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { nextFrame } from './frame-time.fixtures.js';
 import {
+  addProperty,
   addRecord,
   existingField,
   existingList,
@@ -15,7 +16,7 @@ import {
   recordFinder,
   runFromMenu,
   selectByKeyboard,
-  selectNode,
+  showDetails,
   storefront,
   threatPanel,
 } from './studio.fixtures.js';
@@ -127,9 +128,11 @@ test(
 
 const openPicker = async (page: Page): Promise<Locator> => {
   await openTwoDiagrams(page);
-  await selectNode(page, storefront.catalogue);
-  const trigger = existingField(page, 'Existing threat');
-  await trigger.scrollIntoViewIfNeeded();
+  await selectByKeyboard(page, storefront.shopNetwork);
+  await showDetails(page);
+  await addProperty(page, 'Contained elements');
+  const trigger = existingField(page, 'Contained elements');
+  await expect(trigger).toBeFocused();
   await expect(trigger).toBeInViewport({ ratio: 1 });
   await page.mouse.move(0, 0);
   return trigger;
@@ -139,12 +142,15 @@ test('a list opened again scrolls to the option chosen, and Escape leaves the pa
   page,
 }) => {
   const trigger = await openPicker(page);
-  await trigger.focus();
   await page.keyboard.press('Enter');
+  await expect(existingOptions(page).first()).toBeFocused();
   const chosen = existingOptions(page).last();
   await page.keyboard.press('End');
   await expect(chosen).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(chosen).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(existingList(page)).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Enter');
 
@@ -175,11 +181,10 @@ const scrollOf = async (
     return { top: box.scrollTop, end: box.scrollHeight - box.clientHeight };
   }, toEnd);
 
-test('a list scrolled to its end from the first threat offered stays at its end, and the last threat is chosen from there', async ({
+test('a list scrolled to its end from the first element offered stays at its end, and the last element is chosen from there', async ({
   page,
 }) => {
   const trigger = await openPicker(page);
-  await trigger.focus();
   await page.keyboard.press('Enter');
   await expect(existingOptions(page).first()).toBeFocused();
   const last = existingOptions(page).last();
@@ -196,7 +201,7 @@ test('a list scrolled to its end from the first threat offered stays at its end,
   await expect(last).toBeInViewport({ ratio: 1 });
 
   await last.click();
-  await expect(existingList(page)).toHaveCount(0);
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
   await expect(trigger).toContainText(name);
 });
 

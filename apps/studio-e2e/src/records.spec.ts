@@ -318,7 +318,9 @@ test(
     const collapse = panelControl(page, 'Collapse pane');
     if (await collapse.isVisible()) {
       await collapse.click();
-      await panelControl(page, 'Expand pane').click();
+      await expect(collapse).toHaveCount(0);
+      await expandPane(page);
+      await expect(collapse).toBeVisible();
     } else {
       await onScreen(
         threatPanel(page).getByRole('button', {
@@ -564,11 +566,11 @@ test(
     });
     await expect(details).toHaveText('Details');
 
-    await panelControl(page, 'Add assumption').click();
-    await page.keyboard.type('The shopper signs in with a passkey.');
-    await page.keyboard.press('Tab');
+    await addRecord(page, 'assumption', 'The shopper signs in with a passkey.');
 
-    await expect(panelControl(page, 'Add assumption')).toBeFocused();
+    await expect(
+      panelControl(page, 'Assumption 1, The shopper signs in with a passkey.'),
+    ).toBeFocused();
     await expect(details).toHaveAccessibleName(
       'Details, 1 unconfirmed assumption',
     );
@@ -592,7 +594,9 @@ test(
     await showDetails(page);
     const links = threatPanel(page).getByRole('group', { name: /^Links/u });
 
-    await links.getByRole('button', { name: 'Add link' }).click();
+    const add = panelControl(page, 'Add link');
+    await expect(links).toHaveCount(0);
+    await add.click();
     await expect(panelField(page, 'textbox', 'Label')).toBeFocused();
     await panelField(page, 'textbox', 'Label').fill('Sign-in design');
     await panelField(page, 'textbox', 'Web address').fill(
@@ -623,11 +627,11 @@ test(
     );
     await expect(opened).toHaveAttribute('target', '_blank');
     await expect(opened).toHaveAttribute('rel', 'noopener noreferrer');
-    await expect(links.getByRole('button', { name: 'Add link' })).toBeFocused();
+    await expect(add).toBeFocused();
     expect(await undoOffered(page)).toBe(true);
 
     await panelControl(page, 'Remove link Sign-in design').click();
-    await expect(opened).toHaveCount(0);
-    await expect(links.getByRole('button', { name: 'Add link' })).toBeFocused();
+    await expect(links).toHaveCount(0);
+    await expect(add).toBeFocused();
   },
 );

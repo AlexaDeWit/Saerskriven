@@ -23,10 +23,6 @@ export const button = (name: string): HTMLElement =>
 export const textbox = (name: string): HTMLElement =>
   screen.getByRole('textbox', { name });
 
-/** The panel's control that starts a new threat. */
-export const addControl = (): HTMLElement =>
-  screen.getByRole('button', { name: 'Add a threat' });
-
 /** A panel's Threats tab, whose name carries its threat count. */
 export const threatsTab = (): HTMLElement =>
   screen.getByRole('tab', { name: /^Threats \d+$/u });

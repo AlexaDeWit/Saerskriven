@@ -24,7 +24,6 @@ export const enumsEnCA = catalogue(enumMessages)('en-CA')({
   'noun-mitigation': 'mitigation',
   'noun-assumption': 'assumption',
   'not-recorded': 'Not recorded',
-  recorded: 'Recorded',
   yes: 'Yes',
   no: 'No',
   'colour-system': 'System',

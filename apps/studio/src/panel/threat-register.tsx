@@ -29,7 +29,6 @@ import {
   carriedChoice,
   chooseInThreatRegister,
   closeThreatRegister,
-  detailsFromThreatRegister,
   leaveThreatRegister,
   registerFocusHandler,
   useThreatRegisterOpen,
@@ -39,8 +38,10 @@ import { usedTags } from './threats.js';
 
 /**
  * The global threat index, with rows opening individual editors and links
- * selecting diagram elements. The filters in its header keep the threats that
- * match every one of them, and go when it closes.
+ * selecting diagram elements, each under the title of the threat on it. The
+ * filters in its header keep the threats that match every one of them, and go
+ * when it closes. At phone width a row folds, and its severity, status and
+ * elements follow its title.
  */
 export const ThreatRegister = memo(function ThreatRegister({
   cover,
@@ -134,13 +135,14 @@ function Register({ cover }: { readonly cover: number }) {
               : threats.length}
           </span>
         </h2>
-        <button
-          className={styles.details}
-          onClick={detailsFromThreatRegister}
-          type="button"
-        >
-          {t('panel.details')}
-        </button>
+        {threats.length > 0 && (
+          <RegisterFilters
+            filter={filter}
+            find={find}
+            onChange={applyFilter}
+            tags={tags}
+          />
+        )}
         <button
           aria-label={t('panel.close-register')}
           className={styles.close}
@@ -152,14 +154,6 @@ function Register({ cover }: { readonly cover: number }) {
         >
           <Cross1Icon aria-hidden="true" />
         </button>
-        {threats.length > 0 && (
-          <RegisterFilters
-            filter={filter}
-            find={find}
-            onChange={applyFilter}
-            tags={tags}
-          />
-        )}
       </header>
       <div className={styles.body} ref={body}>
         {shown.length === 0 ? (
@@ -171,7 +165,7 @@ function Register({ cover }: { readonly cover: number }) {
             </p>
             {filtering && (
               <button
-                className={styles.details}
+                className={styles.clear}
                 onClick={() => {
                   applyFilter(keepsAll);
                   find.current?.focus();
@@ -184,20 +178,10 @@ function Register({ cover }: { readonly cover: number }) {
           </div>
         ) : (
           <table aria-labelledby={headingId} className={styles.table}>
-            <thead>
+            <thead className={styles.columns}>
               <tr>
-                <th scope="col">
-                  <span aria-hidden="true">
-                    {t('panel.register-number-short')}
-                  </span>
-                  <VisuallyHidden>{t('panel.register-number')}</VisuallyHidden>
-                </th>
-                <th className={styles.titleColumn} scope="col">
-                  {t('fields.title')}
-                </th>
-                <th className={styles.elementsColumn} scope="col">
-                  {t('panel.register-elements')}
-                </th>
+                <th scope="col">{t('panel.register-number')}</th>
+                <th scope="col">{t('fields.title')}</th>
                 <th scope="col">{t('fields.severity')}</th>
                 <th scope="col">{t('fields.status')}</th>
               </tr>
@@ -248,12 +232,13 @@ function RegisterRow({
     <tr
       className={styles.row}
       data-chosen={chosen ? '' : undefined}
+      data-live={threat.status === 'open' ? '' : undefined}
       data-register-row={threat.id}
     >
       <th className={styles.number} scope="row">
         {threat.number}
       </th>
-      <td>
+      <td className={styles.named}>
         <button
           aria-current={chosen ? 'true' : undefined}
           className={styles.choose}
@@ -269,30 +254,30 @@ function RegisterRow({
             threat.title
           )}
         </button>
-      </td>
-      <td className={styles.elements}>
-        {placed.length === 0 ? (
-          <span className={styles.none}>{t('panel.no-element')}</span>
-        ) : (
-          listed(placed, locale).map((part, index) => {
-            const text = typeof part === 'string' ? part : part.label;
-            const id = typeof part === 'string' ? undefined : part.id;
-            return id === undefined ? (
-              <Fragment key={index}>{text}</Fragment>
-            ) : (
-              <button
-                className={styles.link}
-                key={id}
-                onClick={() => {
-                  onFollow(id);
-                }}
-                type="button"
-              >
-                {text}
-              </button>
-            );
-          })
-        )}
+        <div className={styles.elements}>
+          {placed.length === 0 ? (
+            <span className={styles.none}>{t('panel.no-element')}</span>
+          ) : (
+            listed(placed, locale).map((part, index) => {
+              const text = typeof part === 'string' ? part : part.label;
+              const id = typeof part === 'string' ? undefined : part.id;
+              return id === undefined ? (
+                <Fragment key={index}>{text}</Fragment>
+              ) : (
+                <button
+                  className={styles.link}
+                  key={id}
+                  onClick={() => {
+                    onFollow(id);
+                  }}
+                  type="button"
+                >
+                  {text}
+                </button>
+              );
+            })
+          )}
+        </div>
       </td>
       <td className={styles.mark}>
         <SeverityChip headed severity={threat.severity} />

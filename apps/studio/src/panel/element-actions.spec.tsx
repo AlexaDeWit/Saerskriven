@@ -86,14 +86,14 @@ describe('the menu of an element panel', () => {
       dispatch(Action.Select({ elementIds: [actorElement] }));
     });
 
-    await user.click(screen.getByRole('button', { name: 'Expand pane' }));
+    await user.click(screen.getByRole('button', { name: /Expand pane$/u }));
     await chooseAction(user, 'Rename');
 
     expect(modelStore.getState().inlineEditor).toEqual({
       kind: 'name',
       elementId: actorElement,
     });
-    expect(screen.getByRole('button', { name: 'Expand pane' })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Expand pane$/u })).toBeDefined();
   });
 
   it('leaves focus on the canvas once Delete from model takes the panel away', async () => {

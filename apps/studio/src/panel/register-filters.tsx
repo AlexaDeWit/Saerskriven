@@ -6,12 +6,14 @@ import {
   type Threat,
   type ThreatStatus,
 } from '@saerskriven/model';
+import { MagnifyingGlassIcon } from '@radix-ui/react-icons';
 import { useId, type RefObject } from 'react';
 import type { StudioTranslator } from '../messages/catalogues.js';
 import { severityMessages, statusMessages } from '../messages/enum-labels.js';
 import { useTranslator } from '../messages/locale.js';
 import { severitiesByRank, statusesByLiveRisk } from '../ui/review-order.js';
 import { inGivenOrder } from '../ui/fuzzy-search.js';
+import { VisuallyHidden } from '../ui/visually-hidden.js';
 import styles from './register-filters.module.css';
 import { threatAttachments } from './threats.js';
 
@@ -91,7 +93,11 @@ export function filteredThreats(
   }));
 }
 
-/** The register's Find field and its Status, Severity and Tag filters, the last only where the model uses a tag. */
+/**
+ * The register's Find field, with its Severity, Status and Tag filters as
+ * words beside it, the last only where the model uses a tag. A filter that is
+ * set reads as what it keeps.
+ */
 export function RegisterFilters({
   filter,
   find,
@@ -108,11 +114,13 @@ export function RegisterFilters({
   return (
     <div className={styles.filters}>
       <label className={`${styles.filter} ${styles.find}`} htmlFor={findId}>
-        <span className={styles.name}>{t('panel.register-find')}</span>
+        <MagnifyingGlassIcon aria-hidden="true" />
+        <VisuallyHidden>{t('panel.register-find')}</VisuallyHidden>
         <input
           autoComplete="off"
           className={styles.control}
           id={findId}
+          placeholder={t('panel.register-find')}
           onChange={(event) => {
             onChange({ ...filter, words: event.target.value });
           }}
@@ -123,15 +131,6 @@ export function RegisterFilters({
         />
       </label>
       <FilterChoice
-        labelOf={(status) => t(statusMessages[status])}
-        name={t('fields.status')}
-        onChoose={(status) => {
-          onChange({ ...filter, status });
-        }}
-        options={statusesByLiveRisk}
-        value={filter.status}
-      />
-      <FilterChoice
         labelOf={(severity) => t(severityMessages[severity])}
         name={t('fields.severity')}
         onChoose={(severity) => {
@@ -139,6 +138,15 @@ export function RegisterFilters({
         }}
         options={severitiesByRank}
         value={filter.severity}
+      />
+      <FilterChoice
+        labelOf={(status) => t(statusMessages[status])}
+        name={t('fields.status')}
+        onChoose={(status) => {
+          onChange({ ...filter, status });
+        }}
+        options={statusesByLiveRisk}
+        value={filter.status}
       />
       {tags.length > 0 && (
         <FilterChoice
@@ -172,16 +180,19 @@ function FilterChoice<Value extends string>({
   const id = useId();
   return (
     <label className={styles.filter} htmlFor={id}>
-      <span className={styles.name}>{name}</span>
+      <VisuallyHidden>{name}</VisuallyHidden>
       <select
-        className={styles.control}
+        className={styles.word}
+        data-set={value === undefined ? undefined : ''}
         id={id}
         onChange={(event) => {
           onChoose(options.find((option) => option === event.target.value));
         }}
         value={value ?? ''}
       >
-        <option value="">{t('panel.register-all-threats')}</option>
+        <option value="">
+          {value === undefined ? name : t('panel.register-all-threats')}
+        </option>
         {options.map((option) => (
           <option key={option} value={option}>
             {labelOf(option)}

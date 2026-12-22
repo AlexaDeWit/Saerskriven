@@ -7,14 +7,14 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import type { ReactElement } from 'react';
-import type { Element } from '@saerskriven/model';
 import {
   copiesModel,
   copiesModelInput,
   diagramId,
+  drawnOnto,
   elementId,
   parsedFixture,
+  sharedModel,
 } from '@saerskriven/model/fixtures';
 import userEvent from '@testing-library/user-event';
 import { Result } from 'effect';
@@ -28,8 +28,7 @@ import { freshElement } from '../canvas/elements.js';
 import { mergeEntries, mergeInto } from '../canvas/merge-into.js';
 import { recordedThreat, showThreatEditor } from '../panel/panel.fixtures.js';
 import { activeTranslator } from '../messages/locale.js';
-import { ElementDetails } from '../panel/element-details.js';
-import { RelationshipProperty } from '../panel/element-property-fields.js';
+import { ElementPropertiesEditor } from '../panel/element-properties.js';
 import { Action } from '../store/actions.js';
 import { activeDiagram, isDirty } from '../store/selectors.js';
 import { FileLifecycle, initialState } from '../store/state.js';
@@ -38,6 +37,7 @@ import {
   firstThreat,
   foreignSource,
   nativeSource,
+  newNote,
   processElement,
   recordedModel,
   sampleModel,
@@ -80,6 +80,20 @@ const threatDragonText = (): string => JSON.stringify(foreignSource.document);
 const group = (marker: string): HTMLElement =>
   document.querySelector<HTMLElement>(marker) ?? document.body;
 
+const links = (): HTMLElement => group('[data-links-group]');
+
+const tags = (): HTMLElement => group('[data-tags-group]');
+
+const noteOf = (outOfScope: boolean) =>
+  drawnOnto(sampleModel, [
+    { ...newNote('note-plan', 'Rollout plan'), outOfScope },
+  ]);
+
+const wordsShown = (): (string | null)[] =>
+  screen
+    .queryAllByRole('button', { name: /^Add /u })
+    .map((word) => word.getAttribute('aria-label'));
+
 beforeEach(() => {
   modelStore.setState(initialState(sampleModel), true);
 });
@@ -118,80 +132,84 @@ describe('what the open file keeps', () => {
     expect(screen.queryByTestId('not-kept')).toBeNull();
   });
 
-  it('leaves the links and tags controls off for a Threat Dragon file', () => {
+  it('leaves the words for links, tags and assumptions off an element of a Threat Dragon file, naming them in one line', () => {
     opened();
-    const element = sampleModel.elements.find(
-      ({ id }) => id === processElement,
+    const { unmount } = render(
+      <ElementPropertiesEditor elementId={processElement} />,
     );
-    if (element === undefined) {
-      throw new Error('The sample model lost its process.');
-    }
-    const t = activeTranslator().t;
-    const details = (
-      <ElementDetails
-        element={element}
-        held={() => undefined}
-        onCommit={() => undefined}
-        onRefused={() => () => undefined}
-      />
-    );
-    const addLink = () =>
-      screen.queryByRole('button', { name: t('panel.add-link') });
-    const { unmount } = render(details);
-    expect(addLink()).toBeNull();
+    expect(wordsShown()).toEqual(['Add property']);
+    const left = screen.getByTestId('not-kept').textContent;
+    expect(left).toContain('links');
+    expect(left).toContain('tags');
+    expect(left).toContain('assumptions');
     unmount();
+
     opened(nativeSource, 'model.yaml');
-    render(details);
-    expect(addLink()).not.toBeNull();
+    render(<ElementPropertiesEditor elementId={processElement} />);
+    expect(wordsShown()).toEqual([
+      'Add property',
+      'Add assumption',
+      'Add link',
+      'Add tag',
+    ]);
+    expect(screen.queryByTestId('not-kept')).toBeNull();
+  });
+
+  it('offers no scope for a note of a Threat Dragon file, and takes out what the note holds', async () => {
+    const user = userEvent.setup();
+    opened(foreignSource, 'model.json', noteOf(false));
+    const note = elementId('note-plan');
+    const { unmount } = render(<ElementPropertiesEditor elementId={note} />);
+    expect(wordsShown()).toEqual([]);
+    expect(screen.getByTestId('not-kept').textContent).toContain(
+      activeTranslator().t('enums.feature-note-names-and-scope'),
+    );
+    unmount();
+
+    opened(foreignSource, 'model.json', noteOf(true));
+    render(<ElementPropertiesEditor elementId={note} />);
+    await user.click(screen.getByRole('combobox', { name: 'Out of scope' }));
+    await user.click(screen.getByRole('option', { name: 'No' }));
+
+    expect(
+      modelStore.getState().present.elements.find(({ id }) => id === note)
+        ?.outOfScope,
+    ).toBe(false);
+    expect(screen.queryByRole('combobox', { name: 'Out of scope' })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('group', { name: /^Add to / }),
+    );
+    expect(wordsShown()).toEqual([]);
   });
 
   it('removes the links and tags an element holds in a Threat Dragon file, and adds none, saying why in each group', async () => {
-    opened();
     const user = userEvent.setup();
-    const process = sampleModel.elements.find(
-      ({ id }) => id === processElement,
-    );
-    if (process === undefined) {
-      throw new Error('The sample model lost its process.');
-    }
     const t = activeTranslator().t;
-    const holding = (element: Element): ReactElement => (
-      <ElementDetails
-        element={element}
-        held={() => undefined}
-        onCommit={(change) => {
-          rerender(holding({ ...element, ...change }));
-        }}
-        onRefused={() => () => undefined}
-      />
-    );
-    const { container, rerender } = render(
-      holding({
-        ...process,
-        links: [
-          { label: 'Ticket', url: 'https://tickets.test/1' },
-          { label: 'Runbook', url: 'https://docs.test/2' },
-        ],
-        tags: ['pci', 'edge'],
-      }),
-    );
-    const links = (): HTMLElement =>
-      container.querySelector<HTMLElement>('[data-links-group]') ??
-      document.body;
-    const tags = (): HTMLElement =>
-      container.querySelector<HTMLElement>('[data-tags-group]') ??
-      document.body;
+    opened(foreignSource, 'model.json', {
+      ...sampleModel,
+      elements: sampleModel.elements.map((element) =>
+        element.id === processElement
+          ? {
+              ...element,
+              links: [
+                { label: 'Ticket', url: 'https://tickets.test/1' },
+                { label: 'Runbook', url: 'https://docs.test/2' },
+              ],
+              tags: ['pci', 'edge'],
+            }
+          : element,
+      ),
+    });
+    render(<ElementPropertiesEditor elementId={processElement} />);
 
+    expect(wordsShown()).toEqual(['Add property']);
     expect(
-      screen.queryByRole('button', { name: t('panel.add-link') }),
+      within(links()).queryByRole('button', { name: t('panel.add-link') }),
     ).toBeNull();
     expect(
       screen.queryByRole('button', {
         name: t('panel.edit-link', { label: 'Ticket' }),
       }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: t('panel.add-tag') }),
     ).toBeNull();
     expect(
       screen.queryByRole('textbox', { name: t('panel.new-tag') }),
@@ -202,22 +220,16 @@ describe('what the open file keeps', () => {
     expect(within(tags()).getByTestId('not-kept').textContent).toContain(
       'tags',
     );
+    const foot = screen.getAllByTestId('not-kept').at(-1)?.textContent;
+    expect(foot).toContain('assumptions');
+    expect(foot).not.toContain('links');
+    expect(foot).not.toContain('tags');
 
-    await user.click(
-      screen.getByRole('button', {
-        name: t('panel.remove-link', { label: 'Ticket' }),
-      }),
-    );
+    await user.click(button(t('panel.remove-link', { label: 'Ticket' })));
     expect(document.activeElement).toBe(
-      screen.getByRole('button', {
-        name: t('panel.remove-link', { label: 'Runbook' }),
-      }),
+      button(t('panel.remove-link', { label: 'Runbook' })),
     );
-    await user.click(
-      screen.getByRole('button', {
-        name: t('panel.remove-link', { label: 'Runbook' }),
-      }),
-    );
+    await user.click(button(t('panel.remove-link', { label: 'Runbook' })));
     expect(links()).not.toBe(document.body);
     expect(document.activeElement).toBe(
       within(links()).getByRole('button', {
@@ -225,21 +237,11 @@ describe('what the open file keeps', () => {
       }),
     );
 
-    await user.click(
-      screen.getByRole('button', {
-        name: t('panel.remove-tag', { tag: 'pci' }),
-      }),
-    );
+    await user.click(button(t('panel.remove-tag', { tag: 'pci' })));
     expect(document.activeElement).toBe(
-      screen.getByRole('button', {
-        name: t('panel.remove-tag', { tag: 'edge' }),
-      }),
+      button(t('panel.remove-tag', { tag: 'edge' })),
     );
-    await user.click(
-      screen.getByRole('button', {
-        name: t('panel.remove-tag', { tag: 'edge' }),
-      }),
-    );
+    await user.click(button(t('panel.remove-tag', { tag: 'edge' })));
     expect(document.activeElement).toBe(
       within(tags()).getByRole('button', {
         name: 'Convert to a Saerskriven model',
@@ -290,35 +292,45 @@ describe('what the open file keeps', () => {
 
   it('shows a relationship to an element of another diagram under its name, offering it and the diagram on screen alone', async () => {
     const user = userEvent.setup();
-    const t = activeTranslator().t;
-    const [held, onScreen] = sampleModel.elements.filter(
-      ({ kind }) => kind !== 'flow',
+    const zone = elementId('payments-zone');
+    const contained = () =>
+      modelStore.getState().present.elements.find(({ id }) => id === zone);
+    opened(foreignSource, 'model.json', sharedModel);
+    modelStore.setState({ activeDiagram: diagramId('overview') });
+    render(<ElementPropertiesEditor elementId={zone} />);
+    expect(screen.getByTestId('not-kept').textContent).toContain(
+      activeTranslator().t('enums.feature-cross-diagram-relationships'),
     );
-    if (held === undefined || onScreen === undefined) {
-      throw new Error('The sample model lost its elements.');
-    }
-    render(
-      <RelationshipProperty
-        choices={[onScreen]}
-        elements={sampleModel.elements}
-        elsewhere={new Map()}
-        onCommit={() => undefined}
-        relationship="contained-elements"
-        value={[held.id]}
-      />,
-    );
-    const row = screen.getByRole('combobox', {
-      name: t('fields.item-of-contained-elements', { number: 1 }),
-    });
-    expect(row.textContent).toContain(held.name);
 
-    await user.click(row);
-    const offered = screen
-      .getAllByRole('option')
-      .map(({ textContent }) => textContent ?? '');
-    expect(offered).toHaveLength(2);
-    expect(offered[0]).toContain(held.name);
-    expect(offered[1]).toContain(onScreen.name);
+    await user.click(
+      screen.getByRole('button', {
+        name: /^Contained elements .*Card vault/u,
+      }),
+    );
+    const list = within(
+      screen.getByRole('list', { name: 'Contained elements' }),
+    );
+    const names = () =>
+      list
+        .getAllByText(/./u, { selector: '[data-option-label]' })
+        .map(({ textContent }) => textContent);
+    const offered = names();
+    expect(offered).toHaveLength(8);
+    expect(offered[0]).toContain('Card vault');
+    expect(offered.join()).toContain('Web app');
+    expect(offered.join()).not.toContain('Fraud check');
+
+    const stray = list.getByRole('button', { name: 'Card vault Payments' });
+    await user.click(stray);
+    expect(contained()).toHaveProperty('containedElements', ['payments-api']);
+    expect(names()).toEqual(offered);
+    expect(document.activeElement).toBe(stray);
+
+    await user.click(stray);
+    expect(contained()).toHaveProperty('containedElements', [
+      'payments-api',
+      'card-vault',
+    ]);
   });
 
   it('offers to merge only an element on the diagrams of the one kept, and refuses one that would share it', () => {

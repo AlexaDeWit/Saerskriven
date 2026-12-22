@@ -10,6 +10,7 @@ import {
   type ElementId,
   type Model,
   type Threat,
+  type ThreatId,
 } from '@saerskriven/model';
 import { locales, type Locale } from '@saerskriven/i18n';
 import {
@@ -44,7 +45,7 @@ import { activeTranslator } from '../messages/locale.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import { sentences } from '../messages/said.js';
 import {
-  attachableThreats,
+  offeredThreats,
   attachedThreats,
   attachSaid,
   detachSaid,
@@ -553,10 +554,36 @@ describe('freshThreat', () => {
 });
 
 const detailOf = (threat: Threat): string | undefined =>
-  attachableThreats([threat], processElement, activeTranslator())[0]?.text
-    .detail;
+  offeredThreats([threat], processElement, activeTranslator())[0]?.text.detail;
 
-describe('attachableThreats', () => {
+const offeredTo = (
+  registered: readonly Threat[],
+  on: ElementId | undefined,
+): readonly ThreatId[] =>
+  offeredThreats(registered, on, activeTranslator()).map(({ id }) => id);
+
+describe('offeredThreats', () => {
+  const loose: Threat = { ...second, elements: [] };
+  const onModel: Threat = { ...third, elements: [], appliesToModel: true };
+
+  it('leaves out what the element holds, and puts the threats attached to no element first', () => {
+    const registered = [sampleThreat, loose, onModel];
+
+    expect(offeredTo(registered, processElement)).toEqual([
+      loose.id,
+      onModel.id,
+      sampleThreat.id,
+    ]);
+    expect(offeredTo(registered, actorElement)).toEqual([loose.id, onModel.id]);
+  });
+
+  it('offers the model, which no element names, every threat that does not apply to it', () => {
+    expect(offeredTo([sampleThreat, loose, onModel], undefined)).toEqual([
+      loose.id,
+      sampleThreat.id,
+    ]);
+  });
+
   it('says that an offered threat applies to the model, and that one with no reference hangs off nothing', () => {
     const modelWide = detailOf({
       ...sampleThreat,
@@ -578,7 +605,7 @@ describe('attachableThreats', () => {
     ['no title', ''],
     ['a title of only spaces', '   '],
   ])('offers a threat with %s under its id alone', (_, title) => {
-    const [{ text }] = attachableThreats(
+    const [{ text }] = offeredThreats(
       [{ ...sampleThreat, title }],
       processElement,
       activeTranslator(),

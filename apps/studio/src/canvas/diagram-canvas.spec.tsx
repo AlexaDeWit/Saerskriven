@@ -1308,12 +1308,12 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('button', { name: 'Existing threat' });
+      const word = screen.getByRole('button', { name: 'Add threat' });
 
-      fireEvent.pointerDown(existing, press);
-      fireEvent.click(existing, { detail: 2 });
+      fireEvent.pointerDown(word, press);
+      fireEvent.click(word, { detail: 2 });
 
-      expect(existing.getAttribute('aria-expanded')).toBe('false');
+      expect(word.getAttribute('aria-expanded')).toBe('false');
       expect(modelStore.getState().inlineEditor).toEqual({
         kind: 'name',
         elementId: actorElement,
@@ -1322,38 +1322,32 @@ describe('DiagramCanvas', () => {
 
     it('lets a keyboard activation after a shielded press reach its button', () => {
       render(<DiagramCanvas />);
-      const threats = modelStore.getState().present.threats.length;
       fireEvent.pointerDown(reader(), press);
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('button', { name: 'Existing threat' });
-      expect(fireEvent.pointerDown(existing, press)).toBe(false);
+      const word = screen.getByRole('button', { name: 'Add threat' });
+      expect(fireEvent.pointerDown(word, press)).toBe(false);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Add a threat' }), {
-        detail: 0,
-      });
+      fireEvent.click(word, { detail: 0 });
 
-      expect(modelStore.getState().present.threats).toHaveLength(threats + 1);
+      expect(word.getAttribute('aria-expanded')).toBe('true');
       expect(modelStore.getState().inlineEditor).toBeUndefined();
     });
 
     it('lets go of a shielded press the browser cancelled', () => {
       render(<DiagramCanvas />);
-      const threats = modelStore.getState().present.threats.length;
       fireEvent.pointerDown(reader(), press);
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('button', { name: 'Existing threat' });
-      expect(fireEvent.pointerDown(existing, press)).toBe(false);
-      fireEvent.pointerCancel(existing, press);
+      const word = screen.getByRole('button', { name: 'Add threat' });
+      expect(fireEvent.pointerDown(word, press)).toBe(false);
+      fireEvent.pointerCancel(word, press);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Add a threat' }), {
-        detail: 1,
-      });
+      fireEvent.click(word, { detail: 1 });
 
-      expect(modelStore.getState().present.threats).toHaveLength(threats + 1);
+      expect(word.getAttribute('aria-expanded')).toBe('true');
       expect(modelStore.getState().inlineEditor).toBeUndefined();
     });
 
@@ -1363,12 +1357,12 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('button', { name: 'Existing threat' });
+      const word = screen.getByRole('button', { name: 'Add threat' });
 
-      expect(fireEvent.pointerDown(existing, press)).toBe(true);
-      fireEvent.click(existing, { detail: 1 });
+      expect(fireEvent.pointerDown(word, press)).toBe(true);
+      fireEvent.click(word, { detail: 1 });
 
-      expect(existing.getAttribute('aria-expanded')).toBe('true');
+      expect(word.getAttribute('aria-expanded')).toBe('true');
     });
 
     it('leaves a press on the panel that moved as far as a drag to the panel', () => {
@@ -1377,15 +1371,15 @@ describe('DiagramCanvas', () => {
       act(() => {
         dispatch(Action.Select({ elementIds: [actorElement] }));
       });
-      const existing = screen.getByRole('button', { name: 'Existing threat' });
+      const word = screen.getByRole('button', { name: 'Add threat' });
 
-      fireEvent.pointerDown(existing, {
+      fireEvent.pointerDown(word, {
         ...press,
         clientX: press.clientX + placementClickDistance,
       });
-      fireEvent.click(existing, { detail: 1 });
+      fireEvent.click(word, { detail: 1 });
 
-      expect(existing.getAttribute('aria-expanded')).toBe('true');
+      expect(word.getAttribute('aria-expanded')).toBe('true');
       expect(modelStore.getState().inlineEditor).toBeUndefined();
     });
   });
