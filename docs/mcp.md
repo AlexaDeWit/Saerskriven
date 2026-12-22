@@ -458,7 +458,8 @@ sources read in December 2026, leave the output schema out of it and use it,
 where they use it at all, to check a result. So the input side is what an
 agent pays for in tokens, and the output schemas cost only bytes on the wire.
 
-Grouping fifteen tools into eight took the names,
+Grouping the tools into eight, from the thirteen of v0.11.0 and two added since,
+took the names,
 descriptions and input schemas from 86,208 bytes to 11,720, about 3,000
 tokens. `saer_change` advertises a change as its `op` and, for a `put` or a
 `remove`, its `record`, and nothing more. The call reads each change by the

@@ -70,6 +70,8 @@
   names them. To list the open threats, use `saer_find` with `type: threats` and
   `status: open`. When the register passes 16 KB, the `register` report gives
   its overview table, paged, and `saer://register` gives the first page alone.
+  The `review_model` prompt gives the overview table when the register does not
+  fit beside its coverage summary.
 
 ### ❤️ Thank You
 
