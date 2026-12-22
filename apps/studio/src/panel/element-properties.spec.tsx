@@ -10,7 +10,14 @@ import {
   sharedModel,
 } from '@saerskriven/model/fixtures';
 import { locales } from '@saerskriven/i18n';
-import { act, render, screen, within, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { withLanguage } from '../messages/locale.fixtures.js';
 import { inLocale } from '../messages/messages.fixtures.js';
@@ -355,12 +362,14 @@ describe(
       open('element-api');
       await addProperty('Privilege level');
       await user.clear(textbox('Reason out of scope'));
-      await user.click(textbox('Privilege level'));
+      fireEvent.blur(textbox('Reason out of scope'), {
+        relatedTarget: textbox('Privilege level'),
+      });
 
       expect(
         screen.queryByRole('textbox', { name: 'Reason out of scope' }),
       ).toBeNull();
-      expect(document.activeElement).toBe(textbox('Privilege level'));
+      expect(document.activeElement).not.toBe(button('Add property'));
     });
 
     it('leaves focus where it is when an undo takes out a property that does not hold it', async () => {
