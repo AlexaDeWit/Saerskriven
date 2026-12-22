@@ -3,36 +3,35 @@
 The threats of whatever is selected, edited where they are read. The canvas
 selects, the panel follows, and an edit leaves as a store action, so the
 badges on the diagram and the panel are two views of one model with nothing
-synchronizing them. The same location edits one threat chosen from the Register and the model's
-own fields. What a person can do with it is in
+synchronizing them. The same location edits one threat chosen from the register
+and the model's own fields. What a person can do with it is in
 [Using the studio](../../../../docs/studio.md#the-threat-panel).
 
 ## Modules
 
-| Module                                                             | What it holds                                                                                                                                          |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `threat-overlay.tsx`                                               | The mount: which panel to draw, the drafts and pane width it retains across both, and the keyboard                                                     |
-| `panel-frame.tsx`, `panel-tabs.tsx`                                | The pane either panel draws: heading, menu of actions, close control, Escape, the coverage it reports, and the Threats and Details tabs                |
-| `threat-panel.tsx`                                                 | The panel for a selection                                                                                                                              |
-| `element-actions.tsx`                                              | The commands an element's menu of actions holds, each only where it applies                                                                            |
-| `also-on.tsx`                                                      | The line under an element's heading naming its other diagrams, each a button that shows the element there                                              |
-| `threat-list.tsx`                                                  | The Threats tab each panel draws: add, and on an element attach, then the threat list, and where focus goes after each change                          |
-| `threat-editor.tsx`, `threat-scroll.ts`                            | One threat in the list, its pinned heading and body while it is open, and where it and a field Tab reaches land in the scrolling body                  |
-| `threat-summary.tsx`, `threat-marks.tsx`                           | A collapsed threat's summary, which is also its accordion trigger's accessible name, and its severity, status and flag marks                           |
-| `threat-records.tsx`, `record-row.tsx`, `records.ts`               | One record group, one record folded or open, and what differs between the two record kinds and the two targets (`RecordTarget`: a threat or the model) |
-| `shown-order.ts`                                                   | Holding the order a list mounted in, which the threat list and each record group keep while they are open                                              |
-| `record-finder.tsx`, `adding.ts`                                   | The one field that finds a record or writes one, and what a group is told while its adding is asked for from a threat's row of words                   |
-| `threat-attachments.tsx`                                           | The line that names what one threat is on, and the list that changes it                                                                                |
-| `pick-existing.tsx`                                                | The filtered list and control that "Link existing" and "Attach existing" share                                                                         |
-| `model-panel.tsx`                                                  | Model-scoped threats or a focused Register choice, and the model's title, description and assumptions on Details                                       |
-| `threat-register.tsx`, `threat-register-state.ts`                  | The threat register over the canvas, and whether it is open, the R command that opens it, a choice that closes it, and where focus goes as it closes   |
-| `register-filters.tsx`                                             | The register's Find, Status, Severity and Tag, and the threats they keep                                                                               |
-| `element-properties.tsx`, `element-property-fields.tsx`            | The element's own fields on Details: its details, then its security properties, and their field kinds                                                  |
-| `element-details.tsx`                                              | An element's description, links, tags, out-of-scope flag and reason, for every kind, a note included                                                   |
-| `links-group.tsx`                                                  | The Links group an element, a threat and a kept record show under their description: each link, and adding, editing and removing one                   |
-| `tags-field.tsx`                                                   | The Tags field an element and a threat show under their links: each tag with Remove, and a field suggesting the model's other tags                     |
-| `threats.ts`                                                       | `panelSubject`, `attachedThreats`, `modelThreats` and `registeredThreats`, the selectors the panel binds to, and what each picker offers               |
-| `refusals.ts`, `distinct-labels.ts`, `panel-focus.ts`, `marked.ts` | Refused drafts, option labels a person can tell apart, the focus channel, and finding a record row, threat item or register row by its id              |
+| Module                                                             | What it holds                                                                                                                                                                                       |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `threat-overlay.tsx`                                               | The mount: which panel to draw, the drafts and pane width it retains across both, and the keyboard                                                                                                  |
+| `panel-frame.tsx`, `panel-tabs.tsx`                                | The pane either panel draws: heading, menu of actions, close control, Escape, the coverage it reports, the bar it folds to on a phone, its pages over their row of words, and an element's two tabs |
+| `threat-panel.tsx`                                                 | The panel for a selection                                                                                                                                                                           |
+| `element-actions.tsx`                                              | The commands an element's menu of actions holds, each only where it applies                                                                                                                         |
+| `also-on.tsx`                                                      | The line under an element's heading naming its other diagrams, each a button that shows the element there                                                                                           |
+| `threat-list.tsx`                                                  | The threats either panel lists, the field that finds or writes one, and where focus goes after each change                                                                                          |
+| `threat-editor.tsx`, `threat-scroll.ts`                            | One threat in the list, its pinned heading and body while it is open, and where it and a field Tab reaches land in the scrolling body                                                               |
+| `threat-summary.tsx`, `threat-marks.tsx`                           | A collapsed threat's summary, which is also its accordion trigger's accessible name, and its severity, status and flag marks                                                                        |
+| `threat-records.tsx`, `record-row.tsx`, `records.ts`               | One record group, one record folded or open, and what differs between the two record kinds and the two targets (`RecordTarget`: a threat or the model)                                              |
+| `shown-order.ts`                                                   | Holding the order a list mounted in, which the threat list and each record group keep while they are open                                                                                           |
+| `record-finder.tsx`, `adding.tsx`                                  | The one field that finds a record or a threat or writes one, the row of words a page or a threat adds with, and what a group is told while its word is open                                         |
+| `threat-attachments.tsx`                                           | The line that names what one threat is on, and the list that changes it                                                                                                                             |
+| `model-panel.tsx`                                                  | The model's one page: its title and description, the way to the register, the threats on the whole model or a register choice, and its assumptions                                                  |
+| `threat-register.tsx`, `threat-register-state.ts`                  | The threat register over the canvas, and whether it is open, the R command that opens it, a choice that closes it, and where focus goes as it closes                                                |
+| `register-filters.tsx`                                             | The register's Find, Status, Severity and Tag, and the threats they keep                                                                                                                            |
+| `element-properties.tsx`                                           | An element's Details: its description, then only the groups that hold something                                                                                                                     |
+| `element-facts.tsx`, `element-fact-rows.tsx`, `ever-held.ts`       | The properties each kind can hold and the list that records one, their rows, and the targets a list goes on offering once it has held them                                                          |
+| `links-group.tsx`                                                  | The Links group an element, a threat and a record show: each link, and adding, editing and removing one                                                                                             |
+| `tags-field.tsx`                                                   | The Tags field an element and a threat show under their links: each tag with Remove, and a field suggesting the model's other tags                                                                  |
+| `threats.ts`                                                       | `panelSubject`, `attachedThreats`, `modelThreats` and `registeredThreats`, the selectors the panel binds to, and what each picker offers                                                            |
+| `refusals.ts`, `distinct-labels.ts`, `panel-focus.ts`, `marked.ts` | Refused drafts, option labels a person can tell apart, the focus channel, and finding a record row, threat item or register row by its id                                                           |
 
 The panel is mounted from `../canvas/diagram-canvas.tsx`, inside the canvas
 container, which is what makes it an overlay on the diagram rather than a column
@@ -42,8 +41,10 @@ held clear of the zoom cluster rather than drawn over it, and opening it resizes
 nothing: the fit commands use the coverage the pane reports ([the
 canvas](../canvas/README.md#the-view)). Its default width comes from
 `panelCover` in the canvas tokens, projected as `--saer-panel-cover`. At phone
-widths, a selection starts as a collapsed side drawer. Its controls expand and
-collapse it without unmounting the fields, so drafts remain in place.
+widths a selection starts folded to a bar at the foot, which names the element
+and reports no coverage, since the canvas beside it stays clear. Folding never
+unmounts the fields, so drafts remain in place. `--saer-pane-bar` is the bar's
+height while it shows, which keeps the toolbars over the canvas above it.
 
 ## What it holds
 
@@ -62,9 +63,9 @@ Focus is sent through `panel-focus.ts`, a channel of its own rather than a
 field of the store, because focus belongs in neither the model nor its undo
 stacks. Focus threats, the M command, the threat register, and undo and redo
 use it, each through a `handlerSlot` (`../ui/handler-slot.ts`) the mounted
-panel registers with. Each list has a home control, "Add a threat" on an
-element and the Threats tab on the model, where M lands, so the model's own
-Add a threat is not its home. M focuses the model's. An undo that takes away
+panel registers with. Each list has a home, the word that adds a threat, or the
+row of words itself where the open file's format leaves the word off. M lands on
+the way to the register instead. An undo that takes away
 the threat holding focus sends focus home, a redo there sends it back to the
 restored title, and anywhere else focus stays where it is. A threat restored
 while another holds a refused draft stays collapsed, with focus left home. A
@@ -85,12 +86,9 @@ changes. A model editor retains the draft when the threat's scope changes. A mod
 arriving with the same ids is a different sitting and starts on what the model
 says. The file is identified by its name, the state carrying nothing else that
 tells two sittings apart, so a save under another name starts the drafts afresh
-as an open does. Drafts in an element's description, reason and security
-properties use the same lifetime, and a reason's draft also goes when its field
-hides, whatever hid it. The security properties' controls mount on first
-opening and stay mounted through later collapses, and only a security
-property's draft holds that disclosure open. The overlay skips renders its
-canvas parent makes during a drag.
+as an open does. Drafts in an element's description, reason and properties use
+the same lifetime, and one also goes when its property is taken out. The overlay
+skips renders its canvas parent makes during a drag.
 
 ## The threat register
 
@@ -114,8 +112,7 @@ window too narrow for both, it covers the panel too, and hides every pane under
 it. A close is committed (`flushSync`) before focus moves, since a control the
 register covered takes no focus until the register has gone.
 
-Details opens the model's metadata and closes the Register before focusing
-the title. A chosen row reaches the focused editor through `openInModelPanel` in
+A chosen row reaches the focused editor through `openInModelPanel` in
 `panel-focus.ts`. Where the model panel shows, its list opens the threat at
 once. Where it does not, the request is left for the list to take as it
 mounts, and the list opens on that threat. Either way the list calls back once
@@ -129,8 +126,7 @@ panel's computed visibility, so the width stays in the stylesheet alone. Under
 the register's media query the list answers, and the register closes by its
 own close. On an opened threat focus lands as it does on Escape, and the
 choice is carried to the register's next opening, which marks that row. On a
-refused one the commit that closes the register shows the Threats tab, focus
-lands on the field holding the refused text, found by its `aria-invalid`
+refused one focus lands on the field holding the refused text, found by its `aria-invalid`
 (`focusModelPanel('refusal')`), and nothing is carried. The threat holding a
 draft is the expanded one and draws the field the draft is in, so that field
 is there to land on. Where both panes show the list answers nothing, and a
@@ -138,7 +134,7 @@ refused choice opens and closes nothing. Any other close forgets the carried
 choice.
 
 The register keeps the order it opened in for the reason the list does, and
-with the same `useShownOrder`. The table's columns follow the exported
+with the same `useShownOrder`. The table's fields follow the exported
 Markdown register's overview, less the category, but share nothing with it:
 that table is built in number order from render's own catalogue for a
 generated document, and names elements by the export's rules. As in that
@@ -179,8 +175,8 @@ its order.
 ## Record groups
 
 A record has meaning on a threat, and an assumption also on the model, so
-records get no panel, list or tab of their own. The threat editor and the
-model panel's Details draw the same group, bound through a `RecordTarget` that
+records get no panel, list or tab of their own. The threat editor, an element's
+Details and the model's page draw the same group, bound through a `RecordTarget` that
 heads the group, says which records it shows, attaches a new record, links,
 unlinks, and says where else a record is referenced.
 
@@ -190,19 +186,18 @@ a threat counts the other threats holding it, and on the model, which is no
 threat to be other than, names them by number as an open record does. A record
 opened stays open while the group is mounted, which is until its threat
 collapses or the model panel closes, and one whose field holds a refused draft
-will not fold, since folding would unmount the draft. A new row that becomes a
-record is marked Added until then, opens, and is announced by kind and number
-(`canvas.mitigation-added`), so a kept record says so where the focused field
-reads nothing new.
+will not fold, since folding would unmount the draft. A new record opens marked
+Added until then, and is announced by kind and number
+(`canvas.mitigation-added`).
 
-A threat's groups have no control of their own to add with. The threat's last
-row opens one field at a time and hands the group it belongs to an `Adding`:
-whether its field is open, what closes it, and where focus goes when the group
-has nothing left to hold it. An empty group draws nothing, so that row is the
-only place that says what can be added. The groups on Details take no `Adding`
-and keep Add and Link existing.
+A group has no control of its own to add with. The last row of the threat or the
+page (`AddWords`) opens one field at a time and hands the group it belongs to an
+`Adding`: whether its field is open, what closes it, and where focus goes when
+the group has nothing left to hold it. An empty group draws nothing, so that row
+is the only place that says what can be added. An open threat has a row of its
+own over the page's, so each row is a group named for what it adds to.
 
-`RecordFinder` holds no draft past the threat's closing: what is typed is a
+`RecordFinder` holds no draft past its closing: what is typed is a
 search until Enter makes it a record, so leaving the field commits nothing and
 closes nothing. Text the model refuses stays in it with the reason, as in a
 link's fields.
@@ -221,20 +216,11 @@ scroll anchoring hold the rows in view when a record arrives above them.
 Safari has no scroll anchoring, so those rows move. A row that goes while it
 holds focus leaves focus in its group.
 
-An empty row on Details carries its status control and a Discard control in its name row
-from the start, so nothing moves when it becomes a record and a click on Add or
-Link existing lands where it was aimed. A pointer press on Discard keeps focus
-in the text, so typed text is discarded rather than committed. Keyboard focus
-leaving the text commits it before Discard can be reached.
-
 Control names carry the kind and the row's position ("Mitigation 2 title",
-"Unlink mitigation 2", "Link existing mitigation"), and positions renumber when
-a row above is unlinked. A group's heading and the name an open row draws
+"Unlink mitigation 2"), and positions renumber when a row above is unlinked. A group's heading and the name an open row draws
 already say what a control belongs to, so the drawn text is shorter and begins
-the name or is contained in it: Add, Link, Unlink and Discard, and the Title
-and Description placeholders of a record's fields, which draw no label. Link
-stays on the Tab path while no record is chosen (`aria-disabled`, with a
-description saying to choose one).
+the name or is contained in it: Unlink, and the Title and Description
+placeholders of a record's fields, which draw no label.
 
 A record's fold toggle draws the headline, the record's title or the first line
 of its text, while folded and the record's name while open. Its accessible name
@@ -243,13 +229,25 @@ is both in either state ("Mitigation 1, Rate limit logins",
 so opening the record changes the toggle's expanded state and not what it is
 called.
 
-Each row is a group with no name, the empty row included. Its toggle, or the
-empty row's fields ("Mitigation 2 title", "Assumption 2"), already carry the
-record's name.
+Each row is a group with no name. Its toggle already carries the record's name.
+
+## Recorded facts
+
+Details draws a fact only while the element records it, so what is not recorded
+costs no room and is offered by Add property alone. `factsOf` lists what each
+kind can hold, with how a value is put. Recording one puts the least it can
+hold, yes, an empty text or an empty list, and focus goes to its row. Taking it
+out removes the key itself, which the format tells apart from no and from empty.
+
+A relationship is edited as a set while it is kept as a list: a press puts a
+target at the end or takes out every repeat of it, and an edit elsewhere leaves
+the order and the repeats a file holds. A target the open file's format cannot
+offer, or that no longer has the kind the list offers, stays listed while the
+row is mounted (`useEverHeld`), so it can be put back.
 
 ## Attachments
 
-What a threat is on is edited from two places. The element's panel attaches a
+What a threat is on is edited from two places. The element's panel finds a
 threat the register already holds, offering the threats attached to no element
 first and saying of each whether it applies to the model. The open threat names
 what it is on in one line, whose list puts it on the model or an element, or
@@ -274,8 +272,8 @@ stays on: its other elements, or the whole model where it is on none. Setting
 the model link, or clearing it on a threat that stays, says nothing, since the
 list shows it.
 
-The model editor has an Add a threat of its own, which adds a threat that
-applies to the model and names no element.
+The model's page finds a threat that does not yet apply to the model, or writes
+one that does and names no element.
 
 ## The commit rule
 
@@ -299,9 +297,9 @@ not silent. The threat holding a refused draft stays expanded until the text is
 corrected or cleared: Radix unmounts a collapsed item's fields, so a collapse
 would take the draft with it, and the panel refuses the collapse rather than
 the draft. Every request to open another threat is turned away while it does,
-by one rule (`heldOnAnother` in `threat-list.tsx`): a summary press, Attach
-existing, a threat register row, an undo or a redo that brings a threat back,
-and Add a threat. Add a threat adds nothing and moves focus to the field
+by one rule (`heldOnAnother` in `threat-list.tsx`): a summary press, a threat
+found or written, a threat register row, and an undo or a redo that brings a
+threat back. Finding or writing one adds nothing and moves focus to the field
 holding the refused text, in an element's list and in the model's, through the
 focus move the register's close uses.
 
@@ -316,15 +314,13 @@ Which field holds a refusal is kept in the item rather than the panel, so a
 second field committing with no refusal does not report the first field's
 draft away. It is state of the item's expanded content (`useRefusals`), which
 unmounts with the fields, so no note of a refusal outlives the field that
-showed it. A refusal in a new record row is noted under the row until a commit
-keeps the record, and under the record from then on, so the correction that
-follows settles it.
+showed it.
 
 A commit always comes before a collapse: reaching the control that collapses
 an item, by pointer or by Tab, takes focus out of the field, which is the
 commit.
 
-Opening a threat, by its summary, Add a threat or Attach, collapses the open
+Opening a threat, by its summary or from the field that adds one, collapses the open
 one and lands the opened threat's top at the top of the body, in the next
 animation frame. The frame is the earliest point that works: Radix removes the
 collapsed content in a layout effect of its own, after the panel's layout
@@ -343,8 +339,9 @@ holds the scroll position.
 
 ## Saying what happened
 
-An added threat opens expanded with focus in its title, and the focused field
-reports it, so the studio adds no status message. An add turned away for a
+A written threat opens with focus in its description and a found one on its
+summary, and the focused control reports it, so writing one adds no status
+message. An add turned away for a
 refused draft adds none either: focus lands in the field holding the draft,
 which reports the refusal. A deleted threat hands focus to the next threat,
 the previous threat, or the add control. That focus does not report the
