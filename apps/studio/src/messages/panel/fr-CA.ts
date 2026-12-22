@@ -44,7 +44,7 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
   'remove-property': 'Retirer {name}',
   'empty-text': 'Vide',
   none: 'Aucun élément',
-  'no-valid-targets': 'Aucune cible valide dans ce modèle.',
+  'no-valid-targets': 'Aucune cible valide.',
   'add-threat': 'Ajouter une menace',
   'no-threats': 'Aucune menace n’est consignée sur cet élément.',
   'no-model-threats': 'Aucune menace n’est consignée dans ce modèle.',

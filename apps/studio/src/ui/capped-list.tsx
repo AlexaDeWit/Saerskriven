@@ -15,8 +15,7 @@ type CappedListProps = {
 /**
  * The overlay of a Radix select. Its viewport is no taller than 24rem or the
  * room Radix leaves in the window, and a cue marks each edge the options run
- * on past. A caller that passes `collisionPadding` keeps it that far from the
- * window's edges. The
+ * on past. `collisionPadding` keeps it that far from the window's edges. The
  * callers style the box and the rows. Render it as a child of a
  * `Select.Root`, which supplies the select's state and portals the overlay.
  * It cancels the default of an Enter keydown, so the key press ends with the

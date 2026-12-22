@@ -187,96 +187,100 @@ export function ElementFacts({
   return (
     <fieldset className={styles.records} ref={group}>
       <legend>{t('panel.properties')}</legend>
-      {recorded.length + (element.outOfScope ? 1 : 0) > 0 && (
-        <div className={styles.factRows} onBlur={tracked} onFocus={tracked}>
-          {recorded.map((fact) => {
-            const { id } = fact;
-            const label = t(fact.label);
-            if (fact.type === 'flag') {
+      <div className={styles.recordBody} onBlur={tracked} onFocus={tracked}>
+        {recorded.length + (element.outOfScope ? 1 : 0) > 0 && (
+          <div className={styles.factRows}>
+            {recorded.map((fact) => {
+              const { id } = fact;
+              const label = t(fact.label);
+              if (fact.type === 'flag') {
+                return (
+                  <FlagRow
+                    clears
+                    fact={id}
+                    key={id}
+                    label={label}
+                    onCommit={(value) => {
+                      if (value === undefined) {
+                        clear(fact);
+                      } else {
+                        onCommit(fact.put(value));
+                      }
+                    }}
+                    value={fact.value}
+                  />
+                );
+              }
+              if (fact.type === 'text') {
+                return (
+                  <TextRow
+                    fact={id}
+                    held={drafts.get(id)?.text}
+                    key={id}
+                    label={(speak) => speak(fact.label)}
+                    onClear={() => {
+                      clear(fact);
+                    }}
+                    onCommit={(value) => {
+                      onCommit(fact.put(value));
+                    }}
+                    onRefused={refused(id)}
+                    value={fact.value ?? ''}
+                  />
+                );
+              }
               return (
-                <FlagRow
-                  clears
+                <RelationshipRow
+                  choices={offered.filter(fact.takes)}
+                  elements={elements}
+                  elsewhere={elsewhere}
                   fact={id}
                   key={id}
                   label={label}
-                  onCommit={(value) => {
-                    if (value === undefined) {
-                      clear(fact);
-                    } else {
-                      onCommit(fact.put(value));
-                    }
-                  }}
-                  value={fact.value}
-                />
-              );
-            }
-            if (fact.type === 'text') {
-              return (
-                <TextRow
-                  fact={id}
-                  held={drafts.get(id)?.text}
-                  key={id}
-                  label={(speak) => speak(fact.label)}
                   onClear={() => {
                     clear(fact);
                   }}
                   onCommit={(value) => {
                     onCommit(fact.put(value));
                   }}
-                  onRefused={refused(id)}
-                  value={fact.value ?? ''}
+                  value={fact.value ?? []}
                 />
               );
-            }
-            return (
-              <RelationshipRow
-                choices={offered.filter(fact.takes)}
-                elements={elements}
-                elsewhere={elsewhere}
-                fact={id}
-                key={id}
-                label={label}
-                onClear={() => {
-                  clear(fact);
-                }}
+            })}
+            {element.outOfScope && (
+              <FlagRow
+                fact={outOfScope}
+                label={t('fields.out-of-scope')}
                 onCommit={(value) => {
-                  onCommit(fact.put(value));
+                  focus.current = outOfScope;
+                  onDetails({ outOfScope: value === true });
                 }}
-                value={fact.value ?? []}
+                value
               />
-            );
-          })}
-          {element.outOfScope && (
-            <FlagRow
-              fact={outOfScope}
-              label={t('fields.out-of-scope')}
-              onCommit={(value) => {
-                focus.current = outOfScope;
-                onDetails({ outOfScope: value === true });
+            )}
+          </div>
+        )}
+        {reasoned && (
+          <div data-fact="reasonOutOfScope">
+            <ProseField
+              compact
+              held={drafts.get('reasonOutOfScope')?.text}
+              label={(speak) => speak('fields.reason-out-of-scope')}
+              look="text"
+              onChange={resetAnnouncements}
+              onCommit={(reasonOutOfScope) => {
+                if (reasonOutOfScope !== element.reasonOutOfScope) {
+                  onDetails({ reasonOutOfScope });
+                }
               }}
-              value
+              onRefused={refused('reasonOutOfScope')}
+              placeholder={t('fields.reason-out-of-scope')}
+              shownLabel={element.outOfScope ? '' : undefined}
+              value={element.reasonOutOfScope}
             />
-          )}
-        </div>
-      )}
-      {reasoned && (
-        <ProseField
-          compact
-          held={drafts.get('reasonOutOfScope')?.text}
-          label={(speak) => speak('fields.reason-out-of-scope')}
-          look="text"
-          onChange={resetAnnouncements}
-          onCommit={(reasonOutOfScope) => {
-            if (reasonOutOfScope !== element.reasonOutOfScope) {
-              onDetails({ reasonOutOfScope });
-            }
-          }}
-          onRefused={refused('reasonOutOfScope')}
-          placeholder={t('fields.reason-out-of-scope')}
-          shownLabel={element.outOfScope ? '' : undefined}
-          value={element.reasonOutOfScope}
-        />
-      )}
+          </div>
+        )}
+      </div>
       {adding.open && (
         <FactPicker
           onClose={() => {

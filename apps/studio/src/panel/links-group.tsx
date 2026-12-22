@@ -229,7 +229,7 @@ function LinkAnchor({ link }: { readonly link: Link }) {
       rel="noopener noreferrer"
       target="_blank"
     >
-      <span className={styles.label}>{link.label}</span>
+      <span className={styles.label}>{link.label}</span>{' '}
       <span className={styles.host}>{host}</span>
     </a>
   );

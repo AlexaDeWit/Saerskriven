@@ -328,6 +328,18 @@ describe(
       },
     );
 
+    it('hands focus to the add word when an undo hides the reason field holding it', async () => {
+      open('element-api');
+      await addProperty('Out of scope');
+      act(() => {
+        textbox('Reason out of scope').focus();
+      });
+
+      undo();
+
+      expect(document.activeElement).toBe(button('Add property'));
+    });
+
     it('leaves focus where it is when an undo takes out a property that does not hold it', async () => {
       const user = userEvent.setup();
       open('element-api');
@@ -354,9 +366,7 @@ describe(
       await addProperty('Crossed trust boundaries');
       await user.keyboard('{Enter}');
 
-      expect(screen.getByRole('dialog').textContent).toBe(
-        'No valid targets in this model.',
-      );
+      expect(screen.getByRole('dialog').textContent).toBe('No valid targets.');
       await user.keyboard('{Escape}');
 
       expect(screen.queryByRole('dialog')).toBeNull();

@@ -173,9 +173,15 @@
     visibility: hidden;
   }
 
-  /* The folded pane's bar, which the toolbars stay above. */
-  :global(:root:has([data-mobile-open='false'])) :is(.routePanel, .toolbar) {
+  /* The folded pane's bar, which the toolbars stay above. A handle's own may
+     otherwise reach the window's edge, so it clears the zoom cluster's strip
+     too. */
+  :global(:root:has([data-mobile-open='false'])) .routePanel {
     --saer-pane-bar: calc(2.75rem + var(--saer-space-3));
+  }
+
+  :global(:root:has([data-mobile-open='false'])) .toolbar:not(.routeToolbar) {
+    --saer-pane-bar: calc(2.75rem + var(--saer-space-3) + 56px);
   }
 }
 

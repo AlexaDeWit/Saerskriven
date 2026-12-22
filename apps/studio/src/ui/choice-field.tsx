@@ -61,6 +61,7 @@ export function ChoicesField<Id extends string>({
     { readonly typed: string; readonly clear: Clearance } | undefined
   >(undefined);
   const trigger = useRef<HTMLButtonElement>(null);
+  const noneId = useId();
 
   const openWith = (typed: string): void => {
     setOpened({ typed, clear: paneClearance(trigger.current) });
@@ -119,13 +120,16 @@ export function ChoicesField<Id extends string>({
       <Popover.Content
         {...filteredList.root}
         align="start"
+        aria-describedby={choices.length === 0 ? noneId : undefined}
         aria-label={label}
         className={styles.content}
         collisionPadding={opened?.clear}
         onOpenAutoFocus={focusOnOpening}
       >
         {choices.length === 0 ? (
-          <p className={styles.none}>{none}</p>
+          <p className={styles.none} id={noneId}>
+            {none}
+          </p>
         ) : (
           <FilteredOptions
             choices={choices}
