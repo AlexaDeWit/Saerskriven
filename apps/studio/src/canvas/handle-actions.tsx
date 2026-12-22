@@ -71,7 +71,7 @@ export function HandleActions({
         ...besideHandle(point, zoom),
         maxWidth: `min(28rem, ${String(Math.max(available.width - 16, 0))}px)`,
         left: `clamp(${String((8 - x) / zoom - 20)}px, ${String(point.x)}px, ${String((available.width - size.width - 8 - x) / zoom - 20)}px)`,
-        top: `clamp(calc((var(--saer-pane-block-start) + ${String(size.height + 64 + 20 * zoom - y)}px) / ${String(zoom)}), ${String(point.y)}px, ${String((available.height - 8 + 20 * zoom - y) / zoom)}px)`,
+        top: `clamp(calc((var(--saer-pane-block-start) + ${String(size.height + 64 + 20 * zoom - y)}px) / ${String(zoom)}), ${String(point.y)}px, calc((${String(available.height - 8 + 20 * zoom - y)}px - var(--saer-pane-bar)) / ${String(zoom)}))`,
       }}
     >
       {actions.map((action, index) => (

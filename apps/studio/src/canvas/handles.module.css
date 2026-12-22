@@ -173,8 +173,8 @@
     visibility: hidden;
   }
 
-  /* The folded pane's bar, which the toolbar stays above. */
-  :global(:root:has([data-mobile-open='false'])) .routePanel {
+  /* The folded pane's bar, which the toolbars stay above. */
+  :global(:root:has([data-mobile-open='false'])) :is(.routePanel, .toolbar) {
     --saer-pane-bar: calc(2.75rem + var(--saer-space-3));
   }
 }

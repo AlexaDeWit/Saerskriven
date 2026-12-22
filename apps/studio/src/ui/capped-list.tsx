@@ -3,19 +3,20 @@ import type { KeyboardEvent, ReactNode, UIEvent } from 'react';
 import { Select } from 'radix-ui';
 
 import styles from './capped-list.module.css';
+import type { Clearance } from './scroll-box.js';
 
 type CappedListProps = {
   readonly contentClassName: string;
   readonly viewportClassName: string;
-  readonly collisionBoundary?: Element[];
+  readonly collisionPadding?: Clearance;
   readonly children: ReactNode;
 };
 
 /**
  * The overlay of a Radix select. Its viewport is no taller than 24rem or the
  * room Radix leaves in the window, and a cue marks each edge the options run
- * on past. A caller that passes `collisionBoundary` (the panel field passes
- * the pane's scroll box) is limited to that box instead of the window. The
+ * on past. A caller that passes `collisionPadding` keeps it that far from the
+ * window's edges. The
  * callers style the box and the rows. Render it as a child of a
  * `Select.Root`, which supplies the select's state and portals the overlay.
  * It cancels the default of an Enter keydown, so the key press ends with the
@@ -30,13 +31,13 @@ type CappedListProps = {
 export function CappedList({
   contentClassName,
   viewportClassName,
-  collisionBoundary,
+  collisionPadding,
   children,
 }: CappedListProps) {
   return (
     <Select.Content
       className={`${styles.frame} ${contentClassName}`}
-      collisionBoundary={collisionBoundary}
+      collisionPadding={collisionPadding}
       onKeyDown={endPressWithChoice}
       position="popper"
     >

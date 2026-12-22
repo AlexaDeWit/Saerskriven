@@ -227,7 +227,7 @@ describe('EnumField', () => {
     expect(onCommit).toHaveBeenCalledTimes(0);
   });
 
-  it('sizes the open listbox to the box the field scrolls in, not the viewport', async () => {
+  it('keeps the open listbox to the sides of the box the field scrolls in, with the window its room below', async () => {
     const user = userEvent.setup();
     render(
       <div data-testid="scroll-box" style={{ overflowY: 'auto' }}>
@@ -261,12 +261,14 @@ describe('EnumField', () => {
     await user.keyboard('{Enter}');
 
     const placed = screen.getByRole('listbox').parentElement;
-    const available = (): number =>
+    const available = (side: 'width' | 'height'): number =>
       Number.parseFloat(
-        placed?.style.getPropertyValue('--radix-popper-available-height') ?? '',
+        placed?.style.getPropertyValue(`--radix-popper-available-${side}`) ??
+          '',
       );
     await vi.waitFor(() => {
-      expect(available()).toBeLessThanOrEqual(room.height);
+      expect(available('width')).toBeLessThanOrEqual(room.width);
+      expect(available('height')).toBeGreaterThan(room.height);
     });
   });
 });

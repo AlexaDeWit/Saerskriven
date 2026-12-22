@@ -1042,8 +1042,9 @@ model, and removes it only where it links no threat and no element.
 ### Details
 
 The **Details** tab holds the selected element's **Description**, and under it
-only what is recorded: its [properties](#properties), its
-[assumptions](#assumptions-on-an-element), its [links](#links) and its
+only what is recorded: its
+[assumptions](#assumptions-on-an-element), its [properties](#properties), its
+[links](#links) and its
 [tags](#tags), each group left off while it holds nothing. The last row is
 words that add what the element can take: **Property**, **Assumption**,
 **Link** and **Tag**. Each opens its one field where its group is, and pressing
@@ -1073,9 +1074,9 @@ none.
   names twice is taken out whole, and Remove takes out the relationship itself.
   Naming an element of another diagram moves a Saerskriven YAML file to
   version 3.
-- **Out of scope** offers Yes and No, with its reason under it. A reason the
-  element holds shows while the element is in scope too, and clearing Out of
-  scope keeps it.
+- **Out of scope** offers Yes and No, with its reason under it, and No takes the
+  line away. A reason the element holds stays, and shows under its name while
+  the element is in scope.
 
 The fields' meaning is in [the format](saerskriven-yaml.md#security-facts).
 

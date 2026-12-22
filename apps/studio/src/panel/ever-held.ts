@@ -9,9 +9,9 @@ export function useEverHeld<Id extends string>(
   of: string,
   held: readonly Id[],
 ): readonly Id[] {
-  const [seen, setSeen] = useState({ of, held });
+  const [seen, setSeen] = useState({ of, held: [...new Set(held)] });
   const before = seen.of === of ? seen.held : [];
-  const joined = held.filter((id) => !before.includes(id));
+  const joined = [...new Set(held)].filter((id) => !before.includes(id));
   if (seen.of !== of || joined.length > 0) {
     setSeen({ of, held: [...before, ...joined] });
   }

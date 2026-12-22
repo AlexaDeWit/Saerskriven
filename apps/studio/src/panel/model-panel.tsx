@@ -52,6 +52,9 @@ export function ModelPanel({
   const words = useAddingWords();
   const keepsThreats = useKeeps('model-wide-threats');
   const keepsAssumptions = useKeeps('assumptions');
+  const assumed = useModelStore(({ present }) =>
+    present.assumptions.some(({ appliesToModel }) => appliesToModel),
+  );
   const [draft, setDraft] = useState<RefusedField | undefined>(held);
   const { refusals, note, refused } = useRefusals((refusal) => {
     const heldText = draft?.field === refusal?.field ? draft?.text : undefined;
@@ -116,7 +119,12 @@ export function ModelPanel({
             label={t('panel.add-to', { name: heading })}
             words={words}
           >
-            <NotKept features={['model-wide-threats', 'assumptions']} />
+            <NotKept
+              features={[
+                'model-wide-threats',
+                ...(assumed ? [] : (['assumptions'] as const)),
+              ]}
+            />
           </AddWords>
         }
       >
@@ -172,7 +180,10 @@ function RegisterLine({
   return (
     <button
       className={styles.registerLine}
-      onClick={openThreatRegister}
+      onClick={(event) => {
+        event.currentTarget.focus();
+        openThreatRegister();
+      }}
       ref={line}
       type="button"
     >

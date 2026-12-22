@@ -146,8 +146,11 @@ describe(
         'value',
         'Managed by the cloud provider.',
       );
+      expect(screen.getByText(reason)).toBeDefined();
 
       await takeOutOfScope();
+
+      expect(screen.queryByText(reason)).toBeNull();
 
       expect(current('element-db')).toMatchObject({
         outOfScope: true,

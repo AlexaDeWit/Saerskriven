@@ -36,6 +36,7 @@ export const panelSv = catalogue(panelMessages)('sv')({
   'remove-property': 'Ta bort {name}',
   'empty-text': 'Tomt',
   none: 'Inga',
+  'no-valid-targets': 'Inga giltiga mål i den här modellen.',
   'add-threat': 'Lägg till hot',
   'no-threats': 'Inga hot är införda på det här objektet.',
   'no-model-threats': 'Inga hot är införda i den här modellen.',

@@ -178,6 +178,7 @@ export function RelationshipRow({
         }))}
         chosen={chosen}
         label={label}
+        none={t('panel.no-valid-targets')}
         onToggle={(id) => {
           onCommit(
             chosen.has(id)

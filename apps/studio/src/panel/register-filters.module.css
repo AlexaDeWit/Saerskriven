@@ -1,6 +1,6 @@
 .filters {
   display: flex;
-  flex: 1 1 20rem;
+  flex: 1 1 14rem;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--saer-space-2);

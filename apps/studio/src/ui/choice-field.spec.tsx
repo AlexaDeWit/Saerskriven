@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { ChoiceField, type Choice } from './choice-field.js';
+import { ChoicesField, type Choice } from './choice-field.js';
 import { listboxTimeout } from './ui.fixtures.js';
 
 type Id = 'reads' | 'detection' | 'definition' | 'copy';
@@ -22,19 +22,25 @@ const choices: readonly Choice<Id>[] = [
   },
 ];
 
-const committed = vi.fn<(id: Id) => void>();
+const toggled = vi.fn<(id: Id) => void>();
 
-function Field() {
-  const [value, setValue] = useState<Id | undefined>(undefined);
+function Field({ offers = choices }: { readonly offers?: typeof choices }) {
+  const [chosen, setChosen] = useState<ReadonlySet<Id>>(() => new Set());
   return (
-    <ChoiceField
-      choices={choices}
+    <ChoicesField
+      choices={offers}
+      chosen={chosen}
       label="Existing mitigation"
-      onCommit={(id) => {
-        committed(id);
-        setValue(id);
+      none="Nothing to choose."
+      onToggle={(id) => {
+        toggled(id);
+        setChosen(
+          chosen.has(id)
+            ? new Set([...chosen].filter((held) => held !== id))
+            : new Set([...chosen, id]),
+        );
       }}
-      value={value}
+      shown={`${String(chosen.size)} chosen`}
     />
   );
 }
@@ -54,16 +60,16 @@ const offered = (): (string | null)[] =>
     );
 
 describe(
-  'ChoiceField',
+  'ChoicesField',
   () => {
     beforeEach(() => {
-      committed.mockClear();
+      toggled.mockClear();
     });
 
-    it('shows its label until something is chosen, and opens on the first option rather than on the filter', async () => {
+    it('names what it chooses before what it shows, and opens on the first option rather than on the filter', async () => {
       const user = userEvent.setup();
       render(<Field />);
-      expect(trigger().textContent).toContain('Existing mitigation');
+      expect(trigger().textContent).toContain('0 chosen');
 
       await user.tab();
       await user.keyboard('{Enter}');
@@ -73,10 +79,10 @@ describe(
       });
       expect(document.activeElement).toBe(first);
       expect(first.dataset['highlighted']).toBe('');
-      expect(screen.queryByRole('button', { current: true })).toBeNull();
+      expect(screen.queryByRole('button', { pressed: true })).toBeNull();
     });
 
-    it('takes text typed on an option into the filter, commits the option Enter is pressed on, and hands focus back', async () => {
+    it('takes text typed on an option into the filter, puts in the option Enter is pressed on, and hands focus back on Escape', async () => {
       const user = userEvent.setup();
       render(<Field />);
       await user.tab();
@@ -86,11 +92,17 @@ describe(
       expect(offered()).toEqual(['One definition of an open threat']);
       await user.keyboard('{ArrowDown}{Enter}');
 
-      expect(committed).toHaveBeenCalledExactlyOnceWith('definition');
+      expect(toggled).toHaveBeenCalledExactlyOnceWith('definition');
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { pressed: true }),
+      );
+      await user.keyboard('{Enter}');
+      expect(toggled).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+      await user.keyboard('{Escape}');
+
       expect(screen.queryByRole('list')).toBeNull();
       expect(document.activeElement).toBe(trigger());
-      expect(trigger().textContent).toContain('One definition');
-      expect(trigger().textContent).not.toContain('Proposed');
     });
 
     it('opens on what is typed on it closed, in the filter', async () => {
@@ -121,22 +133,20 @@ describe(
       await user.keyboard(' reads');
 
       expect(filter().value).toBe('bounded reads');
-      expect(committed).not.toHaveBeenCalled();
+      expect(toggled).not.toHaveBeenCalled();
     });
 
     it('opens again with the whole list, on the option chosen', async () => {
       const user = userEvent.setup();
       render(<Field />);
       await user.tab();
-      await user.keyboard('{Enter}copy{ArrowDown}{Enter}{Enter}');
+      await user.keyboard('{Enter}copy{ArrowDown}{Enter}{Escape}{Enter}');
 
-      const chosen = screen.getByRole('button', { current: true });
-      expect(document.activeElement).toBe(chosen);
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { pressed: true }),
+      );
       expect(filter().value).toBe('');
       expect(offered()).toHaveLength(choices.length);
-      expect(trigger().querySelector('[data-option-suffix]')?.textContent).toBe(
-        '(copy)',
-      );
     });
 
     it('says so where nothing matches, and Escape closes it with nothing chosen', async () => {
@@ -151,7 +161,22 @@ describe(
 
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(document.activeElement).toBe(trigger());
-      expect(committed).not.toHaveBeenCalled();
+      expect(toggled).not.toHaveBeenCalled();
+    });
+
+    it('says so where there is nothing to choose, and closes on Escape', async () => {
+      const user = userEvent.setup();
+      render(<Field offers={[]} />);
+      await user.tab();
+      await user.keyboard('{Enter}');
+
+      const list = screen.getByRole('dialog');
+      expect(list.textContent).toBe('Nothing to choose.');
+      expect(document.activeElement).toBe(list);
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(trigger());
     });
   },
   listboxTimeout,

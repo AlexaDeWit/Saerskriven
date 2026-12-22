@@ -43,6 +43,7 @@ export const panelMessages = {
   'remove-property': text({ name: 'text' }),
   'empty-text': text(),
   none: text(),
+  'no-valid-targets': text(),
   'add-threat': text(),
   'no-threats': text(),
   'no-model-threats': text(),

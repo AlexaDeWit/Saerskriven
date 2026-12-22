@@ -167,7 +167,10 @@ test('the studio carries no violation with the Details of a flow empty, holding 
     'The browser team keeps its own model.',
   );
   await addRecord(page, 'assumption', 'The page is served over one origin.');
-  await panelControl(page, 'Add link').click();
+  await threatPanel(page)
+    .getByRole('group', { name: /^Add to /u })
+    .getByRole('button', { name: 'Add link' })
+    .click();
   await panelField(page, 'textbox', 'Label').fill('Catalogue design');
   await panelField(page, 'textbox', 'Web address').fill(
     'https://wiki.example.com/catalogue',

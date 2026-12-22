@@ -261,11 +261,20 @@
     border-block-end: 1px solid var(--saer-colour-border);
   }
 
-  .row > *,
+  .table .row > *,
   .table .row > :first-child {
     position: static;
     padding: 0;
     border: 0;
+  }
+
+  .row:hover {
+    background: var(--saer-colour-surface);
+  }
+
+  .row:hover > *,
+  .row[data-chosen] > * {
+    background: none;
   }
 
   .table .row > .number {

@@ -159,7 +159,9 @@ const addProperty = async (label: string) => {
 };
 
 const line = (label: string) =>
-  screen.getByRole('button', { name: new RegExp(`^${label} `, 'u') });
+  screen.getByRole('button', {
+    name: (name) => name.startsWith(`${label} `),
+  });
 
 const targets = (label: string) =>
   within(screen.getByRole('list', { name: label }));
@@ -294,6 +296,72 @@ describe(
         expect(textbox(label)).toHaveProperty('value', 'custom value');
       },
     );
+
+    it('leaves the list of properties one Tab stop, on the one last reached', async () => {
+      const user = userEvent.setup();
+      open('element-api');
+      await user.click(button('Add property'));
+      await user.keyboard('{ArrowDown}');
+
+      const stops = toAdd()
+        .getAllByRole('button')
+        .filter(({ tabIndex }) => tabIndex === 0);
+      expect(stops).toEqual([document.activeElement]);
+      expect(stops[0].textContent).toBe(listedToAdd()[1]);
+    });
+
+    it.each([
+      ['flag', 'element-api', 'Web application'],
+      ['text', 'element-api', 'Privilege level'],
+      ['relationship', 'element-order-flow', 'Crossed trust boundaries'],
+      ['scope', 'element-api', 'Out of scope'],
+    ])(
+      'hands focus to the add word when an undo takes out the %s holding it',
+      async (_, id, label) => {
+        open(id);
+        await addProperty(label);
+        expect(document.activeElement).not.toBe(button('Add property'));
+
+        undo();
+
+        expect(document.activeElement).toBe(button('Add property'));
+      },
+    );
+
+    it('leaves focus where it is when an undo takes out a property that does not hold it', async () => {
+      const user = userEvent.setup();
+      open('element-api');
+      await addProperty('Web application');
+      await user.click(textbox('Description of Order API'));
+
+      undo();
+
+      expect(document.activeElement).toBe(textbox('Description of Order API'));
+    });
+
+    it('says so where a relationship has no target to choose, and Escape closes that list alone', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState({
+          ...base,
+          elements: base.elements.filter(
+            ({ kind }) => kind !== 'trust-boundary',
+          ),
+        }),
+        true,
+      );
+      open('element-order-flow');
+      await addProperty('Crossed trust boundaries');
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('dialog').textContent).toBe(
+        'No valid targets in this model.',
+      );
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(line('Crossed trust boundaries'));
+    });
 
     it('retains refused text through closing and selection changes, and clears it when corrected', async () => {
       const drafts: ElementPropertyDrafts = new Map();

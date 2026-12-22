@@ -36,6 +36,7 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
   'remove-property': 'Remove {name}',
   'empty-text': 'Empty',
   none: 'None',
+  'no-valid-targets': 'No valid targets in this model.',
   'add-threat': 'Add threat',
   'no-threats': 'No threats are recorded against this element.',
   'no-model-threats': 'No threats are recorded in this model.',

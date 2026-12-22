@@ -5,7 +5,13 @@ import {
   type ElementId,
   type ElementProperties,
 } from '@saerskriven/model';
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react';
 import { resetAnnouncements } from '../canvas/announcements.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Said } from '../messages/said.js';
@@ -87,8 +93,9 @@ const outOfScope = 'outOfScope';
  * the end, out of scope among them. A fact nothing is recorded for is left
  * off, and `adding` lists those the element's kind can hold. A fact goes in
  * as Yes, as empty text or as a list of nothing, with focus on it, and goes
- * out again as Not recorded, or with Remove. A reason for being out of scope
- * shows wherever the element holds one.
+ * out again as Not recorded, or with Remove. A row that goes while it holds
+ * focus hands it to the word that adds one. A reason for being out of scope
+ * shows wherever the element holds one, under its name while it is in scope.
  */
 export function ElementFacts({
   element,
@@ -118,25 +125,43 @@ export function ElementFacts({
   const { t } = useTranslator();
   const group = useRef<HTMLFieldSetElement>(null);
   const focus = useRef<string | undefined>(undefined);
+  const focusedRow = useRef<string | undefined>(undefined);
   const facts = factsOf(element);
   const recorded = facts.filter(({ value }) => value !== undefined);
   const reasoned = showsReason(element);
 
   useEffect(() => {
+    const rowOf = (fact: string) =>
+      group.current?.querySelector<HTMLElement>(`[data-fact="${fact}"]`);
     const wanted = focus.current;
+    const lost = focusedRow.current;
     focus.current = undefined;
-    if (wanted === undefined) {
-      return;
-    }
-    const row = group.current?.querySelector<HTMLElement>(
-      `[data-fact="${wanted}"]`,
-    );
-    if (row) {
-      row.querySelector<HTMLElement>('button, input')?.focus();
-    } else {
+    if (wanted !== undefined && rowOf(wanted)) {
+      rowOf(wanted)?.querySelector<HTMLElement>('button, input')?.focus();
+    } else if (
+      wanted !== undefined ||
+      (lost !== undefined &&
+        !rowOf(lost) &&
+        !(group.current?.contains(document.activeElement) ?? false))
+    ) {
+      focusedRow.current = undefined;
       adding.home();
     }
   });
+
+  const tracked = (event: FocusEvent<HTMLElement>): void => {
+    if (event.type === 'focus') {
+      focusedRow.current =
+        document.activeElement?.closest<HTMLElement>('[data-fact]')?.dataset[
+          'fact'
+        ];
+    } else if (
+      event.target.isConnected &&
+      !event.currentTarget.contains(event.relatedTarget)
+    ) {
+      focusedRow.current = undefined;
+    }
+  };
 
   const record = (fact: Fact): void => {
     focus.current = fact.id;
@@ -163,7 +188,7 @@ export function ElementFacts({
     <fieldset className={styles.records} ref={group}>
       <legend>{t('panel.properties')}</legend>
       {recorded.length + (element.outOfScope ? 1 : 0) > 0 && (
-        <div className={styles.factRows}>
+        <div className={styles.factRows} onBlur={tracked} onFocus={tracked}>
           {recorded.map((fact) => {
             const { id } = fact;
             const label = t(fact.label);
@@ -248,7 +273,7 @@ export function ElementFacts({
           }}
           onRefused={refused('reasonOutOfScope')}
           placeholder={t('fields.reason-out-of-scope')}
-          shownLabel=""
+          shownLabel={element.outOfScope ? '' : undefined}
           value={element.reasonOutOfScope}
         />
       )}
@@ -309,6 +334,7 @@ function FactPicker({
 }) {
   const { t } = useTranslator();
   const list = useRef<HTMLUListElement>(null);
+  const [reached, setReached] = useState(options.at(0)?.id);
 
   useEffect(() => {
     const first = list.current?.querySelector<HTMLElement>('button');
@@ -323,16 +349,19 @@ function FactPicker({
         className={finder.list}
         ref={list}
       >
-        {options.map(({ id, label, record }, index) => (
+        {options.map(({ id, label, record }) => (
           <li key={id}>
             <button
               {...filteredList.item}
               className={finder.option}
               onClick={record}
+              onFocus={() => {
+                setReached(id);
+              }}
               onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
                 moveInList(event);
               }}
-              tabIndex={index === 0 ? 0 : -1}
+              tabIndex={id === reached ? 0 : -1}
               type="button"
             >
               {label}

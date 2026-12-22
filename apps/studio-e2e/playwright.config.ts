@@ -91,7 +91,7 @@ export default defineConfig({
     // under `phone` as well as under `chromium`, which holds the ruling that
     // the layout is the same at every width. The chrome card and its
     // submenus, a notice under the card, record and model panel rows,
-    // the Link existing listbox, a collapsed summary with its marks, and the
+    // the field that finds a mitigation, a collapsed summary with its marks, and the
     // corner handles beside a threat badge, measured on screen (#447, #648),
     // carry it. A test tagged `@phone-only` reads what only a phone width
     // reaches, so `chromium` leaves it out. The preset carries the viewport,
