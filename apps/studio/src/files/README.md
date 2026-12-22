@@ -17,7 +17,7 @@ person sees, and what an OTM or TM-BOM file becomes, is in
 | `capabilities.ts`, `not-kept.tsx`                                | What the open file's format keeps, the line that names what a control leaves off, and the Convert button                   |
 | `menu.tsx`, `menu-items.tsx`, `submenu.tsx`, `radio-choices.tsx` | The burger menu, the items it and the switcher share, the second level, and a one-of-several group                         |
 | `recent-store.ts`, `recent-files.ts`, `recent-menu.tsx`          | The recent list: the handles IndexedDB keeps, the list and the reopen question a session holds, and the submenu            |
-| `actions-menu.tsx`                                               | The menu behind an icon beside one thing's name, for the panel and the selection's toolbar                                 |
+| `actions-menu.tsx`                                               | The menu behind an icon beside one thing's name, or at a point of the canvas                                               |
 | `settings-menu.tsx`                                              | The appearance and language submenus                                                                                       |
 | `diagram-switcher.tsx`                                           | The control joined to the burger that names, switches, adds and renames diagrams                                           |
 | `file-reports.tsx`                                               | The failure notice, the crossing report and the export report, hung under the chrome card                                  |

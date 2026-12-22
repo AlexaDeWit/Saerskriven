@@ -84,12 +84,8 @@ A verb or an adjective beside a label takes a message per label too. A label
 standing alone opens with a capital and carries no article, and a phrase
 writes the noun in lower case after its verb and needs the noun's article,
 its definite form or an adjective that agrees with it where the language has
-one: `tools.decrease-width` (_Decrease width_, _Diminuer la largeur_, _Minska
-bredden_), `fields.unlink-assumption` (_Délier l’hypothèse 1_),
-`fields.existing-assumption` (_Hypothèse existante_, _Befintligt antagande_)
-and `fields.remove-from-crossed-trust-boundaries` (_Retirer la frontière de
-confiance franchie 1_), which names the one item the control removes. A
-composition stays where one template words every label it takes in all three
+one: `fields.unlink-mitigation` (_Délier la mesure 1_) and
+`fields.unlink-assumption` (_Délier l’hypothèse 1_). A composition stays where one template words every label it takes in all three
 languages, as `fields.add-record` does.
 
 A row of a relationship list takes a message per relationship as well. It

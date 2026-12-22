@@ -534,11 +534,18 @@ and flow names. The bounds a drag starts in and **Fit selection** fits include
 it there, at the zoom each works at. Deselected, the badge sits back on the
 corner, and an export always draws it there.
 
-Position and size opens an editor for exact coordinates and dimensions, and
-Apply commits the whole form as one edit. Cancel or Escape leaves the model
-alone. It and the flow end editor take a coordinate from -1,000,000 to
-1,000,000 and a width or a height from 1 to 1,000,000, and refuse a number
-outside that.
+Position and size opens a card for exact coordinates and dimensions beside the
+element, headed with its name, and Apply commits the whole form as one edit.
+Cancel or Escape leaves the model alone. The Up and Down arrow keys step a
+number by one. The card stays beside the element as the view moves, inside the
+canvas left of the panel. It and the flow end editor take a coordinate from
+-1,000,000 to 1,000,000 and a width or a height from 1 to 1,000,000, and refuse
+a number outside that.
+
+Right-click an element or flow with the Select tool, hold a finger on it, or
+press Shift+F10 while it has focus to open its actions menu there: the one
+beside its name in the panel. On one of several selected, it is the actions menu
+of their toolbar. Escape closes it and hands focus back.
 
 While several elements or flows are selected with the Select tool, a toolbar
 under them says how many and holds Align, Distribute and an actions menu with
@@ -573,7 +580,7 @@ bends, free ends and curve points a moved group carries.
 - A position typed for a group stores each element it moves at the decimals
   typed, and never fewer than three. Position and size stores the points of a
   trust boundary curve the same way.
-- The Decrease and Increase buttons keep the decimals the field has.
+- The Up and Down arrow keys keep the decimals the field has.
 - Where a flow end was attached, the flow end editor starts from its anchor
   written at three decimals.
 - A number that came from a file stays as it is until an edit writes it.
@@ -592,9 +599,10 @@ flow cannot start and end on one element, and cannot attach to a trust
 boundary, a Note or another flow.
 
 From the keyboard, select an element and run Start a flow: a list of targets
-opens under the card. The arrow keys and typing choose, Enter draws the
-flow, and Escape cancels. A flow started this way follows the route at both
-ends.
+opens beside it, headed with Flow from and its name. The arrow keys move through
+the list and typing narrows it, and the canvas draws the flow to the target the
+list is on. Enter draws the flow, and Escape cancels. A flow started this way
+follows the route at both ends.
 
 Select one flow to edit its route. While one flow is selected with the Select
 tool and no name or note is open for editing, the **Flow route** icon toolbar

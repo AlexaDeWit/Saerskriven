@@ -20,13 +20,15 @@ person can do with it is in [Using the studio](../../../../docs/studio.md).
 | `tools.ts`, `elements.ts`, `placement.tsx`, `placement-preview.tsx`                             | The active mode outside the model store, the elements a tool places, the pointer and Enter gestures, and the draft drawn meanwhile                         |
 | `edits.ts`                                                                                      | One function per edit a control asks for                                                                                                                   |
 | `pane-shield.ts`                                                                                | Keeping a double-click's second press out of a pane its first press opened                                                                                 |
-| `connecting.ts`, `flow-target-chooser.tsx`                                                      | The flow a start-flow command holds until a target is chosen, and the listbox that chooses it                                                              |
+| `connecting.ts`, `flow-target-chooser.tsx`                                                      | The flow a start-flow command holds until a target is chosen, the list beside its source that chooses it, and the flow drawn to the one the list is on     |
 | `add-existing.ts`, `add-existing-picker.tsx`                                                    | Whether the picker under the card is open and for which command, what Add existing element offers and where it places the picks, and the picker            |
 | `merge-into.ts`                                                                                 | When Merge an element into this one is available, the elements the picker offers it, and the merge it runs                                                 |
 | `other-diagrams.ts`                                                                             | The diagrams other than the one on screen that place an element                                                                                            |
 | `inline-editing.tsx`                                                                            | The inline name and Note editors, and the node and edge bodies that mount them                                                                             |
 | `resize-layer-position.ts`                                                                      | Live offsets for a node while its resize button holds focus                                                                                                |
 | `selection-controls.tsx`, `selection-control.ts`                                                | The controls over a selection, and the event a command opens one of them through                                                                           |
+| `card-beside.tsx`, `card-placement.ts`                                                          | A card headed with what it acts on, beside it and clear of the pane, and which side has the room                                                           |
+| `element-menu.tsx`                                                                              | The actions menu a right click, a long press or Shift+F10 opens on an element                                                                              |
 | `geometry-editor.tsx`, `endpoint-editor.tsx`                                                    | The Position and size form, and the flow end form                                                                                                          |
 | `element-draft.ts`                                                                              | The preview of an edit to the selected element, and its commit as one dispatch                                                                             |
 | `handle-drag.ts`, `handle-actions.tsx`, `handles.module.css`                                    | A handle's pointer drag and arrow-key step, the actions a clicked handle opens, and their styles                                                           |
@@ -48,9 +50,8 @@ person can do with it is in [Using the studio](../../../../docs/studio.md).
 
 The shell mounts `toolbox.tsx` as row two of its chrome card
 (`../app/chrome.tsx`) and `accent-bar.tsx` as row three, and hangs
-`canvas-announcement.tsx`, `flow-target-chooser.tsx` and
-`add-existing-picker.tsx` under that card. The first four read no React Flow
-hook, which is what lets the shell host them. The picker reads the viewport
+`canvas-announcement.tsx` and `add-existing-picker.tsx` under that card. The
+first three read no React Flow hook, which is what lets the shell host them. The picker reads the viewport
 for the centre of the view, through the provider `../app/app.tsx` mounts
 around the shell, and only while it is open for Add existing element.
 The accent bar draws its swatches from the token properties with its own
@@ -60,8 +61,12 @@ styles, so it does not depend on the canvas sheet being mounted.
 
 The canvas fills the viewport, and the chrome card, the threat panel and the
 zoom cluster float inside it. The card's measured height, and the measured
-height of the notices and flow chooser under it, reach the panel and the
+height of the notices under it, reach the panel and the
 selection controls through `--saer-pane-block-start`, with no space reserved for the hidden activity announcements.
+
+The cards over a selection sit in one layer beside `<ReactFlow>` rather than
+inside it, so the register makes them inert together and none scales with the
+zoom. `CardBeside` places one from the view transform and the element's bounds.
 
 React Flow draws the graph-paper ground at the canvas package's grid spacing,
 and the studio supplies its grid and handle colours through React Flow's
@@ -314,8 +319,8 @@ Every element is a tab stop with an accessible name out of model data
 badge would otherwise be visual alone. The badge draws one flag mark for either
 flag, so the name carries which, in the wording and order of the collapsed
 threat summary. The card comes before the canvas in the page, and the target
-chooser exists only while the start-flow command is in progress, so it adds no
-dead stop to the tab path.
+list exists only while the start-flow command is in progress, so it adds no dead
+stop to the tab path.
 
 React Flow writes `role="application"` on its container after any property
 handed to it, so neither that role nor React Flow's DOM order, which sets the
