@@ -38,6 +38,13 @@ export {
   type DivergenceDetail,
 } from './lib/divergence-detail.js';
 export {
+  divergenceKinds,
+  divergenceReportSchema,
+  groupsAny,
+  type DivergenceKind,
+  type DivergenceReport,
+} from './lib/divergence-kinds.js';
+export {
   collapsedWhitespace,
   divergenceLines,
   divergenceSchema,

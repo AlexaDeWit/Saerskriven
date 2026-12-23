@@ -41,6 +41,10 @@ export function readConvertible(
   return readWith(file, readOrImport);
 }
 
+/** The line a report of divergences opens with. */
+export const divergedWarning =
+  'warning: the file and the model do not correspond exactly.';
+
 /**
  * The divergences a read recorded, as a warning, and nothing at all where
  * the file and the model correspond exactly. A divergence is not a failure:
@@ -50,10 +54,7 @@ export function describeDivergences(
   divergences: readonly Divergence[],
 ): string {
   return hasDiverged(divergences)
-    ? lines(
-        'warning: the file and the model do not correspond exactly.',
-        renderDivergences(divergences),
-      )
+    ? lines(divergedWarning, renderDivergences(divergences))
     : '';
 }
 

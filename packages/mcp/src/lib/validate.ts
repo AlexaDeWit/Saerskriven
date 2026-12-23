@@ -1,8 +1,12 @@
 import {
   divergenceLines,
   divergenceSchema,
+  formatNameSchema,
   hasDiverged,
+  importFormatSchema,
+  readOrImport,
   renderDivergences,
+  type Divergence,
 } from '@saerskriven/formats';
 import { Result } from 'effect';
 import { z } from 'zod';
@@ -19,7 +23,13 @@ import {
   readOnLines,
   searchCountsSchema,
 } from './search.js';
-import type { ModelWorkspace } from './workspace.js';
+import {
+  namedModel,
+  readFileWith,
+  renderWorkspaceFailure,
+  resultPath,
+  type ModelWorkspace,
+} from './workspace.js';
 
 export const validateArgumentsSchema = fileArgumentSchema.extend({
   offset: listOffsetSchema('Divergences'),
@@ -28,6 +38,7 @@ export const validateArgumentsSchema = fileArgumentSchema.extend({
 export type ValidateArguments = z.infer<typeof validateArgumentsSchema>;
 
 export const validateResultSchema = readingSchema.extend({
+  format: z.enum([...formatNameSchema.options, ...importFormatSchema.options]),
   diverged: z.boolean(),
   divergences: z.array(divergenceSchema),
   counts: searchCountsSchema.describe(
@@ -37,18 +48,27 @@ export const validateResultSchema = readingSchema.extend({
 
 export type ValidateResult = z.infer<typeof validateResultSchema>;
 
-/** Whether the file reads and what it lost on the way, or why it did not read. */
+type Checked = Pick<
+  ValidateResult,
+  'file' | 'format' | 'savesAsVersion' | 'revision'
+> & { readonly divergences: readonly Divergence[] };
+
+/**
+ * Whether the file reads and what it lost on the way, or why it did not read.
+ * An OTM or TM-BOM file, which only `saer_new` `import` converts, answers with
+ * what that import reports, one entry each.
+ */
 export function validate(
   workspace: ModelWorkspace,
   args: ValidateArguments,
 ): Result.Result<ValidateResult, readonly string[]> {
-  return Result.map(readNamed(workspace, args.file), (reading) =>
+  return Result.map(checked(workspace, args.file), (reading) =>
     budgetedPage(
       reading.divergences,
       args.offset,
       Number.POSITIVE_INFINITY,
       (page) => ({
-        ...reportedReading(reading),
+        ...reading,
         diverged: hasDiverged(reading.divergences),
         divergences: [...page.rows],
         counts: page.counts,
@@ -58,11 +78,41 @@ export function validate(
   );
 }
 
+function checked(
+  workspace: ModelWorkspace,
+  file: string | undefined,
+): Result.Result<Checked, readonly string[]> {
+  const named = namedModel(workspace, file);
+  return Result.orElse(
+    Result.map(readNamed(workspace, file), (reading): Checked => ({
+      ...reportedReading(reading),
+      divergences: reading.divergences,
+    })),
+    (refusal) =>
+      named === undefined
+        ? Result.fail(refusal)
+        : Result.mapBoth(
+            readFileWith(named.workspace, named.file, readOrImport),
+            {
+              onFailure: renderWorkspaceFailure,
+              onSuccess: ({ path, revision, read }): Checked => ({
+                file: resultPath(workspace, path),
+                format: read.format,
+                revision,
+                divergences: read.divergences,
+              }),
+            },
+          ),
+  );
+}
+
 /** The check as the lines its text result carries. */
 export function renderValidation(result: ValidateResult): readonly string[] {
   return [
     ...renderReading(result),
-    `reads: yes, as ${result.format}`,
+    importFormatSchema.safeParse(result.format).success
+      ? `reads: only through saer_new \`import\`, as ${result.format}`
+      : `reads: yes, as ${result.format}`,
     'divergences:',
     ...(result.counts.matched === result.counts.returned
       ? [renderDivergences(result.divergences)]

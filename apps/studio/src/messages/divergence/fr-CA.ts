@@ -120,4 +120,70 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   'tmbom-data-set-dropped':
     'Jeu de données « {name} » : sur aucun magasin de données, non lu',
   'field-not-retained': 'Champ {path} : non lu',
+  'counted-kind': '{kind} : {count}',
+  'kept-kind': '{line}. Réenregistrer ce fichier n’en perd rien.',
+  'kind-assumption-unrecorded': 'Hypothèses',
+  'kind-note-name-dropped': 'Noms de textes, une fois par diagramme',
+  'kind-scope-marking-dropped':
+    'Marquages hors périmètre, une fois par diagramme',
+  'kind-links-dropped': 'Enregistrements qui perdent leurs liens',
+  'kind-tags-dropped': 'Enregistrements qui perdent leurs étiquettes',
+  'kind-accents-dropped': 'Accentuations',
+  'kind-accent-unknown': 'Accentuations d’éléments inconnues',
+  'kind-assumption-element-links-unknown':
+    'Hypothèses liées à des éléments absents du fichier',
+  'kind-size-raised': 'Tailles augmentées au minimum du format',
+  'kind-threat-attachment-stray':
+    'Rattachements de menaces sans place dans le format',
+  'kind-threat-unplaceable': 'Menaces entières',
+  'kind-threat-model-link-dropped': 'Rattachements de menaces au modèle entier',
+  'kind-threat-split-across-elements':
+    'Menaces copiées sous plusieurs éléments',
+  'kind-element-split-across-diagrams':
+    'Éléments copiés sur chacun de leurs diagrammes',
+  'kind-flow-end-drawn-away-freed':
+    'Extrémités de flux devenues libres, une fois par diagramme',
+  'kind-relationships-off-diagram-dropped':
+    'Éléments qui perdent leurs liens vers d’autres diagrammes, une fois par diagramme',
+  'kind-threat-category-unnamed':
+    'Menaces dont la catégorie est personnalisée à la réouverture',
+  'kind-mitigation-records-merged':
+    'Menaces dont les mesures deviennent une seule sans titre',
+  'kind-mitigation-title-merged':
+    'Menaces dont le titre de la mesure est désormais dans le texte',
+  'kind-mitigation-empty-dropped': 'Mesures vides, une fois par menace',
+  'kind-mitigation-status-dropped':
+    'États de mesures différents à la réouverture, une fois par menace',
+  'kind-mitigation-unlinked': 'Mesures entières',
+  'kind-mitigation-split-across-threats':
+    'Mesures copiées sur plusieurs menaces',
+  'kind-threat-status-unmapped': 'Menaces dont l’état est inconnu',
+  'kind-threat-severity-unmapped': 'Menaces dont la gravité est inconnue',
+  'kind-threat-category-eop-suit':
+    'Menaces avec une carte Elevation of Privilege',
+  'kind-threat-category-unmapped':
+    'Menaces dont la catégorie est lue comme personnalisée',
+  'kind-key-undeclared': 'Clés non lues',
+  'kind-otm-threat-split': 'Copies de menaces pour d’autres occurrences',
+  'kind-otm-threat-status-unmapped':
+    'États de menaces lus comme ouverts et gardés dans les descriptions',
+  'kind-otm-mitigation-split': 'Copies de mesures pour d’autres occurrences',
+  'kind-otm-mitigation-status-retained':
+    'États de mesures lus comme proposés et gardés dans les descriptions',
+  'kind-otm-mitigation-unlinked':
+    'Mesures sans menace, désormais des lignes de la description du modèle',
+  'kind-otm-assets-as-descriptions': 'Actifs, désormais des descriptions',
+  'kind-otm-components-as-processes':
+    'Types de composants, désormais des processus',
+  'kind-tmbom-control-proposed':
+    'États de contrôles lus comme proposés et gardés dans les descriptions',
+  'kind-tmbom-control-unlinked':
+    'Contrôles sans menace, désormais des lignes de la description du modèle',
+  'kind-tmbom-flow-fields-as-prose':
+    'Chiffrement et sensibilité des flux, désormais du texte de description',
+  'kind-tmbom-data-set-as-prose':
+    'Jeux de données, désormais du texte sur leurs magasins de données',
+  'kind-tmbom-data-set-dropped':
+    'Jeux de données sur aucun magasin de données, non lus',
+  'kind-field-not-retained': 'Champs non lus',
 });

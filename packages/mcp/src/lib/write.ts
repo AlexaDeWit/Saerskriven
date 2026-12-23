@@ -1,6 +1,6 @@
 import {
+  divergenceKinds,
   divergenceLines,
-  divergenceSchema,
   escapedForTerminal,
   featureText,
   quotedForTerminal,
@@ -26,7 +26,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
-import { divergenceOutputSchema } from './divergence-output.js';
+import { divergenceKindsSchema } from './divergence-output.js';
 import { fileArgumentSchema } from './path-arguments.js';
 import { readingSchema, renderReading, savedVersion } from './reading.js';
 import { revisionOf } from './revision.js';
@@ -108,12 +108,7 @@ export const revisionArgumentSchema = fileArgumentSchema.extend({
 
 /** What every write tool reports about the file it produced. */
 export const writeReportSchema = readingSchema.extend({
-  divergences: z.array(divergenceSchema),
-});
-
-/** {@link writeReportSchema} as a write tool advertises it. */
-export const writeReportOutputSchema = writeReportSchema.extend({
-  divergences: z.array(divergenceOutputSchema),
+  divergences: divergenceKindsSchema,
 });
 
 /** {@link writeReportSchema} as the value a write tool builds. */
@@ -124,7 +119,9 @@ export function renderWriteReport(report: WriteReport): readonly string[] {
   return [
     ...renderReading(report),
     'divergences:',
-    renderDivergences(report.divergences),
+    ...(report.divergences.length === 0
+      ? [renderDivergences([])]
+      : report.divergences.map(({ text }) => text)),
   ];
 }
 
@@ -143,7 +140,7 @@ export function movedToVersion3Lines(moved: boolean): readonly string[] {
 /**
  * `model` as a new native YAML file at the path a call names, refused where
  * the path is outside every permitted directory or taken. `carried`
- * divergences come before the codec's own.
+ * divergences come before the codec's own, all of them grouped by kind.
  */
 export function createdModel(
   workspace: ModelWorkspace,
@@ -166,7 +163,12 @@ export function createdModel(
               format: 'saerskriven-yaml',
               ...savedVersion('saerskriven-yaml', model),
               revision,
-              divergences: [...carried, ...written.divergences],
+              divergences: [
+                ...divergenceKinds(
+                  [...carried, ...written.divergences],
+                  'kinds',
+                ),
+              ],
             }),
           ),
         ),

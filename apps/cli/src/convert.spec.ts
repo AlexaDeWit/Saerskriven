@@ -1,4 +1,7 @@
 import {
+  divergenceKinds,
+  divergenceLines,
+  importModel,
   readAnyFormat,
   readLimits,
   saerskrivenYamlCodec,
@@ -206,6 +209,33 @@ describe('convert', () => {
     expect(outcome.code).toEqual(0);
     expect(readBack(outcome.out).format).toEqual('saerskriven-yaml');
     expect(outcome.err).toContain('warning: ');
+  });
+
+  it('reports a conversion by kind, and one line per entry where the full report is asked for', () => {
+    const file = testDataPath('tmbom/example.json');
+    const every = Result.getOrThrow(
+      importModel(readFileSync(file, 'utf8')),
+    ).divergences;
+    const heading =
+      'warning: the file and the model do not correspond exactly.';
+    const kinds = convert(file, toYaml).err.trimEnd().split('\n');
+    const full = convert(file, { ...toYaml, report: 'full' });
+
+    expect(full.err).toBe(
+      `${[heading, ...divergenceLines(every)].join('\n')}\n`,
+    );
+    expect(kinds).toEqual([
+      heading,
+      ...divergenceKinds(every, 'kinds').map(({ text }) => text),
+      'Pass --report full to list each one with the record it is about.',
+    ]);
+    expect(kinds.length).toBeLessThan(every.length);
+  });
+
+  it('does not offer the full report where no line stands for several entries', () => {
+    const file = fixtureFile(directory, 'single.yaml', undeclaredKeyYaml);
+
+    expect(convert(file, toYaml).err).not.toContain('--report');
   });
 
   it('refuses a TM-BOM file its import refuses, with the import reason', () => {

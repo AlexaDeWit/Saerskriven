@@ -14,11 +14,12 @@ import { Result } from 'effect';
 import { formatNames } from '../format-names.js';
 import type { StudioMessageId } from '../messages/catalogues.js';
 import {
-  lossLines,
+  lossGroups,
   openSectionOf,
   openSections,
   reportedDivergence,
   type Loss,
+  type LossGroup,
   type OpenSection,
   type ReportedDivergence,
 } from '../messages/divergence/text.js';
@@ -255,17 +256,17 @@ const openHeadings = {
 
 const savedHeading = 'reports.saved' satisfies StudioMessageId;
 
-/** One heading of a report, as the message that words it, and the lines under it. */
+/** One heading of a report, as the message that words it, and what it lists. */
 export type ReportSection = {
   readonly heading: (typeof openHeadings)[OpenSection] | typeof savedHeading;
-  readonly lines: readonly string[];
+  readonly groups: readonly LossGroup[];
 };
 
 /**
  * A report as headings with their lines in the caller's language, and no
  * heading without a line. A save has one heading. An open has one for what
- * the read converted and one for what the studio does not show, and lines
- * that read the same are counted under their own heading. The caller supplies
+ * the read converted and one for what the studio does not show, and losses
+ * are grouped by kind under their own heading. The caller supplies
  * the translator so a component rewords a standing report on a change of
  * locale.
  */
@@ -279,7 +280,7 @@ export function reportSections(
   ): ReportSection[] =>
     listed.length === 0
       ? []
-      : [{ heading, lines: lossLines(t, model, listed) }];
+      : [{ heading, groups: lossGroups(t, model, listed) }];
   return occasion === 'save'
     ? under(savedHeading, losses)
     : openSections.flatMap((section) =>

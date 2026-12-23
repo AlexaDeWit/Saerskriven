@@ -10,6 +10,7 @@ import {
   expandThreat,
   flowTargets,
   foundRecords,
+  openFile,
   openMenu,
   openModelPanel,
   openPanelActions,
@@ -24,6 +25,7 @@ import {
   startFlow,
   storefront,
   threatPanel,
+  tmbomFile,
 } from './studio.fixtures.js';
 
 type Look = { readonly name: string; readonly picture: string };
@@ -155,6 +157,14 @@ test(
       page.getByRole('region', { name: 'Threat register' }),
     ).toBeVisible();
     await keep('Threat register');
+
+    await openFile(page, tmbomFile);
+    const report = page.getByTestId('loss-report');
+    await expect(report.locator('summary').first()).toBeVisible();
+    await keep('What opening a file changed');
+    await report.locator('summary').first().click();
+    await expect(report.locator('details[open] li').first()).toBeVisible();
+    await keep('One kind of change, opened');
 
     const width = testInfo.project.name === 'phone' ? 'phone' : 'desktop';
     await drawSheet(

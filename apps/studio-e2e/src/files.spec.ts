@@ -24,6 +24,7 @@ import {
   runFromMenu,
   savedFile,
   storefront,
+  tmbomFile,
   twoDiagramsFile,
 } from './studio.fixtures.js';
 
@@ -108,7 +109,7 @@ test('after a TM-BOM file opens, Save asks through the save picker with YAML und
 }) => {
   await page.addInitScript(stubSavePicker, savePicker);
   await openPlaceholder(page);
-  await chooseFile(page, 'tmbom/example.json');
+  await chooseFile(page, tmbomFile);
   await expect(menuButton(page)).toHaveAccessibleName('Menu, unsaved changes');
 
   await runFromMenu(page, 'Save');

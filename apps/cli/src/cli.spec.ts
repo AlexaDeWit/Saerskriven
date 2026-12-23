@@ -155,6 +155,16 @@ describe('the arguments as the outcome they ask for', () => {
     ).resolves.toEqual(convert(model, { to: 'threat-dragon', out: '-' }));
   });
 
+  it('hands convert the report it was asked for, and refuses any other', async () => {
+    const asked = ['convert', model, '--to', 'threat-dragon', '--out', '-'];
+    await expect(runCli([...asked, '--report', 'full'])).resolves.toEqual(
+      convert(model, { to: 'threat-dragon', out: '-', report: 'full' }),
+    );
+    await expect(runCli([...asked, '--report', 'some'])).resolves.toMatchObject(
+      { code: 2, out: '' },
+    );
+  });
+
   it('hands convert --drop-undeclared as the opt-in to drop keys', async () => {
     await expect(
       runCli([

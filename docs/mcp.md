@@ -406,14 +406,16 @@ overview table alone, one row per threat in number order, paged with
 `offset` (`form` `overview` rather than `whole`), and its text says which
 filters narrow it.
 
-The `divergences` report answers whether a file reads at all, and reports
-every place the file and the model do not correspond exactly. A file no format
-claims comes back as an error result naming the formats that were tried, and
-a file a format claims and refuses comes back naming the path inside the
-document of every issue the schema raised. A Saerskriven YAML file stating a
-version above those this release reads comes back naming that version and the
-versions read, and saying to upgrade saer, as it does from every tool that
-reads a file. Its list of divergences is paged with `offset`
+The `divergences` report answers whether a file reads at all, and reports every
+place the file and the model do not correspond exactly. A file no format claims
+comes back as an error result naming the formats that were tried, and a file a
+format claims and refuses comes back naming the path inside the document of
+every issue the schema raised. A Saerskriven YAML file stating a version above
+those this release reads comes back naming that version and the versions read,
+and saying to upgrade saer, as it does from every tool that reads a file. An
+OTM or TM-BOM file, which only `saer_new` `import` reads, answers with what
+that import reports, one entry each, and its `reads` line says so. The list of
+divergences is paged with `offset`
 ([how long a result is](#how-long-a-result-is)).
 
 The `compare` report reads two Saerskriven YAML models, `file` and `other`,
@@ -476,9 +478,11 @@ default dialect, the bound of 1,000,000 on every coordinate and size, which no
 drawing reaches, and a description repeated word for word within one schema,
 kept where it first appears. The server still checks every argument against
 the whole schema, so a coordinate past the bound is refused, naming it. The
-output schemas do not spell out each of the hundred divergence codes: a host
-is told a divergence's `code` and that its facts follow it, and the result's
-text words each one in full.
+output schemas of `saer_overview` and `saer_report`, and the `dropped` list of
+`saer_change`, do not spell out each divergence code: a host is told a
+divergence's `code` and that its facts follow it, and the result's text words
+each one in full. What a write reports otherwise is a `code`, a `count` and a
+`text` ([what a write reports](#what-a-write-reports)).
 
 A spec holds the whole `tools/list`, output schemas included, within 110,000
 bytes, and the names, descriptions and input schemas within 12,000, about
@@ -520,29 +524,30 @@ visible by default. The model and threat register are unchanged.
 the format it is already in. Saerskriven YAML alone keeps everything the model
 holds. A Threat Dragon file refuses a batch that makes the model hold what it
 does not keep as designed, and names what a write of it still rounds in the
-result's divergences ([what each format keeps](formats.md)). A Saerskriven
-YAML file is written as version 2 while version 2 holds the model, and as
-version 3 once it does not ([which version a
-save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
-moves a file read as version 1 or 2 to version 3 says so in the result under
-`movedToVersion3` and in a line of its text, since a release that reads only
-versions 1 and 2 refuses the file from then on. The batch is all or nothing:
-the changes go onto one parsed model in the order given, and the first one the
-model refuses stops the batch, so nothing is written and the result names the
-index of the change that was refused and what the model said. A change that
-takes a mitigation's last threat link, or an assumption's last threat link,
-element link and model link, away removes the record with it, and the result
-names each record the batch culled under `culled`. A threat's references are
-its element attachments and its model link (`appliesToModel`). A change that
-takes a threat's last reference away (a `put` of the threat whose `elements`
-leave out the last element it attaches to and whose `appliesToModel` is false,
-or the `remove` of the last element it attaches to where it does not apply to
-the model) removes the threat with it and everything that removal cascades to,
-and the result names each such threat under `culledThreats`. A threat that
-applies to the model stays when its last attachment goes, and a threat the
-file already held with no reference stays. `culled` and `culledThreats` list,
-once each, what the file held before the batch that the batch culled, and
-leave out what a `remove` deleted and what the batch added.
+result's [divergences](#what-a-write-reports)
+([what each format keeps](formats.md)). A Saerskriven YAML file is written as
+version 2 while version 2 holds the model, and as version 3 once it does not
+([which version a save writes](saerskriven-yaml.md#which-version-a-save-writes)).
+A batch that moves a file read as version 1 or 2 to version 3 says so in the
+result under `movedToVersion3` and in a line of its text, since a release that
+reads only versions 1 and 2 refuses the file from then on. The batch is all or
+nothing: the changes go onto one parsed model in the order given, and the
+first one the model refuses stops the batch, so nothing is written and the
+result names the index of the change that was refused and what the model said.
+A change that takes a mitigation's last threat link, or an assumption's last
+threat link, element link and model link, away removes the record with it, and
+the result names each record the batch culled under `culled`. A threat's
+references are its element attachments and its model link (`appliesToModel`).
+A change that takes a threat's last reference away (a `put` of the threat
+whose `elements` leave out the last element it attaches to and whose
+`appliesToModel` is false, or the `remove` of the last element it attaches to
+where it does not apply to the model) removes the threat with it and
+everything that removal cascades to, and the result names each such threat
+under `culledThreats`. A threat that applies to the model stays when its last
+attachment goes, and a threat the file already held with no reference stays.
+`culled` and `culledThreats` list, once each, what the file held before the
+batch that the batch culled, and leave out what a `remove` deleted and what
+the batch added.
 
 A reference may name an element or a threat that a later change of the same
 batch adds (a flow's end is not such a reference: it attaches only to an
@@ -620,17 +625,17 @@ Saerskriven YAML file keeps everything, so it refuses nothing on these terms.
 TM-BOM or Threat Dragon file, `file`, into one
 ([what each format becomes](studio.md#otm-and-tm-bom)): a Threat Dragon file
 as the model it reads as, with what the file held beyond the model in its
-divergences. An import takes its metadata from the file it converts, so it
-refuses `title`, `owner`, `description` and `contributors`. `target` is where
-it writes, by default the source beside itself under its stem with `.yaml`,
-or with `.saerskriven.yaml` where the source already ends in `.yaml`, as a
-TM-BOM or OTM file in YAML can, so the default never names the source, and a
-Saerskriven YAML source is refused, since it needs no conversion. It is
-written as version 3 where the converted model has an element, a dataflow
-included, on more than one diagram
-([which version](saerskriven-yaml.md#which-version-a-save-writes)), and says
-so under `movedToVersion3` and in a line, as `saer_change` does. Both actions
-refuse a path that is already taken.
+[divergences](#what-a-write-reports). An import takes its metadata from the
+file it converts, so it refuses `title`, `owner`, `description` and
+`contributors`. `target` is where it writes, by default the source beside
+itself under its stem with `.yaml`, or with `.saerskriven.yaml` where the
+source already ends in `.yaml`, as a TM-BOM or OTM file in YAML can, so the
+default never names the source, and a Saerskriven YAML source is refused,
+since it needs no conversion. It is written as version 3 where the converted
+model has an element, a dataflow included, on more than one diagram ([which
+version](saerskriven-yaml.md#which-version-a-save-writes)), and says so under
+`movedToVersion3` and in a line, as `saer_change` does. Both actions refuse a
+path that is already taken.
 
 A read refuses a file past 8 MiB in UTF-8, and `saer_change` and `saer_new`
 both refuse a write whose output would be past that size, leaving the file as
@@ -1255,6 +1260,22 @@ studio does them:
 - Copying elements. The studio copies, cuts and pastes a selection, and no
   change here does.
 - A dry run. A batch the model accepts is written.
+
+#### What a write reports
+
+`saer_change` and `saer_new` report under `divergences` what the write or the
+import changed or dropped, grouped by kind, in the text and in
+`structuredContent` alike. Each entry has the kind's `code`, the `count` of
+divergences it stands for, and a `text`. An entry with a count of 1 names its
+record; one with more counts the records and names none. To list each one:
+
+- For an import, call `saer_report` `divergences` on the file it converted. The
+  import's text names that call where it counted several.
+- For a change, pass `report` `full` with it, which gives every divergence an
+  entry of its own. A change already made cannot be asked again, so the text of
+  a result that counted several says so for the next one.
+
+A refusal, and the list `dropped`, name each key and accent whatever the kind.
 
 ## Resources and prompts
 

@@ -80,7 +80,7 @@ const reportEntries = (): readonly Element[] => [
 ];
 
 const reportLists = (): readonly Element[] => [
-  ...screen.getByTestId('loss-report').querySelectorAll('ul'),
+  ...screen.getByTestId('loss-report').querySelectorAll(':scope > ul'),
 ];
 
 const reportHeadings = (): readonly (string | null | undefined)[] =>
@@ -642,10 +642,16 @@ describe('opening', () => {
       .present.threats.find(({ id }) => id === 'threat-card');
     const t = inLocale('en-CA');
     expect(reportHeadings()).toEqual([t('reports.opened')]);
-    expect(entries).toHaveLength(3);
-    expect(entries[0]).toContain('unknownRoot');
-    expect(entries[1]).toContain('detail.unknownDetail');
-    expect(entries[2]).toBe(
+    expect(entries).toHaveLength(4);
+    expect(entries[0]).toContain(
+      t('divergence.counted-kind', {
+        kind: t('divergence.kind-key-undeclared'),
+        count: 2,
+      }),
+    );
+    expect(entries[1]).toContain('unknownRoot');
+    expect(entries[2]).toContain('detail.unknownDetail');
+    expect(entries[3]).toBe(
       t('divergence.kept', {
         line: t('divergence.line', {
           subject: t('divergence.subject-threat', {
@@ -716,6 +722,26 @@ describe('opening', () => {
       expect(notShown.textContent).not.toContain(t(conversion));
     },
   );
+
+  it('folds the losses of one kind under their count, closed until a person opens them', async () => {
+    const user = userEvent.setup();
+    mounted(specBridge({ offers: vendoredFile('tmbom/example.json') }));
+
+    await choose(user, 'Open');
+
+    const kind = inLocale('en-CA')('divergence.kind-field-not-retained');
+    const summary = await screen.findByText(
+      (text, element) =>
+        element?.tagName === 'SUMMARY' && text.startsWith(kind),
+    );
+    const folded = summary.closest('details');
+    const [, count] = /(\d+)$/u.exec(summary.textContent) ?? [];
+
+    expect(folded?.open).toBe(false);
+    expect(folded?.querySelectorAll('li')).toHaveLength(Number(count));
+    await user.click(summary);
+    expect(folded?.open).toBe(true);
+  });
 
   it('draws the report of each file opened in a row as new nodes, once: its notice, then each heading over its lines', async () => {
     mounted(specBridge());

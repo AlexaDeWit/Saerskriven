@@ -1,5 +1,6 @@
 import {
   escapedForTerminal,
+  groupsAny,
   importFormatSchema,
   readOrImport,
   quotedForTerminal,
@@ -10,7 +11,6 @@ import {
 import type { Model } from '@saerskriven/model';
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
-import { divergenceOutputSchema } from './divergence-output.js';
 import { pathReach } from './path-arguments.js';
 import {
   createdModel,
@@ -50,11 +50,6 @@ export const importResultSchema = writeReportSchema.extend({
     .describe(
       'Whether the converted model was written as Saerskriven YAML version 3, because it holds what version 2 cannot, such as an element on more than one diagram. A release that reads only versions 1 and 2 refuses the file whole.',
     ),
-});
-
-/** {@link importResultSchema} as the tool advertises it. */
-export const importOutputSchema = importResultSchema.extend({
-  divergences: z.array(divergenceOutputSchema),
 });
 
 export type ImportResult = z.infer<typeof importResultSchema>;
@@ -140,5 +135,10 @@ export function renderImport(result: ImportResult): readonly string[] {
     `converted: ${escapedForTerminal(result.source.file)} (${result.source.format})`,
     ...movedToVersion3Lines(result.movedToVersion3),
     ...renderWriteReport(result),
+    ...(groupsAny(result.divergences)
+      ? [
+          `Each one: saer_report \`divergences\` with file ${quotedForTerminal(result.source.file)}.`,
+        ]
+      : []),
   ];
 }

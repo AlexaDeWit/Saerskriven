@@ -1,7 +1,10 @@
 import {
+  divergenceKinds,
   divergenceLines,
+  divergenceReportSchema,
   divergenceSchema,
   featuresLostByEdit,
+  groupsAny,
   quotedForTerminal,
   retainedSource,
   unreadByThisVersion,
@@ -9,6 +12,7 @@ import {
   writtenSaerskrivenYamlVersion,
   type DetectedRead,
   type Divergence,
+  type DivergenceReport,
 } from '@saerskriven/formats';
 import {
   recordReferenceSchema,
@@ -70,6 +74,11 @@ export const editArgumentsSchema = revisionArgumentSchema.extend({
     .describe(
       'Whether to write a file holding what this version of saer cannot read, a key the wire schema does not declare or an accent value the model has no key for, dropping it. Left false, such a file is refused and nothing is written.',
     ),
+  report: divergenceReportSchema
+    .default('kinds')
+    .describe(
+      '`full` lists each divergence of the write, not one line per kind.',
+    ),
 });
 
 export type EditArguments = z.infer<typeof editArgumentsSchema>;
@@ -105,7 +114,6 @@ export const editResultSchema = writeReportSchema.extend({
 
 /** {@link editResultSchema} as the tool advertises it. */
 export const editOutputSchema = editResultSchema.extend({
-  divergences: z.array(divergenceOutputSchema),
   dropped: z
     .array(divergenceOutputSchema)
     .describe(editResultSchema.shape.dropped.description ?? ''),
@@ -136,6 +144,7 @@ export const changeArgumentsSchema = revisionArgumentSchema.extend({
   dropUndeclared: editArgumentsSchema.shape.dropUndeclared.describe(
     'Drop keys or accents this saer cannot read, rather than refuse the file.',
   ),
+  report: editArgumentsSchema.shape.report,
 });
 
 export type ChangeArguments = z.infer<typeof changeArgumentsSchema>;
@@ -163,6 +172,7 @@ function writtenBatch(
     readonly file?: string | undefined;
     readonly revision: string;
     readonly dropUndeclared: boolean;
+    readonly report: DivergenceReport;
   },
   steps: readonly EditStep[],
   noun: 'edit' | 'change',
@@ -202,7 +212,7 @@ function writtenBatch(
       }),
     ),
     Result.flatMap(({ read, batch, dropped }) =>
-      saved(workspace, read, batch.model, {
+      saved(workspace, read, batch.model, args.report, {
         applied: steps.length,
         culled: [...batch.culled],
         culledThreats: [...batch.culledThreats],
@@ -235,6 +245,9 @@ export function renderEdit(result: EditResult): readonly string[] {
       ? ['Nothing dropped.']
       : divergenceLines(result.dropped)),
     ...renderWriteReport(result),
+    ...(groupsAny(result.divergences)
+      ? ['To list each one, a change takes `report` `full`.']
+      : []),
   ];
 }
 
@@ -305,6 +318,7 @@ function saved(
   workspace: ModelWorkspace,
   read: ReadModelFile,
   model: Model,
+  report: DivergenceReport,
   batch: Pick<
     EditResult,
     | 'applied'
@@ -327,7 +341,7 @@ function saved(
           ...savedVersion(read.read.format, model),
           revision,
           ...batch,
-          divergences: [...written.divergences],
+          divergences: [...divergenceKinds(written.divergences, report)],
         }),
       ),
     ),

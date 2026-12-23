@@ -104,7 +104,7 @@ export const reportDescription = [
   'The long views of a model, each paged with `offset` at about 4k tokens.',
   '`register`: the Markdown threat register, which filters narrow.',
   '`coverage`: what is analyzed, per diagram, or one `section`.',
-  '`divergences`: every place the file and the model do not correspond.',
+  '`divergences`: every place the file and the model do not correspond, or what an import of an OTM or TM-BOM file changes or drops.',
   '`compare`: records two Saerskriven YAML models hold under one id with different fields.',
   'To look something up, use saer_find and saer_get.',
 ].join(' ');

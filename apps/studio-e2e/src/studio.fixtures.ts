@@ -102,6 +102,9 @@ export const twoDiagramsFile = 'saerskriven/two-diagrams.yaml';
 /** A Threat Dragon file under `test-data` that uses every construct the format carries, for a spec that opens one through the picker. */
 export const featureCompleteFile = 'threat-dragon/feature-complete.json';
 
+/** The TM-BOM file of the test data, whose import reports the most. */
+export const tmbomFile = 'tmbom/example.json';
+
 /** Waits until `target` has held focus over two consecutive readings. */
 export const focusSettled = async (target: Locator): Promise<void> => {
   let before = false;

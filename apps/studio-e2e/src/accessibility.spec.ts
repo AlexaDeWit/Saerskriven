@@ -23,6 +23,7 @@ import {
   nameField,
   nodeNamed,
   openFallback,
+  openFile,
   openMenu,
   openModelPanel,
   openPlaceholder,
@@ -40,6 +41,7 @@ import {
   storefront,
   tabTo,
   threatPanel,
+  tmbomFile,
   twoDiagrams,
 } from './studio.fixtures.js';
 
@@ -309,6 +311,23 @@ test('the studio carries no violation with the menu open', async ({ page }) => {
   await expect(menuItem(page, 'Discard changes and open')).toBeVisible();
 
   await audit(page, 'showing the menu asking before it opens a file');
+});
+
+test('the studio carries no violation while a report folds the losses of one kind, or shows them', async ({
+  page,
+}) => {
+  await openFile(page, tmbomFile);
+  const kind = page.getByTestId('loss-report').locator('summary').first();
+  await expect(kind).toBeVisible();
+
+  await audit(page, 'showing kinds of loss folded');
+
+  await kind.click();
+  await expect(
+    page.getByTestId('loss-report').locator('details[open] li').first(),
+  ).toBeVisible();
+
+  await audit(page, 'showing a kind of loss opened');
 });
 
 test('the list of a relationship carries no violation, whole or with no match', async ({

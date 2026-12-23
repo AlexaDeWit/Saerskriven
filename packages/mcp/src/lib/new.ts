@@ -4,16 +4,11 @@ import { createArgumentsSchema, createModel } from './create.js';
 import {
   importArgumentsSchema,
   importIntoModel,
-  importOutputSchema,
   importResultSchema,
   renderImport,
 } from './import.js';
 import { pathReach } from './path-arguments.js';
-import {
-  renderWriteReport,
-  writeReportOutputSchema,
-  writeReportSchema,
-} from './write.js';
+import { renderWriteReport, writeReportSchema } from './write.js';
 import type { ModelWorkspace } from './workspace.js';
 
 const actions = ['create', 'import'] as const;
@@ -50,18 +45,11 @@ export const newResultSchema = z.object({
   imported: importResultSchema.optional(),
 });
 
-/** {@link newResultSchema} as the tool advertises it. */
-export const newOutputSchema = z.object({
-  action: z.enum(actions),
-  created: writeReportOutputSchema.optional(),
-  imported: importOutputSchema.optional(),
-});
-
 export type NewResult = z.infer<typeof newResultSchema>;
 
 export const newDescription = [
   'Write a new model file at a free path, never replacing one. `create` starts an empty Saerskriven YAML model named `title`, which saer_change fills.',
-  '`import` converts an Open Threat Model, TM-BOM or Threat Dragon file into Saerskriven YAML, one way; read the divergences it reports. Convert a Threat Dragon file before a change it cannot keep, such as a link, a tag or an assumption.',
+  '`import` converts an Open Threat Model, TM-BOM or Threat Dragon file into Saerskriven YAML, one way; its divergences say, by kind, what changed or was dropped. Convert a Threat Dragon file before a change it cannot keep, such as a link, a tag or an assumption.',
 ].join(' ');
 
 /** The new file `action` writes, or the lines refusing it. */

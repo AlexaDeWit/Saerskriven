@@ -100,4 +100,65 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
     'Data set "{name}": now text on its stores, no longer shared',
   'tmbom-data-set-dropped': 'Data set "{name}": on no store, not read',
   'field-not-retained': 'Field {path}: not read',
+  'counted-kind': '{kind}: {count}',
+  'kept-kind': '{line}. Saving back keeps them.',
+  'kind-assumption-unrecorded': 'Assumptions',
+  'kind-note-name-dropped': 'Names of texts, once per diagram',
+  'kind-scope-marking-dropped': 'Out-of-scope markings, once per diagram',
+  'kind-links-dropped': 'Records whose links are lost',
+  'kind-tags-dropped': 'Records whose tags are lost',
+  'kind-accents-dropped': 'Accents',
+  'kind-accent-unknown': 'Unknown accents on elements',
+  'kind-assumption-element-links-unknown':
+    'Assumptions linked to elements missing from the file',
+  'kind-size-raised': "Sizes raised to the format's smallest",
+  'kind-threat-attachment-stray':
+    'Threat attachments the format has no place for',
+  'kind-threat-unplaceable': 'Whole threats',
+  'kind-threat-model-link-dropped': 'Threat attachments to the whole model',
+  'kind-threat-split-across-elements': 'Threats copied under several elements',
+  'kind-element-split-across-diagrams':
+    'Elements copied onto each of their diagrams',
+  'kind-flow-end-drawn-away-freed':
+    'Flow ends that become free ends, once per diagram',
+  'kind-relationships-off-diagram-dropped':
+    'Elements whose links to other diagrams are lost, once per diagram',
+  'kind-threat-category-unnamed':
+    'Threats whose category reopens as a custom one',
+  'kind-mitigation-records-merged':
+    'Threats whose mitigations become one without a title',
+  'kind-mitigation-title-merged':
+    'Threats whose mitigation title is now part of the text',
+  'kind-mitigation-empty-dropped': 'Empty mitigations, once per threat',
+  'kind-mitigation-status-dropped':
+    'Mitigation statuses that reopen as another, once per threat',
+  'kind-mitigation-unlinked': 'Whole mitigations',
+  'kind-mitigation-split-across-threats':
+    'Mitigations copied onto several threats',
+  'kind-threat-status-unmapped': 'Threats with an unknown status',
+  'kind-threat-severity-unmapped': 'Threats with an unknown severity',
+  'kind-threat-category-eop-suit':
+    'Threats with an Elevation of Privilege card',
+  'kind-threat-category-unmapped':
+    'Threats whose category is read as a custom one',
+  'kind-key-undeclared': 'Keys not read',
+  'kind-otm-threat-split': 'Threat copies for other occurrences',
+  'kind-otm-threat-status-unmapped':
+    'Threat statuses read as open and kept in the descriptions',
+  'kind-otm-mitigation-split': 'Mitigation copies for other occurrences',
+  'kind-otm-mitigation-status-retained':
+    'Mitigation statuses read as proposed and kept in the descriptions',
+  'kind-otm-mitigation-unlinked':
+    'Mitigations on no threat, now lines of the model description',
+  'kind-otm-assets-as-descriptions': 'Assets, now descriptions',
+  'kind-otm-components-as-processes': 'Component types, now processes',
+  'kind-tmbom-control-proposed':
+    'Control statuses read as proposed and kept in the descriptions',
+  'kind-tmbom-control-unlinked':
+    'Controls on no threat, now lines of the model description',
+  'kind-tmbom-flow-fields-as-prose':
+    'Flow encryption and sensitivity, now description text',
+  'kind-tmbom-data-set-as-prose': 'Data sets, now text on their stores',
+  'kind-tmbom-data-set-dropped': 'Data sets on no store, not read',
+  'kind-field-not-retained': 'Fields not read',
 });
