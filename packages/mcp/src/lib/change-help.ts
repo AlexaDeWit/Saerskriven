@@ -59,7 +59,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
   element: [
     'A new element takes `kind`, `name` (empty only for a flow or a text note), `diagram`, which draws it last, and, by its kind, `placement`, `shape`, or `source` and `target`.',
     'A flow end attaches only to an actor, process or store its diagram draws, never to the element at the other end; `away` draws an end on an element this diagram does not draw.',
-    'A box boundary holds what is drawn wholly inside it; `containedElements`, `crossingFlows` and `trustBoundaryIds` add what the drawing does not show.',
+    'A box boundary holds what is drawn wholly inside it, and a curve nothing; `containedElements`, `crossingFlows` and `trustBoundaryIds` add what the drawing does not show.',
     'A held element takes any field its kind has but `placement`, `source` and `target`: move it with place_element, move_element, reconnect_flow or set_flow_end_position. Its kind and id never change. False, empty text and empty lists are recorded values.',
     lists,
     '`accent` `none` clears it.',

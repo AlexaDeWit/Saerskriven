@@ -277,9 +277,11 @@ with `linkCount` where an element or a threat holds links, and `detailed` adds
 the complete model record, including an element's description, links,
 out-of-scope reason, geometry, flow direction, security facts and declared
 relationships, or a threat's prose, its `links` and the mitigation and
-assumption records linked to it. Use `element` for an exact element-id
-lookup. Element queries also search ids, protocol, privilege level and
-declared relationship ids.
+assumption records linked to it. A page of detailed threats gives each record
+in full once, on the first threat that carries it, and a later threat names it
+under `recordsAbove`. Use `element` for an exact element-id lookup. Element
+queries also search ids, protocol, privilege level and declared relationship
+ids.
 
 The structural filters match exact ids, where `query` matches a substring and
 so finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several

@@ -1,10 +1,12 @@
 import { escapedForTerminal, quotedForTerminal } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
+  assumptionIdSchema,
   assumptionSchema,
   elementIdSchema,
   linksOf,
   linksSchema,
+  mitigationIdSchema,
   mitigationSchema,
   recordsLinkedTo,
   severitySchema,
@@ -60,6 +62,12 @@ export const threatDetailSchema = threatRowSchema.extend({
   links: linksSchema,
   mitigations: z.array(mitigationSchema).optional(),
   assumptions: z.array(assumptionSchema).optional(),
+  recordsAbove: z
+    .array(z.union([mitigationIdSchema, assumptionIdSchema]))
+    .optional()
+    .describe(
+      'The ids of the other mitigations and assumptions linked to the threat, which an earlier threat of this page gives in full.',
+    ),
 });
 
 /** One threat as a search carries it. */
@@ -93,6 +101,35 @@ export function threatDetail(threat: Threat, model: Model): ThreatDetail {
     mitigations: recordsLinkedTo(model.mitigations, threat.id),
     assumptions: recordsLinkedTo(model.assumptions, threat.id),
   };
+}
+
+/**
+ * The rows of one page with each mitigation and assumption in full on the
+ * first row that carries it alone. Every later row names it by its id in
+ * `recordsAbove`.
+ */
+export function recordsOnce(
+  rows: readonly ThreatDetail[],
+): readonly ThreatDetail[] {
+  const given = new Set<string>();
+  const isNew = ({ id }: { readonly id: string }) => !given.has(id);
+  return rows.map((row) => {
+    const mitigations = row.mitigations ?? [];
+    const assumptions = row.assumptions ?? [];
+    const linked = [...mitigations, ...assumptions];
+    const above = linked.filter((record) => !isNew(record));
+    const once =
+      above.length === 0
+        ? row
+        : {
+            ...row,
+            mitigations: mitigations.filter(isNew),
+            assumptions: assumptions.filter(isNew),
+            recordsAbove: above.map(({ id }) => id),
+          };
+    linked.forEach(({ id }) => given.add(id));
+    return once;
+  });
 }
 
 /**
@@ -193,5 +230,8 @@ function detailLines(row: ThreatDetail): readonly string[] {
       );
       return [`assumption ${heading}`, ...elements];
     }),
+    ...(row.recordsAbove === undefined
+      ? []
+      : [`and, given in full above: ${quotedList(row.recordsAbove)}`]),
   ];
 }

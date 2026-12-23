@@ -30,6 +30,7 @@ import {
 } from './search.js';
 import {
   categoryName,
+  recordsOnce,
   renderThreat,
   threatDetail,
   threatDetailSchema,
@@ -175,11 +176,14 @@ function found(
       ...reportedReading(reading),
       counts: page.counts,
       response_format: args.response_format,
-      threats: page.rows.map((threat) =>
+      threats:
         args.response_format === 'detailed'
-          ? threatDetail(threat, reading.model)
-          : threatRow(threat, reading.model),
-      ),
+          ? [
+              ...recordsOnce(
+                page.rows.map((threat) => threatDetail(threat, reading.model)),
+              ),
+            ]
+          : page.rows.map((threat) => threatRow(threat, reading.model)),
     }),
     renderThreatSearch,
   );

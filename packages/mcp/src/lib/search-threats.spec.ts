@@ -8,6 +8,7 @@ import {
   everyRecordTree,
   featureCompleteWorkspace,
   refusalOf,
+  sharedRecordsTree,
   treeHolding,
   twoDiagramsWorkspace,
 } from './read-tools.fixtures.js';
@@ -286,6 +287,50 @@ describe('a detailed row of a threat carrying both record kinds', () => {
         ),
       ]),
     );
+  });
+});
+
+describe('a page of detailed threats that share records', () => {
+  const shared = sharedRecordsTree();
+
+  const page = (offset?: number) =>
+    answerOf(searchThreats(shared, { offset, response_format: 'detailed' }));
+
+  const recordsOf = ({ threats }: ReturnType<typeof page>) =>
+    threats.map((row) => ({
+      full: [...(row.mitigations ?? []), ...(row.assumptions ?? [])].map(
+        ({ id }) => id,
+      ),
+      above: row.recordsAbove,
+    }));
+
+  it('gives a record in full once, and names it by id on every later row', () => {
+    expect(recordsOf(page())).toEqual([
+      { full: ['shared-mitigation', 'shared-assumption'], above: undefined },
+      { full: [], above: ['shared-mitigation', 'shared-assumption'] },
+      {
+        full: ['own-mitigation'],
+        above: ['shared-mitigation', 'shared-assumption'],
+      },
+    ]);
+  });
+
+  it('gives the record in full again on a page of its own', () => {
+    expect(recordsOf(page(2))).toEqual([
+      {
+        full: ['shared-mitigation', 'own-mitigation', 'shared-assumption'],
+        above: undefined,
+      },
+    ]);
+  });
+
+  it('says in its text which records stand above', () => {
+    expect(
+      renderThreatSearch(page()).filter((line) => line.includes('above')),
+    ).toEqual([
+      '    and, given in full above: "shared-mitigation", "shared-assumption"',
+      '    and, given in full above: "shared-mitigation", "shared-assumption"',
+    ]);
   });
 });
 
