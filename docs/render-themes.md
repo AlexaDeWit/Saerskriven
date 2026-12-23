@@ -161,8 +161,9 @@ heading by their original depth. Levels beyond H6 clamp to H6, flattening the
 remaining hierarchy while keeping every heading's text.
 
 Title omission and heading levels never change the `threat-<number>` and
-`model-assumptions` anchors or the links to them. These controls apply to both Markdown modes. Other output formats ignore
-Markdown embedding options and report that limitation.
+`model-assumptions` anchors or the links to them. These controls apply to both
+Markdown modes. Other output formats ignore Markdown embedding options and
+report that limitation.
 
 ## Zola inclusion
 

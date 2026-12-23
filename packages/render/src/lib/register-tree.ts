@@ -356,7 +356,9 @@ function assumptionSectionOf(context: SectionContext): AssumptionSection {
         place: {
           target: assumptionsTarget,
           label: messages.t('register.quoted', { text: title }),
-          within: messages.t('register.quoted', { text: group.label }),
+          within: messages.t('register.quoted', {
+            text: headingText(group.label),
+          }),
         },
       })),
   };
@@ -687,7 +689,7 @@ function openingWords(written: string, context: SectionContext): Text[] {
       type: 'root',
       children: proseContent(written, context, recordNesting),
     } satisfies Root,
-    ['paragraph', 'heading', 'tableCell', 'code', 'html'],
+    ['paragraph', 'heading', 'tableCell', 'code'],
     (node) => {
       const words = wordsOf(node).trim();
       if (words.length > 0) {

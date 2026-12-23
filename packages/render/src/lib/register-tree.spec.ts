@@ -121,6 +121,7 @@ describe('registerDocument', () => {
       ['a code block', '```\nufw deny 22\n```', 'ufw deny 22'],
       ['a table', '| Port |\n| --- |\n| 22 |', 'Port'],
       ['an HTML comment', '<!-- locked -->', '<!-- locked -->'],
+      ['after an HTML comment', '<!-- locked -->\n\nZones.', 'Zones.'],
       ['an image', '![Trust zones](zones.png)', 'Trust zones'],
       ['an unnamed image', '![](zones.png)\n\nZones.', 'Zones.'],
       ['a definition', '[zones]: zones.png', '[zones]: zones.png'],

@@ -1154,6 +1154,7 @@ describe.each(translatedLocales)('the register in %s', (locale) => {
         .join(''),
     );
     expect(written).not.toContain('(see ');
+    expect(written).not.toMatch(/« | »/u);
   });
 
   it('keeps the en-CA tree, only reworded', () => {
