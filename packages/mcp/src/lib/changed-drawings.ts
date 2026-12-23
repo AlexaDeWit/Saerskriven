@@ -1,6 +1,10 @@
 import {
+  layoutDiagram,
+  type CanvasEdge,
+  type CanvasNode,
+} from '@saerskriven/canvas';
+import {
   diagramIdSchema,
-  elementsById,
   type Diagram,
   type ElementId,
   type Model,
@@ -20,88 +24,64 @@ export type ChangedDrawing = z.infer<typeof changedDrawingSchema>;
 
 /**
  * The diagrams `after` draws otherwise than `before` did, each with the
- * problems {@link drawingChecks} finds on it now. An accent moves nothing, so
- * a change of accents alone is not one, and neither is an empty diagram. The
- * elements of the diagram that a box lists as contained count, since the
- * checks hold the drawing to that list.
+ * problems {@link drawingChecks} finds on it now. What counts is what the
+ * checks read: where the layout puts each element, line and label, the names
+ * and texts it shows, and which of its elements a box lists as contained. So
+ * an open threat on a flow counts, since its badge widens the flow's label,
+ * and paint does not: an accent, a mark for out of scope, or a badge on an
+ * element. An empty diagram is not one either.
  */
 export function changedDrawings(
   before: Model,
   after: Model,
 ): readonly ChangedDrawing[] {
-  const drawn = drawings(before);
-  const changed = [...drawings(after)].filter(
-    ([id, { shown }]) => drawn.get(id)?.shown !== shown,
+  const drawn = new Map(
+    before.diagrams.map((diagram) => [diagram.id, shownOn(diagram, before)]),
   );
-  const problems = problemsOf(
-    drawingChecks({
-      ...after,
-      diagrams: changed.map(([, { diagram }]) => diagram),
-    }),
+  const changed = after.diagrams.filter(
+    (diagram) =>
+      diagram.placements.length > 0 &&
+      drawn.get(diagram.id) !== shownOn(diagram, after),
   );
-  return changed.map(([id]) => ({
+  const problems = problemsOf(drawingChecks({ ...after, diagrams: changed }));
+  return changed.map(({ id }) => ({
     diagram: id,
     problems: problems.filter(({ entry }) => entry.diagram === id).length,
   }));
 }
 
-function drawings(
-  model: Model,
-): ReadonlyMap<
-  Diagram['id'],
-  { readonly diagram: Diagram; readonly shown: string }
-> {
-  const elements = elementsById(model.elements);
-  return new Map(
-    model.diagrams
-      .filter(({ placements }) => placements.length > 0)
-      .map((diagram) => [
-        diagram.id,
-        {
-          diagram,
-          shown: JSON.stringify(
-            diagram.placements.map(({ accent: _accent, ...placement }) => [
-              placement,
-              shownFacts(placement.element, elements, drawnOn(diagram)),
-            ]),
-          ),
-        },
-      ]),
+function shownOn(diagram: Diagram, model: Model): string {
+  const { nodes, edges, unplaced } = layoutDiagram(diagram, model);
+  const drawn = new Set([...nodes, ...edges].map(({ id }) => id));
+  const boxes = new Set(
+    nodes.filter(({ kind }) => kind === 'boundary-box').map(({ id }) => id),
   );
+  return JSON.stringify([
+    nodes.map(unpainted),
+    edges.map(unpainted),
+    unplaced,
+    model.elements.flatMap((element) =>
+      element.kind === 'trust-boundary' && boxes.has(element.id)
+        ? [[element.id, containedIn(element.containedElements, drawn)]]
+        : [],
+    ),
+  ]);
 }
 
-function drawnOn({ placements }: Diagram): ReadonlySet<ElementId> {
-  return new Set(placements.map(({ element }) => element));
+function unpainted({
+  accent: _accent,
+  outOfScope: _outOfScope,
+  badge: _badge,
+  ...shown
+}: CanvasNode | CanvasEdge): object {
+  return shown;
 }
 
-function shownFacts(
-  id: ElementId,
-  elements: ReadonlyMap<ElementId, Model['elements'][number]>,
+function containedIn(
+  contained: readonly ElementId[] | undefined,
   drawn: ReadonlySet<ElementId>,
-): unknown {
-  const element = elements.get(id);
-  switch (element?.kind) {
-    case 'flow':
-      return [
-        element.name,
-        element.bidirectional,
-        ...[element.source, element.target].map((end) => [
-          end,
-          end.kind === 'attached' ? elements.get(end.element)?.name : undefined,
-        ]),
-      ];
-    case 'trust-boundary':
-      return [
-        element.name,
-        (element.containedElements ?? []).filter((held) => drawn.has(held)),
-      ];
-    case 'text':
-      return [element.name, element.text];
-    case 'actor':
-    case 'process':
-    case 'store':
-    case undefined:
-    default:
-      return element?.name;
-  }
+): readonly ElementId[] {
+  const ids = [...new Set(contained)].filter((id) => drawn.has(id));
+  ids.sort();
+  return ids;
 }

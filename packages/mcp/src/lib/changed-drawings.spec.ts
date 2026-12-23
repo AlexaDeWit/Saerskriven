@@ -16,6 +16,14 @@ const drawingsAfter = (
   return changedDrawings(before, model);
 };
 
+const listing = (containedElements: string[]) =>
+  ({
+    op: 'put',
+    record: 'element',
+    id: 'payments-zone',
+    containedElements,
+  }) as const;
+
 describe('the drawings a batch changed', () => {
   it('names the diagram an element moved on, with the problems it has now', () => {
     const [store] = editableModel.diagrams.flatMap(({ placements }) =>
@@ -75,6 +83,57 @@ describe('the drawings a batch changed', () => {
         sharedModel,
       ).map(({ diagram }) => diagram),
     ).toEqual(['overview', 'payments']);
+  });
+
+  it('names a diagram whose flow an open threat now stands on, since its badge widens the label', () => {
+    const threat = {
+      op: 'put',
+      record: 'threat',
+      id: 'threat-new',
+      title: 'New',
+      category: 'STRIDE/tampering',
+      severity: 'high',
+      status: 'open',
+      description: '',
+    } as const;
+    expect(
+      drawingsAfter([{ ...threat, elements: ['sign-in'] }], sharedModel).map(
+        ({ diagram }) => diagram,
+      ),
+    ).toEqual(['overview']);
+  });
+
+  it('names a diagram whose box lists other contained elements, and none for a curve or another order', () => {
+    const curved = (['overview', 'payments'] as const).map(
+      (diagram) =>
+        ({
+          op: 'set_boundary_shape',
+          element: 'payments-zone',
+          diagram,
+          shape: {
+            kind: 'curve',
+            waypoints: [
+              { x: 0, y: 0 },
+              { x: 10, y: 400 },
+            ],
+          },
+        }) as const,
+    );
+    const { model } = Result.getOrThrow(
+      applySteps(
+        sharedModel,
+        changeSteps(Result.getOrThrow(readChanges(curved))),
+      ),
+    );
+    expect(
+      drawingsAfter([listing(['payments-api'])], sharedModel).map(
+        ({ diagram }) => diagram,
+      ),
+    ).toEqual(['payments']);
+    expect(
+      drawingsAfter([listing(['card-vault', 'payments-api'])], sharedModel),
+    ).toEqual([]);
+    expect(drawingsAfter([listing([])], model)).toEqual([]);
   });
 
   it.each([
