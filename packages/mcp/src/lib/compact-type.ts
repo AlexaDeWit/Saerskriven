@@ -81,8 +81,8 @@ function fieldTexts(schema: JsonSchema): readonly string[] {
   const fields = Object.entries(propertiesOf(schema));
   const byType = new Map<string, string[]>();
   for (const [name, field] of [
-    ...fields.filter(([, field]) => 'const' in field),
-    ...fields.filter(([, field]) => !('const' in field)),
+    ...fields.filter(([, one]) => 'const' in one),
+    ...fields.filter(([, one]) => !('const' in one)),
   ]) {
     const type = compactType(field);
     byType.set(type, [

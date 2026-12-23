@@ -18,6 +18,7 @@ import {
   elementIdSchema,
   elementsToPlace,
   flowsToRoute,
+  givenTagsSchema,
   mergeElements,
   mergeOutcome,
   modelMetadataChangeSchema,
@@ -60,8 +61,6 @@ import {
   addedElement,
   addedElementSchema,
   consistentPropertyEdit,
-  keptLinksField,
-  keptTagsField,
   editedProperties,
   placementEditSchema,
   placementFor,
@@ -102,8 +101,8 @@ const onDiagramSchema = z.object({
 const drawnEditSchema = elementEditSchema.extend(onDiagramSchema.shape);
 
 /**
- * `add_*` and `replace_*` edits take whole records. Every other edit changes
- * only what it names. The threat, mitigation and assumption variants are
+ * The edits a `saer_change` batch comes to. `add_*` and `replace_*` edits take
+ * whole records. Every other edit changes only what it names. The threat, mitigation and assumption variants are
  * {@link registerEditSchemas}.
  */
 export const modelEditSchema = z.discriminatedUnion('op', [
@@ -156,8 +155,7 @@ export const modelEditSchema = z.discriminatedUnion('op', [
   }),
   elementEditSchema.extend(elementDetailsChangeSchema.shape).extend({
     op: z.literal('set_element_details'),
-    links: keptLinksField,
-    tags: keptTagsField,
+    tags: givenTagsSchema.optional(),
   }),
   onDiagramSchema.extend({
     op: z.literal('set_accent'),
@@ -212,11 +210,6 @@ export const modelEditSchema = z.discriminatedUnion('op', [
 
 /** One edit of a batch. */
 export type ModelEdit = z.infer<typeof modelEditSchema>;
-
-/** Edit names follow the schema so tool documentation cannot omit a variant. */
-export const editOps: readonly ModelEdit['op'][] = modelEditSchema.options.map(
-  (option) => option.shape.op.value,
-);
 
 /** Which edit of a batch the server or the model refused, and why. */
 export type RefusedEdit = {
@@ -279,7 +272,9 @@ export type EditStep = (
 ) => Result.Result<readonly ModelEdit[], OperationFailure | EditFailure>;
 
 /**
- * Applies a batch in order and returns its first refusal. An edit may store
+ * Applies a batch in order, each step expanded against the model the steps
+ * before it produced, and returns its first refusal under the index of its
+ * step, whichever of the step's edits was refused. An edit may store
  * an id that names something a later edit of the batch adds: whether each
  * stored id names something is checked once the last edit has run, and a
  * reference that still names nothing refuses the batch at the edit that
@@ -290,21 +285,6 @@ export type EditStep = (
  * both cases where the model the batch started from held it. `merged`
  * reports each `merge_elements` edit in order, read from the model the edit
  * applied to. The caller owns file writes.
- */
-export function applyEdits(
-  model: Model,
-  edits: readonly ModelEdit[],
-): Result.Result<AppliedBatch, RefusedEdit> {
-  return applySteps(
-    model,
-    edits.map((edit) => () => Result.succeed([edit])),
-  );
-}
-
-/**
- * {@link applyEdits} over steps, each expanded against the model the steps
- * before it produced. A refusal names the step's index, whichever of its
- * edits was refused.
  */
 export function applySteps(
   model: Model,
@@ -450,16 +430,14 @@ function referenceHolder(model: Model, issue: ParseIssue): ReferenceHolder {
   }
 }
 
-/** Which edit was refused and what was said of it, as lines for a result. */
+/** Which change was refused, with its op, and what was said of it, as lines for a result. */
 export function renderRefusedEdit(
   refused: RefusedEdit,
-  noun: 'edit' | 'change' = 'edit',
-  opAt?: (index: number) => string,
+  opAt: (index: number) => string,
 ): readonly string[] {
-  const op = opAt === undefined ? '' : ` (${opAt(refused.index)})`;
   return [
-    `The ${noun} at index ${String(refused.index)}${op} was refused, so none of the batch was applied and the file is as it was.`,
-    describeEditRefusal(refused.failure, noun),
+    `The change at index ${String(refused.index)} (${opAt(refused.index)}) was refused, so none of the batch was applied and the file is as it was.`,
+    describeEditRefusal(refused.failure),
   ];
 }
 

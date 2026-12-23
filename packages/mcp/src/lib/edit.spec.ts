@@ -19,7 +19,6 @@ import {
 import { Result } from 'effect';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { z } from 'zod';
 import { unclaimedFile } from '../fixtures.js';
 import {
   dragonFile,
@@ -34,14 +33,15 @@ import {
   undeclaredYaml,
   unknownAccentYaml,
   unknownNoteAccentYaml,
-  type EditInput,
 } from './edit.fixtures.js';
 import {
-  editArgumentsSchema,
-  editModel,
-  renderEdit,
-  type EditResult,
-} from './edit.js';
+  writeBatch,
+  type BatchInput,
+  type BatchOptions,
+  type EditInput,
+} from './batch.fixtures.js';
+import { readChanges } from './change.js';
+import { renderEdit, type EditResult } from './edit.js';
 import { getThreat } from './get-threat.js';
 import { referencingYaml } from './native-yaml.fixtures.js';
 import { describeOperationFailure } from './operation-failure.js';
@@ -88,16 +88,9 @@ const attempt = () => {
     edit: (
       file: string,
       revision: string,
-      edits: readonly EditInput[],
-      options: Pick<
-        z.input<typeof editArgumentsSchema>,
-        'dropUndeclared' | 'report'
-      > = {},
-    ) =>
-      editModel(
-        workspace,
-        editArgumentsSchema.parse({ file, revision, edits, ...options }),
-      ),
+      edits: readonly BatchInput[],
+      options: Pick<BatchOptions, 'dropUndeclared' | 'report'> = {},
+    ) => writeBatch(workspace, { file, revision, ...options }, edits),
   };
 };
 
@@ -129,7 +122,7 @@ describe('what a refused edit leaves on disk', () => {
     readonly name: string;
     readonly file: string;
     readonly revision: (attempted: ReturnType<typeof attempt>) => string;
-    readonly edits: readonly EditInput[];
+    readonly edits: readonly BatchInput[];
     readonly phrase: string;
     readonly lines: number;
   }>([
@@ -166,23 +159,27 @@ describe('what a refused edit leaves on disk', () => {
       revision: (attempted) => revisionIn(attempted, modelFile),
       edits: [
         {
-          op: 'set_threat_details',
-          threat: 'threat-tamper-order',
+          op: 'put',
+          record: 'threat',
+          id: 'threat-tamper-order',
           title: 'Order tampering on the way to the API',
         },
         {
-          op: 'set_mitigation_details',
-          mitigation: 'mitigation-tls',
+          op: 'put',
+          record: 'mitigation',
+          id: 'mitigation-tls',
           prose: 'Terminate TLS at the API.',
         },
         {
-          op: 'set_assumption_details',
-          assumption: 'assumption-managed-db',
+          op: 'put',
+          record: 'assumption',
+          id: 'assumption-managed-db',
           prose: 'The order database encrypts its backups.',
         },
         {
-          op: 'set_assumption_details',
-          assumption: 'assumption-absent',
+          op: 'put',
+          record: 'assumption',
+          id: 'assumption-absent',
           prose: 'Nothing to reword.',
         },
       ],
@@ -769,7 +766,7 @@ describe('what add_assumption writes', () => {
   });
 });
 
-const onDb = (applied: readonly EditInput[]) => {
+const onDb = (applied: readonly BatchInput[]) => {
   const attempted = attempt();
   const result = attempted.edit(
     modelFile,
@@ -806,31 +803,29 @@ describe('what an assumption linking elements writes', () => {
   it('refuses a link to an element the model does not hold once the batch ends, and writes nothing', () => {
     const { attempted, result } = onDb([
       {
-        op: 'link_assumption_to_element',
-        assumption: 'assumption-managed-db',
-        element: 'element-absent',
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        elements: ['element-absent'],
       },
     ]);
     expect(Result.isFailure(result)).toBe(true);
     expect(heldModel(attempted)?.assumptions[0]?.elements).toEqual([]);
   });
 
-  it('keeps the element links on a replace that leaves `elements` out', () => {
+  it('keeps the element links on a put that leaves `elements` out', () => {
     const { attempted } = onDb([
       {
-        op: 'link_assumption_to_element',
-        assumption: 'assumption-managed-db',
-        element: 'element-db',
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        elements: ['element-db'],
       },
       {
-        op: 'replace_assumption',
-        assumption: {
-          id: 'assumption-managed-db',
-          prose: 'The order database encrypts its disks.',
-          status: 'invalidated',
-          threats: ['threat-tamper-order'],
-          appliesToModel: false,
-        },
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        status: 'invalidated',
       },
     ]);
     expect(heldModel(attempted)?.assumptions[0]).toMatchObject({
@@ -842,14 +837,16 @@ describe('what an assumption linking elements writes', () => {
   it('culls an assumption whose last reference was the element removed, and names it', () => {
     const { result } = onDb([
       {
-        op: 'link_assumption_to_element',
-        assumption: 'assumption-managed-db',
-        element: 'element-db',
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        elements: ['element-db'],
       },
       {
-        op: 'unlink_assumption',
-        assumption: 'assumption-managed-db',
-        threat: 'threat-tamper-order',
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        threats: [],
       },
       { op: 'remove_element', element: 'element-db' },
     ]);
@@ -877,9 +874,10 @@ describe('a mitigation shared between threats and unlinked from both', () => {
   const linked = attempted.edit(modelFile, revisionIn(attempted, modelFile), [
     replay,
     {
-      op: 'link_mitigation',
-      mitigation: 'mitigation-tls',
-      threat: 'threat-replay',
+      op: 'put',
+      record: 'mitigation',
+      id: 'mitigation-tls',
+      threats: ['threat-tamper-order', 'threat-replay'],
     },
   ]);
   const readOn = (ref: string) =>
@@ -890,10 +888,11 @@ describe('a mitigation shared between threats and unlinked from both', () => {
   const unlinked = attempted.edit(
     modelFile,
     revisionIn(attempted, modelFile),
-    ['threat-tamper-order', 'threat-replay'].map((threat): EditInput => ({
-      op: 'unlink_mitigation',
-      mitigation: 'mitigation-tls',
-      threat,
+    [['threat-replay'], []].map((threats): BatchInput => ({
+      op: 'put',
+      record: 'mitigation',
+      id: 'mitigation-tls',
+      threats,
     })),
   );
 
@@ -917,16 +916,27 @@ describe('an assumption applied to the model and unlinked', () => {
       ({ id }) => id === 'assumption-managed-db',
     );
   const applied = attempted.edit(modelFile, revisionIn(attempted, modelFile), [
-    { op: 'link_assumption_to_model', assumption: 'assumption-managed-db' },
     {
-      op: 'unlink_assumption',
-      assumption: 'assumption-managed-db',
-      threat: 'threat-tamper-order',
+      op: 'put',
+      record: 'assumption',
+      id: 'assumption-managed-db',
+      appliesToModel: true,
+    },
+    {
+      op: 'put',
+      record: 'assumption',
+      id: 'assumption-managed-db',
+      threats: [],
     },
   ]);
   const kept = managedDb();
   const taken = attempted.edit(modelFile, revisionIn(attempted, modelFile), [
-    { op: 'unlink_assumption_from_model', assumption: 'assumption-managed-db' },
+    {
+      op: 'put',
+      record: 'assumption',
+      id: 'assumption-managed-db',
+      appliesToModel: false,
+    },
   ]);
 
   it('stays in the file and is named nowhere once its last threat link goes', () => {
@@ -942,22 +952,24 @@ describe('an assumption applied to the model and unlinked', () => {
   });
 });
 
-describe('a link op naming what the model does not hold', () => {
-  const refusals: readonly EditInput[] = [
+describe('a link to what the model does not hold', () => {
+  const refusals: readonly (BatchInput & { readonly record?: string })[] = [
     {
-      op: 'link_mitigation',
-      mitigation: 'mitigation-absent',
-      threat: 'threat-tamper-order',
+      op: 'put',
+      record: 'mitigation',
+      id: 'mitigation-absent',
+      threats: ['threat-tamper-order'],
     },
     {
-      op: 'link_assumption',
-      assumption: 'assumption-managed-db',
-      threat: 'threat-absent',
+      op: 'put',
+      record: 'assumption',
+      id: 'assumption-managed-db',
+      threats: ['threat-tamper-order', 'threat-absent'],
     },
   ];
 
   for (const refused of refusals) {
-    it(`refuses ${refused.op} and writes nothing`, () => {
+    it(`refuses one on a held or a new ${String(refused.record)} and writes nothing`, () => {
       const attempted = attempt();
       const before = attempted.bytes(modelFile);
       const outcome = attempted.edit(
@@ -967,7 +979,7 @@ describe('a link op naming what the model does not hold', () => {
       );
       expect(
         Result.isFailure(outcome) ? outcome.failure[0] : undefined,
-      ).toContain('index 1 was refused');
+      ).toContain('index 1 (put) was refused');
       expect(attempted.bytes(modelFile)).toEqual(before);
     });
   }
@@ -986,16 +998,18 @@ describe('what a status edit does to the flags a search reads', () => {
     const attempted = attempt();
     attempted.edit(modelFile, revisionIn(attempted, modelFile), [
       {
-        op: 'set_threat_status',
-        threat: 'threat-tamper-order',
+        op: 'put',
+        record: 'threat',
+        id: 'threat-tamper-order',
         status: 'mitigated',
       },
     ]);
     const flagged = flagsOf(attempted);
     attempted.edit(modelFile, revisionIn(attempted, modelFile), [
       {
-        op: 'set_mitigation_status',
-        mitigation: 'mitigation-tls',
+        op: 'put',
+        record: 'mitigation',
+        id: 'mitigation-tls',
         status: 'implemented',
       },
     ]);
@@ -1019,8 +1033,9 @@ describe('what a status edit does to the flags a search reads', () => {
       [
         addedBackups({ appliesToModel: true }),
         {
-          op: 'set_assumption_status',
-          assumption: 'assumption-backups',
+          op: 'put',
+          record: 'assumption',
+          id: 'assumption-backups',
           status: 'invalidated',
         },
       ],
@@ -1071,10 +1086,11 @@ describe('the records and threats a batch culls', () => {
     const applied = attempted.edit(
       modelFile,
       revisionIn(attempted, modelFile),
-      ['element-api', 'element-order-flow'].map((element): EditInput => ({
-        op: 'detach_threat',
-        threat: 'threat-tamper-order',
-        element,
+      [['element-order-flow'], []].map((elements): BatchInput => ({
+        op: 'put',
+        record: 'threat',
+        id: 'threat-tamper-order',
+        elements,
       })),
     );
     expect(
@@ -1149,11 +1165,7 @@ describe('the records and threats a batch culls', () => {
     const refused = refusalOf(
       attempted.edit(modelFile, revisionIn(attempted, modelFile), [
         replacedTamperOrder([]),
-        {
-          op: 'set_threat_severity',
-          threat: 'threat-tamper-order',
-          severity: 'low',
-        },
+        { op: 'remove_threat', threat: 'threat-tamper-order' },
       ]),
     );
     expect(refused.join('\n')).toContain('index 1');
@@ -1169,9 +1181,10 @@ describe('the records and threats a batch culls', () => {
       revisionIn(attempted, modelFile),
       [
         {
-          op: 'detach_threat',
-          threat: 'threat-tamper-order',
-          element: 'element-api',
+          op: 'put',
+          record: 'threat',
+          id: 'threat-tamper-order',
+          elements: ['element-order-flow'],
         },
         { op: 'remove_threat', threat: 'threat-tamper-order' },
       ],
@@ -1575,18 +1588,14 @@ describe('what links write', () => {
     expect(attempted.bytes(modelFile).toString()).not.toContain('links:');
   });
 
-  it('adds a mitigation with links, keeps them on a replace that leaves them out, and takes them off with []', () => {
+  it('adds a mitigation with links, keeps them on a put that leaves them out, and takes them off with []', () => {
     const attempted = attempt();
-    const replaced = (links?: readonly (typeof source)[]): EditInput => ({
-      op: 'replace_mitigation',
-      mitigation: {
-        id: 'mitigation-audit-log',
-        title: 'Audit log, reviewed',
-        prose: '',
-        status: 'implemented',
-        threats: ['threat-tamper-order'],
-        ...(links === undefined ? {} : { links: [...links] }),
-      },
+    const replaced = (links?: readonly (typeof source)[]): BatchInput => ({
+      op: 'put',
+      record: 'mitigation',
+      id: 'mitigation-audit-log',
+      title: 'Audit log, reviewed',
+      ...(links === undefined ? {} : { links: [...links] }),
     });
     const added = addedMitigation('threat-tamper-order');
     attempted.edit(modelFile, revisionIn(attempted, modelFile), [
@@ -1612,38 +1621,22 @@ describe('what links write', () => {
     attempted.edit(modelFile, revisionIn(attempted, modelFile), [
       secondThreatWith([ticket]),
       {
-        op: 'replace_threat',
-        threat: {
-          id: 'threat-replayed-order',
-          title: 'Replayed order, reworded',
-          category: { methodology: 'STRIDE', category: 'spoofing' },
-          severity: 'high',
-          status: 'open',
-          description: '',
-          elements: ['element-api'],
-          appliesToModel: false,
-        },
+        op: 'put',
+        record: 'threat',
+        id: 'threat-replayed-order',
+        title: 'Replayed order, reworded',
       },
       {
-        op: 'replace_assumption',
-        assumption: {
-          id: 'assumption-managed-db',
-          prose: 'The order database encrypts its disks.',
-          status: 'valid',
-          threats: ['threat-tamper-order'],
-          links: [source],
-          appliesToModel: false,
-        },
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        links: [source],
       },
       {
-        op: 'replace_assumption',
-        assumption: {
-          id: 'assumption-managed-db',
-          prose: 'Reworded.',
-          status: 'valid',
-          threats: ['threat-tamper-order'],
-          appliesToModel: false,
-        },
+        op: 'put',
+        record: 'assumption',
+        id: 'assumption-managed-db',
+        prose: 'Reworded.',
       },
     ]);
     const model = heldModel(attempted);
@@ -1662,18 +1655,17 @@ describe('what links write', () => {
     ['white space', 'https://git.test/a b'],
   ])('refuses a link holding %s before anything runs', (_, url) => {
     expect(
-      editArgumentsSchema.safeParse({
-        file: modelFile,
-        revision: staleRevision,
-        edits: [
+      refusalOf(
+        readChanges([
           {
-            op: 'set_element_details',
-            element: 'element-db',
+            op: 'put',
+            record: 'element',
+            id: 'element-db',
             links: [{ label: 'Source', url }],
           },
-        ],
-      }).success,
-    ).toBe(false);
+        ]),
+      )[1],
+    ).toMatch(/^links\.0\.url: /u);
   });
 
   it('refuses links in a Threat Dragon file', () => {
@@ -1731,7 +1723,7 @@ describe('what tags write', () => {
     expect(attempted.bytes(modelFile).toString()).not.toContain('tags:');
   });
 
-  it('adds a threat with tags and keeps them on a replace that leaves them out', () => {
+  it('adds a threat with tags and keeps them on a put that leaves them out', () => {
     const attempted = attempt();
     const added = secondThreatWith([]);
     attempted.edit(modelFile, revisionIn(attempted, modelFile), [
@@ -1739,17 +1731,10 @@ describe('what tags write', () => {
         ? { ...added, threat: { ...added.threat, tags: ['team', ' team'] } }
         : added,
       {
-        op: 'replace_threat',
-        threat: {
-          id: 'threat-replayed-order',
-          title: 'Replayed order, reworded',
-          category: { methodology: 'STRIDE', category: 'spoofing' },
-          severity: 'high',
-          status: 'open',
-          description: '',
-          elements: ['element-api'],
-          appliesToModel: false,
-        },
+        op: 'put',
+        record: 'threat',
+        id: 'threat-replayed-order',
+        title: 'Replayed order, reworded',
       },
     ]);
     const replayed = () =>
@@ -1768,14 +1753,17 @@ describe('what tags write', () => {
     ['more than 64 characters', 'a'.repeat(65)],
   ])('refuses a tag of %s before anything runs', (_, tag) => {
     expect(
-      editArgumentsSchema.safeParse({
-        file: modelFile,
-        revision: staleRevision,
-        edits: [
-          { op: 'set_element_details', element: 'element-db', tags: [tag] },
-        ],
-      }).success,
-    ).toBe(false);
+      refusalOf(
+        readChanges([
+          {
+            op: 'put',
+            record: 'element',
+            id: 'element-db',
+            tags: [tag],
+          },
+        ]),
+      )[1],
+    ).toMatch(/^tags\.0: /u);
   });
 
   it('refuses tags in a Threat Dragon file', () => {

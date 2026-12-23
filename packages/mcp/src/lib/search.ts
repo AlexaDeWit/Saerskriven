@@ -30,11 +30,6 @@ export const searchArgumentsSchema = fileArgumentSchema.extend({
     ),
 });
 
-export type SearchPage = Pick<
-  z.infer<typeof searchArgumentsSchema>,
-  'response_format' | 'offset'
->;
-
 export const searchLimits = { concise: 50, detailed: 20 } as const;
 
 /** Pagination counts. `nextOffset` exists only when matches remain. */
@@ -52,14 +47,6 @@ export type LimitedRows<Row> = {
   readonly rows: readonly Row[];
   readonly counts: SearchCounts;
 };
-
-/** Slice a page without changing match order. */
-export function limitedRows<Row>(
-  matched: readonly Row[],
-  page: SearchPage,
-): LimitedRows<Row> {
-  return pageOf(matched, page.offset ?? 0, searchLimits[page.response_format]);
-}
 
 /**
  * The page of `matched` from `offset`: at most `limit` rows, and only as many

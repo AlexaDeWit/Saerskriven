@@ -21,7 +21,7 @@ import {
   importIntoModel,
   renderImport,
 } from './import.js';
-import { editArgumentsSchema, editModel } from './edit.js';
+import { changeArgumentsSchema, changeModel } from './edit.js';
 import { revisionOf } from './revision.js';
 import { validate, type ValidateResult } from './validate.js';
 import { openWorkspace } from './workspace.js';
@@ -199,13 +199,18 @@ describe('converting a Threat Dragon file', () => {
     expect(Result.getOrUndefined(readAnyFormat(text))?.format).toBe(
       'saerskriven-yaml',
     );
-    const edited = editModel(
+    const edited = changeModel(
       workspace,
-      editArgumentsSchema.parse({
+      changeArgumentsSchema.parse({
         file: 'dragon.yaml',
         revision: revisionOf(Buffer.from(text)),
-        edits: [
-          { op: 'set_element_details', element: 'store-archive', tags: ['v2'] },
+        changes: [
+          {
+            op: 'put',
+            record: 'element',
+            id: 'store-archive',
+            tags: ['v2'],
+          },
         ],
       }),
     );

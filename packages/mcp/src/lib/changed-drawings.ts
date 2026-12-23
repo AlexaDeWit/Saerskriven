@@ -80,6 +80,10 @@ function shownFacts(element: Model['elements'][number] | undefined): unknown {
       return [element.name, element.containedElements];
     case 'text':
       return [element.name, element.text];
+    case 'actor':
+    case 'process':
+    case 'store':
+    case undefined:
     default:
       return element?.name;
   }

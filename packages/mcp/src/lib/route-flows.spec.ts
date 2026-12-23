@@ -9,23 +9,20 @@ import {
   modelWith,
 } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
+import { applyBatch, type EditInput } from './batch.fixtures.js';
 import { drawingChecks } from './drawing-checks.js';
 import { editableModel } from './edit.fixtures.js';
-import { applyEdits, modelEditSchema, type ModelEdit } from './edits.js';
-import type { EditInput } from './edit.fixtures.js';
+import { modelEditSchema } from './edits.js';
 import { largeModel, ownModel } from './large-model.fixtures.js';
 
-const everyDiagram = (model: Model): ModelEdit[] =>
+const everyDiagram = (model: Model): EditInput[] =>
   model.diagrams.map((diagram) => ({
     op: 'route_flows',
     diagram: diagram.id,
   }));
 
-const parsed = (edits: readonly unknown[]): ModelEdit[] =>
-  edits.map((edit) => modelEditSchema.parse(edit));
-
-const edited = (model: Model, edits: readonly unknown[]): Model =>
-  Result.getOrThrow(applyEdits(model, parsed(edits))).model;
+const edited = (model: Model, edits: readonly EditInput[]): Model =>
+  Result.getOrThrow(applyBatch(model, edits)).model;
 
 const flowPlacements = (model: Model): Map<string, unknown> =>
   new Map(
@@ -143,7 +140,7 @@ describe('the flows route_flows routes', () => {
     ).toEqual([]);
   });
 
-  it.each([
+  it.each<[string, EditInput, string]>([
     [
       'a diagram the model does not hold',
       { op: 'route_flows', diagram: 'diagram-ghost' },
@@ -181,8 +178,8 @@ describe('the flows route_flows routes', () => {
       },
       'NotFlowAnchor',
     ],
-  ] as const)('refuses %s', (_case, edit, tag) => {
-    const outcome = applyEdits(editableModel, parsed([edit]));
+  ])('refuses %s', (_case, edit, tag) => {
+    const outcome = applyBatch(editableModel, [edit]);
     expect(
       Result.isFailure(outcome) ? outcome.failure.failure._tag : undefined,
     ).toBe(tag);

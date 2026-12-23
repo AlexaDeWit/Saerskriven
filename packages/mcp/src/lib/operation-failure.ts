@@ -47,13 +47,12 @@ export const EditFailure = Data.taggedEnum<EditFailure>();
 /** What the server or the model said about a refused edit, as one line. */
 export function describeEditRefusal(
   failure: OperationFailure | EditFailure,
-  noun: 'edit' | 'change' = 'edit',
 ): string {
   if (EditFailure.$is('AmbiguousDiagram')(failure)) {
-    return `More than one diagram has the title ${quotedForTerminal(failure.name)} (${failure.diagramIds.map((id) => quotedForTerminal(id)).join(', ')}), and none has it as its id, so name the one this ${noun} changes by its id.`;
+    return `More than one diagram has the title ${quotedForTerminal(failure.name)} (${failure.diagramIds.map((id) => quotedForTerminal(id)).join(', ')}), and none has it as its id, so name the one to change by its id.`;
   }
   if (EditFailure.$is('UnresolvedReference')(failure)) {
-    return `After the last edit of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this ${noun} stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
+    return `After the last change of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this change stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
   }
   if (EditFailure.$is('RefusedChange')(failure)) {
     return `The change does not apply: ${failure.reason.replace(/\.$/u, '')}.`;

@@ -1,10 +1,10 @@
 import { withinBudget } from './budget.js';
 import {
   budgetedPage,
-  limitedRows,
   readOnLines,
   renderCounts,
   searchLimits,
+  type ResponseFormat,
 } from './search.js';
 
 const listing = Array.from(
@@ -12,11 +12,23 @@ const listing = Array.from(
   (unused, index) => index,
 );
 
+const pageFrom = (
+  matched: readonly number[],
+  page: { readonly response_format: ResponseFormat; readonly offset?: number },
+) =>
+  budgetedPage(
+    matched,
+    page.offset,
+    searchLimits[page.response_format],
+    (cut) => cut,
+    () => [],
+  );
+
 const narrowing = ['`status`', '`query`'];
 
 describe('one page of a listing', () => {
   it('starts at the first match where the call names no offset', () => {
-    expect(limitedRows(listing, { response_format: 'concise' })).toEqual({
+    expect(pageFrom(listing, { response_format: 'concise' })).toEqual({
       rows: listing.slice(0, searchLimits.concise),
       counts: {
         matched: listing.length,
@@ -29,8 +41,8 @@ describe('one page of a listing', () => {
   });
 
   it('carries the rest of the listing from the offset a cut page names', () => {
-    const first = limitedRows(listing, { response_format: 'concise' });
-    const next = limitedRows(listing, {
+    const first = pageFrom(listing, { response_format: 'concise' });
+    const next = pageFrom(listing, {
       response_format: 'concise',
       offset: first.counts.nextOffset,
     });
@@ -45,7 +57,7 @@ describe('one page of a listing', () => {
 
   it('names no next page for a listing that fills one page exactly', () => {
     expect(
-      limitedRows(listing.slice(0, searchLimits.concise), {
+      pageFrom(listing.slice(0, searchLimits.concise), {
         response_format: 'concise',
       }).counts,
     ).toEqual({
@@ -59,7 +71,7 @@ describe('one page of a listing', () => {
   it('names no next page for a page that ends at the last match', () => {
     const offset = listing.length - searchLimits.detailed;
     expect(
-      limitedRows(listing, { response_format: 'detailed', offset }).counts,
+      pageFrom(listing, { response_format: 'detailed', offset }).counts,
     ).toEqual({
       matched: listing.length,
       offset,
@@ -70,7 +82,7 @@ describe('one page of a listing', () => {
 
   it('carries nothing from an offset past the last match', () => {
     expect(
-      limitedRows(listing, { response_format: 'detailed', offset: 500 }).counts,
+      pageFrom(listing, { response_format: 'detailed', offset: 500 }).counts,
     ).toEqual({
       matched: listing.length,
       offset: 500,
@@ -82,7 +94,7 @@ describe('one page of a listing', () => {
 
 const rendered = (offset: number | undefined, format: 'concise' | 'detailed') =>
   renderCounts(
-    limitedRows(listing, { response_format: format, offset }).counts,
+    pageFrom(listing, { response_format: format, offset }).counts,
     format,
     narrowing,
   );
@@ -91,7 +103,7 @@ describe('the counts a text result opens with', () => {
   it('names the count alone for a whole listing', () => {
     expect(
       renderCounts(
-        limitedRows(listing.slice(0, 3), { response_format: 'concise' }).counts,
+        pageFrom(listing.slice(0, 3), { response_format: 'concise' }).counts,
         'concise',
         narrowing,
       ),
