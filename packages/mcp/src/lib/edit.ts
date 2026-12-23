@@ -4,6 +4,7 @@ import {
   divergenceReportSchema,
   divergenceSchema,
   featuresLostByEdit,
+  groupsAny,
   quotedForTerminal,
   retainedSource,
   unreadByThisVersion,
@@ -244,6 +245,9 @@ export function renderEdit(result: EditResult): readonly string[] {
       ? ['Nothing dropped.']
       : divergenceLines(result.dropped)),
     ...renderWriteReport(result),
+    ...(groupsAny(result.divergences)
+      ? ['To list each one, a change takes `report` `full`.']
+      : []),
   ];
 }
 

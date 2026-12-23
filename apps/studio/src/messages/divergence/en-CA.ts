@@ -122,15 +122,16 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
     'Elements copied onto each of their diagrams',
   'kind-flow-end-drawn-away-freed': 'Flow ends that become free ends',
   'kind-relationships-off-diagram-dropped':
-    'Elements whose links to other diagrams are lost',
+    'Drawn elements whose links to other diagrams are lost',
   'kind-threat-category-unnamed':
     'Threat categories that reopen as custom ones',
   'kind-mitigation-records-merged':
     'Threats whose mitigations become one without a title',
-  'kind-mitigation-title-merged': 'Mitigation titles, now part of the text',
-  'kind-mitigation-empty-dropped': 'Empty mitigations',
+  'kind-mitigation-title-merged':
+    'Threats whose mitigation title is now part of the text',
+  'kind-mitigation-empty-dropped': 'Empty mitigations, once per threat',
   'kind-mitigation-status-dropped':
-    'Mitigation statuses that reopen as another',
+    'Mitigation statuses that reopen as another, once per threat',
   'kind-mitigation-unlinked': 'Whole mitigations',
   'kind-mitigation-split-across-threats':
     'Mitigations copied onto each of their threats',
@@ -139,10 +140,10 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   'kind-threat-category-eop-suit': 'Elevation of Privilege cards',
   'kind-threat-category-unmapped': 'Threat categories read as custom ones',
   'kind-key-undeclared': 'Keys not read',
-  'kind-otm-threat-split': 'Threats copied for other occurrences',
+  'kind-otm-threat-split': 'Threat copies for other occurrences',
   'kind-otm-threat-status-unmapped':
     'Threat statuses read as open and kept in the descriptions',
-  'kind-otm-mitigation-split': 'Mitigations copied for other occurrences',
+  'kind-otm-mitigation-split': 'Mitigation copies for other occurrences',
   'kind-otm-mitigation-status-retained':
     'Mitigation statuses read as proposed and kept in the descriptions',
   'kind-otm-mitigation-unlinked':

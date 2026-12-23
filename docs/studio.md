@@ -188,10 +188,11 @@ what the model has no place for or holds less exactly than the file: keys the
 format's schema does not declare, the source fields of an OTM or TM-BOM file
 the model has no place for, and values such as a Threat Dragon Elevation of
 Privilege card. A line under that heading ends "Saving back keeps it." where a
-save to the same file keeps the value. Each line names a threat by its number and title, and
-anything else by the name the studio shows, and lines that read the same are
-shown once with their count. Several lines of one kind fold under a line naming
-the kind and how many there are, which opens to them. A report leaves out what loses nothing, such as a
+save to the same file keeps the value. Each line names a threat by its number
+and title, and anything else by the name the studio shows, and lines that read
+the same are shown once with their count. Several lines of one kind fold under
+a line naming the kind and how many there are, which opens to them. A report
+leaves out what loses nothing, such as a
 raised threat number mark, which the command line still prints. An OTM or
 TM-BOM report also leaves out a default or a layout Saerskriven supplied where
 the file held none, which `saer convert` and the MCP server still name. Nothing

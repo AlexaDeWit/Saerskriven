@@ -471,13 +471,21 @@ describe('what an applied edit writes', () => {
         shared,
         { report },
       );
-      return Result.getOrThrow(applied).divergences.filter(
-        ({ code }) => code === 'threat-split-across-elements',
-      );
+      return {
+        lastLine: textOf(applied).at(-1),
+        split: Result.getOrThrow(applied).divergences.filter(
+          ({ code }) => code === 'threat-split-across-elements',
+        ),
+      };
     };
 
-    const [kind, ...rest] = divergencesUnder('kinds');
-    const full = divergencesUnder('full');
+    const kinds = divergencesUnder('kinds');
+    const every = divergencesUnder('full');
+    const [kind, ...rest] = kinds.split;
+    const full = every.split;
+    const offer = 'To list each one, a change takes `report` `full`.';
+    expect(kinds.lastLine).toBe(offer);
+    expect(every.lastLine).not.toBe(offer);
     expect(rest).toEqual([]);
     expect(kind.count).toBe(full.length);
     expect(full.map(({ text }) => text)).toEqual([

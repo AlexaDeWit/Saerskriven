@@ -244,7 +244,7 @@ function convertCommand(program: Command, state: ParseState): void {
     )
     .option(
       '--report <kinds|full>',
-      'whether to name what the conversion changes or drops in one line per kind, the default, or one per record',
+      'whether to name what the conversion changes or drops in one line per kind, the default, or one line each',
     )
     .action((file: string, options: unknown) => {
       const parsed = convertOptionsSchema.safeParse(options);

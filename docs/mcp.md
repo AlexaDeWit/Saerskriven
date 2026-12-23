@@ -406,16 +406,16 @@ overview table alone, one row per threat in number order, paged with
 `offset` (`form` `overview` rather than `whole`), and its text says which
 filters narrow it.
 
-The `divergences` report answers whether a file reads at all, and reports
-every place the file and the model do not correspond exactly. A file no format
-claims comes back as an error result naming the formats that were tried, and
-a file a format claims and refuses comes back naming the path inside the
-document of every issue the schema raised. A Saerskriven YAML file stating a
-version above those this release reads comes back naming that version and the
-versions read, and saying to upgrade saer, as it does from every tool that
-reads a file. An OTM or TM-BOM file, which only `saer_new` `import` reads,
-answers with what that import reports, one entry each, and its `reads` line says
-so. The list of divergences is paged with `offset`
+The `divergences` report answers whether a file reads at all, and reports every
+place the file and the model do not correspond exactly. A file no format claims
+comes back as an error result naming the formats that were tried, and a file a
+format claims and refuses comes back naming the path inside the document of
+every issue the schema raised. A Saerskriven YAML file stating a version above
+those this release reads comes back naming that version and the versions read,
+and saying to upgrade saer, as it does from every tool that reads a file. An
+OTM or TM-BOM file, which only `saer_new` `import` reads, answers with what
+that import reports, one entry each, and its `reads` line says so. The list of
+divergences is paged with `offset`
 ([how long a result is](#how-long-a-result-is)).
 
 The `compare` report reads two Saerskriven YAML models, `file` and `other`,
@@ -478,9 +478,11 @@ default dialect, the bound of 1,000,000 on every coordinate and size, which no
 drawing reaches, and a description repeated word for word within one schema,
 kept where it first appears. The server still checks every argument against
 the whole schema, so a coordinate past the bound is refused, naming it. The
-output schemas do not spell out each of the hundred divergence codes: a host
-is told a divergence's `code` and that its facts follow it, and the result's
-text words each one in full.
+output schemas of `saer_overview` and `saer_report`, and the `dropped` list of
+`saer_change`, do not spell out each divergence code: a host is told a
+divergence's `code` and that its facts follow it, and the result's text words
+each one in full. What a write reports otherwise is a `code`, a `count` and a
+`text` ([what a write reports](#what-a-write-reports)).
 
 A spec holds the whole `tools/list`, output schemas included, within 110,000
 bytes, and the names, descriptions and input schemas within 12,000, about
@@ -1267,8 +1269,9 @@ record; one with more counts the records and names none. To list each one:
 
 - For an import, call `saer_report` `divergences` on the file it converted. The
   import's text names that call where it counted several.
-- For a change, pass `report` `full`, which gives every divergence an entry of
-  its own.
+- For a change, pass `report` `full` with it, which gives every divergence an
+  entry of its own. A change already made cannot be asked again, so the text of
+  a result that counted several says so for the next one.
 
 A refusal, and the list `dropped`, name each key and accent whatever the kind.
 

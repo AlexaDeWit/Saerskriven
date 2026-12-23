@@ -1,4 +1,13 @@
 import { elementIdSchema, threatIdSchema } from '@saerskriven/model';
+import {
+  boxAt,
+  mitigationOf,
+  modelWith,
+  testDataPath,
+  threatOf,
+} from '@saerskriven/model/fixtures';
+import { Result } from 'effect';
+import { readFileSync } from 'node:fs';
 import type { DivergenceDetail } from './divergence-detail.js';
 import { divergenceKinds, groupsAny } from './divergence-kinds.js';
 import {
@@ -6,6 +15,9 @@ import {
   type Divergence,
   type DivergenceReason,
 } from './divergence.js';
+import { importModel } from './import.js';
+import { readThreatDragon } from './threat-dragon-read.js';
+import { writeThreatDragon } from './threat-dragon-write.js';
 
 const entry = (
   detail: DivergenceDetail,
@@ -91,6 +103,100 @@ describe('divergenceKinds', () => {
     const kinds = divergenceKinds(divergences, 'full');
     expect(kinds.map(({ text }) => text)).toEqual(divergenceLines(divergences));
     expect(kinds.map(({ count }) => count)).toEqual([1, 1, 1]);
+  });
+});
+
+const codeOf = (
+  divergences: readonly Divergence[],
+  code: DivergenceDetail['code'],
+) => divergenceKinds(divergences, 'kinds').find((kind) => kind.code === code);
+
+const sharedBy = (
+  threats: readonly number[],
+  fields: { readonly title?: string; readonly prose?: string },
+): readonly Divergence[] =>
+  writeThreatDragon(
+    modelWith({
+      elements: [boxAt('box', 0, 0)],
+      threats: threats.map((number) => threatOf({ number, elements: ['box'] })),
+      mitigations: [
+        mitigationOf({
+          id: 'shared',
+          status: 'implemented',
+          threats: threats.map((number) => `threat-${String(number)}`),
+          ...fields,
+        }),
+      ],
+    }),
+  ).divergences;
+
+describe('a kind recorded several times for one record', () => {
+  it('counts the threats a titled mitigation is written into, not mitigations', () => {
+    const divergences = sharedBy([1, 2, 3], { title: 'TLS', prose: 'Use it' });
+
+    expect(codeOf(divergences, 'mitigation-title-merged')?.text).toMatch(
+      /^3 threats whose mitigation title /u,
+    );
+    expect(codeOf(divergences, 'mitigation-status-dropped')?.text).toMatch(
+      /^3 mitigation statuses under a threat, /u,
+    );
+  });
+
+  it('counts the links to an empty mitigation, not mitigations', () => {
+    expect(
+      codeOf(sharedBy([1, 2, 3], {}), 'mitigation-empty-dropped')?.text,
+    ).toMatch(/^3 links from a threat to a mitigation /u);
+  });
+
+  it('counts the stamps of a release, which a file repeats on its diagrams', () => {
+    const read = Result.getOrThrow(
+      readThreatDragon(
+        readFileSync(
+          testDataPath('threat-dragon/demo/iot-device.json'),
+          'utf8',
+        ),
+      ),
+    );
+    const written = writeThreatDragon(read.model, read.source);
+
+    expect(codeOf(written.divergences, 'release-restamped')?.text).toMatch(
+      /^2 release stamps in the source, /u,
+    );
+  });
+
+  it('counts the further occurrences of an OTM threat and of its mitigation, not threats', () => {
+    const occurrence = {
+      threat: 't',
+      state: 'exposed',
+      mitigations: [{ mitigation: 'm', state: 'required' }],
+    };
+    const component = (id: string) => ({
+      id,
+      name: id,
+      type: 'web',
+      parent: { trustZone: 'z' },
+      threats: [occurrence],
+    });
+    const imported = Result.getOrThrow(
+      importModel(
+        JSON.stringify({
+          otmVersion: '0.2.0',
+          project: { id: 'p', name: 'P' },
+          trustZones: [{ id: 'z', name: 'Z', risk: { trustRating: 1 } }],
+          components: ['a', 'b', 'c'].map(component),
+          threats: [{ id: 't', name: 'T', risk: { likelihood: 1, impact: 1 } }],
+          mitigations: [{ id: 'm', name: 'M', riskReduction: 1 }],
+        }),
+      ),
+    );
+
+    expect(imported.model.threats).toHaveLength(3);
+    expect(codeOf(imported.divergences, 'otm-threat-split')?.text).toMatch(
+      /^2 further occurrences of a threat, /u,
+    );
+    expect(codeOf(imported.divergences, 'otm-mitigation-split')?.text).toMatch(
+      /^2 further occurrences of a mitigation, /u,
+    );
   });
 });
 

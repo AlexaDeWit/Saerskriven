@@ -142,15 +142,16 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
     'Éléments copiés sur chacun de leurs diagrammes',
   'kind-flow-end-drawn-away-freed': 'Extrémités de flux devenues libres',
   'kind-relationships-off-diagram-dropped':
-    'Éléments qui perdent leurs liens vers d’autres diagrammes',
+    'Éléments dessinés qui perdent leurs liens vers d’autres diagrammes',
   'kind-threat-category-unnamed':
     'Catégories de menaces personnalisées à la réouverture',
   'kind-mitigation-records-merged':
     'Menaces dont les mesures deviennent une seule sans titre',
-  'kind-mitigation-title-merged': 'Titres de mesures, désormais dans le texte',
-  'kind-mitigation-empty-dropped': 'Mesures vides',
+  'kind-mitigation-title-merged':
+    'Menaces dont le titre de la mesure est désormais dans le texte',
+  'kind-mitigation-empty-dropped': 'Mesures vides, une fois par menace',
   'kind-mitigation-status-dropped':
-    'États de mesures différents à la réouverture',
+    'États de mesures différents à la réouverture, une fois par menace',
   'kind-mitigation-unlinked': 'Mesures entières',
   'kind-mitigation-split-across-threats':
     'Mesures copiées sur chacune de leurs menaces',
@@ -160,10 +161,10 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   'kind-threat-category-unmapped':
     'Catégories de menaces lues comme personnalisées',
   'kind-key-undeclared': 'Clés non lues',
-  'kind-otm-threat-split': 'Menaces copiées pour d’autres occurrences',
+  'kind-otm-threat-split': 'Copies de menaces pour d’autres occurrences',
   'kind-otm-threat-status-unmapped':
     'États de menaces lus comme ouverts et gardés dans les descriptions',
-  'kind-otm-mitigation-split': 'Mesures copiées pour d’autres occurrences',
+  'kind-otm-mitigation-split': 'Copies de mesures pour d’autres occurrences',
   'kind-otm-mitigation-status-retained':
     'États de mesures lus comme proposés et gardés dans les descriptions',
   'kind-otm-mitigation-unlinked':

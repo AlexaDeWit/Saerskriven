@@ -97,9 +97,11 @@ const kindReasons: Record<DivergenceReason, string> = {
     'this version of saer cannot keep them, and rewriting the file refuses to drop them unless told to',
 };
 
+/* Each phrase names what one entry is about, which is not always one record: a
+   mitigation on three threats can make three entries. */
 const kindPhrases: Record<DivergenceCode, string> = {
   'release-restamped':
-    'releases the source was written by, for the one this codec writes',
+    'release stamps in the source, each replaced by the release this codec writes',
   'threat-mark-raised-by-issue':
     'threat high-water marks, raised to cover a number this write issued',
   'threat-mark-raised-to-issued':
@@ -126,7 +128,7 @@ const kindPhrases: Record<DivergenceCode, string> = {
   'cell-reshaped':
     'cells that now draw another kind, without what the source held on them',
   'size-raised': "element sizes raised to the format's minimum",
-  'diagram-name-numbered': 'diagram names, each written as a number',
+  'diagram-name-numbered': 'diagram ids, each written as a number',
   'cell-discarded': 'cells the source document held',
   'threat-attachment-stray':
     'threat attachments to anything but an actor, a process, a store or a flow',
@@ -146,10 +148,11 @@ const kindPhrases: Record<DivergenceCode, string> = {
   'mitigation-records-merged':
     'threats whose mitigations are merged into one text, which reads back as one record with no title',
   'mitigation-title-merged':
-    'mitigation titles written into the mitigation text, which reads back as a record with no title',
-  'mitigation-empty-dropped': 'mitigations with no title and no text',
+    'threats whose mitigation title is written into their one mitigation text, which reads back as one record with no title',
+  'mitigation-empty-dropped':
+    'links from a threat to a mitigation with no title and no text, which write nothing',
   'mitigation-status-dropped':
-    "mitigation statuses, each reading back as its threat's status gives it",
+    "mitigation statuses under a threat, each reading back as that threat's status gives it",
   'mitigation-unlinked': 'mitigations linked to no threat the format holds',
   'mitigation-split-across-threats':
     'mitigations, each written into the text of every threat it is linked to',
@@ -161,13 +164,13 @@ const kindPhrases: Record<DivergenceCode, string> = {
     "threat categories no language of Threat Dragon's names",
   'key-undeclared': 'keys the format does not declare',
   'otm-threat-split':
-    'threats that become separate records for their occurrences',
+    'further occurrences of a threat, each imported as a threat record of its own',
   'otm-threat-undecided':
     'threats imported with undecided severity and an unspecified category',
   'otm-threat-status-unmapped':
     'threat statuses imported as open, with supplied status text kept in the description',
   'otm-mitigation-split':
-    'mitigations that become separate records for their occurrences',
+    'further occurrences of a mitigation, each imported as a mitigation record of its own',
   'otm-mitigation-status-retained':
     'mitigation statuses kept in the description and imported as proposed',
   'otm-mitigation-unlinked':

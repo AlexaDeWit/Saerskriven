@@ -267,6 +267,11 @@
   cursor: pointer;
 }
 
+.folded summary:focus-visible {
+  outline: var(--saer-focus-ring);
+  outline-offset: calc(-1 * var(--saer-focus-ring-offset));
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -125,14 +125,15 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
     'Element kopierade till vart och ett av sina diagram',
   'kind-flow-end-drawn-away-freed': 'Flödesändar som blir fria ändar',
   'kind-relationships-off-diagram-dropped':
-    'Element vars kopplingar till andra diagram går förlorade',
+    'Ritade element vars kopplingar till andra diagram går förlorade',
   'kind-threat-category-unnamed':
     'Hotkategorier som blir egna kategorier när filen öppnas igen',
   'kind-mitigation-records-merged': 'Hot vars åtgärder blir en enda utan titel',
-  'kind-mitigation-title-merged': 'Åtgärdstitlar, nu en del av texten',
-  'kind-mitigation-empty-dropped': 'Tomma åtgärder',
+  'kind-mitigation-title-merged':
+    'Hot vars åtgärdstitel nu är en del av texten',
+  'kind-mitigation-empty-dropped': 'Tomma åtgärder, en gång per hot',
   'kind-mitigation-status-dropped':
-    'Åtgärdsstatusar som blir andra när filen öppnas igen',
+    'Åtgärdsstatusar som blir andra när filen öppnas igen, en gång per hot',
   'kind-mitigation-unlinked': 'Hela åtgärder',
   'kind-mitigation-split-across-threats':
     'Åtgärder kopierade till vart och ett av sina hot',
@@ -141,10 +142,10 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   'kind-threat-category-eop-suit': 'Kort i Elevation of Privilege',
   'kind-threat-category-unmapped': 'Hotkategorier lästa som egna kategorier',
   'kind-key-undeclared': 'Nycklar som inte lästs',
-  'kind-otm-threat-split': 'Hot kopierade för andra förekomster',
+  'kind-otm-threat-split': 'Kopior av hot för andra förekomster',
   'kind-otm-threat-status-unmapped':
     'Hotstatusar lästa som öppna och kvar i beskrivningarna',
-  'kind-otm-mitigation-split': 'Åtgärder kopierade för andra förekomster',
+  'kind-otm-mitigation-split': 'Kopior av åtgärder för andra förekomster',
   'kind-otm-mitigation-status-retained':
     'Åtgärdsstatusar lästa som föreslagna och kvar i beskrivningarna',
   'kind-otm-mitigation-unlinked':
