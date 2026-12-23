@@ -527,25 +527,26 @@ result's [divergences](#what-a-write-reports)
 ([what each format keeps](formats.md)). A Saerskriven YAML file is written as
 version 2 while version 2 holds the model, and as version 3 once it does not
 ([which version a save writes](saerskriven-yaml.md#which-version-a-save-writes)).
-A batch that moves a file read as version 1 or 2 to version 3 says so in the result under
-`movedToVersion3` and in a line of its text, since a release that reads only
-versions 1 and 2 refuses the file from then on. The batch is all or nothing:
-the changes go onto one parsed model in the order given, and the first one the
-model refuses stops the batch, so nothing is written and the result names the
-index of the change that was refused and what the model said. A change that
-takes a mitigation's last threat link, or an assumption's last threat link,
-element link and model link, away removes the record with it, and the result
-names each record the batch culled under `culled`. A threat's references are
-its element attachments and its model link (`appliesToModel`). A change that
-takes a threat's last reference away (a `put` of the threat whose `elements`
-leave out the last element it attaches to and whose `appliesToModel` is false,
-or the `remove` of the last element it attaches to where it does not apply to
-the model) removes the threat with it and everything that removal cascades to,
-and the result names each such threat under `culledThreats`. A threat that
-applies to the model stays when its last attachment goes, and a threat the
-file already held with no reference stays. `culled` and `culledThreats` list,
-once each, what the file held before the batch that the batch culled, and
-leave out what a `remove` deleted and what the batch added.
+A batch that moves a file read as version 1 or 2 to version 3 says so in the
+result under `movedToVersion3` and in a line of its text, since a release that
+reads only versions 1 and 2 refuses the file from then on. The batch is all or
+nothing: the changes go onto one parsed model in the order given, and the
+first one the model refuses stops the batch, so nothing is written and the
+result names the index of the change that was refused and what the model said.
+A change that takes a mitigation's last threat link, or an assumption's last
+threat link, element link and model link, away removes the record with it, and
+the result names each record the batch culled under `culled`. A threat's
+references are its element attachments and its model link (`appliesToModel`).
+A change that takes a threat's last reference away (a `put` of the threat
+whose `elements` leave out the last element it attaches to and whose
+`appliesToModel` is false, or the `remove` of the last element it attaches to
+where it does not apply to the model) removes the threat with it and
+everything that removal cascades to, and the result names each such threat
+under `culledThreats`. A threat that applies to the model stays when its last
+attachment goes, and a threat the file already held with no reference stays.
+`culled` and `culledThreats` list, once each, what the file held before the
+batch that the batch culled, and leave out what a `remove` deleted and what
+the batch added.
 
 A reference may name an element or a threat that a later change of the same
 batch adds (a flow's end is not such a reference: it attaches only to an
@@ -626,14 +627,14 @@ as the model it reads as, with what the file held beyond the model in its
 [divergences](#what-a-write-reports). An import takes its metadata from the
 file it converts, so it refuses `title`, `owner`, `description` and
 `contributors`. `target` is where it writes, by default the source beside
-itself under its stem with `.yaml`, or with `.saerskriven.yaml` where the source already ends in `.yaml`, as a
-TM-BOM or OTM file in YAML can, so the default never names the source, and a
-Saerskriven YAML source is refused, since it needs no conversion. It is
-written as version 3 where the converted model has an element, a dataflow
-included, on more than one diagram
-([which version](saerskriven-yaml.md#which-version-a-save-writes)), and says
-so under `movedToVersion3` and in a line, as `saer_change` does. Both actions
-refuse a path that is already taken.
+itself under its stem with `.yaml`, or with `.saerskriven.yaml` where the
+source already ends in `.yaml`, as a TM-BOM or OTM file in YAML can, so the
+default never names the source, and a Saerskriven YAML source is refused,
+since it needs no conversion. It is written as version 3 where the converted
+model has an element, a dataflow included, on more than one diagram ([which
+version](saerskriven-yaml.md#which-version-a-save-writes)), and says so under
+`movedToVersion3` and in a line, as `saer_change` does. Both actions refuse a
+path that is already taken.
 
 A read refuses a file past 8 MiB in UTF-8, and `saer_change` and `saer_new`
 both refuse a write whose output would be past that size, leaving the file as

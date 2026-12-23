@@ -70,7 +70,7 @@ describe('divergenceKinds', () => {
       {
         code: 'threat-split-across-elements',
         count: 2,
-        text: '2 threats, each written once under every element it names (split by the format)',
+        text: '2 threats, each written once under each of several elements (split by the format)',
       },
     ]);
   });

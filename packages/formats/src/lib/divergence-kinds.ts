@@ -137,7 +137,7 @@ const kindPhrases: Record<DivergenceCode, string> = {
     'threats attached to nothing the format nests a threat under, dropped whole',
   'threat-model-link-dropped': 'threat links to the whole model',
   'threat-split-across-elements':
-    'threats, each written once under every element it names',
+    'threats, each written once under each of several elements',
   'element-split-across-diagrams':
     'elements, each written as a cell of its own on every diagram that draws it',
   'flow-end-drawn-away-freed':
@@ -156,12 +156,12 @@ const kindPhrases: Record<DivergenceCode, string> = {
     "mitigation statuses under a threat, each reading back as that threat's status gives it",
   'mitigation-unlinked': 'mitigations linked to no threat the format holds',
   'mitigation-split-across-threats':
-    'mitigations, each written into the text of every threat it is linked to',
+    'mitigations, each written into the text of several threats',
   'threat-status-unmapped': 'threats with a status the model has no state for',
   'threat-severity-unmapped':
     'threats with a severity the model has no level for',
   'threat-category-eop-suit':
-    'Elevation of Privilege cards, of which the model holds the suit alone',
+    'threats with an Elevation of Privilege card, of which the model holds the suit alone',
   'threat-category-unmapped':
     "threats in a category no language of Threat Dragon's names",
   'key-undeclared': 'keys the format does not declare',
@@ -174,7 +174,7 @@ const kindPhrases: Record<DivergenceCode, string> = {
   'otm-mitigation-split':
     'further occurrences of a mitigation, each imported as a mitigation record of its own',
   'otm-mitigation-status-retained':
-    'mitigation statuses kept in the description and imported as proposed',
+    'mitigations imported as proposed, with supplied status text kept in the description',
   'otm-mitigation-unlinked':
     'mitigations that name no threat, each now a line of the model description',
   'otm-assets-as-descriptions':

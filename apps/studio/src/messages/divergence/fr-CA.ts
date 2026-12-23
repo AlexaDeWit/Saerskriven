@@ -138,10 +138,11 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   'kind-threat-unplaceable': 'Menaces entières',
   'kind-threat-model-link-dropped': 'Rattachements de menaces au modèle entier',
   'kind-threat-split-across-elements':
-    'Menaces copiées sous chacun de leurs éléments',
+    'Menaces copiées sous plusieurs éléments',
   'kind-element-split-across-diagrams':
     'Éléments copiés sur chacun de leurs diagrammes',
-  'kind-flow-end-drawn-away-freed': 'Extrémités de flux devenues libres',
+  'kind-flow-end-drawn-away-freed':
+    'Extrémités de flux devenues libres, une fois par diagramme',
   'kind-relationships-off-diagram-dropped':
     'Éléments qui perdent leurs liens vers d’autres diagrammes, une fois par diagramme',
   'kind-threat-category-unnamed':
@@ -155,10 +156,11 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
     'États de mesures différents à la réouverture, une fois par menace',
   'kind-mitigation-unlinked': 'Mesures entières',
   'kind-mitigation-split-across-threats':
-    'Mesures copiées sur chacune de leurs menaces',
+    'Mesures copiées sur plusieurs menaces',
   'kind-threat-status-unmapped': 'Menaces dont l’état est inconnu',
   'kind-threat-severity-unmapped': 'Menaces dont la gravité est inconnue',
-  'kind-threat-category-eop-suit': 'Cartes Elevation of Privilege',
+  'kind-threat-category-eop-suit':
+    'Menaces avec une carte Elevation of Privilege',
   'kind-threat-category-unmapped':
     'Menaces dont la catégorie est lue comme personnalisée',
   'kind-key-undeclared': 'Clés non lues',

@@ -120,11 +120,11 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   'kind-threat-attachment-stray': 'Hotkopplingar som formatet saknar plats för',
   'kind-threat-unplaceable': 'Hela hot',
   'kind-threat-model-link-dropped': 'Hotkopplingar till hela modellen',
-  'kind-threat-split-across-elements':
-    'Hot kopierade under vart och ett av sina element',
+  'kind-threat-split-across-elements': 'Hot kopierade under flera element',
   'kind-element-split-across-diagrams':
     'Element kopierade till vart och ett av sina diagram',
-  'kind-flow-end-drawn-away-freed': 'Flödesändar som blir fria ändar',
+  'kind-flow-end-drawn-away-freed':
+    'Flödesändar som blir fria ändar, en gång per diagram',
   'kind-relationships-off-diagram-dropped':
     'Element vars kopplingar till andra diagram går förlorade, en gång per diagram',
   'kind-threat-category-unnamed':
@@ -136,11 +136,10 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   'kind-mitigation-status-dropped':
     'Åtgärdsstatusar som blir andra när filen öppnas igen, en gång per hot',
   'kind-mitigation-unlinked': 'Hela åtgärder',
-  'kind-mitigation-split-across-threats':
-    'Åtgärder kopierade till vart och ett av sina hot',
+  'kind-mitigation-split-across-threats': 'Åtgärder kopierade till flera hot',
   'kind-threat-status-unmapped': 'Hot med okänd status',
   'kind-threat-severity-unmapped': 'Hot med okänd allvarlighetsgrad',
-  'kind-threat-category-eop-suit': 'Kort i Elevation of Privilege',
+  'kind-threat-category-eop-suit': 'Hot med ett kort i Elevation of Privilege',
   'kind-threat-category-unmapped':
     'Hot vars kategori lästs som en egen kategori',
   'kind-key-undeclared': 'Nycklar som inte lästs',

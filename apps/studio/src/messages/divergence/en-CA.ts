@@ -116,11 +116,11 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
     'Threat attachments the format has no place for',
   'kind-threat-unplaceable': 'Whole threats',
   'kind-threat-model-link-dropped': 'Threat attachments to the whole model',
-  'kind-threat-split-across-elements':
-    'Threats copied under each of their elements',
+  'kind-threat-split-across-elements': 'Threats copied under several elements',
   'kind-element-split-across-diagrams':
     'Elements copied onto each of their diagrams',
-  'kind-flow-end-drawn-away-freed': 'Flow ends that become free ends',
+  'kind-flow-end-drawn-away-freed':
+    'Flow ends that become free ends, once per diagram',
   'kind-relationships-off-diagram-dropped':
     'Elements whose links to other diagrams are lost, once per diagram',
   'kind-threat-category-unnamed':
@@ -134,10 +134,11 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
     'Mitigation statuses that reopen as another, once per threat',
   'kind-mitigation-unlinked': 'Whole mitigations',
   'kind-mitigation-split-across-threats':
-    'Mitigations copied onto each of their threats',
+    'Mitigations copied onto several threats',
   'kind-threat-status-unmapped': 'Threats with an unknown status',
   'kind-threat-severity-unmapped': 'Threats with an unknown severity',
-  'kind-threat-category-eop-suit': 'Elevation of Privilege cards',
+  'kind-threat-category-eop-suit':
+    'Threats with an Elevation of Privilege card',
   'kind-threat-category-unmapped':
     'Threats whose category is read as a custom one',
   'kind-key-undeclared': 'Keys not read',
