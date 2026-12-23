@@ -187,7 +187,7 @@ function tableRowsOf(document: string): string[][] {
 }
 
 function threatTargetsOf(document: string): string[] {
-  return [...document.matchAll(/^<a name="([^"]+)"><\/a>$/gmu)].map(
+  return [...document.matchAll(/^<a name="(threat-[^"]+)"><\/a>$/gmu)].map(
     (match) => match[1],
   );
 }
@@ -578,7 +578,7 @@ describe('a threat section', () => {
     expect(rendered).toContain('- **Elements**: el-gone');
   });
 
-  it('says None recorded where the threat carries neither prose nor records, and holds no mitigation prose section', () => {
+  it('says None recorded for a description or mitigations a threat lacks, and leaves out the flags and assumptions it lacks', () => {
     const rendered = renderRegister(
       modelFrom({ threats: [threatOf({ number: 1 })] }),
       'en-CA',
@@ -586,7 +586,8 @@ describe('a threat section', () => {
     expect(rendered).toContain('**Description**\n\nNone recorded.');
     expect(rendered).not.toContain('**Mitigation**');
     expect(rendered).toContain('**Mitigations**\n\nNone recorded.');
-    expect(rendered).toContain('**Assumptions**\n\nNone recorded.');
+    expect(rendered).not.toContain('**Assumptions**');
+    expect(rendered).not.toContain('**Flags**');
   });
 
   it('labels every severity, status, category, record status, flag and section the model declares', async () => {
@@ -698,18 +699,18 @@ describe("a threat's records", () => {
     ).toEqual(['held']);
   });
 
-  it('lists a shared record in each of its threats, and in no other part of the register', () => {
+  it('lists a shared record in each of its threats, in full in the first alone, and in no other part of the register', () => {
     const tree = registerDocument(model, 'en-CA');
     const sections = threatSectionsIn(tree);
     expect(
       sections.map((section) =>
         recordItems(section, 'Mitigations').map((item) =>
-          textOf(item.children.slice(1)),
+          textOf(item.children),
         ),
       ),
     ).toEqual([
-      ['second in the model', 'shared'],
-      ['elsewhere', 'shared'],
+      ['Verifiedsecond in the model', 'Implementedshared'],
+      ['Proposedelsewhere', 'Implemented "shared" (see threat 1)'],
     ]);
     const beforeSections = tree.children.slice(
       0,
@@ -848,9 +849,11 @@ describe('the assumptions that apply to the model', () => {
       registerDocument(threatless, 'en-CA'),
       reader.parse(renderRegister(threatless, 'en-CA')),
     ]) {
-      expect(tree.children.map((node) => node.type)).toEqual([
+      expect(tree.children.slice(0, 2).map((node) => node.type)).toEqual([
         'heading',
         'paragraph',
+      ]);
+      expect(modelSectionIn(tree).map((node) => node.type)).toEqual([
         'heading',
         'list',
       ]);
@@ -1068,7 +1071,7 @@ function shapeOf(node: Nodes): unknown {
 }
 
 describe.each(translatedLocales)('the register in %s', (locale) => {
-  const { t } = exportText(locale);
+  const { t, parts } = exportText(locale);
   const terms = renderTerms(locale);
   const english = registerDocument(twoDiagramsModel, 'en-CA');
   const translated = registerDocument(twoDiagramsModel, locale);
@@ -1115,7 +1118,17 @@ describe.each(translatedLocales)('the register in %s', (locale) => {
   });
 
   it("names every field of a threat section in the locale's words", () => {
-    const [section] = threatSectionsIn(translated);
+    const [section] = threatSectionsIn(
+      registerDocument(
+        modelFrom({
+          threats: [threatOf({ number: 1, status: 'mitigated' })],
+          assumptions: [
+            assumptionOf({ id: 'assumption-a', threats: ['threat-1'] }),
+          ],
+        }),
+        locale,
+      ),
+    );
     const bold = new Set(strongTextsOf(section));
     const englishText = exportText('en-CA').t;
     expect(fieldNames.filter((name) => !bold.has(t(name)))).toEqual([]);
@@ -1124,6 +1137,24 @@ describe.each(translatedLocales)('the register in %s', (locale) => {
         .filter((name) => englishText(name) !== t(name))
         .filter((name) => bold.has(englishText(name))),
     ).toEqual([]);
+  });
+
+  it("points from a repeated record to its first place in the locale's words, at an anchor the document holds", () => {
+    const anchors = [...written.matchAll(/<a name="([^"]+)">/gu)].map(
+      (match) => `#${match[1]}`,
+    );
+    const pointed = [...written.matchAll(/\]\((#[^)]+)\)/gu)].map(
+      (match) => match[1],
+    );
+    expect(anchors).toEqual(expect.arrayContaining(pointed));
+    const place = `[${t('register.place-threat', { number: '8' })}](#threat-8)`;
+    expect(written).toContain(
+      parts('register.see', { place })
+        .filter((part) => typeof part === 'string')
+        .join(''),
+    );
+    expect(written).not.toContain('(see ');
+    expect(written).not.toMatch(/« | »/u);
   });
 
   it('keeps the en-CA tree, only reworded', () => {
@@ -1189,10 +1220,27 @@ describe('the assumptions on elements', () => {
     ).toEqual([t('register.whole-model'), 'Gateway', 'Ledger']);
   });
 
-  it('list an assumption on several elements under each of them', () => {
-    const written = renderRegister(onElements, 'en-CA');
-    expect(written.split('admin port on localhost')).toHaveLength(3);
-    expect(written.split('ledger append only')).toHaveLength(3);
+  it('list an assumption on several elements under each of them, in full under the first alone', () => {
+    const lists = section.filter((node) => node.type === 'list');
+    expect(
+      lists.map((list) => list.children.map((item) => textOf(item.children))),
+    ).toEqual([
+      ['Unconfirmedmodel wide'],
+      ['Unconfirmedadmin port on localhost'],
+      [
+        'Unconfirmed "admin port on localhost" (see "Gateway")',
+        'Validledger append only',
+      ],
+    ]);
+  });
+
+  it('are named under a threat by the heading of their section', () => {
+    const [threat] = threatSectionsIn(registerDocument(onElements, 'en-CA'));
+    expect(
+      recordItems(threat, 'Assumptions').map((item) => textOf(item.children)),
+    ).toEqual([
+      `Valid "ledger append only" (see "${t('terms.model-and-element-assumptions')}")`,
+    ]);
   });
 
   it('keep the heading of the model alone where no assumption is on an element', () => {

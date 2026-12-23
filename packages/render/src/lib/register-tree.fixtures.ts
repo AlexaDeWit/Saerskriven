@@ -35,18 +35,27 @@ export function recordItems(
   return following?.type === 'list' ? following.children : [];
 }
 
-function isThreatAnchor(node: RootContent): boolean {
+function isAnchor(node: RootContent, target: string): boolean {
   const anchor = node.type === 'paragraph' ? node.children[0] : node;
-  return anchor?.type === 'html' && anchor.value.startsWith('<a name="threat-');
+  return (
+    anchor?.type === 'html' && anchor.value.startsWith(`<a name="${target}`)
+  );
 }
 
-/** The nodes between the overview table and the first threat anchor, which hold the assumptions that apply to the model. */
+function isThreatAnchor(node: RootContent): boolean {
+  return isAnchor(node, 'threat-');
+}
+
+/**
+ * The nodes between the overview table and the first threat anchor, which
+ * hold the assumptions that apply to the model, without the section's own
+ * anchor.
+ */
 export function modelSectionIn(tree: Root): RootContent[] {
   const firstThreat = tree.children.findIndex(isThreatAnchor);
-  return tree.children.slice(
-    2,
-    firstThreat === -1 ? tree.children.length : firstThreat,
-  );
+  return tree.children
+    .slice(2, firstThreat === -1 ? tree.children.length : firstThreat)
+    .filter((node) => !isAnchor(node, 'model-assumptions'));
 }
 
 /** The items of the list a section holds under its heading. */

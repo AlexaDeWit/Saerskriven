@@ -295,7 +295,7 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 [#link(<threat-11>)[#"11"]], [#"Refund policy abused"], [#"None"], [#"Integrity (CIA)"], [#saer-badge("Low", rgb("#4B6B50"))], [#saer-badge("Open", rgb("#C14339"))],
 )
 
-#heading(level: 2)[#"Assumptions that apply to the model"]
+#heading(level: 2)[#"Assumptions that apply to the model"] <model-assumptions>
 
 #list(tight: false, [#saer-lead[#saer-badge("Valid", rgb("#4B6B50"))]
 
@@ -305,7 +305,7 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #heading(level: 2)[#"Threat 1: Account takeover by credential stuffing"] <threat-1>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"Shopper, browse the catalogue and fill a basket"], [#strong[#"Category"]#": "#"Spoofing (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("High", rgb("#A85E1D"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"Shopper, browse the catalogue and fill a basket"], [#strong[#"Category"]#": "#"Spoofing (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("High", rgb("#A85E1D"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))]))
 
 #saer-lead[#strong[#"Description"]]
 
@@ -319,13 +319,9 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #list([#"per account"], [#"per network address"])])
 
-#saer-lead[#strong[#"Assumptions"]]
-
-#"None recorded."
-
 #heading(level: 2)[#"Threat 2: Basket price changed in the page"] <threat-2>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"Web shop, return the rendered page"], [#strong[#"Category"]#": "#"Tampering (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("Critical", rgb("#C14339"))], [#strong[#"Status"]#": "#saer-badge("Mitigated", rgb("#4B6B50"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"Web shop, return the rendered page"], [#strong[#"Category"]#": "#"Tampering (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("Critical", rgb("#C14339"))], [#strong[#"Status"]#": "#saer-badge("Mitigated", rgb("#4B6B50"))]))
 
 #saer-lead[#strong[#"Description"]]
 
@@ -339,13 +335,9 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #"The basket token is signed, and a changed token is refused."])
 
-#saer-lead[#strong[#"Assumptions"]]
-
-#"None recorded."
-
 #heading(level: 2)[#"Threat 3: Unpublished listings readable"] <threat-3>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"Catalogue, read the product listings"], [#strong[#"Category"]#": "#"Confidentiality (CIA)"], [#strong[#"Severity"]#": "#saer-badge("Medium", rgb("#46788A"))], [#strong[#"Status"]#": "#saer-badge("Accepted risk", rgb("#A85E1D"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"Catalogue, read the product listings"], [#strong[#"Category"]#": "#"Confidentiality (CIA)"], [#strong[#"Severity"]#": "#saer-badge("Medium", rgb("#46788A"))], [#strong[#"Status"]#": "#saer-badge("Accepted risk", rgb("#A85E1D"))]))
 
 #saer-lead[#strong[#"Description"]]
 
@@ -357,13 +349,9 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #"None recorded."
 
-#saer-lead[#strong[#"Assumptions"]]
-
-#"None recorded."
-
 #heading(level: 2)[#"Threat 4: Card data disclosed in transit"] <threat-4>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"The whole model, Payment gateway, authorise the card payment"], [#strong[#"Category"]#": "#"Information disclosure (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("High", rgb("#A85E1D"))], [#strong[#"Status"]#": "#saer-badge("Transferred", rgb("#46788A"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"The whole model, Payment gateway, authorise the card payment"], [#strong[#"Category"]#": "#"Information disclosure (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("High", rgb("#A85E1D"))], [#strong[#"Status"]#": "#saer-badge("Transferred", rgb("#46788A"))]))
 
 #saer-lead[#strong[#"Description"]]
 
@@ -375,9 +363,7 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #saer-lead[#strong[#"Assumptions"]]
 
-#list(tight: false, [#saer-lead[#saer-badge("Valid", rgb("#4B6B50"))]
-
-#"The payment provider holds its own card data certification."])
+#list(tight: false, [#saer-badge("Valid", rgb("#4B6B50"))#" "#"\"The payment provider holds its own card data certification.\""#" "#"(see "#link(<model-assumptions>)[#"\"Assumptions that apply to the model\""]#")"])
 
 #heading(level: 2)[#"Threat 6: Shopper denies placing an order"] <threat-6>
 
@@ -392,10 +378,6 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 #list(tight: false, [#saer-lead[#saer-badge("Proposed", rgb("#756E63"))]
 
 #"Write an audit entry with each ledger change."])
-
-#saer-lead[#strong[#"Assumptions"]]
-
-#"None recorded."
 
 #heading(level: 2)[#"Threat 7: Forged payment callback"] <threat-7>
 
@@ -417,7 +399,7 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #heading(level: 2)[#"Threat 8: Stock held by abandoned reservations"] <threat-8>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"Stock, reserve the stock for the order"], [#strong[#"Category"]#": "#"Denial of service (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("Medium", rgb("#46788A"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"Stock, reserve the stock for the order"], [#strong[#"Category"]#": "#"Denial of service (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("Medium", rgb("#46788A"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))]))
 
 #saer-lead[#strong[#"Description"]]
 
@@ -428,14 +410,10 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 #list(tight: false, [#saer-lead[#saer-badge("Implemented", rgb("#46788A"))#" "#strong[#"Reservation expiry"]]
 
 #"A reservation lapses after thirty minutes, and a hold outlives no reservation."])
-
-#saer-lead[#strong[#"Assumptions"]]
-
-#"None recorded."
 
 #heading(level: 2)[#"Threat 9: Courier learns more than the address"] <threat-9>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"Courier, hand over the parcel"], [#strong[#"Category"]#": "#"Data disclosure (LINDDUN)"], [#strong[#"Severity"]#": "#saer-badge("Low", rgb("#4B6B50"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"Courier, hand over the parcel"], [#strong[#"Category"]#": "#"Data disclosure (LINDDUN)"], [#strong[#"Severity"]#": "#saer-badge("Low", rgb("#4B6B50"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))]))
 
 #saer-lead[#strong[#"Description"]]
 
@@ -447,13 +425,11 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #saer-lead[#strong[#"Assumptions"]]
 
-#list(tight: false, [#saer-lead[#saer-badge("Unconfirmed", rgb("#756E63"))]
-
-#"Every courier is vetted by the carrier."])
+#list(tight: false, [#saer-badge("Unconfirmed", rgb("#756E63"))#" "#"\"Every courier is vetted by the carrier.\""#" "#"(see "#link(<model-assumptions>)[#"\"Assumptions that apply to the model\""]#")"])
 
 #heading(level: 2)[#"Threat 10: Picker overrides a dispatch hold"] <threat-10>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"Picker, Dispatch, report the picked items"], [#strong[#"Category"]#": "#"Elevation of privilege (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("High", rgb("#A85E1D"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"Picker, Dispatch, report the picked items"], [#strong[#"Category"]#": "#"Elevation of privilege (STRIDE)"], [#strong[#"Severity"]#": "#saer-badge("High", rgb("#A85E1D"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))]))
 
 #saer-lead[#strong[#"Description"]]
 
@@ -461,26 +437,16 @@ table.header([#"Number"], [#"Title"], [#"Elements"], [#"Category"], [#"Severity"
 
 #saer-lead[#strong[#"Mitigations"]]
 
-#list(tight: false, [#saer-lead[#saer-badge("Implemented", rgb("#46788A"))#" "#strong[#"Reservation expiry"]]
-
-#"A reservation lapses after thirty minutes, and a hold outlives no reservation."])
-
-#saer-lead[#strong[#"Assumptions"]]
-
-#"None recorded."
+#list(tight: false, [#saer-badge("Implemented", rgb("#46788A"))#" "#strong[#"Reservation expiry"]#" "#"(see "#link(<threat-8>)[#"threat 8"]#")"])
 
 #heading(level: 2)[#"Threat 11: Refund policy abused"] <threat-11>
 
-#saer-facts(list([#strong[#"Elements"]#": "#"None"], [#strong[#"Category"]#": "#"Integrity (CIA)"], [#strong[#"Severity"]#": "#saer-badge("Low", rgb("#4B6B50"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))], [#strong[#"Flags"]#": "#"None"]))
+#saer-facts(list([#strong[#"Elements"]#": "#"None"], [#strong[#"Category"]#": "#"Integrity (CIA)"], [#strong[#"Severity"]#": "#saer-badge("Low", rgb("#4B6B50"))], [#strong[#"Status"]#": "#saer-badge("Open", rgb("#C14339"))]))
 
 #saer-lead[#strong[#"Description"]]
 
 #"Not tied to one element: the policy itself is the weakness."
 
 #saer-lead[#strong[#"Mitigations"]]
-
-#"None recorded."
-
-#saer-lead[#strong[#"Assumptions"]]
 
 #"None recorded."

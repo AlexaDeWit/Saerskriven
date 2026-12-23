@@ -2,6 +2,7 @@ import type { Locale } from '@saerskriven/i18n';
 import {
   diagramsOf,
   elementsById,
+  excerpt,
   flowEndName,
   flowEnds,
   inNumberOrder,
@@ -25,7 +26,6 @@ import type {
   BlockContent,
   DefinitionContent,
   Heading,
-  Html,
   Link,
   List,
   ListItem,
@@ -43,7 +43,7 @@ import type {
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { visit } from 'unist-util-visit';
+import { CONTINUE, EXIT, visit } from 'unist-util-visit';
 import { exportText, type ExportText } from '../messages/catalogues.js';
 import {
   boundedDepth,
@@ -114,6 +114,12 @@ const overviewColumns = [
 
 const recordNesting = 2;
 
+const openingLength = 60;
+
+const partWord = /\s\S*…$/u;
+
+const assumptionsTarget = 'model-assumptions';
+
 type FlowContent = BlockContent | DefinitionContent;
 
 const flowTypes = {
@@ -141,12 +147,52 @@ type SectionContext = Wording & {
   readonly depth: Heading['depth'];
 };
 
+type RegisterRecord = Mitigation | Assumption;
+
+/**
+ * One list of records in the register. `label` names it from another section
+ * of the register, and `within` from its own.
+ */
+type Place = {
+  readonly target: string;
+  readonly label: string;
+  readonly within: string;
+};
+
+type AssumptionGroup = {
+  readonly place: Place;
+  readonly label: string;
+  readonly assumptions: readonly Assumption[];
+};
+
+type AssumptionSection = {
+  readonly title: string;
+  readonly byElement: boolean;
+  readonly groups: readonly AssumptionGroup[];
+};
+
+type ThreatRecords = {
+  readonly place: Place;
+  readonly threat: Threat;
+  readonly mitigations: readonly Mitigation[];
+  readonly assumptions: readonly Assumption[];
+};
+
+type RecordContext = SectionContext & {
+  readonly firstPlaces: ReadonlyMap<RegisterRecord, Place>;
+  readonly openings: ReadonlyMap<RegisterRecord, readonly Text[]>;
+};
+
 /**
  * The register tree shared by Markdown and Typst. Threat anchors use stable
  * numbers. A threat, mitigation or assumption holding links ends with one line
  * of them, each its label linked to its address and the host after it, and a
- * threat's tags are a field of its own. Records follow their threats, with the assumptions on the model and
- * on elements in one section, those on elements grouped under each element.
+ * threat's tags are a field of its own. Records follow their threats, with
+ * the assumptions on the model and on elements in one section before them,
+ * those on elements grouped under each element. A record listed in several
+ * places is written in full in the first. The others give its status, its
+ * title or its opening words, and a link to the first. A threat with no flag
+ * has no line for them, and one with no assumption no list of them.
  * A `tag` keeps the threats carrying it or naming an element that carries
  * it, says so under the title, and keeps the assumptions on the model and,
  * of those on elements, the ones under an element carrying it.
@@ -169,6 +215,12 @@ export function registerDocument(
     elements: elementsById(model.elements),
     depth: boundedDepth(first + (options.title === false ? 0 : 1)),
   };
+  const onModel = assumptionSectionOf(context);
+  const onThreats = threats.map((threat) => threatRecords(threat, context));
+  const records: RecordContext = {
+    ...context,
+    ...placesOf(onModel, onThreats, context),
+  };
   return {
     type: 'root',
     children: [
@@ -179,8 +231,8 @@ export function registerDocument(
       threats.length === 0
         ? paragraph(context.messages.t('register.no-threats'))
         : overviewTable(threats, context),
-      ...modelAssumptionSection(context),
-      ...threats.flatMap((threat) => threatSection(threat, context)),
+      ...assumptionSection(onModel, records),
+      ...onThreats.flatMap((held) => threatSection(held, records)),
     ],
   };
 }
@@ -270,60 +322,121 @@ function tableRow(cells: readonly (PhrasingContent | string)[]): TableRow {
   };
 }
 
-function modelAssumptionSection(context: SectionContext): RootContent[] {
-  const { model, messages } = context;
-  const assumptions = model.assumptions.filter(
+function assumptionSectionOf(context: SectionContext): AssumptionSection {
+  const { model, messages, tag } = context;
+  const onModel = model.assumptions.filter(
     (assumption) => assumption.appliesToModel,
   );
-  const listed = (held: readonly Assumption[]) =>
-    recordList(
-      held.map((assumption) => assumptionItem(assumption, context)),
-      context,
-    );
-  const onElements = model.elements.flatMap((element) => {
-    if (context.tag !== undefined && !tagsOf(element).includes(context.tag)) {
-      return [];
-    }
-    const linking = model.assumptions.filter((assumption) =>
-      assumption.elements.includes(element.id),
-    );
-    return linking.length === 0
-      ? []
-      : labelled(elementName(element.id, context), listed(linking));
+  const onElements = model.elements
+    .filter((element) => tag === undefined || tagsOf(element).includes(tag))
+    .map((element) => ({
+      label: elementName(element.id, context),
+      assumptions: model.assumptions.filter((assumption) =>
+        assumption.elements.includes(element.id),
+      ),
+    }));
+  const byElement = onElements.some(
+    ({ assumptions }) => assumptions.length > 0,
+  );
+  const title = messages.t(
+    byElement
+      ? 'terms.model-and-element-assumptions'
+      : 'terms.model-assumptions',
+  );
+  return {
+    title,
+    byElement,
+    groups: [
+      { label: messages.t('register.whole-model'), assumptions: onModel },
+      ...onElements,
+    ]
+      .filter(({ assumptions }) => assumptions.length > 0)
+      .map((group) => ({
+        ...group,
+        place: {
+          target: assumptionsTarget,
+          label: messages.t('register.quoted', { text: title }),
+          within: messages.t('register.quoted', {
+            text: headingText(group.label),
+          }),
+        },
+      })),
+  };
+}
+
+function threatRecords(threat: Threat, context: SectionContext): ThreatRecords {
+  const label = context.messages.t('register.place-threat', {
+    number: String(threat.number),
   });
-  if (onElements.length === 0) {
-    return assumptions.length === 0
-      ? []
-      : [
-          heading(context.depth, messages.t('terms.model-assumptions')),
-          ...listed(assumptions),
-        ];
+  return {
+    place: { target: threatTarget(threat.number), label, within: label },
+    threat,
+    mitigations: recordsLinkedTo(context.model.mitigations, threat.id),
+    assumptions: recordsLinkedTo(context.model.assumptions, threat.id),
+  };
+}
+
+function placesOf(
+  { groups }: AssumptionSection,
+  onThreats: readonly ThreatRecords[],
+  context: SectionContext,
+): Pick<RecordContext, 'firstPlaces' | 'openings'> {
+  const firstPlaces = new Map<RegisterRecord, Place>();
+  const openings = new Map<RegisterRecord, readonly Text[]>();
+  const lists: readonly (readonly [Place, readonly RegisterRecord[]])[] = [
+    ...groups.map(({ place, assumptions }) => [place, assumptions] as const),
+    ...onThreats.map(
+      ({ place, mitigations, assumptions }) =>
+        [place, [...mitigations, ...assumptions]] as const,
+    ),
+  ];
+  for (const [place, records] of lists) {
+    for (const record of records) {
+      if (!firstPlaces.has(record)) {
+        firstPlaces.set(record, place);
+      } else if (!openings.has(record) && record.prose.trim().length > 0) {
+        openings.set(record, openingWords(record.prose, context));
+      }
+    }
+  }
+  return { firstPlaces, openings };
+}
+
+function assumptionSection(
+  { title, byElement, groups }: AssumptionSection,
+  context: RecordContext,
+): RootContent[] {
+  if (groups.length === 0) {
+    return [];
   }
   return [
-    heading(context.depth, messages.t('terms.model-and-element-assumptions')),
-    ...(assumptions.length === 0
-      ? []
-      : labelled(messages.t('register.whole-model'), listed(assumptions))),
-    ...onElements,
+    ...targetHeading(assumptionsTarget, title, context),
+    ...groups.flatMap(({ label, assumptions, place }) => {
+      const listed = recordList(
+        assumptions.map((assumption) =>
+          assumptionItem(assumption, place, context),
+        ),
+        context,
+      );
+      return byElement ? labelled(label, listed) : listed;
+    }),
   ];
 }
 
-function threatSection(threat: Threat, context: SectionContext): RootContent[] {
+function threatSection(
+  { threat, place, mitigations, assumptions }: ThreatRecords,
+  context: RecordContext,
+): RootContent[] {
   const { t } = context.messages;
   return [
-    threatAnchor(threat.number),
-    {
-      ...heading(
-        context.depth,
-        headingText(
-          t('register.threat', {
-            number: String(threat.number),
-            title: threat.title,
-          }),
-        ),
-      ),
-      data: { registerTarget: threatTarget(threat.number) },
-    },
+    ...targetHeading(
+      place.target,
+      t('register.threat', {
+        number: String(threat.number),
+        title: threat.title,
+      }),
+      context,
+    ),
     fieldList(threat, context),
     ...labelled(
       t('register.description'),
@@ -332,38 +445,53 @@ function threatSection(threat: Threat, context: SectionContext): RootContent[] {
     ...labelled(
       t('terms.mitigations'),
       recordList(
-        recordsLinkedTo(context.model.mitigations, threat.id).map(
-          (mitigation) => mitigationItem(mitigation, context),
+        mitigations.map((mitigation) =>
+          mitigationItem(mitigation, place, context),
         ),
         context,
       ),
     ),
-    ...labelled(
-      t('terms.assumptions'),
-      recordList(
-        recordsLinkedTo(context.model.assumptions, threat.id).map(
-          (assumption) => assumptionItem(assumption, context),
-        ),
-        context,
-      ),
-    ),
+    ...(assumptions.length === 0
+      ? []
+      : labelled(
+          t('terms.assumptions'),
+          recordList(
+            assumptions.map((assumption) =>
+              assumptionItem(assumption, place, context),
+            ),
+            context,
+          ),
+        )),
   ];
 }
 
-function threatAnchor(number: number): Html {
-  return {
-    type: 'html',
-    value: `<a name="${threatTarget(number)}"></a>`,
-    data: { registerTarget: true },
-  };
+function targetHeading(
+  target: string,
+  title: string,
+  { depth }: SectionContext,
+): RootContent[] {
+  return [
+    {
+      type: 'html',
+      value: `<a name="${target}"></a>`,
+      data: { registerTarget: true },
+    },
+    {
+      ...heading(depth, headingText(title)),
+      data: { registerTarget: target },
+    },
+  ];
 }
 
 function threatLink(number: number): Link {
-  const target = threatTarget(number);
+  return targetLink(threatTarget(number), String(number));
+}
+
+function targetLink(target: string, label: string): Link {
   return {
     type: 'link',
     url: `#${target}`,
-    children: [text(String(number))],
+    children: [text(label)],
     data: { registerTarget: target },
   };
 }
@@ -391,14 +519,16 @@ function fieldList(threat: Threat, context: SectionContext): List {
       t('register.status'),
       [badgeText({ kind: 'status', value: threat.status }, context)],
     ],
-    [
-      t('register.flags'),
-      flags.length === 0
-        ? [text(t('register.none'))]
-        : flags.flatMap((flag, index) =>
-            index === 0 ? [flag] : [text(', '), flag],
-          ),
-    ],
+    ...(flags.length === 0
+      ? []
+      : [
+          [
+            t('register.flags'),
+            flags.flatMap((flag, index) =>
+              index === 0 ? [flag] : [text(', '), flag],
+            ),
+          ] as const,
+        ]),
     ...(tagsOf(threat).length === 0
       ? []
       : [[t('register.tags'), [text(tagsOf(threat).join(', '))]] as const]),
@@ -486,49 +616,137 @@ function recordList(
 
 function mitigationItem(
   mitigation: Mitigation,
-  context: SectionContext,
+  place: Place,
+  context: RecordContext,
 ): ListItem {
   const title = headingText(mitigation.title);
+  const name: PhrasingContent[] =
+    title.length === 0 ? [] : [{ type: 'strong', children: [text(title)] }];
   return recordItem(
-    [
-      badgeText({ kind: 'mitigation', value: mitigation.status }, context),
-      ...(title.length === 0
-        ? []
-        : [text(' '), { type: 'strong' as const, children: [text(title)] }]),
-    ],
-    [
-      ...proseContent(mitigation.prose, context, recordNesting),
-      ...recordLinks(mitigation, context),
-    ],
+    mitigation,
+    badgeText({ kind: 'mitigation', value: mitigation.status }, context),
+    name,
+    place,
+    context,
   );
 }
 
 function assumptionItem(
   assumption: Assumption,
-  context: SectionContext,
+  place: Place,
+  context: RecordContext,
 ): ListItem {
   return recordItem(
-    [badgeText({ kind: 'assumption', value: assumption.status }, context)],
-    [
-      ...proseContent(assumption.prose, context, recordNesting),
-      ...recordLinks(assumption, context),
-    ],
+    assumption,
+    badgeText({ kind: 'assumption', value: assumption.status }, context),
+    [],
+    place,
+    context,
   );
 }
 
-function recordItem(lead: PhrasingContent[], content: FlowContent[]): ListItem {
+function recordItem(
+  record: RegisterRecord,
+  badge: Text,
+  title: readonly PhrasingContent[],
+  place: Place,
+  context: RecordContext,
+): ListItem {
+  const first = context.firstPlaces.get(record) ?? place;
   return {
     type: 'listItem',
     spread: true,
-    children: [
-      {
-        type: 'paragraph',
-        children: lead,
-        data: { registerLead: true },
-      },
-      ...content,
-    ],
+    children:
+      first === place
+        ? [
+            { ...spaced([[badge], title]), data: { registerLead: true } },
+            ...proseContent(record.prose, context, recordNesting),
+            ...recordLinks(record, context),
+          ]
+        : [
+            spaced([
+              [badge],
+              title.length === 0 ? (context.openings.get(record) ?? []) : title,
+              seeing(first, place, context),
+            ]),
+          ],
   };
+}
+
+function spaced(parts: readonly (readonly PhrasingContent[])[]): Paragraph {
+  return {
+    type: 'paragraph',
+    children: parts
+      .filter((part) => part.length > 0)
+      .flatMap((part, index) => (index === 0 ? part : [text(' '), ...part])),
+  };
+}
+
+function openingWords(written: string, context: SectionContext): Text[] {
+  const opening: string[] = [];
+  visit(
+    {
+      type: 'root',
+      children: proseContent(written, context, recordNesting),
+    } satisfies Root,
+    ['paragraph', 'heading', 'tableCell', 'code'],
+    (node) => {
+      const words = wordsOf(node).trim();
+      if (words.length > 0) {
+        opening.push(words);
+      }
+      return words.length > 0 ? EXIT : CONTINUE;
+    },
+  );
+  const [words = written] = opening;
+  return [
+    text(
+      context.messages.t('register.quoted', {
+        text: withoutPartWord(words, excerpt(words, openingLength)),
+      }),
+    ),
+  ];
+}
+
+function withoutPartWord(words: string, cut: string): string {
+  if (cut === excerpt(words, words.length)) {
+    return cut;
+  }
+  const whole = cut.replace(partWord, '…');
+  return whole.length < openingLength / 2 ? cut : whole;
+}
+
+function wordsOf(node: Nodes): string {
+  if ('value' in node) {
+    return node.value;
+  }
+  if ('alt' in node) {
+    return node.alt ?? '';
+  }
+  if (node.type === 'break') {
+    return ' ';
+  }
+  return isParent(node) ? node.children.map(wordsOf).join('') : '';
+}
+
+function seeing(
+  first: Place,
+  from: Place,
+  { messages }: Wording,
+): PhrasingContent[] {
+  const link = targetLink(
+    first.target,
+    first.target === from.target ? first.within : first.label,
+  );
+  return messages
+    .parts('register.see', { place: link })
+    .flatMap((part): PhrasingContent[] =>
+      part === link
+        ? [link]
+        : typeof part === 'string' && part.length > 0
+          ? [text(part)]
+          : [],
+    );
 }
 
 function proseContent(

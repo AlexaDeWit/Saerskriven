@@ -1,4 +1,4 @@
-import { isEmptyName, type Element } from '@saerskriven/model';
+import { excerpt, isEmptyName, type Element } from '@saerskriven/model';
 import { articleKindMessages } from '../messages/enum-labels.js';
 import { activeTranslator, useTranslator } from '../messages/locale.js';
 import type { Said, Speaker } from '../messages/said.js';
@@ -28,8 +28,6 @@ export const recordQuoteLength = 24;
 
 /** How many grapheme clusters of an element, flow or diagram name an announcement quotes. */
 export const nameQuoteLength = 40;
-
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 let current = nothingSaid;
 
@@ -62,24 +60,6 @@ export function announceRefusal(
   if (refused !== undefined && refused.text !== heldText) {
     announce(refused.said);
   }
-}
-
-/**
- * A person's own text as an announcement quotes it: on one line, and cut to
- * `bound` grapheme clusters ending in an ellipsis. The quotation marks
- * belong to the message.
- */
-export function excerpt(text: string, bound: number): string {
-  const clusters = Array.from(
-    graphemes.segment(text.replace(/\s+/gu, ' ').trim()),
-    ({ segment }) => segment,
-  );
-  return clusters.length > bound
-    ? `${clusters
-        .slice(0, bound - 1)
-        .join('')
-        .trimEnd()}…`
-    : clusters.join('');
 }
 
 /** {@link excerpt} in the reader's quotation marks. */
