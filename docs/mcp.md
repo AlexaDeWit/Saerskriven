@@ -503,7 +503,8 @@ to the budget.
 
 `saer_draw` draws one diagram as a PNG image block, 1568 pixels on its longer
 edge unless `width` asks for fewer, with the text of the result naming every
-flow endpoint the drawing left out. `diagram` names the diagram by its id or
+flow endpoint the drawing left out and the first few characters
+[the bundled fonts cannot draw](render-themes.md#partial-overrides). `diagram` names the diagram by its id or
 exact title, and a model of one diagram need not name it. MCP hosts take PNG
 and not SVG. It rasterizes through the same module and faces
 `saer render --format png` uses, so an install missing either refuses with the

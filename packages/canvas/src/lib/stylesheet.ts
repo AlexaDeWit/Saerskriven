@@ -8,6 +8,7 @@ import {
 import {
   badgeTextColour,
   defaultRenderTheme,
+  flagTextColour,
   type RenderTheme,
 } from './render-theme.js';
 import {
@@ -442,7 +443,9 @@ export type DrawingHolds = {
  * one, so a drawing holding neither gets the sheet it got before either
  * existed. They draw the light palette's slot colours, which the theme has no
  * key for, and each tint is its slot mixed into the theme's element colour, so
- * a theme of light text on dark elements keeps a name readable on a tint.
+ * a theme of light text on dark elements keeps a name readable on a tint. A
+ * badge's lettering is reached through adjacent siblings, since resvg, which
+ * draws the PNG and the drawings in the PDF, skips a rule written with `~`.
  */
 export function renderCanvasStylesheet(
   theme: RenderTheme = defaultRenderTheme,
@@ -477,10 +480,14 @@ export function renderCanvasStylesheet(
     [canvasClassNames.toneFlag, theme.colours.text],
   ];
   const outlined = theme.badges.style === 'outline';
+  const lettering = (className: string, tone: Colour): Colour =>
+    className === canvasClassNames.toneFlag
+      ? flagTextColour(theme)
+      : badgeTextColour(theme, tone);
   const badges = tones.map(
     ([className, tone]) =>
       `.${className} { fill: ${outlined ? theme.colours.background : tone}; stroke: ${tone}; stroke-width: ${String(theme.badges.borderWidth)}; }
-.${className} ~ .${canvasClassNames.badgeCount}, .${className} ~ .${canvasClassNames.badgeMark} { fill: ${badgeTextColour(theme, tone)}; }`,
+${letteredBy(className)} { fill: ${lettering(className, tone)}; }`,
   );
   return [
     sheetFrom((role) => palette[role], JSON.stringify(theme.fonts.body)),
@@ -490,6 +497,15 @@ export function renderCanvasStylesheet(
     ...(holds.awayEnd === true ? [awaySheetFrom((role) => palette[role])] : []),
     ...badges,
   ].join('\n');
+}
+
+function letteredBy(className: string): string {
+  const { badgeCount, badgeMark } = canvasClassNames;
+  return [
+    `.${className} + .${badgeCount}`,
+    `.${className} + .${badgeCount} + .${badgeMark}`,
+    `.${className} + .${badgeMark}`,
+  ].join(', ');
 }
 
 function dotted(strokeWidth: number): string {

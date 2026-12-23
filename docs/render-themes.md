@@ -27,6 +27,7 @@ so a name stays nearly as readable on a tint as the theme makes it on an element
 Diagram badges summarize open threats by severity, and add a triangle marked `!` where a threat on that element carries a flag, in any status.
 An element whose flagged threats are none of them open shows that triangle alone, with no count.
 The triangle takes the `colours.text` colour and the `badges` appearance settings, not the `flag` colours.
+Its `!` takes the light lettering of a filled badge, or the `background` colour where that lettering does not reach 4.5:1 on `text`, as on a theme with light text.
 
 ## Partial overrides
 
@@ -56,7 +57,8 @@ The theme accepts data only. It cannot load fonts, execute code, or contain CSS 
 | `badges`     | `borderWidth`                                                                                  | A number from 0 to 3                           |
 
 `background` and `text` apply to drawings and register pages. `muted`, `element`,
-`actor`, and `process` name diagram roles. Website CSS exposes all these colours.
+`actor`, and `process` name diagram roles, and `muted` also draws the PDF's table
+borders and rules. Website CSS exposes all these colours.
 `body` selects register and diagram lettering. `code` selects register code text.
 Font names contain letters, digits, spaces, periods, underscores, or hyphens.
 
@@ -85,6 +87,12 @@ SVG and website output name the requested family. Their viewer must supply it.
 Font overrides do not change the model's diagram geometry. Long labels still wrap
 using the canvas's width estimate, so inspect drawings after changing the family.
 A renderer API caller supplies any extra font bytes to its compiler or rasterizer.
+
+The bundled faces cover Latin, Greek, Cyrillic and Hebrew. A PDF or a PNG shows
+an empty box for any other character, such as a Japanese name or an emoji. The
+export is still written, and `saer render`, the studio and `saer_draw` say how
+many characters it lost and name the first few. For other scripts, use SVG,
+Markdown or the website register, whose viewer brings its own fonts.
 
 ## Portable Markdown and website styling
 

@@ -3,13 +3,20 @@ import {
   diagramId,
   drawnAt,
   drawnFixture,
+  elementId,
   parsedFixture,
 } from '@saerskriven/model/fixtures';
 import { renderRegister, renderSvg, renderTypst } from '@saerskriven/render';
+import { typstFontAssets } from '@saerskriven/render/build-assets';
 import { PdfFailure } from '@saerskriven/render/pdf';
-import { drawingFace, ResvgFailure } from '@saerskriven/render/png';
+import {
+  drawingFace,
+  ResvgFailure,
+  type PngImage,
+} from '@saerskriven/render/png';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Result } from 'effect';
+import { readFileSync } from 'node:fs';
 import { activeTranslator, chooseLanguage } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import { initialState, FileLifecycle } from '../store/state.js';
@@ -61,6 +68,30 @@ const headlineOf = async (
     expect(refused(result.current.notice)).toBe(true);
   });
   return worded(result.current.notice)?.headline;
+};
+
+const noticeOfBoxes = async (unplaced: PngImage['unplaced']) => {
+  const bridge = specBridge();
+  const draw = () =>
+    Promise.resolve(
+      Result.succeed({
+        png: pngSignature,
+        width: 2,
+        height: 1,
+        unplaced,
+        undrawn: ['\u6f22', '\u2713'],
+      }),
+    );
+  const result = session(bridge, specRenders({ draw }));
+  act(() => {
+    result.current.commands.png();
+  });
+  await waitFor(() => {
+    expect(result.current.notice).toBeDefined();
+  });
+  expect(bridge.writes).toHaveLength(1);
+  expect(refused(result.current.notice)).toBe(false);
+  return worded(result.current.notice);
 };
 
 const openedState = (model: Model = sampleModel) => ({
@@ -210,6 +241,7 @@ describe('the studio exports', () => {
             width: 2,
             height: 1,
             unplaced: [],
+            undrawn: [],
           }),
         ),
       );
@@ -263,6 +295,7 @@ describe('the studio exports', () => {
           width: 2,
           height: 1,
           unplaced: [],
+          undrawn: [],
         }),
       ),
     );
@@ -323,6 +356,43 @@ describe('the studio exports', () => {
     expect(bridge.writes[0].bytes).toEqual(bytes);
   });
 
+  it('reports the characters a written PDF shows as boxes', async () => {
+    const fonts = typstFontAssets((reason) => {
+      throw new Error(reason);
+    }).map((face) => new Uint8Array(readFileSync(face.from)));
+    modelStore.setState(
+      openedState({
+        ...sampleModel,
+        metadata: { ...sampleModel.metadata, title: '\u6f22 Shop' },
+      }),
+      true,
+    );
+    const bridge = specBridge();
+    const result = session(
+      bridge,
+      specRenders({
+        pdfAssets: () =>
+          Promise.resolve(Result.succeed({ wasm: new Uint8Array(), fonts })),
+      }),
+    );
+
+    act(() => {
+      result.current.commands.pdf();
+    });
+
+    await waitFor(() => {
+      expect(result.current.notice).toBeDefined();
+    });
+    expect(bridge.writes).toHaveLength(1);
+    expect(worded(result.current.notice)).toEqual({
+      headline: activeTranslator().t('reports.undrawn', {
+        count: 1,
+        characters: '\u6f22',
+      }),
+      details: [],
+    });
+  });
+
   it('draws the diagram on screen and writes the PNG as binary content', async () => {
     const bridge = specBridge();
     const draw = vi.fn<RenderExports['draw']>(() =>
@@ -332,6 +402,7 @@ describe('the studio exports', () => {
           width: 2,
           height: 1,
           unplaced: [],
+          undrawn: [],
         }),
       ),
     );
@@ -462,6 +533,24 @@ describe('the studio exports', () => {
       expect(details[0]).toContain('flow-1');
     },
   );
+
+  it('reports the characters a written PNG shows as boxes, beside a flow it left out', async () => {
+    const { t } = activeTranslator();
+    const line = t('reports.undrawn', {
+      count: 2,
+      characters: '\u6f22 \u2713',
+    });
+    expect(await noticeOfBoxes([])).toEqual({ headline: line, details: [] });
+    const both = await noticeOfBoxes([
+      {
+        flow: elementId('flow-2'),
+        side: 'target',
+        element: elementId('flow-1'),
+      },
+    ]);
+    expect(both?.headline).toBe(t('reports.unplaced'));
+    expect(both?.details.at(-1)).toBe(line);
+  });
 
   it('reports a compiler refusal and writes nothing', async () => {
     const bridge = specBridge();

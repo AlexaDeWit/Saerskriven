@@ -1,3 +1,4 @@
+import { undrawnCharacters } from '@saerskriven/render';
 import {
   compilePdf as compileTypst,
   PdfFailure,
@@ -7,6 +8,12 @@ import { wasmAssets, type WasmAssets } from './assets.js';
 
 const wasmModule = 'typst_ts_web_compiler_bg.wasm';
 
+/** A compiled PDF, and the characters of its source no face draws. */
+export type CompiledPdf = {
+  readonly pdf: Uint8Array;
+  readonly undrawn: readonly string[];
+};
+
 /**
  * Typst source compiled to a PDF with the faces in name order, or one line
  * saying why it was not.
@@ -14,7 +21,7 @@ const wasmModule = 'typst_ts_web_compiler_bg.wasm';
 export function compilePdf(
   source: string,
   assets: string,
-): Promise<Result.Result<Uint8Array, string>> {
+): Promise<Result.Result<CompiledPdf, string>> {
   return Result.match(wasmAssets(assets, wasmModule), {
     onFailure: (reason) =>
       Promise.resolve(Result.fail(`cannot compile the PDF: ${reason}`)),
@@ -25,8 +32,14 @@ export function compilePdf(
 async function typeset(
   source: string,
   assets: WasmAssets,
-): Promise<Result.Result<Uint8Array, string>> {
-  return Result.mapError(await compileTypst(source, assets), reported);
+): Promise<Result.Result<CompiledPdf, string>> {
+  return Result.mapBoth(await compileTypst(source, assets), {
+    onFailure: reported,
+    onSuccess: (pdf) => ({
+      pdf,
+      undrawn: undrawnCharacters(source, assets.fonts),
+    }),
+  });
 }
 
 function reported(failure: PdfFailure): string {

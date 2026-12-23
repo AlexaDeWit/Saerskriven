@@ -4,6 +4,7 @@ import {
   renderRegister,
   renderSvg,
   renderTypst,
+  undrawnCharacters,
   type SvgDocument,
 } from '@saerskriven/render';
 import {
@@ -32,6 +33,13 @@ import { fileTitle, proposedExportName } from './session.js';
 
 type UnplacedFlow = SvgDocument['unplaced'][number];
 
+type LeftOut = {
+  readonly unplaced: readonly UnplacedFlow[];
+  readonly undrawn: readonly string[];
+};
+
+const nothingLeft: LeftOut = { unplaced: [], undrawn: [] };
+
 type ExportFile = {
   readonly extension: string;
   readonly description:
@@ -45,7 +53,7 @@ type ExportFile = {
 
 type Produced = {
   readonly content: Uint8Array;
-  readonly unplaced: readonly UnplacedFlow[];
+  readonly left: LeftOut;
   readonly diagramTitle?: string;
 };
 
@@ -121,7 +129,7 @@ export function useExportCommands(
       sourceFile: FileLifecycle,
       file: ExportFile,
       content: string | Uint8Array,
-      unplaced: readonly UnplacedFlow[] = [],
+      left: LeftOut = nothingLeft,
       diagramTitle?: string,
     ): Promise<void> => {
       const { t } = activeTranslator();
@@ -135,7 +143,7 @@ export function useExportCommands(
         { description: t(file.description), accept: file.accept },
         content,
       );
-      setNotice(noticeFrom(outcome, unplaced));
+      setNotice(noticeFrom(outcome, left));
     },
     [bridge],
   );
@@ -162,7 +170,7 @@ export function useExportCommands(
           state.file,
           file,
           made.success.content,
-          made.success.unplaced,
+          made.success.left,
           made.success.diagramTitle,
         );
       };
@@ -184,7 +192,7 @@ export function useExportCommands(
           state.file,
           exportFiles.svg,
           projection.svg,
-          projection.unplaced,
+          { unplaced: projection.unplaced, undrawn: [] },
           fileTitleOf(state, diagram),
         );
       },
@@ -199,12 +207,10 @@ export function useExportCommands(
       typst: () => {
         const state = modelStore.getState();
         const projection = renderTypst(state.present, activeLocale());
-        void place(
-          state.file,
-          exportFiles.typst,
-          projection.typst,
-          projection.unplaced,
-        );
+        void place(state.file, exportFiles.typst, projection.typst, {
+          unplaced: projection.unplaced,
+          undrawn: [],
+        });
       },
       pdf: () => {
         produce(exportFiles.pdf, (state) =>
@@ -260,7 +266,10 @@ async function compiled(
       onFailure: compileNotice,
       onSuccess: (pdf) => ({
         content: new Uint8Array(pdf),
-        unplaced: projection.unplaced,
+        left: {
+          unplaced: projection.unplaced,
+          undrawn: undrawnCharacters(projection.typst, assets.success.fonts),
+        },
       }),
     },
   );
@@ -287,7 +296,7 @@ async function drawn(
       onFailure: rasterNotice,
       onSuccess: (image: PngImage) => ({
         content: image.png,
-        unplaced: image.unplaced,
+        left: { unplaced: image.unplaced, undrawn: image.undrawn },
         diagramTitle: fileTitleOf(state, diagram),
       }),
     },
@@ -305,11 +314,13 @@ function fileTitleOf(state: State, diagram: Diagram): string | undefined {
 
 function noticeFrom(
   outcome: SaveOutcome,
-  unplaced: readonly UnplacedFlow[],
+  left: LeftOut,
 ): ExportNotice | undefined {
   return SaveOutcome.$match(outcome, {
     Written: () =>
-      unplaced.length > 0 ? ExportNotice.Unplaced({ unplaced }) : undefined,
+      left.unplaced.length > 0 || left.undrawn.length > 0
+        ? ExportNotice.Incomplete(left)
+        : undefined,
     Cancelled: () => undefined,
     Refused: ({ reason }) => ExportNotice.WriteRefused({ reason }),
   });

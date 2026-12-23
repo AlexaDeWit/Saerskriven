@@ -1,3 +1,4 @@
+import { defaultRenderTheme } from '@saerskriven/canvas';
 import type { Assumption, Model } from '@saerskriven/model';
 import {
   assumptionOf,
@@ -195,7 +196,7 @@ describe('threat prose', () => {
     const source = proseOf('A [link](https://example.invalid/x).');
     expect(source).toContain('#"link"');
     expect(source).toContain('#" (https://example.invalid/x)"');
-    expect(withoutLiterals(source)).not.toContain('#link(');
+    expect(withoutLiterals(source)).not.toContain('#link("');
   });
 
   it('writes an autolink once, not as its own address twice', () => {
@@ -293,6 +294,67 @@ describe("a threat's records", () => {
     expect(source).toContain('#list([#"one"], [#"two"])');
     expect(source).toContain('#"<b onclick=\\"x()\\">"');
     expect(withoutLiterals(source)).not.toContain('<b');
+  });
+});
+
+describe('the layout of the register', () => {
+  const source = sourceOf(recordsModel([{ prose: 'alpha' }]));
+
+  it('links a number in the overview to its section', () => {
+    expect(source).toContain('[#link(<threat-2>)[#"2"]]');
+    expect(source).toMatch(
+      /#heading\(level: 2\)\[#"Threat 2: [^\n]*\] <threat-2>/u,
+    );
+  });
+
+  it('repeats the names of the overview columns, as a header', () => {
+    expect(source).toContain(
+      `table.header([#"${exportText('en-CA').t('register.number')}"]`,
+    );
+  });
+
+  it("leaves an author's table without a header that must fit on one page", () => {
+    expect(proseOf('| a | b |\n| - | - |\n| 1 | 2 |')).toContain(
+      '#table(columns: 2,\n[#"a"], [#"b"],\n[#"1"], [#"2"],\n)',
+    );
+  });
+
+  it("keeps a section's label, and a record's status, with what follows", () => {
+    const lead = '#saer-lead[';
+    expect(source).toContain(`${lead}#strong[#"Mitigations"]]`);
+    expect(source).toContain(`${lead}#saer-badge(`);
+  });
+
+  it("keeps a threat's facts together, and an author's list as it is", () => {
+    expect(source.split('#saer-facts(list(').length - 1).toBe(2);
+    expect(proseOf('- one\n- two')).toContain('#list([#"one"], [#"two"])');
+  });
+
+  it('spaces the items of a loose list', () => {
+    expect(proseOf('- one\n\n- two')).toContain(
+      '#list(tight: false, [#"one"], [#"two"])',
+    );
+    expect(proseOf('3. one\n\n4. two')).toContain(
+      '#enum(start: 3, tight: false, [#"one"], [#"two"])',
+    );
+  });
+
+  it("draws tables and rules in the theme's muted colour", () => {
+    const { typst } = renderTypst(twoDiagramsModel, 'en-CA', {
+      ...defaultRenderTheme,
+      colours: { ...defaultRenderTheme.colours, muted: '#A0A0B8' },
+    });
+    expect(typst).toContain(
+      '#set table(inset: 5pt, stroke: 0.5pt + rgb("#A0A0B8"))',
+    );
+    expect(typst).toContain('#set line(stroke: 0.5pt + rgb("#A0A0B8"))');
+  });
+
+  it("gives each drawing its diagram's title as alternative text", () => {
+    const { typst } = renderTypst(twoDiagramsModel, 'en-CA');
+    for (const { title } of twoDiagramsModel.diagrams) {
+      expect(typst).toContain(`format: "svg", alt: "${title}"`);
+    }
   });
 });
 
@@ -569,7 +631,7 @@ describe('the links of a record', () => {
 
   it('link each label to its address as a literal, with the host beside it', () => {
     expect(source).toContain(
-      '#link("https://example.com/a\\"b?c=1#d")[#"\\"quoted\\" #set [x] \\\\ $math$"]#" (example.com)"',
+      '#link("https://example.com/a%22b?c=1#d")[#"\\"quoted\\" #set [x] \\\\ $math$"]#" (example.com)"',
     );
     expect(source).toContain(
       '#link("http://wiki.test:8080/run")[#"Runbook"]#" (wiki.test:8080)"',
@@ -579,9 +641,35 @@ describe('the links of a record', () => {
     );
   });
 
+  it('write the address a link opens in ASCII, so no character of it is asked of a font', () => {
+    const [threat] = recordsModel([]).threats;
+    const written = sourceOf({
+      ...recordsModel([]),
+      threats: [
+        {
+          ...threat,
+          links: [{ label: 'Kanji', url: 'https://example.invalid/\u6f22' }],
+        },
+      ],
+    });
+    expect(written).toContain('#link("https://example.invalid/%E6%BC%A2")');
+    expect(written).not.toContain('\u6f22');
+  });
+
+  it('keep an address as it was written where Typst would refuse it in ASCII', () => {
+    const url = `https://example.invalid/${'\u6f22'.repeat(1000)}`;
+    const [threat] = recordsModel([]).threats;
+    expect(
+      sourceOf({
+        ...recordsModel([]),
+        threats: [{ ...threat, links: [{ label: 'Kanji', url }] }],
+      }),
+    ).toContain(`#link("${url}")`);
+  });
+
   it('write no line of links where a record holds none', () => {
     expect(sourceOf(recordsModel([{ prose: 'mitigated' }]))).not.toContain(
-      '#link(',
+      '#link("',
     );
   });
 });

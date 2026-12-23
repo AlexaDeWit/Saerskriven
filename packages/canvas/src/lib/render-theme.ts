@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { lightPalette, strokeWidths, type Colour } from './tokens.js';
+import {
+  contrastRatio,
+  lightPalette,
+  strokeWidths,
+  type Colour,
+} from './tokens.js';
+
+const textContrast = 4.5;
 
 const colourSchema = z
   .string()
@@ -117,4 +124,20 @@ export function badgeTextColour(theme: RenderTheme, tone: Colour): Colour {
       ? tone
       : lightPalette.badgeGround
     : theme.badges.text;
+}
+
+/**
+ * The lettering of the flag mark, whose triangle is filled with the theme's
+ * text colour rather than a tone. Automatic lettering that cannot be read on
+ * that fill, as on a theme with light text, gives way to the background, which
+ * the theme already sets its text against.
+ */
+export function flagTextColour(theme: RenderTheme): Colour {
+  const { background, text } = theme.colours;
+  const lettering = badgeTextColour(theme, text);
+  return theme.badges.text === 'auto' &&
+    theme.badges.style === 'filled' &&
+    contrastRatio(lettering, text) < textContrast
+    ? background
+    : lettering;
 }

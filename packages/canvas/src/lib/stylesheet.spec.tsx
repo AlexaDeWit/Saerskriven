@@ -189,6 +189,54 @@ describe('renderCanvasStylesheet', () => {
   );
 });
 
+const letteringOf = (theme: RenderTheme): string | undefined =>
+  new RegExp(
+    `\\.${canvasClassNames.toneFlag} \\+ \\.${canvasClassNames.badgeMark} \\{ fill: (#\\w+); \\}`,
+    'u',
+  ).exec(renderCanvasStylesheet(theme))?.[1];
+
+describe("the lettering of a flag's mark", () => {
+  const colours = {
+    ...defaultRenderTheme.colours,
+    background: '#1E1E2E',
+    text: '#E6E6F0',
+  } as const;
+  const { badges } = defaultRenderTheme;
+
+  it.each([
+    [
+      'the light lettering by default',
+      defaultRenderTheme,
+      lightPalette.badgeGround,
+    ],
+    [
+      'the background under light text',
+      { ...defaultRenderTheme, colours },
+      '#1E1E2E',
+    ],
+    [
+      'the colour a theme chooses',
+      {
+        ...defaultRenderTheme,
+        colours,
+        badges: { ...badges, text: '#123456' },
+      },
+      '#123456',
+    ],
+    [
+      'the text colour on an outlined badge',
+      {
+        ...defaultRenderTheme,
+        colours,
+        badges: { ...badges, style: 'outline' },
+      },
+      '#E6E6F0',
+    ],
+  ] as const)('is %s', (_, theme, expected) => {
+    expect(letteringOf(theme)).toBe(expected);
+  });
+});
+
 describe('themedCanvasStylesheet', () => {
   it('styles the classes the resolved sheet does, the accent classes and the frame of an end drawn away, with every colour left to a custom property', () => {
     expect(classesStyledBy(themedCanvasStylesheet)).toEqual(

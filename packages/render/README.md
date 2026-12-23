@@ -47,7 +47,9 @@ describes the approximation rules.
 
 [`typst-document.ts`](src/lib/typst-document.ts): `renderTypst(model, locale,
 theme)` walks it into Typst, so what a PDF says and what a Markdown file says
-cannot drift.
+cannot drift. The PDF links each number in the overview to its section, repeats
+the overview's header on every page it reaches, and keeps a section's label, a
+record's status and a threat's facts on the page of what follows them.
 
 Typst markup is a language, and threat prose is untrusted: `#` calls a
 function, so a title reaching the source as markup could read a file. No value
@@ -71,7 +73,8 @@ there. Nothing here picks a locale for a caller. The goldens are en-CA.
 
 The locale words the framing: headings, column and field names, the labels of
 the model's stored values, the lines standing for absent content, the badge
-marks a drawing letters, and the unplaced-flow warning. What an author wrote
+marks a drawing letters, and the warnings of an unplaced flow and of
+characters no face draws. What an author wrote
 passes through as written: names, titles, descriptions, record prose, and a
 custom category with its methodology name. Ids, anchors (`threat-7`), the
 styled register's class names and the threat numbers stay the same in every
@@ -80,8 +83,8 @@ locale, and so do the model's YAML and JSON, which this package never writes.
 The catalogues live under [`src/messages`](src/messages), built on
 `@saerskriven/i18n` with the studio's compile rule, in three sections: `terms`
 for the stored values, the record-group headings and the badge marks,
-`register` for the rest of the register's framing, and `warning` for the
-unplaced-flow warning. A message lands in `en-CA.ts`, `fr-CA.ts` and `sv.ts`
+`register` for the rest of the register's framing, and `warning` for those
+two warnings. A message lands in `en-CA.ts`, `fr-CA.ts` and `sv.ts`
 in the same change, and the typecheck fails until all three have it with its
 declared parameters. An adjective agrees
 with the noun it qualifies: a severity with the severity field (sv
@@ -138,6 +141,12 @@ bundle, and `apps/studio` fetches the same build-time assets. The Node-only
 `@saerskriven/render/build-assets` subpath
 ([`build-assets.ts`](src/build-assets.ts)) names the compiler module and the
 five font files, so the CLI and the studio cannot choose different faces.
+
+`undrawnCharacters(source, fonts)` ([`font-coverage.ts`](src/lib/font-coverage.ts)),
+on the main entry, names the characters of a Typst or SVG source that none of
+the faces holds, which the PDF or PNG shows as empty boxes. A caller asks for
+them beside `compilePdf`, and `renderPng` answers them as `undrawn`.
+`renderUndrawnWarning(undrawn, locale)` words them.
 
 ## An SVG document as a PNG
 

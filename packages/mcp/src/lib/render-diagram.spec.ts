@@ -26,6 +26,7 @@ import {
   renderDiagramResultSchema,
   renderDrawing,
 } from './render-diagram.js';
+import { unplacedFlowYaml } from './native-yaml.fixtures.js';
 import { noRasterizer } from './server.fixtures.js';
 
 const drawable = drawableTree();
@@ -284,6 +285,20 @@ describe('a diagram title carrying tabs, line feeds and a backslash', () => {
 });
 
 describe.skipIf(rasterizerUnbuilt)('a diagram the drawing cannot hold', () => {
+  it('counts and names the characters the faces cannot draw', async () => {
+    const { answer } = answerOf(
+      await renderDiagram(
+        treeHolding(
+          unplacedFlowYaml.replace('name: element-1', 'name: \u6f22\u2713'),
+        ),
+        builtRasterizer,
+        { width: 320 },
+      ),
+    );
+    expect(answer.undrawn).toEqual({ count: 2, characters: '\u6f22 \u2713' });
+    expect(renderDrawing(answer).at(-1)).toContain('\u6f22 \u2713');
+  });
+
   it('reports the endpoint a flow on a flow leaves unplaced', async () => {
     const drawn = answerOf(
       await renderDiagram(unplacedTree(), builtRasterizer, { width: 320 }),

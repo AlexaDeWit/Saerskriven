@@ -1,4 +1,5 @@
 import { smallYaml, unplacedFlowYaml } from '@saerskriven/mcp/fixtures';
+import { renderUndrawnWarning } from '@saerskriven/render';
 import {
   committedText,
   repositoryRoot,
@@ -285,6 +286,30 @@ describe('render', () => {
         '  flow "flow-2" target names "flow-1"\n',
     });
   });
+
+  it.each(['pdf', 'png'] as const)(
+    'warns of characters the bundled fonts cannot draw, and still writes the %s',
+    async (format) => {
+      const file = fixtureFile(
+        directory,
+        `undrawn-${format}.yaml`,
+        readFileSync(twoDiagrams, 'utf8').replace(
+          'name: Shopper',
+          'name: \u6f22\u2713',
+        ),
+      );
+      const { outcome, bytes } = await written(`undrawn.${format}`, file, {
+        format,
+        ...(format === 'png' ? storefront : {}),
+      });
+      expect(outcome).toMatchObject({
+        code: 0,
+        err: renderUndrawnWarning(['\u6f22', '\u2713'], 'en-CA'),
+      });
+      expect(bytes().length).toBeGreaterThan(0);
+    },
+    compileTimeout,
+  );
 
   it('keeps the unplaced-flow warning in English however --lang is set', async () => {
     const file = fixtureFile(directory, 'unplaced-fr.yaml', unplacedFlowYaml);
