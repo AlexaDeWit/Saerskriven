@@ -116,10 +116,27 @@ describe('registerDocument', () => {
       expect(textOf(second.children)).toBe('Proposed "alpha" (see threat 2)');
     });
 
+    it.each([
+      ['a heading', '# Signed callbacks\n\nMore.', 'Signed callbacks'],
+      ['a code block', '```\nufw deny 22\n```', 'ufw deny 22'],
+      ['a table', '| Port |\n| --- |\n| 22 |', 'Port'],
+      ['an HTML comment', '<!-- locked -->', '<!-- locked -->'],
+      ['an image', '![Trust zones](zones.png)', 'Trust zones'],
+      ['an unnamed image', '![](zones.png)\n\nZones.', 'Zones.'],
+      ['a definition', '[zones]: zones.png', '[zones]: zones.png'],
+      ['tags', 'Strips <script> tags.', 'Strips <script> tags.'],
+      ['one long word', `See ${'x'.repeat(90)}`, `See ${'x'.repeat(55)}…`],
+    ])('is named by its opening words where they are %s', (_, prose, words) => {
+      const [, second] = sharedItem({ prose });
+      expect(textOf(second.children)).toBe(
+        `Proposed "${words}" (see threat 1)`,
+      );
+    });
+
     it('is named by the opening words of its prose where it has no title, without their Markdown, cut at a word', () => {
       const [, second] = sharedItem({
         prose:
-          '# Heading\n\nThe **operator** runs `saer` on a machine that only they control, behind a lock.\n\nMore.',
+          'The **operator** runs `saer` on a machine that only they control, behind a lock.\n\nMore.',
       });
       expect(textOf(second.children)).toBe(
         'Proposed "The operator runs saer on a machine that only they…" (see threat 1)',

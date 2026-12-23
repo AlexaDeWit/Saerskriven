@@ -43,7 +43,7 @@ import type {
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { visit } from 'unist-util-visit';
+import { CONTINUE, EXIT, visit } from 'unist-util-visit';
 import { exportText, type ExportText } from '../messages/catalogues.js';
 import {
   boundedDepth,
@@ -180,6 +180,7 @@ type ThreatRecords = {
 
 type RecordContext = SectionContext & {
   readonly firstPlaces: ReadonlyMap<RegisterRecord, Place>;
+  readonly openings: ReadonlyMap<RegisterRecord, readonly Text[]>;
 };
 
 /**
@@ -218,7 +219,7 @@ export function registerDocument(
   const onThreats = threats.map((threat) => threatRecords(threat, context));
   const records: RecordContext = {
     ...context,
-    firstPlaces: firstPlacesOf(onModel, onThreats),
+    ...placesOf(onModel, onThreats, context),
   };
   return {
     type: 'root',
@@ -373,11 +374,13 @@ function threatRecords(threat: Threat, context: SectionContext): ThreatRecords {
   };
 }
 
-function firstPlacesOf(
+function placesOf(
   { groups }: AssumptionSection,
   onThreats: readonly ThreatRecords[],
-): ReadonlyMap<RegisterRecord, Place> {
-  const places = new Map<RegisterRecord, Place>();
+  context: SectionContext,
+): Pick<RecordContext, 'firstPlaces' | 'openings'> {
+  const firstPlaces = new Map<RegisterRecord, Place>();
+  const openings = new Map<RegisterRecord, readonly Text[]>();
   const lists: readonly (readonly [Place, readonly RegisterRecord[]])[] = [
     ...groups.map(({ place, assumptions }) => [place, assumptions] as const),
     ...onThreats.map(
@@ -387,12 +390,14 @@ function firstPlacesOf(
   ];
   for (const [place, records] of lists) {
     for (const record of records) {
-      if (!places.has(record)) {
-        places.set(record, place);
+      if (!firstPlaces.has(record)) {
+        firstPlaces.set(record, place);
+      } else if (!openings.has(record) && record.prose.trim().length > 0) {
+        openings.set(record, openingWords(record.prose, context));
       }
     }
   }
-  return places;
+  return { firstPlaces, openings };
 }
 
 function assumptionSection(
@@ -659,7 +664,7 @@ function recordItem(
         : [
             spaced([
               [badge],
-              title.length === 0 ? openingWords(record.prose, context) : title,
+              title.length === 0 ? (context.openings.get(record) ?? []) : title,
               seeing(first, place, context),
             ]),
           ],
@@ -676,31 +681,45 @@ function spaced(parts: readonly (readonly PhrasingContent[])[]): Paragraph {
 }
 
 function openingWords(written: string, context: SectionContext): Text[] {
-  const paragraphs: Paragraph[] = [];
-  if (written.trim().length > 0) {
-    visit(
-      {
-        type: 'root',
-        children: proseContent(written, context, recordNesting),
-      } satisfies Root,
-      'paragraph',
-      (node) => {
-        paragraphs.push(node);
-      },
-    );
+  const opening: string[] = [];
+  visit(
+    {
+      type: 'root',
+      children: proseContent(written, context, recordNesting),
+    } satisfies Root,
+    ['paragraph', 'heading', 'tableCell', 'code', 'html'],
+    (node) => {
+      const words = wordsOf(node).trim();
+      if (words.length > 0) {
+        opening.push(words);
+      }
+      return words.length > 0 ? EXIT : CONTINUE;
+    },
+  );
+  const [words = written] = opening;
+  return [
+    text(
+      context.messages.t('register.quoted', {
+        text: withoutPartWord(words, excerpt(words, openingLength)),
+      }),
+    ),
+  ];
+}
+
+function withoutPartWord(words: string, cut: string): string {
+  if (cut === excerpt(words, words.length)) {
+    return cut;
   }
-  const words = paragraphs.slice(0, 1).map(wordsOf).join('');
-  const cut = excerpt(words, openingLength);
-  const opening =
-    cut === excerpt(words, words.length) ? cut : cut.replace(partWord, '…');
-  return opening.length === 0
-    ? []
-    : [text(context.messages.t('register.quoted', { text: opening }))];
+  const whole = cut.replace(partWord, '…');
+  return whole.length < openingLength / 2 ? cut : whole;
 }
 
 function wordsOf(node: Nodes): string {
-  if (node.type === 'text' || node.type === 'inlineCode') {
+  if ('value' in node) {
     return node.value;
+  }
+  if ('alt' in node) {
+    return node.alt ?? '';
   }
   if (node.type === 'break') {
     return ' ';
