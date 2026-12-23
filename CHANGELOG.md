@@ -1,3 +1,34 @@
+## 1.1.0 (2026-12-23)
+
+### 🚀 Features
+
+- group a conversion's loss report by kind, with every line on request ([#1003](https://github.com/AlexaDeWit/Saerskriven/pull/1003))
+  `saer convert`, `saer_new`, `saer_change` and the studio give one line for each
+  kind of loss, with its count. A script that reads the standard error of
+  `saer convert` one record at a time needs `--report full`. In the results of
+  `saer_new` and `saer_change`, an entry of `divergences` now holds `code`,
+  `count` and `text`, in place of `subject`, `detail` and `reason`. With
+  `report: full`, `saer_change` gives one entry per record in that same new form.
+  The `divergences` report of `saer_report` keeps the earlier form, and also reads
+  the OTM and TM-BOM files that `saer_new` imports.
+- write a shared record once in the register ([#1004](https://github.com/AlexaDeWit/Saerskriven/pull/1004))
+  A mitigation or assumption listed in several places is written in full in the
+  first, and the others link to it. Flags and assumptions that a threat does not
+  have are left out.
+- **render:** keep the PDF register together and themed, and say which characters an export loses ([#1002](https://github.com/AlexaDeWit/Saerskriven/pull/1002))
+  `saer render`, the studio and `saer_draw` say how many different characters the
+  bundled fonts cannot draw in a PDF or PNG, and name the first few. PNG and PDF
+  drawings letter themed badges as the SVG does. SVG and PDF exports of an
+  unchanged model have different bytes than in 1.0.0.
+
+### Security and dependencies
+
+- Move the canvas to React Flow 13 and PNG drawing to resvg 0.51. In the studio, a drag that pans the canvas starts once the pointer has moved more than a pixel, and the box selection takes a pale colour in the dark theme. ([#993](https://github.com/AlexaDeWit/Saerskriven/pull/993))
+
+### ❤️ Thank You
+
+- Alexandra de Wit @AlexaDeWit
+
 # 1.0.0 (2026-12-22)
 
 ### 🚀 Features
