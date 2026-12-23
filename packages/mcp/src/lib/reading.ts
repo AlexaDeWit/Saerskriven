@@ -76,7 +76,9 @@ export function readNamed(
 }
 
 /** The reading's own fields, as the lines a read result opens with. */
-export function renderReading(reading: Reading): readonly string[] {
+export function renderReading(
+  reading: Omit<Reading, 'format'> & { readonly format: string },
+): readonly string[] {
   return [
     `file: ${escapedForTerminal(reading.file)}`,
     `format: ${reading.format}`,

@@ -256,6 +256,17 @@
   overflow-wrap: anywhere;
 }
 
+/* The disclosure's triangle takes the place of the bullet the other entries
+   have, so both kinds of entry start on one line. */
+.folded {
+  margin-inline-start: calc(-1 * var(--saer-space-4));
+  list-style: none;
+}
+
+.folded summary {
+  cursor: pointer;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

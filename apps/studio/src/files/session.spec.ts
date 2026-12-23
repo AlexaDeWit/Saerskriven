@@ -6,7 +6,7 @@ import {
 } from '@saerskriven/formats';
 import { committedText } from '@saerskriven/model/fixtures';
 import type { Locale } from '@saerskriven/i18n';
-import { lossLines } from '../messages/divergence/text.js';
+import { lossGroups, lossLines } from '../messages/divergence/text.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import { Action } from '../store/actions.js';
 import { FileLifecycle } from '../store/state.js';
@@ -482,16 +482,20 @@ describe('openReport', () => {
     expect(report && reportSections(t, report)).toEqual([
       {
         heading: 'reports.opened',
-        lines: [
-          t('divergence.kept', {
-            line: t('divergence.line', {
-              subject: t('divergence.subject-threat', {
-                number: sampleThreat.number,
-                title: sampleThreat.title,
+        groups: [
+          {
+            lines: [
+              t('divergence.kept', {
+                line: t('divergence.line', {
+                  subject: t('divergence.subject-threat', {
+                    number: sampleThreat.number,
+                    title: sampleThreat.title,
+                  }),
+                  detail: t('divergence.threat-category-eop-suit'),
+                }),
               }),
-              detail: t('divergence.threat-category-eop-suit'),
-            }),
-          }),
+            ],
+          },
         ],
       },
     ]);
@@ -515,16 +519,20 @@ describe('saveReport', () => {
     expect(report && reportSections(t, report)).toEqual([
       {
         heading: 'reports.saved',
-        lines: [
-          t('divergence.line', {
-            subject: t('divergence.subject-assumption-on', {
-              threat: t('divergence.threat', {
-                number: sampleThreat.number,
-                title: sampleThreat.title,
+        groups: [
+          {
+            lines: [
+              t('divergence.line', {
+                subject: t('divergence.subject-assumption-on', {
+                  threat: t('divergence.threat', {
+                    number: sampleThreat.number,
+                    title: sampleThreat.title,
+                  }),
+                }),
+                detail: t('divergence.whole-assumption'),
               }),
-            }),
-            detail: t('divergence.whole-assumption'),
-          }),
+            ],
+          },
         ],
       },
     ]);
@@ -573,11 +581,13 @@ describe('reportSections', () => {
     expect(report && reportSections(t, report)).toEqual([
       {
         heading: 'reports.converted',
-        lines: [t('divergence.otm-components-as-processes')],
+        groups: [{ lines: [t('divergence.otm-components-as-processes')] }],
       },
       {
         heading: 'reports.opened',
-        lines: [t('divergence.key-undeclared', { path: 'notes' })],
+        groups: [
+          { lines: [t('divergence.key-undeclared', { path: 'notes' })] },
+        ],
       },
     ]);
   });
@@ -599,19 +609,27 @@ describe('reportSections', () => {
     );
 
     expect(
-      report && reportSections(t, report).map(({ lines }) => lines),
+      report && reportSections(t, report).map(({ groups }) => groups),
     ).toEqual([
       [
-        t('divergence.repeated', {
-          count: 2,
-          line: t('divergence.otm-components-as-processes'),
-        }),
+        {
+          lines: [
+            t('divergence.repeated', {
+              count: 2,
+              line: t('divergence.otm-components-as-processes'),
+            }),
+          ],
+        },
       ],
       [
-        t('divergence.repeated', {
-          count: 2,
-          line: t('divergence.key-undeclared', { path: 'notes' }),
-        }),
+        {
+          lines: [
+            t('divergence.repeated', {
+              count: 2,
+              line: t('divergence.key-undeclared', { path: 'notes' }),
+            }),
+          ],
+        },
       ],
     ]);
   });
@@ -641,7 +659,7 @@ describe('reportSections', () => {
       expect(reportSections(t, report)).toEqual([
         {
           heading: 'reports.opened',
-          lines: lossLines(t, report.model, report.losses),
+          groups: lossGroups(t, report.model, report.losses),
         },
       ]);
     },
@@ -656,15 +674,17 @@ describe('reportSections', () => {
       const report = reportOfFile(folder, 'example.json');
       const [converted, notShown, ...rest] = reportSections(t, report);
       const every = lossLines(t, report.model, report.losses);
+      const convertedLines = converted.groups.flatMap(({ lines }) => lines);
+      const notShownLines = notShown.groups.flatMap(({ lines }) => lines);
 
       expect(rest).toEqual([]);
       expect(converted.heading).toBe('reports.converted');
-      expect(converted.lines).toContain(t(conversion));
+      expect(convertedLines).toContain(t(conversion));
       expect(notShown.heading).toBe('reports.opened');
-      expect(new Set([...converted.lines, ...notShown.lines])).toEqual(
+      expect(new Set([...convertedLines, ...notShownLines])).toEqual(
         new Set(every),
       );
-      expect(converted.lines.length + notShown.lines.length).toBe(every.length);
+      expect(convertedLines.length + notShownLines.length).toBe(every.length);
     },
   );
 
@@ -682,16 +702,20 @@ describe('reportSections', () => {
 
     expect(reportSections(t, report)[0]).toEqual({
       heading: 'reports.converted',
-      lines: [
-        t('divergence.line', {
-          subject: t('divergence.subject-threat', {
-            number: relabelled.number,
-            title: relabelled.title,
-          }),
-          detail: t('divergence.threat-category-unmapped', {
-            category: 'Unlisted label',
-          }),
-        }),
+      groups: [
+        {
+          lines: [
+            t('divergence.line', {
+              subject: t('divergence.subject-threat', {
+                number: relabelled.number,
+                title: relabelled.title,
+              }),
+              detail: t('divergence.threat-category-unmapped', {
+                category: 'Unlisted label',
+              }),
+            }),
+          ],
+        },
       ],
     });
     expect(headingsOf(report)).toEqual(['reports.converted', 'reports.opened']);

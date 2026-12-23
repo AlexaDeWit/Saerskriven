@@ -1,6 +1,4 @@
 import {
-  capabilitiesOf,
-  featuresLostBy,
   readAnyFormat,
   readLimits,
   unreadByThisVersion,
@@ -21,6 +19,7 @@ import {
 import { Result } from 'effect';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { z } from 'zod';
 import { unclaimedFile } from '../fixtures.js';
 import {
   dragonFile,
@@ -90,11 +89,14 @@ const attempt = () => {
       file: string,
       revision: string,
       edits: readonly EditInput[],
-      dropUndeclared?: boolean,
+      options: Pick<
+        z.input<typeof editArgumentsSchema>,
+        'dropUndeclared' | 'report'
+      > = {},
     ) =>
       editModel(
         workspace,
-        editArgumentsSchema.parse({ file, revision, edits, dropUndeclared }),
+        editArgumentsSchema.parse({ file, revision, edits, ...options }),
       ),
   };
 };
@@ -448,13 +450,40 @@ describe('what an applied edit writes', () => {
     );
     const reread = readAnyFormat(attempted.bytes(dragonFile).toString('utf8'));
     expect(Result.getOrUndefined(applied)?.format).toEqual('threat-dragon');
-    expect(
-      featuresLostBy(
-        capabilitiesOf('threat-dragon'),
-        Result.getOrUndefined(applied)?.divergences ?? [],
-      ),
-    ).toEqual([]);
+    expect(Result.getOrUndefined(applied)?.divergences).toEqual([]);
     expect(Result.getOrUndefined(reread)?.format).toEqual('threat-dragon');
+  });
+
+  it('counts what the write changed by kind, and lists each with its record where the full report is asked for', () => {
+    const shared = ['first', 'second'].map((id): EditInput => ({
+      ...replay,
+      threat: {
+        ...replay.threat,
+        id: `threat-${id}`,
+        elements: ['process-booking', 'actor-patient'],
+      },
+    }));
+    const divergencesUnder = (report: 'kinds' | 'full') => {
+      const attempted = attempt();
+      const applied = attempted.edit(
+        dragonFile,
+        revisionIn(attempted, dragonFile),
+        shared,
+        { report },
+      );
+      return Result.getOrThrow(applied).divergences.filter(
+        ({ code }) => code === 'threat-split-across-elements',
+      );
+    };
+
+    const [kind, ...rest] = divergencesUnder('kinds');
+    const full = divergencesUnder('full');
+    expect(rest).toEqual([]);
+    expect(kind.count).toBe(full.length);
+    expect(full.map(({ text }) => text)).toEqual([
+      expect.stringContaining('threat "threat-first"'),
+      expect.stringContaining('threat "threat-second"'),
+    ]);
   });
 
   it('refuses an edit a Threat Dragon file cannot keep, naming what and how to convert, and writes nothing', () => {
@@ -820,7 +849,7 @@ describe('what an assumption linking elements writes', () => {
   });
 });
 
-const replay: EditInput = {
+const replay = {
   op: 'add_threat',
   threat: {
     id: 'threat-replay',
@@ -831,7 +860,7 @@ const replay: EditInput = {
     description: '',
     elements: [],
   },
-};
+} satisfies EditInput;
 
 describe('a mitigation shared between threats and unlinked from both', () => {
   const attempted = attempt();
@@ -1234,11 +1263,7 @@ describe('what the flow direction and metadata ops write', () => {
         { op: 'set_model_metadata', ...metadata },
       ]);
       expect(heldModel(attempted, file)?.metadata).toEqual(metadata);
-      expect(
-        Result.getOrUndefined(applied)?.divergences.filter(
-          (divergence) => divergence.subject.kind === 'model',
-        ),
-      ).toEqual([]);
+      expect(Result.getOrUndefined(applied)?.divergences).toEqual([]);
     });
   }
 });
@@ -1438,7 +1463,7 @@ describe('what an edit does with what this version cannot read', () => {
         file,
         revisionIn(attempted, file),
         [renaming],
-        true,
+        { dropUndeclared: true },
       );
       expect(
         Result.getOrUndefined(applied)?.dropped.map(
@@ -1509,7 +1534,11 @@ describe('what an edit does with what this version cannot read', () => {
       forgedLinesIn(refusalOf(attempted.edit(file, quoted, [renaming]))),
     ).toEqual([]);
     expect(
-      forgedLinesIn(textOf(attempted.edit(file, quoted, [renaming], true))),
+      forgedLinesIn(
+        textOf(
+          attempted.edit(file, quoted, [renaming], { dropUndeclared: true }),
+        ),
+      ),
     ).toEqual([]);
   });
 });

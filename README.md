@@ -276,8 +276,10 @@ has neither Typst nor a browser installed.
 `convert` writes the model in the format `--to` names, `saerskriven-yaml` or
 `threat-dragon`, to the path `--out` names or to standard output with
 `--out -`. Saerskriven YAML alone keeps everything the model holds, and
-standard error names each thing a conversion to or from another format loses
-([what each format keeps](docs/formats.md)). It reads OTM and TM-BOM files as
+standard error says what a conversion to or from another format changes or
+loses ([what each format keeps](docs/formats.md)): one line for each kind, with
+its count, naming the record where there is only one. `--report full` gives a
+line for each, naming its record. It reads OTM and TM-BOM files as
 well, converting them as the studio's [Open](docs/studio.md#otm-and-tm-bom)
 does. A file already in the target format is merged onto the document it was
 read from, so a Threat Dragon file keeps what the model does not describe,
@@ -292,8 +294,8 @@ The command line edits no model, so it refuses no edit on a Threat Dragon
 file's behalf: the studio and `saer_change` leave off or refuse what a Threat
 Dragon file does not keep ([what each format keeps](docs/formats.md)), and
 `saer convert model.json --to saerskriven-yaml --out model.yaml` is the same
-convert step they name. A conversion to Threat Dragon still names on standard
-error each thing it loses.
+convert step they name. A conversion to Threat Dragon still says on standard
+error what it loses.
 `--out` may name the input file itself when `--to` is the format it is already
 in: the document is written to a temporary file beside it and renamed over it
 once complete, following a symbolic link to the file it names, and a file the

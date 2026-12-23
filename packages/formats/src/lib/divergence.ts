@@ -149,7 +149,8 @@ export function collapsedWhitespace(text: string): string {
   return text.replace(/\s+/gu, ' ');
 }
 
-const reasonPhrases: Record<DivergenceReason, string> = {
+/** Each reason in English, as a report puts it in brackets after a detail. */
+export const reasonPhrases: Record<DivergenceReason, string> = {
   unrepresentable: 'no place in the format',
   undeclared:
     'this version of saer cannot keep it, and rewriting the file refuses to drop it unless told to',
@@ -163,7 +164,8 @@ const escapableText = /\\|\p{Cc}/gu;
 
 const escapableQuoted = /["\\]|\p{Cc}/gu;
 
-function renderDivergence(divergence: Divergence): string {
+/** One divergence as {@link renderDivergences} words it. */
+export function renderDivergence(divergence: Divergence): string {
   return `${renderSubject(divergence.subject)}: ${escapedForTerminal(
     divergenceDetailText(divergence.detail),
   )} (${reasonPhrases[divergence.reason]})`;

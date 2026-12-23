@@ -104,4 +104,60 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
     'Datamängd ”{name}”: nu text på dess datalager, inte längre delad',
   'tmbom-data-set-dropped': 'Datamängd ”{name}”: på inget datalager, inte läst',
   'field-not-retained': 'Fält {path}: inte läst',
+  'counted-kind': '{kind}: {count}',
+  'kept-kind': '{line}. Behålls om filen sparas igen.',
+  'kind-assumption-unrecorded': 'Antaganden',
+  'kind-note-name-dropped': 'Namn på texter',
+  'kind-scope-marking-dropped': 'Markeringar utanför omfattningen',
+  'kind-links-dropped': 'Poster vars länkar går förlorade',
+  'kind-tags-dropped': 'Poster vars taggar går förlorade',
+  'kind-accents-dropped': 'Accenter',
+  'kind-accent-unknown': 'Okända accenter',
+  'kind-assumption-element-links-unknown':
+    'Antaganden med länkar till element som saknas i filen',
+  'kind-size-raised': 'Storlekar höjda till formatets minsta',
+  'kind-threat-attachment-stray': 'Hotkopplingar som formatet saknar plats för',
+  'kind-threat-unplaceable': 'Hela hot',
+  'kind-threat-model-link-dropped': 'Hotkopplingar till hela modellen',
+  'kind-threat-split-across-elements':
+    'Hot kopierade under vart och ett av sina element',
+  'kind-element-split-across-diagrams':
+    'Element kopierade till vart och ett av sina diagram',
+  'kind-flow-end-drawn-away-freed': 'Flödesändar som blir fria ändar',
+  'kind-relationships-off-diagram-dropped':
+    'Element vars kopplingar till andra diagram går förlorade',
+  'kind-threat-category-unnamed':
+    'Hotkategorier som blir egna kategorier när filen öppnas igen',
+  'kind-mitigation-records-merged': 'Hot vars åtgärder blir en enda utan titel',
+  'kind-mitigation-title-merged': 'Åtgärdstitlar, nu en del av texten',
+  'kind-mitigation-empty-dropped': 'Tomma åtgärder',
+  'kind-mitigation-status-dropped':
+    'Åtgärdsstatusar som blir andra när filen öppnas igen',
+  'kind-mitigation-unlinked': 'Hela åtgärder',
+  'kind-mitigation-split-across-threats':
+    'Åtgärder kopierade till vart och ett av sina hot',
+  'kind-threat-status-unmapped': 'Okända hotstatusar',
+  'kind-threat-severity-unmapped': 'Okända allvarlighetsgrader för hot',
+  'kind-threat-category-eop-suit': 'Kort i Elevation of Privilege',
+  'kind-threat-category-unmapped': 'Hotkategorier lästa som egna kategorier',
+  'kind-key-undeclared': 'Nycklar som inte lästs',
+  'kind-otm-threat-split': 'Hot kopierade för andra förekomster',
+  'kind-otm-threat-status-unmapped':
+    'Hotstatusar lästa som öppna och kvar i beskrivningarna',
+  'kind-otm-mitigation-split': 'Åtgärder kopierade för andra förekomster',
+  'kind-otm-mitigation-status-retained':
+    'Åtgärdsstatusar lästa som föreslagna och kvar i beskrivningarna',
+  'kind-otm-mitigation-unlinked':
+    'Åtgärder utan hot, nu rader i modellens beskrivning',
+  'kind-otm-assets-as-descriptions': 'Tillgångar, nu beskrivningar',
+  'kind-otm-components-as-processes': 'Komponenttyper, nu processer',
+  'kind-tmbom-control-proposed':
+    'Kontrollstatusar lästa som föreslagna och kvar i beskrivningarna',
+  'kind-tmbom-control-unlinked':
+    'Kontroller utan hot, nu rader i modellens beskrivning',
+  'kind-tmbom-flow-fields-as-prose':
+    'Flödenas kryptering och känslighet, nu beskrivningstext',
+  'kind-tmbom-data-set-as-prose': 'Datamängder, nu text på sina datalager',
+  'kind-tmbom-data-set-dropped': 'Datamängder på inget datalager, inte lästa',
+  'kind-field-not-retained': 'Fält som inte lästs',
 });

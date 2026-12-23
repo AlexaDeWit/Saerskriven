@@ -17,7 +17,9 @@ const onThreat = { threat: 'text' } as const;
  * the subject named as the studio shows it, then what was lost. A code
  * about the model alone words its own subject from the source's data. A
  * subject or a lost link naming an element kind has a message for each
- * kind, so no locale composes an article onto the kind.
+ * kind, so no locale composes an article onto the kind. Lines of one kind
+ * fold under a label of their own, `counted-kind` around the code's `kind-`
+ * message, which every code a report shows has.
  */
 export const divergenceMessages = {
   line: text({ subject: 'text', detail: 'text' }),
@@ -94,4 +96,47 @@ export const divergenceMessages = {
   'tmbom-data-set-as-prose': text(name),
   'tmbom-data-set-dropped': text(name),
   'field-not-retained': text(path),
+  'counted-kind': text({ kind: 'text', count: 'number' }),
+  'kept-kind': text({ line: 'text' }),
+  'kind-assumption-unrecorded': text(),
+  'kind-note-name-dropped': text(),
+  'kind-scope-marking-dropped': text(),
+  'kind-links-dropped': text(),
+  'kind-tags-dropped': text(),
+  'kind-accents-dropped': text(),
+  'kind-accent-unknown': text(),
+  'kind-assumption-element-links-unknown': text(),
+  'kind-size-raised': text(),
+  'kind-threat-attachment-stray': text(),
+  'kind-threat-unplaceable': text(),
+  'kind-threat-model-link-dropped': text(),
+  'kind-threat-split-across-elements': text(),
+  'kind-element-split-across-diagrams': text(),
+  'kind-flow-end-drawn-away-freed': text(),
+  'kind-relationships-off-diagram-dropped': text(),
+  'kind-threat-category-unnamed': text(),
+  'kind-mitigation-records-merged': text(),
+  'kind-mitigation-title-merged': text(),
+  'kind-mitigation-empty-dropped': text(),
+  'kind-mitigation-status-dropped': text(),
+  'kind-mitigation-unlinked': text(),
+  'kind-mitigation-split-across-threats': text(),
+  'kind-threat-status-unmapped': text(),
+  'kind-threat-severity-unmapped': text(),
+  'kind-threat-category-eop-suit': text(),
+  'kind-threat-category-unmapped': text(),
+  'kind-key-undeclared': text(),
+  'kind-otm-threat-split': text(),
+  'kind-otm-threat-status-unmapped': text(),
+  'kind-otm-mitigation-split': text(),
+  'kind-otm-mitigation-status-retained': text(),
+  'kind-otm-mitigation-unlinked': text(),
+  'kind-otm-assets-as-descriptions': text(),
+  'kind-otm-components-as-processes': text(),
+  'kind-tmbom-control-proposed': text(),
+  'kind-tmbom-control-unlinked': text(),
+  'kind-tmbom-flow-fields-as-prose': text(),
+  'kind-tmbom-data-set-as-prose': text(),
+  'kind-tmbom-data-set-dropped': text(),
+  'kind-field-not-retained': text(),
 } as const;

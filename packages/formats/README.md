@@ -113,8 +113,10 @@ set with the data that code needs, in
 [`divergence-detail.ts`](src/lib/divergence-detail.ts), whose schema says what
 a parameter may hold. A reader phrases the entry in its own language, and this
 package imports no translation code. `divergenceDetailText` words each code in
-English, and `renderDivergences` builds the report the CLI and the MCP server
-print from it, so that English is an interface.
+English, and `renderDivergences` builds the full report the CLI and the MCP
+server print from it. `divergenceKinds`
+([`divergence-kinds.ts`](src/lib/divergence-kinds.ts)) groups a conversion's
+report by code, each kind with its count. Both wordings are an interface.
 
 ## Read limits
 

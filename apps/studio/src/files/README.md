@@ -118,7 +118,8 @@ the same file keeps, and each report names its subjects from the model it opened
 or saved. An open report lists what the read converted ahead of what the studio
 does not show, each under its own heading and only where it has a line, by the
 place [`../messages/divergence/text.ts`](../messages/divergence/text.ts) gives
-each code. An open of OTM or TM-BOM always reports, losses or none, because its
+each code. Several lines of one kind fold under one naming the kind and its
+count, in a disclosure closed until a person opens it. An open of OTM or TM-BOM always reports, losses or none, because its
 report carries the notice that the model is new and that Save makes a
 Saerskriven file. Both reports describe one crossing of the file boundary rather
 than the model, and each stands until a save starts, an open lands, or the file

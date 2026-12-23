@@ -413,7 +413,9 @@ a file a format claims and refuses comes back naming the path inside the
 document of every issue the schema raised. A Saerskriven YAML file stating a
 version above those this release reads comes back naming that version and the
 versions read, and saying to upgrade saer, as it does from every tool that
-reads a file. Its list of divergences is paged with `offset`
+reads a file. An OTM or TM-BOM file, which only `saer_new` `import` reads,
+answers with what that import reports, one entry each, and its `reads` line says
+so. The list of divergences is paged with `offset`
 ([how long a result is](#how-long-a-result-is)).
 
 The `compare` report reads two Saerskriven YAML models, `file` and `other`,
@@ -519,8 +521,8 @@ visible by default. The model and threat register are unchanged.
 the format it is already in. Saerskriven YAML alone keeps everything the model
 holds. A Threat Dragon file refuses a batch that makes the model hold what it
 does not keep as designed, and names what a write of it still rounds in the
-result's divergences ([what each format keeps](formats.md)). A Saerskriven
-YAML file is written as version 2 while version 2 holds the model, and as
+result's [divergences](#what-a-write-reports)
+([what each format keeps](formats.md)). A Saerskriven YAML file is written as version 2 while version 2 holds the model, and as
 version 3 once it does not ([which version a
 save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
 moves a file read as version 1 or 2 to version 3 says so in the result under
@@ -619,9 +621,9 @@ Saerskriven YAML file keeps everything, so it refuses nothing on these terms.
 TM-BOM or Threat Dragon file, `file`, into one
 ([what each format becomes](studio.md#otm-and-tm-bom)): a Threat Dragon file
 as the model it reads as, with what the file held beyond the model in its
-divergences. An import takes its metadata from the file it converts, so it
-refuses `title`, `owner`, `description` and `contributors`. `target` is where
-it writes, by default the source beside itself under its stem with `.yaml`,
+[divergences](#what-a-write-reports). An import takes its metadata from the
+file it converts, so it refuses `title`, `owner`, `description` and
+`contributors`. `target` is where it writes, by default the source beside itself under its stem with `.yaml`,
 or with `.saerskriven.yaml` where the source already ends in `.yaml`, as a
 TM-BOM or OTM file in YAML can, so the default never names the source, and a
 Saerskriven YAML source is refused, since it needs no conversion. It is
@@ -1254,6 +1256,21 @@ studio does them:
 - Copying elements. The studio copies, cuts and pastes a selection, and no
   change here does.
 - A dry run. A batch the model accepts is written.
+
+#### What a write reports
+
+`saer_change` and `saer_new` report under `divergences` what the write or the
+import changed or dropped, grouped by kind, in the text and in
+`structuredContent` alike. Each entry has the kind's `code`, the `count` of
+divergences it stands for, and a `text`. An entry with a count of 1 names its
+record; one with more counts the records and names none. To list each one:
+
+- For an import, call `saer_report` `divergences` on the file it converted. The
+  import's text names that call where it counted several.
+- For a change, pass `report` `full`, which gives every divergence an entry of
+  its own.
+
+A refusal, and the list `dropped`, name each key and accent whatever the kind.
 
 ## Resources and prompts
 

@@ -242,6 +242,10 @@ function convertCommand(program: Command, state: ParseState): void {
       '--drop-undeclared',
       'where --out is <file> itself, drop what this version of saer cannot read rather than refusing to write',
     )
+    .option(
+      '--report <kinds|full>',
+      'whether to name what the conversion changes or drops in one line per kind, the default, or one per record',
+    )
     .action((file: string, options: unknown) => {
       const parsed = convertOptionsSchema.safeParse(options);
       state.request = parsed.success

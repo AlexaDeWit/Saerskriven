@@ -15,3 +15,13 @@ export const divergenceOutputSchema = divergenceSchema.extend({
       "What diverged: its `code`, and the facts that code carries beside it. The result's text words it as a sentence.",
     ),
 });
+
+/**
+ * The lines of a write's report, as its result carries them. The code is a
+ * plain string, as {@link divergenceOutputSchema} has it.
+ */
+export const divergenceKindsSchema = z
+  .array(z.object({ code: z.string(), count: z.int(), text: z.string() }))
+  .describe(
+    'What the write changed or dropped, one entry per kind with its `count`. An entry with a count of 1 names its record.',
+  );

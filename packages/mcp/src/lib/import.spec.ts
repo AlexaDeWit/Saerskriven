@@ -1,4 +1,9 @@
-import { readAnyFormat } from '@saerskriven/formats';
+import {
+  divergenceKinds,
+  importModel,
+  readAnyFormat,
+  type Divergence,
+} from '@saerskriven/formats';
 import { testDataPath } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { copyFileSync, readFileSync } from 'node:fs';
@@ -18,10 +23,11 @@ import {
 } from './import.js';
 import { editArgumentsSchema, editModel } from './edit.js';
 import { revisionOf } from './revision.js';
+import { validate, type ValidateResult } from './validate.js';
 import { openWorkspace } from './workspace.js';
 import { forgedPathSegment, refusalOf } from './read-tools.fixtures.js';
 
-const converted = (root: string, file: string, target: string) =>
+const converted = (root: string, file: string, target?: string) =>
   importIntoModel(
     Result.getOrThrow(openWorkspace({ root })),
     importArgumentsSchema.parse({ file, target }),
@@ -60,6 +66,37 @@ describe('converting a foreign model', () => {
         onSuccess: renderImport,
       })[0],
     ).toEqual(`converted: ${otmFile} (otm)`);
+  });
+
+  it('counts what it could not take over by kind, and names the report listing each one, which then does', () => {
+    const tree = editableTree();
+    const workspace = Result.getOrThrow(openWorkspace({ root: tree.root }));
+    copyFileSync(
+      testDataPath('tmbom/example.json'),
+      join(tree.root, 'bom.json'),
+    );
+    const every = Result.getOrThrow(
+      importModel(readFileSync(testDataPath('tmbom/example.json'), 'utf8')),
+    ).divergences;
+    const answer = converted(tree.root, 'bom.json');
+    const kinds = divergenceKinds(every, 'kinds');
+
+    expect(Result.getOrUndefined(answer)?.divergences).toEqual(kinds);
+    expect(linesOf(answer).slice(-kinds.length - 1)).toEqual([
+      ...kinds.map(({ text }) => text),
+      'Each one: saer_report `divergences` with file "bom.json".',
+    ]);
+    expect(Buffer.byteLength(linesOf(answer).join('\n'))).toBeLessThan(2048);
+
+    const listed: Divergence[] = [];
+    for (let offset: number | undefined = 0; offset !== undefined;) {
+      const page: ValidateResult = Result.getOrThrow(
+        validate(workspace, { file: 'bom.json', offset }),
+      );
+      listed.push(...page.divergences);
+      offset = page.counts.nextOffset;
+    }
+    expect(listed).toEqual(every);
   });
 
   it('says when it wrote version 3, in its result and in a line', () => {

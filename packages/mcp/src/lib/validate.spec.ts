@@ -1,3 +1,7 @@
+import { importModel } from '@saerskriven/formats';
+import { testDataPath } from '@saerskriven/model/fixtures';
+import { Result } from 'effect';
+import { readFileSync } from 'node:fs';
 import { unclaimedFile } from '../fixtures.js';
 import {
   answerOf,
@@ -30,6 +34,31 @@ describe('what the divergences report gives', () => {
       format: 'threat-dragon',
       diverged: true,
     });
+  });
+
+  it('lists what an import of an OTM file would report, and says only the import reads it', () => {
+    const file = 'test-data/otm/example.json';
+    const every = Result.getOrThrow(
+      importModel(readFileSync(testDataPath('otm/example.json'), 'utf8')),
+    ).divergences;
+    const checked = answerOf(validate(rootWorkspace(), { file }));
+
+    expect(checked).toMatchObject({ file, format: 'otm', diverged: true });
+    expect(checked.divergences).toEqual(every);
+    expect(renderValidation(checked)).toContain(
+      'reads: only through saer_new `import`, as otm',
+    );
+  });
+
+  it('refuses a TM-BOM file its import refuses, with the reason the import gives', () => {
+    const refused = refusalOf(
+      validate(rootWorkspace(), {
+        file: 'test-data/tmbom/vault-invalid-zones.json',
+      }),
+    );
+
+    expect(refused.join('\n')).not.toContain('No format claimed');
+    expect(refused.length).toBeGreaterThan(0);
   });
 
   it('carries the revision handle a write has to quote back', () => {

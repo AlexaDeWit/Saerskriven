@@ -162,6 +162,45 @@ export function openSectionOf({ detail }: ReportedDivergence): OpenSection {
 }
 
 /**
+ * Losses of one kind as a report draws them: their lines, and the `summary`
+ * they fold under where there are several.
+ */
+export type LossGroup = {
+  readonly summary?: string;
+  readonly lines: readonly string[];
+};
+
+/**
+ * The losses grouped by code, those saving back keeps apart from the rest, in
+ * the order each group first appears and worded as {@link lossLines} words
+ * them. A summary counts the losses, not the lines, since several losses can
+ * read the same.
+ */
+export function lossGroups(
+  t: Speaker,
+  model: Model,
+  losses: readonly Loss[],
+): readonly LossGroup[] {
+  const held = heldBy(model);
+  const grouped = new Map<string, Loss[]>();
+  for (const loss of losses) {
+    const kind = `${String(loss.kept)}:${loss.divergence.detail.code}`;
+    const alike = grouped.get(kind);
+    if (alike === undefined) {
+      grouped.set(kind, [loss]);
+    } else {
+      alike.push(loss);
+    }
+  }
+  return [...grouped.values()].map((alike) => {
+    const lines = wordedLines(t, held, alike);
+    return lines.length === 1
+      ? { lines }
+      : { summary: kindSummary(t, alike), lines };
+  });
+}
+
+/**
  * Each loss as a line in the reader's language: its subject as `model` shows
  * it, then what was lost or what it became, and a sentence where saving back
  * keeps it. Losses that read the same make one line with their count. An
@@ -175,7 +214,14 @@ export function lossLines(
   model: Model,
   losses: readonly Loss[],
 ): readonly string[] {
-  const held = heldBy(model);
+  return wordedLines(t, heldBy(model), losses);
+}
+
+function wordedLines(
+  t: Speaker,
+  held: Held,
+  losses: readonly Loss[],
+): readonly string[] {
   const counted = new Map<
     string,
     { line: string; kept: boolean; count: number }
@@ -195,6 +241,14 @@ export function lossLines(
     const once = t('divergence.repeated', { count, line });
     return kept ? t('divergence.kept', { line: once }) : once;
   });
+}
+
+function kindSummary(t: Speaker, [first, ...others]: readonly Loss[]): string {
+  const line = t('divergence.counted-kind', {
+    kind: t(`divergence.kind-${first.divergence.detail.code}`),
+    count: others.length + 1,
+  });
+  return first.kept ? t('divergence.kept-kind', { line }) : line;
 }
 
 type Held = {

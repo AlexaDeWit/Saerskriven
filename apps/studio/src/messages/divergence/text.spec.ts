@@ -28,6 +28,7 @@ import {
 import { studioCatalogues } from '../catalogues.js';
 import { inLocale } from '../messages.fixtures.js';
 import {
+  lossGroups,
   lossLines,
   openSectionOf,
   reportedDivergence,
@@ -998,5 +999,84 @@ describe('the lines an open reports for flows holding an accent this release doe
       }),
       t('divergence.line', { subject: t('divergence.subject-flow'), detail }),
     ]);
+  });
+});
+
+const cardOn = (id: string): Divergence =>
+  divergenceOn({ kind: 'threat', id: threatId(id) }, eopCard);
+
+const unreadKey = (path: string): Divergence =>
+  divergenceOn(
+    { kind: 'model' },
+    { code: 'key-undeclared', parameters: { path } },
+  );
+
+describe('lossGroups', () => {
+  it('gives a kind with one line that line, and folds a kind with several under its count', () => {
+    const losses = [
+      lossOf(unreadKey('a')),
+      lossOf(cardOn('threat-9')),
+      lossOf(unreadKey('b')),
+    ];
+
+    expect(lossGroups(t, model, losses)).toEqual([
+      {
+        summary: t('divergence.counted-kind', {
+          kind: t('divergence.kind-key-undeclared'),
+          count: 2,
+        }),
+        lines: lossLines(t, model, [losses[0], losses[2]]),
+      },
+      { lines: lossLines(t, model, [losses[1]]) },
+    ]);
+  });
+
+  it('counts every loss where some read the same', () => {
+    const [group] = lossGroups(
+      t,
+      model,
+      [unreadKey('a'), unreadKey('a'), unreadKey('b')].map((divergence) =>
+        lossOf(divergence),
+      ),
+    );
+
+    expect(group.summary).toBe(
+      t('divergence.counted-kind', {
+        kind: t('divergence.kind-key-undeclared'),
+        count: 3,
+      }),
+    );
+    expect(group.lines).toHaveLength(2);
+  });
+
+  it('keeps what saving back keeps apart, and says so in the summary', () => {
+    const groups = lossGroups(t, model, [
+      lossOf(unreadKey('a'), true),
+      lossOf(unreadKey('b'), true),
+      lossOf(unreadKey('c')),
+    ]);
+
+    expect(groups.map(({ summary }) => summary)).toEqual([
+      t('divergence.kept-kind', {
+        line: t('divergence.counted-kind', {
+          kind: t('divergence.kind-key-undeclared'),
+          count: 2,
+        }),
+      }),
+      undefined,
+    ]);
+  });
+
+  it('labels every code a report shows with a label no other code has', () => {
+    const codes = new Set(
+      reported.map(
+        (detail) =>
+          lossOf(divergenceOn({ kind: 'model' }, detail)).divergence.detail
+            .code,
+      ),
+    );
+    const labels = [...codes].map((code) => t(`divergence.kind-${code}`));
+
+    expect(new Set(labels).size).toBe(codes.size);
   });
 });

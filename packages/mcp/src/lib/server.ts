@@ -49,7 +49,7 @@ import {
   newArgumentsSchema,
   newDescription,
   newModel,
-  newOutputSchema,
+  newResultSchema,
   renderNew,
 } from './new.js';
 import {
@@ -301,7 +301,7 @@ function writeTools(server: McpServer, within: Within): void {
       title: 'Start or convert a threat model',
       description: newDescription,
       inputSchema: published(newArgumentsSchema),
-      outputSchema: published(newOutputSchema),
+      outputSchema: published(newResultSchema),
       annotations: { ...writes, destructiveHint: false },
     },
     (args, ctx) =>

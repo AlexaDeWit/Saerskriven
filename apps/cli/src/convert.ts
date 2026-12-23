@@ -1,7 +1,11 @@
 import {
+  divergenceKinds,
   divergenceLines,
+  divergenceReportSchema,
   escapedForTerminal,
   formatNameSchema,
+  groupsAny,
+  hasDiverged,
   readLimits,
   retainedSource,
   saerskrivenYamlCodec,
@@ -11,6 +15,7 @@ import {
   writtenSaerskrivenYamlVersion,
   type DetectedRead,
   type Divergence,
+  type DivergenceReport,
   type FormatName,
   type ImportResult,
   type WriteResult,
@@ -24,7 +29,7 @@ import type { Model } from '@saerskriven/model';
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
 import { danglingLink, resolved, sameFile } from './files.js';
-import { describeDivergences, readConvertible } from './input.js';
+import { divergedWarning, readConvertible } from './input.js';
 import {
   delivered,
   invalidInput,
@@ -40,6 +45,11 @@ export const convertOptionsSchema = z.object({
   }),
   out: z.string({ error: 'must be a path, or - for standard output' }),
   dropUndeclared: z.boolean().optional(),
+  report: z
+    .enum(divergenceReportSchema.options, {
+      error: `must be ${divergenceReportSchema.options.join(' or ')}`,
+    })
+    .optional(),
 });
 
 /** The options a conversion was asked for. */
@@ -60,7 +70,8 @@ const projections = {
  * this version cannot read, unless `dropUndeclared` drops it, which is then
  * listed under a heading of its own. What else the read and the write
  * reported goes to standard error as a warning, which fails no write that
- * goes ahead. A Saerskriven YAML document written as version 3, which a
+ * goes ahead: one line for each kind, or for each entry where `report` is
+ * `full`. A Saerskriven YAML document written as version 3, which a
  * release reading only versions 1 and 2 refuses, is warned of there too.
  */
 export function convert(file: string, options: ConvertOptions): CommandOutcome {
@@ -145,7 +156,10 @@ function converted(
     written.output,
     describeDropped(dropped) +
       describeVersion(read.model, options.to) +
-      describeDivergences([...kept, ...written.divergences]),
+      describeLosses(
+        [...kept, ...written.divergences],
+        options.report ?? 'kinds',
+      ),
     replaced,
   );
 }
@@ -165,6 +179,22 @@ function describeDropped(dropped: readonly Divergence[]): string {
         'warning: dropped what this version of saer cannot read, as --drop-undeclared asks:',
         ...divergenceLines(dropped),
       );
+}
+
+function describeLosses(
+  divergences: readonly Divergence[],
+  report: DivergenceReport,
+): string {
+  const kinds = divergenceKinds(divergences, report);
+  return hasDiverged(divergences)
+    ? lines(
+        divergedWarning,
+        ...kinds.map(({ text }) => text),
+        ...(groupsAny(kinds)
+          ? ['Pass --report full to list each one with the record it is about.']
+          : []),
+      )
+    : '';
 }
 
 function writtenAs(read: ConvertedRead, to: FormatName): WriteResult {

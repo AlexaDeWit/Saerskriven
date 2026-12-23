@@ -88,10 +88,10 @@ export type ReadTextFile = {
 };
 
 /** One model file as the server read it, with the handle a write quotes back. */
-export type ReadModelFile = {
+export type ReadModelFile<Read = DetectedRead> = {
   readonly path: string;
   readonly revision: string;
-  readonly read: DetectedRead;
+  readonly read: Read;
 };
 
 /**
@@ -209,6 +209,15 @@ export function readModelFile(
   requested: string,
   parse: ModelParse = readAnyFormat,
 ): Result.Result<ReadModelFile, WorkspaceFailure> {
+  return readFileWith(workspace, requested, parse);
+}
+
+/** {@link readModelFile} for a caller whose `parse` reads more than a codec does. */
+export function readFileWith<Read>(
+  workspace: ModelWorkspace,
+  requested: string,
+  parse: ModelParse<Read>,
+): Result.Result<ReadModelFile<Read>, WorkspaceFailure> {
   return Result.flatMap(readTextFile(workspace, requested), (file) => {
     const revision = revisionOf(file.bytes);
     return Result.mapBoth(parse(file.text, revision), {
@@ -224,10 +233,10 @@ export function readModelFile(
  * detection by default, or a caller's own over it, given the revision of the
  * bytes the text was decoded from.
  */
-export type ModelParse = (
+export type ModelParse<Read = DetectedRead> = (
   text: string,
   revision: string,
-) => Result.Result<DetectedRead, ReadFailure | DetectionFailure>;
+) => Result.Result<Read, ReadFailure | DetectionFailure>;
 
 /**
  * The path a result names a file by: relative to the root for a file under
