@@ -31,6 +31,11 @@ import {
   readChanges,
 } from './change.js';
 import {
+  changedDrawings,
+  changedDrawingSchema,
+  type ChangedDrawing,
+} from './changed-drawings.js';
+import {
   applySteps,
   mergeReportSchema,
   modelEditSchema,
@@ -104,6 +109,12 @@ export const editResultSchema = writeReportSchema.extend({
     .array(mergeReportSchema)
     .describe(
       'Each `merge_elements` edit of the batch, in order: the element merged, the element kept, the diagrams whose drawing of the merged element moved onto the kept one or was dropped where the kept one was already drawn, and the threats, assumptions and flows that moved with it.',
+    ),
+  drawings: z
+    .array(changedDrawingSchema)
+    .optional()
+    .describe(
+      'The diagrams the batch redrew, each with the drawing problems it has now, which saer_report `coverage` with section `drawing` lists. Absent where it redrew none.',
     ),
   movedToVersion3: z
     .boolean()
@@ -218,6 +229,7 @@ function writtenBatch(
         culledThreats: [...batch.culledThreats],
         merged: [...batch.merged],
         dropped: [...dropped],
+        ...redrawn(read.read.model, batch.model),
         movedToVersion3: movedToVersion3(read.read, batch.model),
       }),
     ),
@@ -244,11 +256,21 @@ export function renderEdit(result: EditResult): readonly string[] {
     ...(result.dropped.length === 0
       ? ['Nothing dropped.']
       : divergenceLines(result.dropped)),
+    ...(result.drawings ?? []).map(drawingLine),
     ...renderWriteReport(result),
     ...(groupsAny(result.divergences)
       ? ['To list each one, a change takes `report` `full`.']
       : []),
   ];
+}
+
+function redrawn(before: Model, after: Model): Pick<EditResult, 'drawings'> {
+  const drawings = changedDrawings(before, after);
+  return drawings.length === 0 ? {} : { drawings: [...drawings] };
+}
+
+function drawingLine({ diagram, problems }: ChangedDrawing): string {
+  return `drawing problems on ${quotedForTerminal(diagram)}: ${String(problems)}${problems === 0 ? '' : ' (saer_report `coverage` with section `drawing` lists them)'}`;
 }
 
 function mergedLine(merge: MergeReport): string {
@@ -326,6 +348,7 @@ function saved(
     | 'culledThreats'
     | 'merged'
     | 'dropped'
+    | 'drawings'
     | 'movedToVersion3'
   >,
 ): Result.Result<EditResult, readonly string[]> {

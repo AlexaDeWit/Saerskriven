@@ -279,6 +279,7 @@ describe('what an applied edit writes', () => {
       culledThreats: [],
       merged: [],
       dropped: [],
+      drawings: [{ diagram: 'diagram-main', problems: 0 }],
       movedToVersion3: false,
       divergences: [],
     });
@@ -432,6 +433,7 @@ describe('what an applied edit writes', () => {
       'No threat culled.',
       'dropped:',
       'Nothing dropped.',
+      'drawing problems on "diagram-main": 0',
       `file: ${modelFile}`,
       'format: saerskriven-yaml',
       'saves as: version 2',

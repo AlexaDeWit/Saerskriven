@@ -3,6 +3,7 @@ export {
   excerpt,
   firstRefusedCharacter,
   isEmptyName,
+  openingWords,
 } from './lib/text.js';
 export * from './lib/ids.js';
 export * from './lib/geometry.js';

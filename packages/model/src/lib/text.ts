@@ -60,6 +60,21 @@ export function excerpt(text: string, bound: number): string {
     : clusters.join('');
 }
 
+const partWord = /\s\S*…$/u;
+
+/**
+ * {@link excerpt} cut at the end of a word, for the opening of a longer text,
+ * unless that would leave less than half of `bound`.
+ */
+export function openingWords(text: string, bound: number): string {
+  const cut = excerpt(text, bound);
+  if (cut === excerpt(text, text.length)) {
+    return cut;
+  }
+  const whole = cut.replace(partWord, '…');
+  return whole.length < bound / 2 ? cut : whole;
+}
+
 /**
  * Where the first character {@link acceptedTextSchema} refuses sits, as an
  * index in UTF-16 code units, or undefined for text it accepts whole.
