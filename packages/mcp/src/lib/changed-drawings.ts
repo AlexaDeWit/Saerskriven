@@ -26,10 +26,10 @@ export type ChangedDrawing = z.infer<typeof changedDrawingSchema>;
  * The diagrams `after` draws otherwise than `before` did, each with the
  * problems {@link drawingChecks} finds on it now. What counts is what the
  * checks read: where the layout puts each element, line and label, the names
- * and texts it shows, and which of its elements a box lists as contained. So
- * an open threat on a flow counts, since its badge widens the flow's label,
- * and paint does not: an accent, a mark for out of scope, or a badge on an
- * element. An empty diagram is not one either.
+ * and texts it shows, and which of its elements a box lists as contained. A
+ * badge counts only where it widens a flow's label or pushes a label aside,
+ * and an accent, an out-of-scope mark or a pinned side only where something
+ * moves with it. An empty diagram is not one either.
  */
 export function changedDrawings(
   before: Model,
@@ -57,8 +57,8 @@ function shownOn(diagram: Diagram, model: Model): string {
     nodes.filter(({ kind }) => kind === 'boundary-box').map(({ id }) => id),
   );
   return JSON.stringify([
-    nodes.map(unpainted),
-    edges.map(unpainted),
+    nodes.map(drawnNode),
+    edges.map(drawnFlow),
     unplaced,
     model.elements.flatMap((element) =>
       element.kind === 'trust-boundary' && boxes.has(element.id)
@@ -68,12 +68,24 @@ function shownOn(diagram: Diagram, model: Model): string {
   ]);
 }
 
-function unpainted({
+function drawnNode(node: CanvasNode): object {
+  const {
+    accent: _accent,
+    outOfScope: _outOfScope,
+    badge: _badge,
+    ...shown
+  } = node;
+  return node.kind === 'text' ? { ...shown, name: undefined } : shown;
+}
+
+function drawnFlow({
   accent: _accent,
   outOfScope: _outOfScope,
   badge: _badge,
+  sourcePin: _sourcePin,
+  targetPin: _targetPin,
   ...shown
-}: CanvasNode | CanvasEdge): object {
+}: CanvasEdge): object {
   return shown;
 }
 

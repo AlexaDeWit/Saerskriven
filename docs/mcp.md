@@ -563,10 +563,11 @@ the batch added.
 A batch that redrew a diagram names it under `drawings` with how many drawing
 problems it has now, which the `coverage` report lists with section `drawing`.
 A diagram counts as redrawn where an element, a line, a label or a text on it
-moved, changed or went, which an open threat on a flow does to the flow's
-label, or where a box boundary lists other elements of it under
-`containedElements`. An accent, an out-of-scope mark and a badge on an element
-move nothing, so they do not count.
+moved, changed or went, or where a box boundary lists other elements of it
+under `containedElements`. A threat can do this: its badge widens a flow's
+label, and a badge on an element, like the frame of an out-of-scope note, can
+push a label aside. An accent, a mark or a badge that moves nothing does not
+count.
 
 A reference may name an element or a threat that a later change of the same
 batch adds (a flow's end is not such a reference: it attaches only to an
@@ -680,7 +681,7 @@ fields names the `saer_change_help` topic that gives them.
 (`element`, `threat`, `mitigation`, `assumption`, `diagram` and `metadata`),
 `remove`, and the sixteen drawing ops, and answers with each topic's rules in
 a few sentences and its fields as a type in the manner of TypeScript, which
-says what a JSON Schema would in about a third of its size. Fields that share
+says what a JSON Schema would in a fraction of its size. Fields that share
 a type are written together, `x, y: number`, and a bound stands in a comment
 after its type, on the length where the type is a string or a list. The fields
 of an element that only some kinds take follow the rest, under the kinds that

@@ -136,6 +136,33 @@ describe('the drawings a batch changed', () => {
     expect(drawingsAfter([listing([])], model)).toEqual([]);
   });
 
+  it('names none for the name of a note, which only its text draws', () => {
+    expect(
+      drawingsAfter(
+        [{ op: 'put', record: 'element', id: 'legend', name: 'Legend' }],
+        sharedModel,
+      ),
+    ).toEqual([]);
+  });
+
+  it('names none for a side pinned where the end is drawn already', () => {
+    const pinned = (['top', 'right', 'bottom', 'left'] as const).map((anchor) =>
+      drawingsAfter(
+        [
+          {
+            op: 'reconnect_flow',
+            element: 'sign-in',
+            side: 'source',
+            endpoint: 'customer',
+            anchor,
+          },
+        ],
+        sharedModel,
+      ).map(({ diagram }) => diagram),
+    );
+    expect(pinned).toEqual([['overview'], [], ['overview'], ['overview']]);
+  });
+
   it.each([
     [
       'an empty list of contained elements where none was recorded',
