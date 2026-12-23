@@ -200,28 +200,53 @@ describe('saer_new', () => {
 describe('saer_change_help', () => {
   it('gives rules and fields for every topic, within the read budget', () => {
     for (const topic of helpTopics) {
-      const lines = renderChangeHelp(answerOf(changeHelp({ topics: [topic] })));
+      const lines = renderChangeHelp(changeHelp({ topics: [topic] }));
       expect(lines[1]?.length).toBeGreaterThan(0);
       expect(withinBudget(lines)).toBe(true);
     }
   });
 
   it('names a topic once, however often it is asked for', () => {
-    expect(
-      answerOf(changeHelp({ topics: ['threat', 'threat'] })).topics,
-    ).toHaveLength(1);
+    expect(changeHelp({ topics: ['threat', 'threat'] }).topics).toHaveLength(1);
   });
 
-  it('refuses topics that would not fit one result, naming those that would', () => {
-    const [refused] = refusalOf(changeHelp({ topics: [...helpTopics] }));
-    expect(refused).toMatch(
-      /^The fields and rules of 23 topics come to more than one result holds, so ask for fewer at a time: element, threat/u,
+  it('gives every topic at once within the read budget', () => {
+    expect(
+      withinBudget(renderChangeHelp(changeHelp({ topics: [...helpTopics] }))),
+    ).toBe(true);
+  });
+
+  it('says a rule two topics share once in an answer, and in full where a topic is asked for alone', () => {
+    const rule = 'A record goes with its last reference';
+    const [threat, mitigation] = changeHelp({
+      topics: ['threat', 'mitigation'],
+    }).topics;
+    expect(threat?.rules).toContain(rule);
+    expect(mitigation?.rules).not.toContain(rule);
+    expect(changeHelp({ topics: ['mitigation'] }).topics[0]?.rules).toContain(
+      rule,
     );
   });
 
+  it('gives each field of an element under the kinds that take it, and the rest first', () => {
+    const [every, ...byKinds] =
+      changeHelp({ topics: ['element'] }).topics[0]?.fields.split('\n') ?? [];
+    expect(every).toMatch(/^\{op: 'put', record: 'element', id, /u);
+    expect(every).not.toContain('isEncrypted');
+    const kindsOf = (field: string) =>
+      byKinds
+        .filter((line) => line.includes(field))
+        .map((line) => line.split(':')[0]);
+    expect(kindsOf('isEncrypted')).toEqual(['store, flow']);
+    expect(kindsOf('placement')).toEqual(['actor, process, store, text']);
+    expect(kindsOf('containedElements')).toEqual(['trust-boundary']);
+  });
+
   it('reads as one block per topic', () => {
-    expect(
-      renderChangeHelp(answerOf(changeHelp({ topics: ['remove'] })))[0],
-    ).toBe('remove:');
+    expect(renderChangeHelp(changeHelp({ topics: ['remove'] }))).toEqual([
+      'remove:',
+      expect.any(String),
+      "fields: {op: 'remove', record: 'element'|'threat'|'mitigation'|'assumption'|'diagram', id: string}",
+    ]);
   });
 });

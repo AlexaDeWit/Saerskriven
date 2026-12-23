@@ -293,7 +293,7 @@ function writeTools(server: McpServer, within: Within): void {
       outputSchema: published(changeHelpResultSchema),
       annotations: reads,
     },
-    (args) => toolResult(changeHelp(args), renderChangeHelp),
+    (args) => toolResult(Result.succeed(changeHelp(args)), renderChangeHelp),
   );
   server.registerTool(
     'saer_new',

@@ -11,7 +11,8 @@ const literalKeys = new Set(['const', 'default', 'enum', 'examples']);
  * and the JSON Schema leaves out what restates something said before it.
  * `$schema` goes, since 2020-12 is the protocol's default dialect. A
  * coordinate's or size's bound at the model's `geometryLimits` goes, since
- * no drawing reaches it and a call past it is still refused, naming it. A
+ * no drawing reaches it and a call past it is still refused, naming it, and
+ * so does the largest safe integer, which bounds every whole number. A
  * `description` that repeats one earlier in the same schema word for word
  * goes, so a field shared by many ops is described once.
  */
@@ -49,7 +50,7 @@ function compactedObject(node: object, described: Set<string>): JsonSchema {
       if (described.has(value)) continue;
       described.add(value);
       entries.push([key, value]);
-    } else if (!isGeometryBound(key, value)) {
+    } else if (!isUnreachedBound(key, value)) {
       entries.push([key, compactedValue(value, described)]);
     }
   }
@@ -65,9 +66,10 @@ function compactedValue(value: unknown, described: Set<string>): unknown {
     : value;
 }
 
-function isGeometryBound(key: string, value: unknown): boolean {
+function isUnreachedBound(key: string, value: unknown): boolean {
   return (
     (key === 'minimum' && value === -geometryLimits.bound) ||
-    (key === 'maximum' && value === geometryLimits.bound)
+    (key === 'maximum' &&
+      (value === geometryLimits.bound || value === Number.MAX_SAFE_INTEGER))
   );
 }

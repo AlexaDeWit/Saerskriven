@@ -62,7 +62,6 @@ import {
   consistentPropertyEdit,
   keptLinksField,
   keptTagsField,
-  diagramNaming,
   editedProperties,
   placementEditSchema,
   placementFor,
@@ -84,30 +83,20 @@ import {
 const noAccent = 'none';
 
 const elementEditSchema = z.object({
-  element: elementIdSchema.describe('The id of the element to edit.'),
+  element: elementIdSchema,
 });
 
 const relationshipEditSchema = elementEditSchema.extend({
-  list: z
-    .enum(['containedElements', 'crossingFlows', 'trustBoundaryIds'])
-    .describe(
-      "The relationship list: a trust boundary's `containedElements` or `crossingFlows`, or a flow's `trustBoundaryIds`.",
-    ),
-  related: elementIdSchema.describe(
-    'The id to add to or take out of the list.',
-  ),
+  list: z.enum(['containedElements', 'crossingFlows', 'trustBoundaryIds']),
+  related: elementIdSchema,
 });
 
 const diagramEditSchema = z.object({
-  diagram: diagramIdSchema.describe(`The diagram. ${diagramNaming}`),
+  diagram: diagramIdSchema,
 });
 
 const onDiagramSchema = z.object({
-  diagram: diagramIdSchema
-    .optional()
-    .describe(
-      `The diagram whose drawing the edit changes. ${diagramNaming} Needed only for an element on more than one diagram, which the edit refuses without it.`,
-    ),
+  diagram: diagramIdSchema.optional(),
 });
 
 const drawnEditSchema = elementEditSchema.extend(onDiagramSchema.shape);
@@ -120,9 +109,7 @@ const drawnEditSchema = elementEditSchema.extend(onDiagramSchema.shape);
 export const modelEditSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('add_element'),
-    diagram: diagramIdSchema.describe(
-      `The diagram the element joins. ${diagramNaming}`,
-    ),
+    diagram: diagramIdSchema,
     element: addedElementSchema,
   }),
   elementEditSchema
@@ -140,22 +127,16 @@ export const modelEditSchema = z.discriminatedUnion('op', [
   placementEditSchema.extend({ op: z.literal('place_element') }),
   elementEditSchema.extend({
     op: z.literal('unplace_element'),
-    diagram: diagramIdSchema.describe(
-      `The diagram to take the element off. ${diagramNaming}`,
-    ),
+    diagram: diagramIdSchema,
   }),
   elementEditSchema.extend({
     op: z.literal('merge_elements'),
-    element: elementIdSchema.describe(
-      'The id of the element to merge, which the model no longer holds afterwards.',
-    ),
-    into: elementIdSchema.describe(
-      'The id of the element of the same kind it merges into, which keeps its id, name, details and properties.',
-    ),
+    element: elementIdSchema,
+    into: elementIdSchema,
   }),
   drawnEditSchema.extend({
     op: z.literal('move_element'),
-    offset: pointSchema.describe('How far to translate the element.'),
+    offset: pointSchema,
   }),
   drawnEditSchema.extend({
     op: z.literal('resize_element'),
@@ -163,9 +144,7 @@ export const modelEditSchema = z.discriminatedUnion('op', [
   }),
   drawnEditSchema.extend({
     op: z.literal('set_boundary_shape'),
-    shape: boundaryShapeSchema.describe(
-      'A box with its position and size, or a curve through at least two points, replacing the shape the trust boundary has whichever of the two it is.',
-    ),
+    shape: boundaryShapeSchema,
   }),
   elementEditSchema.extend({
     op: z.literal('rename_element'),
@@ -182,15 +161,8 @@ export const modelEditSchema = z.discriminatedUnion('op', [
   }),
   onDiagramSchema.extend({
     op: z.literal('set_accent'),
-    elements: z
-      .array(elementIdSchema)
-      .min(1)
-      .describe('The ids of the elements whose accent is set or cleared.'),
-    accent: z
-      .union([accentSchema, z.literal(noAccent)])
-      .describe(
-        'The accent key every named element takes, `s1` to `s4` strong or `l1` to `l4` light, or "none" to clear theirs.',
-      ),
+    elements: z.array(elementIdSchema).min(1),
+    accent: z.union([accentSchema, z.literal(noAccent)]),
   }),
   drawnEditSchema.extend({
     op: z.literal('set_flow_waypoints'),
@@ -198,73 +170,36 @@ export const modelEditSchema = z.discriminatedUnion('op', [
   }),
   elementEditSchema.extend({
     op: z.literal('set_flow_direction'),
-    bidirectional: z
-      .boolean()
-      .describe(
-        'Whether data moves both ways along the flow. The flow keeps its id, so the threats attached to it stay attached.',
-      ),
+    bidirectional: z.boolean(),
   }),
   drawnEditSchema.extend({
     op: z.literal('reconnect_flow'),
-    diagram: onDiagramSchema.shape.diagram.describe(
-      `The diagram whose drawing \`anchor\` pins the end on, which has to place \`endpoint\`. ${diagramNaming} Needed only for a flow on more than one diagram, which the edit refuses without it.`,
-    ),
+    diagram: onDiagramSchema.shape.diagram,
     side: flowEndSchema,
-    endpoint: elementIdSchema.describe(
-      'The actor, process or store the end moves to.',
-    ),
-    anchor: sideSchema
-      .optional()
-      .describe(
-        'The side of the endpoint the flow fastens to. Left out, the renderer chooses.',
-      ),
+    endpoint: elementIdSchema,
+    anchor: sideSchema.optional(),
   }),
   drawnEditSchema.extend({
     op: z.literal('set_flow_end_position'),
     side: flowEndSchema,
-    position: pointSchema.describe(
-      'The canvas position the end is freed at, or moved to where it is free already.',
-    ),
+    position: pointSchema,
   }),
   elementEditSchema.extend({ op: z.literal('reverse_flow') }),
   diagramEditSchema.extend({
     op: z.literal('route_flows'),
-    elements: z
-      .array(elementIdSchema)
-      .min(1)
-      .optional()
-      .describe(
-        'Route the flows with an end attached to one of these elements of the diagram.',
-      ),
-    flows: z
-      .array(elementIdSchema)
-      .min(1)
-      .optional()
-      .describe('Route these flows of the diagram.'),
+    elements: z.array(elementIdSchema).min(1).optional(),
+    flows: z.array(elementIdSchema).min(1).optional(),
   }),
   diagramEditSchema.extend({
     op: z.literal('lay_out_diagram'),
-    elements: z
-      .array(elementIdSchema)
-      .min(1)
-      .optional()
-      .describe(
-        'Move only these actors, processes, stores, notes and box boundaries, a boundary with all it holds. Default: all of them.',
-      ),
-    pinned: z
-      .array(elementIdSchema)
-      .min(1)
-      .optional()
-      .describe('Keep these where they are.'),
-    direction: z
-      .enum(['right', 'down'])
-      .optional()
-      .describe('The way flows run from layer to layer. Default right.'),
+    elements: z.array(elementIdSchema).min(1).optional(),
+    pinned: z.array(elementIdSchema).min(1).optional(),
+    direction: z.enum(['right', 'down']).optional(),
   }),
   ...registerEditSchemas,
   z.object({
     op: z.literal('add_diagram'),
-    diagram: diagramIdSchema.describe('The id of the new diagram.'),
+    diagram: diagramIdSchema,
     title: acceptedTextSchema,
   }),
   diagramEditSchema.extend({
@@ -272,11 +207,7 @@ export const modelEditSchema = z.discriminatedUnion('op', [
     title: acceptedTextSchema,
   }),
   diagramEditSchema.extend({ op: z.literal('remove_diagram') }),
-  modelMetadataChangeSchema
-    .extend({ op: z.literal('set_model_metadata') })
-    .describe(
-      'Sets any of the model title, owner, description and contributors. A field left out keeps its value, and `contributors` replaces the whole list.',
-    ),
+  modelMetadataChangeSchema.extend({ op: z.literal('set_model_metadata') }),
 ]);
 
 /** One edit of a batch. */
