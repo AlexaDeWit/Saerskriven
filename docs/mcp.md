@@ -524,10 +524,10 @@ the format it is already in. Saerskriven YAML alone keeps everything the model
 holds. A Threat Dragon file refuses a batch that makes the model hold what it
 does not keep as designed, and names what a write of it still rounds in the
 result's [divergences](#what-a-write-reports)
-([what each format keeps](formats.md)). A Saerskriven YAML file is written as version 2 while version 2 holds the model, and as
-version 3 once it does not ([which version a
-save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
-moves a file read as version 1 or 2 to version 3 says so in the result under
+([what each format keeps](formats.md)). A Saerskriven YAML file is written as
+version 2 while version 2 holds the model, and as version 3 once it does not
+([which version a save writes](saerskriven-yaml.md#which-version-a-save-writes)).
+A batch that moves a file read as version 1 or 2 to version 3 says so in the result under
 `movedToVersion3` and in a line of its text, since a release that reads only
 versions 1 and 2 refuses the file from then on. The batch is all or nothing:
 the changes go onto one parsed model in the order given, and the first one the
@@ -625,8 +625,8 @@ TM-BOM or Threat Dragon file, `file`, into one
 as the model it reads as, with what the file held beyond the model in its
 [divergences](#what-a-write-reports). An import takes its metadata from the
 file it converts, so it refuses `title`, `owner`, `description` and
-`contributors`. `target` is where it writes, by default the source beside itself under its stem with `.yaml`,
-or with `.saerskriven.yaml` where the source already ends in `.yaml`, as a
+`contributors`. `target` is where it writes, by default the source beside
+itself under its stem with `.yaml`, or with `.saerskriven.yaml` where the source already ends in `.yaml`, as a
 TM-BOM or OTM file in YAML can, so the default never names the source, and a
 Saerskriven YAML source is refused, since it needs no conversion. It is
 written as version 3 where the converted model has an element, a dataflow

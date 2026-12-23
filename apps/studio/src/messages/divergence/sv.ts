@@ -107,12 +107,13 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   'counted-kind': '{kind}: {count}',
   'kept-kind': '{line}. Behålls om filen sparas igen.',
   'kind-assumption-unrecorded': 'Antaganden',
-  'kind-note-name-dropped': 'Namn på texter',
-  'kind-scope-marking-dropped': 'Markeringar utanför omfattningen',
+  'kind-note-name-dropped': 'Namn på texter, en gång per diagram',
+  'kind-scope-marking-dropped':
+    'Markeringar utanför omfattningen, en gång per diagram',
   'kind-links-dropped': 'Poster vars länkar går förlorade',
   'kind-tags-dropped': 'Poster vars taggar går förlorade',
   'kind-accents-dropped': 'Accenter',
-  'kind-accent-unknown': 'Okända accenter',
+  'kind-accent-unknown': 'Okända accenter på element',
   'kind-assumption-element-links-unknown':
     'Antaganden med länkar till element som saknas i filen',
   'kind-size-raised': 'Storlekar höjda till formatets minsta',
@@ -125,9 +126,9 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
     'Element kopierade till vart och ett av sina diagram',
   'kind-flow-end-drawn-away-freed': 'Flödesändar som blir fria ändar',
   'kind-relationships-off-diagram-dropped':
-    'Ritade element vars kopplingar till andra diagram går förlorade',
+    'Element vars kopplingar till andra diagram går förlorade, en gång per diagram',
   'kind-threat-category-unnamed':
-    'Hotkategorier som blir egna kategorier när filen öppnas igen',
+    'Hot vars kategori blir en egen kategori när filen öppnas igen',
   'kind-mitigation-records-merged': 'Hot vars åtgärder blir en enda utan titel',
   'kind-mitigation-title-merged':
     'Hot vars åtgärdstitel nu är en del av texten',
@@ -137,10 +138,11 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   'kind-mitigation-unlinked': 'Hela åtgärder',
   'kind-mitigation-split-across-threats':
     'Åtgärder kopierade till vart och ett av sina hot',
-  'kind-threat-status-unmapped': 'Okända hotstatusar',
-  'kind-threat-severity-unmapped': 'Okända allvarlighetsgrader för hot',
+  'kind-threat-status-unmapped': 'Hot med okänd status',
+  'kind-threat-severity-unmapped': 'Hot med okänd allvarlighetsgrad',
   'kind-threat-category-eop-suit': 'Kort i Elevation of Privilege',
-  'kind-threat-category-unmapped': 'Hotkategorier lästa som egna kategorier',
+  'kind-threat-category-unmapped':
+    'Hot vars kategori lästs som en egen kategori',
   'kind-key-undeclared': 'Nycklar som inte lästs',
   'kind-otm-threat-split': 'Kopior av hot för andra förekomster',
   'kind-otm-threat-status-unmapped':

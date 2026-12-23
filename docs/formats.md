@@ -4,7 +4,7 @@ Saerskriven YAML is Saerskriven's own format and the only complete one:
 everything the model holds has a place in it, so a model saved in it opens
 again as it was ([the format](saerskriven-yaml.md)). Every other format is
 best effort. Threat Dragon v2 JSON is read and written, and a save to it
-names each thing it does not keep, but for a rounded coordinate and a
+reports what it does not keep, but for a rounded coordinate and a
 mitigation's id (notes 6 and 20). OTM and TM-BOM are read only: reading one
 converts it into a new Saerskriven model and names what the conversion did
 not carry ([OTM and TM-BOM](studio.md#otm-and-tm-bom)).

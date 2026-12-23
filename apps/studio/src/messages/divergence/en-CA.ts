@@ -103,12 +103,12 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   'counted-kind': '{kind}: {count}',
   'kept-kind': '{line}. Saving back keeps them.',
   'kind-assumption-unrecorded': 'Assumptions',
-  'kind-note-name-dropped': 'Names of texts',
-  'kind-scope-marking-dropped': 'Out-of-scope markings',
+  'kind-note-name-dropped': 'Names of texts, once per diagram',
+  'kind-scope-marking-dropped': 'Out-of-scope markings, once per diagram',
   'kind-links-dropped': 'Records whose links are lost',
   'kind-tags-dropped': 'Records whose tags are lost',
   'kind-accents-dropped': 'Accents',
-  'kind-accent-unknown': 'Unknown accents',
+  'kind-accent-unknown': 'Unknown accents on elements',
   'kind-assumption-element-links-unknown':
     'Assumptions linked to elements missing from the file',
   'kind-size-raised': "Sizes raised to the format's smallest",
@@ -122,9 +122,9 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
     'Elements copied onto each of their diagrams',
   'kind-flow-end-drawn-away-freed': 'Flow ends that become free ends',
   'kind-relationships-off-diagram-dropped':
-    'Drawn elements whose links to other diagrams are lost',
+    'Elements whose links to other diagrams are lost, once per diagram',
   'kind-threat-category-unnamed':
-    'Threat categories that reopen as custom ones',
+    'Threats whose category reopens as a custom one',
   'kind-mitigation-records-merged':
     'Threats whose mitigations become one without a title',
   'kind-mitigation-title-merged':
@@ -135,10 +135,11 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   'kind-mitigation-unlinked': 'Whole mitigations',
   'kind-mitigation-split-across-threats':
     'Mitigations copied onto each of their threats',
-  'kind-threat-status-unmapped': 'Unknown threat statuses',
-  'kind-threat-severity-unmapped': 'Unknown threat severities',
+  'kind-threat-status-unmapped': 'Threats with an unknown status',
+  'kind-threat-severity-unmapped': 'Threats with an unknown severity',
   'kind-threat-category-eop-suit': 'Elevation of Privilege cards',
-  'kind-threat-category-unmapped': 'Threat categories read as custom ones',
+  'kind-threat-category-unmapped':
+    'Threats whose category is read as a custom one',
   'kind-key-undeclared': 'Keys not read',
   'kind-otm-threat-split': 'Threat copies for other occurrences',
   'kind-otm-threat-status-unmapped':

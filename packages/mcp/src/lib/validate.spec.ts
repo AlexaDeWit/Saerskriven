@@ -1,4 +1,4 @@
-import { importModel } from '@saerskriven/formats';
+import { importModel, renderReadFailure } from '@saerskriven/formats';
 import { testDataPath } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { readFileSync } from 'node:fs';
@@ -51,14 +51,18 @@ describe('what the divergences report gives', () => {
   });
 
   it('refuses a TM-BOM file its import refuses, with the reason the import gives', () => {
-    const refused = refusalOf(
-      validate(rootWorkspace(), {
-        file: 'test-data/tmbom/vault-invalid-zones.json',
-      }),
+    const file = 'test-data/tmbom/vault-invalid-zones.json';
+    const reason = Result.match(
+      importModel(
+        readFileSync(testDataPath('tmbom/vault-invalid-zones.json'), 'utf8'),
+      ),
+      { onFailure: renderReadFailure, onSuccess: () => [] },
     );
 
-    expect(refused.join('\n')).not.toContain('No format claimed');
-    expect(refused.length).toBeGreaterThan(0);
+    expect(reason.length).toBeGreaterThan(0);
+    expect(refusalOf(validate(rootWorkspace(), { file }))).toEqual(
+      expect.arrayContaining([...reason]),
+    );
   });
 
   it('carries the revision handle a write has to quote back', () => {

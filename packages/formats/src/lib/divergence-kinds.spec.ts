@@ -3,6 +3,7 @@ import {
   boxAt,
   mitigationOf,
   modelWith,
+  sharedModel,
   testDataPath,
   threatOf,
 } from '@saerskriven/model/fixtures';
@@ -146,6 +147,25 @@ describe('a kind recorded several times for one record', () => {
     expect(
       codeOf(sharedBy([1, 2, 3], {}), 'mitigation-empty-dropped')?.text,
     ).toMatch(/^3 links from a threat to a mitigation /u);
+  });
+
+  it('counts the drawings of a note on several diagrams, not notes', () => {
+    const labelled = {
+      ...sharedModel,
+      elements: sharedModel.elements.map((element) =>
+        element.kind === 'text'
+          ? { ...element, name: 'Legend', outOfScope: true }
+          : element,
+      ),
+    };
+    const { divergences } = writeThreatDragon(labelled);
+
+    expect(codeOf(divergences, 'note-name-dropped')?.text).toMatch(
+      /^2 drawings of a note, /u,
+    );
+    expect(codeOf(divergences, 'scope-marking-dropped')?.text).toMatch(
+      /^2 drawings of a note or a trust boundary, /u,
+    );
   });
 
   it('counts the stamps of a release, which a file repeats on its diagrams', () => {

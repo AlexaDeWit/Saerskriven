@@ -116,13 +116,14 @@ const kindPhrases: Record<DivergenceCode, string> = {
     'copies of a threat the source document nested under a cell the model no longer attaches it to',
   'threat-discarded':
     'threats the source document nested under a cell the model kept',
-  'note-name-dropped': 'names of notes, whose text is kept',
+  'note-name-dropped':
+    "drawings of a note, each written with the note's text and without its name",
   'scope-marking-dropped':
-    'out-of-scope markings on notes and trust boundaries',
+    'drawings of a note or a trust boundary, each written without its out-of-scope marking',
   'accents-dropped': 'sets of element accents',
   'links-dropped': 'records whose links are dropped',
   'tags-dropped': 'records whose tags are dropped',
-  'accent-unknown': 'accents the model has no key for',
+  'accent-unknown': 'element accents the model has no key for',
   'assumption-element-links-unknown':
     'assumptions whose links to elements the file does not hold are dropped',
   'cell-reshaped':
@@ -144,7 +145,7 @@ const kindPhrases: Record<DivergenceCode, string> = {
   'relationships-off-diagram-dropped':
     'cells whose relationships to elements of other diagrams are dropped',
   'threat-category-unnamed':
-    "threat categories Threat Dragon's own labels do not name",
+    "threats in a category Threat Dragon's own labels do not name",
   'mitigation-records-merged':
     'threats whose mitigations are merged into one text, which reads back as one record with no title',
   'mitigation-title-merged':
@@ -156,12 +157,13 @@ const kindPhrases: Record<DivergenceCode, string> = {
   'mitigation-unlinked': 'mitigations linked to no threat the format holds',
   'mitigation-split-across-threats':
     'mitigations, each written into the text of every threat it is linked to',
-  'threat-status-unmapped': 'threat statuses the model has no state for',
-  'threat-severity-unmapped': 'threat severities the model has no level for',
+  'threat-status-unmapped': 'threats with a status the model has no state for',
+  'threat-severity-unmapped':
+    'threats with a severity the model has no level for',
   'threat-category-eop-suit':
     'Elevation of Privilege cards, of which the model holds the suit alone',
   'threat-category-unmapped':
-    "threat categories no language of Threat Dragon's names",
+    "threats in a category no language of Threat Dragon's names",
   'key-undeclared': 'keys the format does not declare',
   'otm-threat-split':
     'further occurrences of a threat, each imported as a threat record of its own',

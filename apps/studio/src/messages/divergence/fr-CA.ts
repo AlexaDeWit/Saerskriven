@@ -123,12 +123,13 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   'counted-kind': '{kind} : {count}',
   'kept-kind': '{line}. Réenregistrer ce fichier n’en perd rien.',
   'kind-assumption-unrecorded': 'Hypothèses',
-  'kind-note-name-dropped': 'Noms de textes',
-  'kind-scope-marking-dropped': 'Marquages hors périmètre',
+  'kind-note-name-dropped': 'Noms de textes, une fois par diagramme',
+  'kind-scope-marking-dropped':
+    'Marquages hors périmètre, une fois par diagramme',
   'kind-links-dropped': 'Enregistrements qui perdent leurs liens',
   'kind-tags-dropped': 'Enregistrements qui perdent leurs étiquettes',
   'kind-accents-dropped': 'Accentuations',
-  'kind-accent-unknown': 'Accentuations inconnues',
+  'kind-accent-unknown': 'Accentuations d’éléments inconnues',
   'kind-assumption-element-links-unknown':
     'Hypothèses liées à des éléments absents du fichier',
   'kind-size-raised': 'Tailles augmentées au minimum du format',
@@ -142,9 +143,9 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
     'Éléments copiés sur chacun de leurs diagrammes',
   'kind-flow-end-drawn-away-freed': 'Extrémités de flux devenues libres',
   'kind-relationships-off-diagram-dropped':
-    'Éléments dessinés qui perdent leurs liens vers d’autres diagrammes',
+    'Éléments qui perdent leurs liens vers d’autres diagrammes, une fois par diagramme',
   'kind-threat-category-unnamed':
-    'Catégories de menaces personnalisées à la réouverture',
+    'Menaces dont la catégorie est personnalisée à la réouverture',
   'kind-mitigation-records-merged':
     'Menaces dont les mesures deviennent une seule sans titre',
   'kind-mitigation-title-merged':
@@ -155,11 +156,11 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   'kind-mitigation-unlinked': 'Mesures entières',
   'kind-mitigation-split-across-threats':
     'Mesures copiées sur chacune de leurs menaces',
-  'kind-threat-status-unmapped': 'États de menaces inconnus',
-  'kind-threat-severity-unmapped': 'Gravités de menaces inconnues',
+  'kind-threat-status-unmapped': 'Menaces dont l’état est inconnu',
+  'kind-threat-severity-unmapped': 'Menaces dont la gravité est inconnue',
   'kind-threat-category-eop-suit': 'Cartes Elevation of Privilege',
   'kind-threat-category-unmapped':
-    'Catégories de menaces lues comme personnalisées',
+    'Menaces dont la catégorie est lue comme personnalisée',
   'kind-key-undeclared': 'Clés non lues',
   'kind-otm-threat-split': 'Copies de menaces pour d’autres occurrences',
   'kind-otm-threat-status-unmapped':
