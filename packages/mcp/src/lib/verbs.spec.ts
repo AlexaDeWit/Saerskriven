@@ -231,7 +231,7 @@ describe('saer_change_help', () => {
   it('gives each field of an element under the kinds that take it, and the rest first', () => {
     const [every, ...byKinds] =
       changeHelp({ topics: ['element'] }).topics[0]?.fields.split('\n') ?? [];
-    expect(every).toMatch(/^\{op: 'put', record: 'element', id, /u);
+    expect(every).toMatch(/^\{op: 'put', record: 'element', id: string /u);
     expect(every).not.toContain('isEncrypted');
     const kindsOf = (field: string) =>
       byKinds
@@ -242,11 +242,28 @@ describe('saer_change_help', () => {
     expect(kindsOf('containedElements')).toEqual(['trust-boundary']);
   });
 
+  it.each([
+    'place_element',
+    'unplace_element',
+    'route_flows',
+    'lay_out_diagram',
+  ] as const)('says that %s takes a diagram by its title too', (topic) => {
+    expect(changeHelp({ topics: [topic] }).topics[0]?.rules).toContain(
+      '`diagram` is a diagram id or an exact title.',
+    );
+  });
+
+  it('says how short an id may be', () => {
+    expect(changeHelp({ topics: ['element'] }).topics[0]?.fields).toContain(
+      'id: string /* min 2',
+    );
+  });
+
   it('reads as one block per topic', () => {
     expect(renderChangeHelp(changeHelp({ topics: ['remove'] }))).toEqual([
       'remove:',
       expect.any(String),
-      "fields: {op: 'remove', record: 'element'|'threat'|'mitigation'|'assumption'|'diagram', id: string}",
+      "fields: {op: 'remove', record: 'element'|'threat'|'mitigation'|'assumption'|'diagram', id: string /* min 1 */}",
     ]);
   });
 });

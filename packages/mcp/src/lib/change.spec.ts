@@ -1,3 +1,4 @@
+import { softHyphen } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import type { Model } from '@saerskriven/model';
 import {
@@ -32,6 +33,28 @@ const modelAfter = (raw: readonly Raw[]): Model =>
   Result.getOrThrow(applied(raw)).model;
 
 describe('reading a batch of changes', () => {
+  it.each([
+    ['threat', 'title'],
+    ['threat', 'description'],
+    ['mitigation', 'title'],
+    ['mitigation', 'prose'],
+    ['assumption', 'prose'],
+  ] as const)(
+    'refuses a character no text takes in the %s field %s',
+    (record, field) => {
+      expect(
+        refusal([
+          {
+            op: 'put',
+            record,
+            id: 'record-held',
+            [field]: `Re${softHyphen}worded`,
+          },
+        ]).join(' '),
+      ).toContain(field);
+    },
+  );
+
   it('reads a put and a remove of every record kind', () => {
     expect(
       Result.isSuccess(

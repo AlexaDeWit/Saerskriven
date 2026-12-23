@@ -2,6 +2,7 @@ import {
   diagramIdSchema,
   elementsById,
   type Diagram,
+  type ElementId,
   type Model,
 } from '@saerskriven/model';
 import { z } from 'zod';
@@ -20,7 +21,9 @@ export type ChangedDrawing = z.infer<typeof changedDrawingSchema>;
 /**
  * The diagrams `after` draws otherwise than `before` did, each with the
  * problems {@link drawingChecks} finds on it now. An accent moves nothing, so
- * a change of accents alone is not one, and neither is an empty diagram.
+ * a change of accents alone is not one, and neither is an empty diagram. The
+ * elements of the diagram that a box lists as contained count, since the
+ * checks hold the drawing to that list.
  */
 export function changedDrawings(
   before: Model,
@@ -59,7 +62,7 @@ function drawings(
           shown: JSON.stringify(
             diagram.placements.map(({ accent: _accent, ...placement }) => [
               placement,
-              shownFacts(elements.get(placement.element)),
+              shownFacts(placement.element, elements, drawnOn(diagram)),
             ]),
           ),
         },
@@ -67,17 +70,31 @@ function drawings(
   );
 }
 
-function shownFacts(element: Model['elements'][number] | undefined): unknown {
+function drawnOn({ placements }: Diagram): ReadonlySet<ElementId> {
+  return new Set(placements.map(({ element }) => element));
+}
+
+function shownFacts(
+  id: ElementId,
+  elements: ReadonlyMap<ElementId, Model['elements'][number]>,
+  drawn: ReadonlySet<ElementId>,
+): unknown {
+  const element = elements.get(id);
   switch (element?.kind) {
     case 'flow':
       return [
         element.name,
-        element.source,
-        element.target,
         element.bidirectional,
+        ...[element.source, element.target].map((end) => [
+          end,
+          end.kind === 'attached' ? elements.get(end.element)?.name : undefined,
+        ]),
       ];
     case 'trust-boundary':
-      return [element.name, element.containedElements];
+      return [
+        element.name,
+        (element.containedElements ?? []).filter((held) => drawn.has(held)),
+      ];
     case 'text':
       return [element.name, element.text];
     case 'actor':

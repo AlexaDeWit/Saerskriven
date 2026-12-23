@@ -298,38 +298,43 @@ describe('a page of detailed threats that share records', () => {
 
   const recordsOf = ({ threats }: ReturnType<typeof page>) =>
     threats.map((row) => ({
-      full: [...(row.mitigations ?? []), ...(row.assumptions ?? [])].map(
-        ({ id }) => id,
-      ),
-      above: row.recordsAbove,
+      mitigations: row.mitigations?.map(({ id }) => id),
+      mitigationsAbove: row.mitigationsAbove,
+      assumptions: row.assumptions?.map(({ id }) => id),
+      assumptionsAbove: row.assumptionsAbove,
     }));
 
   it('gives a record in full once, and names it by id on every later row', () => {
     expect(recordsOf(page())).toEqual([
-      { full: ['shared-mitigation', 'shared-assumption'], above: undefined },
-      { full: [], above: ['shared-mitigation', 'shared-assumption'] },
+      { mitigations: ['shared'], assumptions: ['shared'] },
+      { mitigationsAbove: ['shared'], assumptionsAbove: ['shared'] },
       {
-        full: ['own-mitigation'],
-        above: ['shared-mitigation', 'shared-assumption'],
+        mitigations: ['own-mitigation'],
+        mitigationsAbove: ['shared'],
+        assumptionsAbove: ['shared'],
       },
     ]);
   });
 
   it('gives the record in full again on a page of its own', () => {
     expect(recordsOf(page(2))).toEqual([
-      {
-        full: ['shared-mitigation', 'own-mitigation', 'shared-assumption'],
-        above: undefined,
-      },
+      { mitigations: ['shared', 'own-mitigation'], assumptions: ['shared'] },
     ]);
+  });
+
+  it('keeps an assumption in full whose id a mitigation above it has', () => {
+    const records = page().threats.flatMap((row) => row.assumptions ?? []);
+    expect(records.map(({ id }) => id)).toEqual(['shared']);
   });
 
   it('says in its text which records stand above', () => {
     expect(
       renderThreatSearch(page()).filter((line) => line.includes('above')),
     ).toEqual([
-      '    and, given in full above: "shared-mitigation", "shared-assumption"',
-      '    and, given in full above: "shared-mitigation", "shared-assumption"',
+      '    mitigations given in full above: "shared"',
+      '    assumptions given in full above: "shared"',
+      '    mitigations given in full above: "shared"',
+      '    assumptions given in full above: "shared"',
     ]);
   });
 });

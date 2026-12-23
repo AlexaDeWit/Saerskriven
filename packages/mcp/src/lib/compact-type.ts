@@ -4,8 +4,8 @@ type JsonSchema = Readonly<Record<string, unknown>>;
  * A JSON Schema written as a TypeScript-like type on one line, which tells an
  * agent the same as the schema in a fraction of its bytes. The fields of an
  * object that share a type are written together, `x, y: number`, a constant
- * comes first, and a bound follows its type in a comment. Descriptions are left out:
- * {@link fieldNotes} lists them.
+ * comes first, and a bound follows its type in a comment. Descriptions are
+ * left out: {@link fieldNotes} lists them.
  */
 export function compactType(schema: JsonSchema): string {
   if ('const' in schema) {
@@ -25,9 +25,9 @@ export function compactType(schema: JsonSchema): string {
       return `{${fieldTexts(schema).join(', ')}}`;
     case 'integer':
     case 'number':
-      return `number${bound('min', schema['minimum'])}`;
+      return `number${bounds(schema['minimum'], schema['maximum'])}`;
     case 'string':
-      return `string${bound('max', schema['maxLength'])}`;
+      return `string${bounds(schema['minLength'], schema['maxLength'])}`;
     default:
       return typeof schema['type'] === 'string' ? schema['type'] : 'unknown';
   }
@@ -73,7 +73,8 @@ function arrayType(schema: JsonSchema): string {
   const items = isSchema(schema['items']) ? schema['items'] : {};
   const type = compactType(items);
   const union = ['enum', 'anyOf', 'oneOf'].some((key) => key in items);
-  return `${union ? `(${type})` : type}[]${bound('min', schema['minItems'])}`;
+  const grouped = union || type.endsWith('*/') ? `(${type})` : type;
+  return `${grouped}[]${bounds(schema['minItems'], schema['maxItems'])}`;
 }
 
 function fieldTexts(schema: JsonSchema): readonly string[] {
@@ -97,8 +98,12 @@ function literal(value: unknown): string {
   return typeof value === 'string' ? `'${value}'` : JSON.stringify(value);
 }
 
-function bound(word: 'min' | 'max', limit: unknown): string {
-  return typeof limit === 'number' ? ` /* ${word} ${String(limit)} */` : '';
+function bounds(min: unknown, max: unknown): string {
+  const said = [
+    ...(typeof min === 'number' ? [`min ${String(min)}`] : []),
+    ...(typeof max === 'number' ? [`max ${String(max)}`] : []),
+  ];
+  return said.length === 0 ? '' : ` /* ${said.join(', ')} */`;
 }
 
 function isSchema(value: unknown): value is JsonSchema {

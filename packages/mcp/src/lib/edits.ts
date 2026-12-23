@@ -102,8 +102,8 @@ const drawnEditSchema = elementEditSchema.extend(onDiagramSchema.shape);
 
 /**
  * The edits a `saer_change` batch comes to. `add_*` and `replace_*` edits take
- * whole records. Every other edit changes only what it names. The threat, mitigation and assumption variants are
- * {@link registerEditSchemas}.
+ * whole records. Every other edit changes only what it names. The threat,
+ * mitigation and assumption variants are {@link registerEditSchemas}.
  */
 export const modelEditSchema = z.discriminatedUnion('op', [
   z.object({

@@ -40,10 +40,12 @@ describe('a schema as a compact type', () => {
           width: z.number().min(1),
           label: z.string().max(200),
           points: z.array(z.boolean()).min(2),
+          ids: z.array(z.string().min(2)),
+          share: z.number().min(0).max(1),
         }),
       ),
     ).toBe(
-      '{width: number /* min 1 */, label: string /* max 200 */, points: boolean[] /* min 2 */}',
+      '{width: number /* min 1 */, label: string /* max 200 */, points: boolean[] /* min 2 */, ids: (string /* min 2 */)[], share: number /* min 0, max 1 */}',
     );
   });
 

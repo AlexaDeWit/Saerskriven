@@ -1,17 +1,19 @@
+import type { Model } from '@saerskriven/model';
+import { sharedModel } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { changeSteps, readChanges } from './change.js';
 import { changedDrawings } from './changed-drawings.js';
 import { editableModel } from './edit.fixtures.js';
 import { applySteps } from './edits.js';
 
-const drawingsAfter = (changes: Parameters<typeof readChanges>[0]) => {
+const drawingsAfter = (
+  changes: Parameters<typeof readChanges>[0],
+  before: Model = editableModel,
+) => {
   const { model } = Result.getOrThrow(
-    applySteps(
-      editableModel,
-      changeSteps(Result.getOrThrow(readChanges(changes))),
-    ),
+    applySteps(before, changeSteps(Result.getOrThrow(readChanges(changes)))),
   );
-  return changedDrawings(editableModel, model);
+  return changedDrawings(before, model);
 };
 
 describe('the drawings a batch changed', () => {
@@ -66,7 +68,25 @@ describe('the drawings a batch changed', () => {
     ).toEqual(['diagram-main']);
   });
 
+  it('names every diagram that shows the name an element took, on a flow end drawn away included', () => {
+    expect(
+      drawingsAfter(
+        [{ op: 'put', record: 'element', id: 'card-vault', name: 'Vault' }],
+        sharedModel,
+      ).map(({ diagram }) => diagram),
+    ).toEqual(['overview', 'payments']);
+  });
+
   it.each([
+    [
+      'an empty list of contained elements where none was recorded',
+      {
+        op: 'put',
+        record: 'element',
+        id: 'element-perimeter',
+        containedElements: [],
+      },
+    ],
     [
       'a fact, a description and an accent of an element',
       {

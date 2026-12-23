@@ -338,7 +338,8 @@ export function crowdedTree(): ModelWorkspace {
 
 /**
  * A disposable root whose default model holds three threats sharing one
- * mitigation and one assumption, with a mitigation of its own on the last.
+ * mitigation and one assumption, which share an id, with a mitigation of its
+ * own on the last.
  */
 export function sharedRecordsTree(): ModelWorkspace {
   const [threat] = editableModel.threats;
@@ -355,10 +356,10 @@ export function sharedRecordsTree(): ModelWorkspace {
           number: index + 1,
         })),
         mitigations: [
-          { ...mitigation, id: 'shared-mitigation', threats },
+          { ...mitigation, id: 'shared', threats },
           { ...mitigation, id: 'own-mitigation', threats: ['third'] },
         ],
-        assumptions: [{ ...assumption, id: 'shared-assumption', threats }],
+        assumptions: [{ ...assumption, id: 'shared', threats }],
         lastIssuedThreatNumber: threats.length,
       }),
     ).output,
