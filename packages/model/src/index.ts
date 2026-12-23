@@ -1,5 +1,6 @@
 export {
   acceptedTextSchema,
+  excerpt,
   firstRefusedCharacter,
   isEmptyName,
 } from './lib/text.js';

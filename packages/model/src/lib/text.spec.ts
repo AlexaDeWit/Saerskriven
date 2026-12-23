@@ -1,7 +1,7 @@
 import { Result } from 'effect';
 import { softHyphen } from '../fixtures.js';
 import { issuesOf, seededModel, validModelFixture } from './model.fixtures.js';
-import { firstRefusedCharacter } from './text.js';
+import { excerpt, firstRefusedCharacter } from './text.js';
 
 const zeroWidthNonJoiner = '\u200C';
 
@@ -283,5 +283,22 @@ describe('firstRefusedCharacter', () => {
   it('points at the first refused character, counting UTF-16 units', () => {
     expect(firstRefusedCharacter(`Order${nullCharacter} service`)).toBe(5);
     expect(firstRefusedCharacter(`\u{1F469}${byteOrderMark}`)).toBe(2);
+  });
+});
+
+describe('excerpt', () => {
+  it('keeps a text within its bound, on one line', () => {
+    expect(excerpt('  Callers\n never share ', 24)).toBe('Callers never share');
+  });
+
+  it('cuts a longer text to its bound, the ellipsis included', () => {
+    expect(excerpt('Callers never share', 9)).toBe('Callers…');
+    expect(excerpt('Callersnevershare', 9)).toBe('Callersn…');
+  });
+
+  it('counts a cluster of joined characters as one', () => {
+    const family = '👩‍👩‍👧';
+    expect(excerpt(family.repeat(3), 3)).toBe(family.repeat(3));
+    expect(excerpt(family.repeat(4), 3)).toBe(`${family.repeat(2)}…`);
   });
 });

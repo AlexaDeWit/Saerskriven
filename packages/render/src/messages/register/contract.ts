@@ -10,7 +10,10 @@ import { text } from '@saerskriven/i18n';
  * `element-on-diagrams` follows an element placed on more than one diagram
  * with the titles of those diagrams. `links` names a record's links, each
  * written as its label and the host its address names, and `tags` a threat's
- * tags. `tag-filter` says under the title which tag narrowed the register.
+ * tags. `see` follows a record already written in full elsewhere in the
+ * register and links to that `place`: a threat by its number, or a heading
+ * `quoted`. A record with no title is named by its opening words, `quoted`
+ * too. `tag-filter` says under the title which tag narrowed the register.
  */
 export const registerMessages = {
   untitled: text(),
@@ -33,6 +36,9 @@ export const registerMessages = {
   'none-recorded': text(),
   'tag-filter': text({ tag: 'text' }),
   'no-threats': text(),
+  see: text({ place: 'node' }),
+  'place-threat': text({ number: 'text' }),
+  quoted: text({ text: 'text' }),
   'flow-from-to': text({ source: 'text', target: 'text' }),
   'flow-between': text({ source: 'text', target: 'text' }),
   'free-point': text(),

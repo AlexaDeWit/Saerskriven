@@ -35,7 +35,12 @@ only notice of it, and `renderUnplacedWarning(unplaced, locale)`
 mdast tree, and states what the register promises: stable threat anchors,
 records on their threats, the assumptions on the model and on elements in one
 section, those on elements grouped under each element by name, prose kept as
-Markdown under `deepestProse`, and no label left blank. An element placed
+Markdown under `deepestProse`, and no label left blank. A record listed in
+several places is written in full in the first, the section of assumptions
+coming before the threats. Elsewhere it is one line: its status, its title or
+the opening words of its prose, and a link to the first place. Flags, tags and
+assumptions a threat does not have are left out, while a missing description
+or mitigation reads None recorded. An element placed
 on more than one diagram is followed by those diagrams' titles in a threat's
 Elements field, and a model with no shared element writes the register it
 always did.
@@ -76,9 +81,10 @@ the model's stored values, the lines standing for absent content, the badge
 marks a drawing letters, and the warnings of an unplaced flow and of
 characters no face draws. What an author wrote
 passes through as written: names, titles, descriptions, record prose, and a
-custom category with its methodology name. Ids, anchors (`threat-7`), the
-styled register's class names and the threat numbers stay the same in every
-locale, and so do the model's YAML and JSON, which this package never writes.
+custom category with its methodology name. Ids, anchors (`threat-7`,
+`model-assumptions`), the styled register's class names and the threat numbers
+stay the same in every locale, and so do the model's YAML and JSON, which this
+package never writes.
 
 The catalogues live under [`src/messages`](src/messages), built on
 `@saerskriven/i18n` with the studio's compile rule, in three sections: `terms`

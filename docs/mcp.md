@@ -404,7 +404,9 @@ those on elements, the ones under an element carrying the tag. Where the
 register of the threats kept would pass the read budget, the result is its
 overview table alone, one row per threat in number order, paged with
 `offset` (`form` `overview` rather than `whole`), and its text says which
-filters narrow it.
+filters narrow it. A mitigation or assumption listed in several places is
+written in full in the first, and by its status, its title or opening words
+and the place to read it in the others.
 
 The `divergences` report answers whether a file reads at all, and reports every
 place the file and the model do not correspond exactly. A file no format claims

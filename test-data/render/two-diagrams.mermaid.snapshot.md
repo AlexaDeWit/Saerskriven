@@ -57,6 +57,8 @@ Trust boundaries not shown: Warehouse floor.
 | [10](#threat-10) | Picker overrides a dispatch hold        | Picker, Dispatch, report the picked items                        | Elevation of privilege (STRIDE)         | High      | Open          |
 | [11](#threat-11) | Refund policy abused                    | None                                                             | Integrity (CIA)                         | Low       | Open          |
 
+<a name="model-assumptions"></a>
+
 ### Assumptions that apply to the model
 
 - Valid
@@ -75,7 +77,6 @@ Trust boundaries not shown: Warehouse floor.
 - **Category**: Spoofing (STRIDE)
 - **Severity**: High
 - **Status**: Open
-- **Flags**: None
 
 **Description**
 
@@ -90,10 +91,6 @@ Reused passwords from another breach sign in as the shopper.
   - per account
   - per network address
 
-**Assumptions**
-
-None recorded.
-
 <a name="threat-2"></a>
 
 ### Threat 2: Basket price changed in the page
@@ -102,7 +99,6 @@ None recorded.
 - **Category**: Tampering (STRIDE)
 - **Severity**: Critical
 - **Status**: Mitigated
-- **Flags**: None
 
 **Description**
 
@@ -118,10 +114,6 @@ The page carries the price back with the basket, so an edited page could set its
 
   The basket token is signed, and a changed token is refused.
 
-**Assumptions**
-
-None recorded.
-
 <a name="threat-3"></a>
 
 ### Threat 3: Unpublished listings readable
@@ -130,7 +122,6 @@ None recorded.
 - **Category**: Confidentiality (CIA)
 - **Severity**: Medium
 - **Status**: Accepted risk
-- **Flags**: None
 
 **Description**
 
@@ -143,10 +134,6 @@ A guessed listing address shows a product before launch:
 
 None recorded.
 
-**Assumptions**
-
-None recorded.
-
 <a name="threat-4"></a>
 
 ### Threat 4: Card data disclosed in transit
@@ -156,7 +143,6 @@ None recorded.
 - **Category**: Information disclosure (STRIDE)
 - **Severity**: High
 - **Status**: Transferred
-- **Flags**: None
 
 **Description**
 
@@ -168,9 +154,7 @@ None recorded.
 
 **Assumptions**
 
-- Valid
-
-  The payment provider holds its own card data certification.
+- Valid "The payment provider holds its own card data certification." (see ["Assumptions that apply to the model"](#model-assumptions))
 
 <a name="threat-6"></a>
 
@@ -191,10 +175,6 @@ None recorded.
 - Proposed
 
   Write an audit entry with each ledger change.
-
-**Assumptions**
-
-None recorded.
 
 <a name="threat-7"></a>
 
@@ -228,7 +208,6 @@ None recorded.
 - **Category**: Denial of service (STRIDE)
 - **Severity**: Medium
 - **Status**: Open
-- **Flags**: None
 
 **Description**
 
@@ -239,10 +218,6 @@ None recorded.
 - Implemented **Reservation expiry**
 
   A reservation lapses after thirty minutes, and a hold outlives no reservation.
-
-**Assumptions**
-
-None recorded.
 
 <a name="threat-9"></a>
 
@@ -252,7 +227,6 @@ None recorded.
 - **Category**: Data disclosure (LINDDUN)
 - **Severity**: Low
 - **Status**: Open
-- **Flags**: None
 
 **Description**
 
@@ -264,9 +238,7 @@ None recorded.
 
 **Assumptions**
 
-- Unconfirmed
-
-  Every courier is vetted by the carrier.
+- Unconfirmed "Every courier is vetted by the carrier." (see ["Assumptions that apply to the model"](#model-assumptions))
 
 <a name="threat-10"></a>
 
@@ -276,7 +248,6 @@ None recorded.
 - **Category**: Elevation of privilege (STRIDE)
 - **Severity**: High
 - **Status**: Open
-- **Flags**: None
 
 **Description**
 
@@ -284,13 +255,7 @@ None recorded.
 
 **Mitigations**
 
-- Implemented **Reservation expiry**
-
-  A reservation lapses after thirty minutes, and a hold outlives no reservation.
-
-**Assumptions**
-
-None recorded.
+- Implemented **Reservation expiry** (see [threat 8](#threat-8))
 
 <a name="threat-11"></a>
 
@@ -300,16 +265,11 @@ None recorded.
 - **Category**: Integrity (CIA)
 - **Severity**: Low
 - **Status**: Open
-- **Flags**: None
 
 **Description**
 
 Not tied to one element: the policy itself is the weakness.
 
 **Mitigations**
-
-None recorded.
-
-**Assumptions**
 
 None recorded.

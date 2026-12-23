@@ -23,6 +23,9 @@ export const registerSv = catalogue(registerMessages)('sv')({
   'tag-filter':
     'Registret tar bara upp hot som är taggade ”{tag}” och hot som är kopplade till ett objekt som är taggat ”{tag}”.',
   'no-threats': 'Inga hot är införda i den här modellen.',
+  see: '(se {place})',
+  'place-threat': 'hot {number}',
+  quoted: '”{text}”',
   'flow-from-to': 'Flöde från {source} till {target}',
   'flow-between': 'Flöde mellan {source} och {target}',
   'free-point': 'en fri punkt',

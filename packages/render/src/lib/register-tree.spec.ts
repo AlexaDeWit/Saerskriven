@@ -5,6 +5,7 @@ import {
   modelFrom,
   threatOf,
 } from '@saerskriven/model/fixtures';
+import type { RootContent } from 'mdast';
 import {
   badgesIn,
   modelSectionIn,
@@ -16,10 +17,42 @@ import {
 } from './register-tree.fixtures.js';
 import { registerDocument } from './register-tree.js';
 
+const linksIn = (nodes: readonly RootContent[]): readonly string[] =>
+  nodes.flatMap((node) =>
+    node.type === 'link'
+      ? [node.url]
+      : 'children' in node
+        ? linksIn(node.children)
+        : [],
+  );
+
 const flagsBySection = (model: Model) =>
   threatSectionsIn(registerDocument(model, 'en-CA')).map((section) =>
     badgesIn(section).filter((badge) => badge.kind === 'flag'),
   );
+
+const sharedItem = (
+  fields: Partial<Parameters<typeof mitigationOf>[0]>,
+  options: Parameters<typeof registerDocument>[2] = {},
+) => {
+  const model = modelFrom({
+    threats: [
+      threatOf({ number: 3, tags: ['kept'] }),
+      threatOf({ number: 2, tags: ['kept'] }),
+      threatOf({ number: 1 }),
+    ],
+    mitigations: [
+      mitigationOf({
+        id: 'mitigation-a',
+        threats: ['threat-3', 'threat-1', 'threat-2'],
+        ...fields,
+      }),
+    ],
+  });
+  return threatSectionsIn(registerDocument(model, 'en-CA', options)).map(
+    (section) => recordItems(section, 'Mitigations')[0],
+  );
+};
 
 describe('registerDocument', () => {
   describe('the assumptions that apply to the model', () => {
@@ -35,10 +68,16 @@ describe('registerDocument', () => {
       expect(
         threatSectionsIn(tree).map((section) =>
           recordItems(section, 'Assumptions').map((item) =>
-            textOf(item.children.slice(1)),
+            textOf(item.children),
           ),
         ),
-      ).toEqual([['threat only', 'model and threat'], []]);
+      ).toEqual([
+        [
+          'Validthreat only',
+          'Unconfirmed "model and threat" (see "Assumptions that apply to the model")',
+        ],
+        [],
+      ]);
     });
 
     it('carry no flag, and raise none on a threat', () => {
@@ -49,6 +88,54 @@ describe('registerDocument', () => {
       expect(
         badgesIn(tree.children).filter((badge) => badge.kind === 'flag'),
       ).toEqual([]);
+    });
+  });
+
+  describe('a record listed in several places', () => {
+    it('is written in full under its lowest threat number, and links to it from the others by its title', () => {
+      const [first, second, third] = sharedItem({
+        title: 'Signed callbacks',
+        prose: 'Every callback carries a signature.',
+        links: [{ label: 'Runbook', url: 'https://wiki.test/run' }],
+      });
+      expect(textOf(first.children)).toContain(
+        'Every callback carries a signature.',
+      );
+      expect(textOf(first.children)).toContain('wiki.test');
+      for (const other of [second, third]) {
+        expect(textOf(other.children)).toBe(
+          'Proposed Signed callbacks (see threat 1)',
+        );
+        expect(linksIn(other.children)).toEqual(['#threat-1']);
+      }
+    });
+
+    it('is written in full under the first threat a tag keeps', () => {
+      const [first, second] = sharedItem({ prose: 'alpha' }, { tag: 'kept' });
+      expect(textOf(first.children)).toBe('Proposedalpha');
+      expect(textOf(second.children)).toBe('Proposed "alpha" (see threat 2)');
+    });
+
+    it('is named by the opening words of its prose where it has no title, without their Markdown, cut at a word', () => {
+      const [, second] = sharedItem({
+        prose:
+          '# Heading\n\nThe **operator** runs `saer` on a machine that only they control, behind a lock.\n\nMore.',
+      });
+      expect(textOf(second.children)).toBe(
+        'Proposed "The operator runs saer on a machine that only they…" (see threat 1)',
+      );
+    });
+
+    it('keeps the opening words whole where the prose itself ends on an ellipsis', () => {
+      const [, second] = sharedItem({ prose: 'Trust the network…' });
+      expect(textOf(second.children)).toBe(
+        'Proposed "Trust the network…" (see threat 1)',
+      );
+    });
+
+    it('is named by its status alone where it holds neither title nor prose', () => {
+      const [, second] = sharedItem({});
+      expect(textOf(second.children)).toBe('Proposed (see threat 1)');
     });
   });
 

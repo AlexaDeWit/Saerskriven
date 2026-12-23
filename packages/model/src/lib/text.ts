@@ -40,6 +40,26 @@ export function isEmptyName(text: string): boolean {
   return text.trim() === '';
 }
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/**
+ * A person's own text as a line quotes it: its line breaks closed up, and cut
+ * to `bound` grapheme clusters ending in an ellipsis. Any quotation marks
+ * belong to the message around it.
+ */
+export function excerpt(text: string, bound: number): string {
+  const clusters = Array.from(
+    graphemes.segment(text.replace(/\s+/gu, ' ').trim()),
+    ({ segment }) => segment,
+  );
+  return clusters.length > bound
+    ? `${clusters
+        .slice(0, bound - 1)
+        .join('')
+        .trimEnd()}…`
+    : clusters.join('');
+}
+
 /**
  * Where the first character {@link acceptedTextSchema} refuses sits, as an
  * index in UTF-16 code units, or undefined for text it accepts whole.

@@ -120,7 +120,7 @@ const marked = (source: string): string =>
       )
       .replaceAll('#"alpha"', '#metadata("")<prose>#"alpha"')
       .replaceAll('#strong[#"Elements"]', '#metadata("")<first>$&')
-      .replaceAll('#strong[#"Flags"]', '#metadata("")<last>$&'),
+      .replaceAll('#strong[#"Status"]', '#metadata("")<last>$&'),
     '#let pages(name) = query(name).map(it => it.location().page())',
     '#context assert(pages(<label>).len() == 40 and pages(<label>).last() > 4)',
     '#context assert.eq(pages(<label>), pages(<status>))',
@@ -132,7 +132,7 @@ describe('a register over several pages', () => {
   const threats = Array.from({ length: 40 }, (_, index) =>
     threatOf({
       number: index + 1,
-      description: 'A line of prose. '.repeat((index * 7) % 23),
+      description: 'A line of prose. '.repeat((index * 11) % 23),
     }),
   );
 

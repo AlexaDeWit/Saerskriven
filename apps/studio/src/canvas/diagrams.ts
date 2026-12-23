@@ -1,6 +1,7 @@
 import {
   diagramIdSchema,
   diagramsOf,
+  excerpt,
   generateDiagramId,
   type Diagram,
   type DiagramId,
@@ -16,7 +17,6 @@ import { externalStore } from '../ui/external-store.js';
 import {
   announce,
   endAnnouncement,
-  excerpt,
   nameQuoteLength,
   type Announcer,
 } from './announcements.js';

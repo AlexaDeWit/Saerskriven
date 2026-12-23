@@ -1,4 +1,4 @@
-import { withLinks } from '@saerskriven/model';
+import { excerpt, withLinks } from '@saerskriven/model';
 import {
   useEffect,
   useLayoutEffect,
@@ -6,11 +6,7 @@ import {
   useState,
   type FocusEvent,
 } from 'react';
-import {
-  announce,
-  excerpt,
-  recordQuoteLength,
-} from '../canvas/announcements.js';
+import { announce, recordQuoteLength } from '../canvas/announcements.js';
 import { useKeeps } from '../files/capabilities.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';

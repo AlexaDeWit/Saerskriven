@@ -224,7 +224,8 @@ folder they last used.
 
 **Export** writes the diagram on screen as SVG or PNG, the register as
 Markdown, or the whole model as Typst or PDF. **Threats as Markdown** writes
-the register alone. **Model as Markdown** adds Mermaid diagrams before it,
+the register alone, where a mitigation or assumption several threats share is
+written in full once and linked to from the others. **Model as Markdown** adds Mermaid diagrams before it,
 as described in
 [Markdown diagram exports](render-themes.md#mermaid-diagrams-in-markdown). An export proposes the open
 file's name with the export's extension, or `Untitled`, and never changes
