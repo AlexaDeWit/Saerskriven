@@ -690,6 +690,6 @@ describe('the tags of a threat', () => {
     expect(sourceOf(tagged)).toContain('#"\\"quoted\\" #set [x] \\\\ $math$"');
     expect(
       renderTypst(tagged, 'en-CA', undefined, { tag: 'other' }).typst,
-    ).toContain('This model records no threats.');
+    ).toContain('none of them is listed here');
   });
 });

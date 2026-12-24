@@ -1353,7 +1353,20 @@ describe('the register filtered by a tag', () => {
     expect(written).toContain('Tagged itself');
     expect(written).not.toContain('On the ledger');
     expect(renderRegister(tagged, 'en-CA', { tag: 'V2' })).toContain(
+      t('register.none-kept'),
+    );
+    expect(
+      renderRegister(tagged, 'en-CA', { tag: 'V2', includeDiagrams: true }),
+    ).toContain(t('register.none-kept'));
+  });
+
+  it('leave a model with no threats recording none, whatever tag is asked for', () => {
+    const bare = { ...tagged, threats: [] };
+    expect(renderRegister(bare, 'en-CA', { tag: 'v2' })).toContain(
       t('register.no-threats'),
+    );
+    expect(renderRegister(bare, 'en-CA', { narrowed: true })).toContain(
+      t('register.none-kept'),
     );
   });
 

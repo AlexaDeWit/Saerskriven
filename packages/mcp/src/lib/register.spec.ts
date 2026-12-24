@@ -99,6 +99,7 @@ describe('the register of a model of many systems', () => {
     expect(renderRegisterResult(none)).toContain(
       'No threat of the model is kept here.',
     );
+    expect(none.markdown).not.toContain('records no threats');
   });
 
   it('claims the whole register is too long only of the first page', () => {

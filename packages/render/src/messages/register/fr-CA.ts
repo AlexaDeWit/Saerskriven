@@ -23,6 +23,7 @@ export const registerFrCA = catalogue(registerMessages)('fr-CA')({
   'tag-filter':
     'Ce registre ne présente que les menaces étiquetées « {tag} » et celles rattachées à un élément étiqueté « {tag} ».',
   'no-threats': 'Ce modèle ne consigne aucune menace.',
+  'none-kept': 'Ce modèle consigne des menaces, mais aucune ne figure ici.',
   see: '(voir {place})',
   'place-threat': 'la menace {number}',
   quoted: '« {text} »',

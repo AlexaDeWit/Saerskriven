@@ -46,7 +46,7 @@ const markdown = unified().use(remarkStringify, { bullet: '-' }).use(remarkGfm);
 export function renderRegisterOverview(
   model: Model,
   locale: Locale,
-  options: Pick<MarkdownOptions, 'tag'> = {},
+  options: Pick<MarkdownOptions, 'tag' | 'narrowed'> = {},
 ): string {
   return markdown.stringify(registerOverviewDocument(model, locale, options));
 }

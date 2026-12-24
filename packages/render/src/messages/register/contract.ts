@@ -13,7 +13,9 @@ import { text } from '@saerskriven/i18n';
  * tags. `see` follows a record already written in full elsewhere in the
  * register and links to that `place`: a threat by its number, or a heading
  * `quoted`. A record with no title is named by its opening words, `quoted`
- * too. `tag-filter` says under the title which tag narrowed the register.
+ * too. `tag-filter` says under the title which tag narrowed the register, and
+ * `none-kept` stands for its threats where a tag or a filter left none out of
+ * a model that has some.
  */
 export const registerMessages = {
   untitled: text(),
@@ -36,6 +38,7 @@ export const registerMessages = {
   'none-recorded': text(),
   'tag-filter': text({ tag: 'text' }),
   'no-threats': text(),
+  'none-kept': text(),
   see: text({ place: 'node' }),
   'place-threat': text({ number: 'text' }),
   quoted: text({ text: 'text' }),

@@ -410,7 +410,9 @@ the document `saer render --format md` writes. `diagram`, `element`,
 search of threats, and the register is then written of those threats alone.
 A `tag` narrows it as `saer render --tag` does: a line under the title names
 the tag, and the section of assumptions keeps those on the model and, of
-those on elements, the ones under an element carrying the tag. Where the
+those on elements, the ones under an element carrying the tag. Filters that
+keep no threat of a model that has some are said to, rather than that the model
+records none. Where the
 register of the threats kept would pass the read budget, the result is its
 overview table alone, one row per threat in number order, paged with
 `offset` (`form` `overview` rather than `whole`), and its text says which

@@ -133,7 +133,7 @@ export function registerOf(
         markdown: renderRegister(
           { ...reading.model, threats: [...kept] },
           'en-CA',
-          { tag: args.tag },
+          { tag: args.tag, narrowed: reading.model.threats.length > 0 },
         ),
       };
       if (fitsBeside(beside, whole)) {
@@ -162,7 +162,7 @@ function overviewPage(
     markdown: renderRegisterOverview(
       { ...reading.model, threats: [...page.rows] },
       'en-CA',
-      { tag },
+      { tag, narrowed: reading.model.threats.length > 0 },
     ),
   };
 }
