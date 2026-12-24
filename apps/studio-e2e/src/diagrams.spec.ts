@@ -342,3 +342,53 @@ test('an edit lands on the diagram on screen, the saved file holds it there, and
   );
   await expect(nodeNamed(page, /^New actor, actor/u)).toHaveCount(1);
 });
+
+test('the diagram on screen moves in the list, and stays on screen', async ({
+  page,
+}) => {
+  await openTwoDiagrams(page);
+  await openSwitcher(page);
+  await expect(menuItem(page, 'Move diagram up')).toBeDisabled();
+
+  await menuItem(page, 'Move diagram down').click();
+
+  await expect(page.getByRole('menuitemradio')).toHaveText([
+    secondTitle,
+    firstTitle,
+  ]);
+  await expect(diagramChoice(page, firstTitle)).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(menuItem(page, 'Move diagram down')).toBeDisabled();
+  await expect(nodeNamed(page, onFirst)).toHaveCount(1);
+});
+
+test('deleting the diagram on screen asks first, shows the other one, and one Undo brings it back', async ({
+  page,
+}) => {
+  await openTwoDiagrams(page);
+  await openSwitcher(page);
+  await menuItem(page, 'Delete diagram').click();
+  await expect(nodeNamed(page, onFirst)).toHaveCount(1);
+
+  await page.getByRole('menuitem', { name: /^Delete it with/u }).click();
+
+  await expect(diagramSwitcher(page)).toHaveAccessibleName(
+    `Diagram: ${secondTitle}`,
+  );
+  await expect(nodeNamed(page, onFirst)).toHaveCount(0);
+  await expect(nodeNamed(page, onSecond)).toHaveCount(1);
+  await openSwitcher(page);
+  await expect(page.getByRole('menuitemradio')).toHaveText([secondTitle]);
+  await expect(menuItem(page, 'Delete diagram')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await openMenu(page);
+  await menuItem(page, 'Undo').click();
+
+  await expect(diagramSwitcher(page)).toHaveAccessibleName(
+    `Diagram: ${firstTitle}`,
+  );
+  await expect(nodeNamed(page, onFirst)).toHaveCount(1);
+});

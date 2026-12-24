@@ -1382,7 +1382,7 @@ describe('DiagramCanvas', () => {
         chooseLanguage(locale);
       });
       const { container } = render(<DiagramCanvas />);
-      const t = inLocale(locale);
+      const say = inLocale(locale);
       const described = [
         ...container.querySelectorAll('[role="application"], [role="group"]'),
       ].flatMap((item) => {
@@ -1394,7 +1394,7 @@ describe('DiagramCanvas', () => {
 
       expect(described.length).toBeGreaterThan(1);
       for (const description of described) {
-        expect(description).toContain(t('commands.label-shortcut-reference'));
+        expect(description).toContain(say('commands.label-shortcut-reference'));
         expect(description.length).toBeLessThan(200);
       }
     },

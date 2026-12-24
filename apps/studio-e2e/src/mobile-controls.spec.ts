@@ -7,6 +7,7 @@ import {
   centreOf,
   canvasSettled,
   drawnBy,
+  elementNodes,
   halfwayAlong,
   lineOf,
   touchDrag,
@@ -121,6 +122,30 @@ test(
     ).toHaveAttribute('aria-expanded', 'true');
     await expect(threatSummary(page, storefront.takeover)).toBeVisible();
     await expect(bar).toHaveCount(0);
+  },
+);
+
+test(
+  'Fit to view with an element selected draws every element clear of the folded bar and the card',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await selectNode(page, storefront.shopper);
+    const panel = threatPanel(page);
+    await expect(
+      panel.getByRole('button', { name: /Expand pane$/u }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Fit to view' }).tap();
+    await canvasSettled(page);
+
+    const bar = await screenBoxOf(panel);
+    const card = await screenBoxOf(chromeCard(page));
+    for (const element of await elementNodes(page).all()) {
+      const drawn = await screenBoxOf(element);
+      expect(drawn.y).toBeGreaterThanOrEqual(card.y + card.height);
+      expect(drawn.y + drawn.height).toBeLessThanOrEqual(bar.y);
+    }
   },
 );
 

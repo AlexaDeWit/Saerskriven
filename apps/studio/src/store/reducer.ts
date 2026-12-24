@@ -359,9 +359,9 @@ function addedDiagram(
 }
 
 function onNamedDiagram(state: State): State {
-  const activeDiagram = activeDiagramId(state);
-  return state.activeDiagram === undefined && activeDiagram !== undefined
-    ? { ...state, activeDiagram }
+  const shown = activeDiagramId(state);
+  return state.activeDiagram === undefined && shown !== undefined
+    ? { ...state, activeDiagram: shown }
     : state;
 }
 

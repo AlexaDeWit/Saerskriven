@@ -19,7 +19,7 @@ person sees, and what an OTM or TM-BOM file becomes, is in
 | `recent-store.ts`, `recent-files.ts`, `recent-menu.tsx`          | The recent list: the handles IndexedDB keeps, the list and the reopen question a session holds, and the submenu            |
 | `actions-menu.tsx`                                               | The menu behind an icon beside one thing's name, or at a point of the canvas                                               |
 | `settings-menu.tsx`                                              | The appearance and language submenus                                                                                       |
-| `diagram-switcher.tsx`                                           | The control joined to the burger that names, switches, adds and renames diagrams                                           |
+| `diagram-switcher.tsx`                                           | The control joined to the burger that names, switches, adds, renames, moves and deletes diagrams                           |
 | `file-reports.tsx`                                               | The failure notice, the crossing report and the export report, hung under the chrome card                                  |
 | `../system-clipboard.ts`                                         | The one write to the system clipboard, which Copy and Cut go through                                                       |
 | `../asset-failure.ts`                                            | Why a WebAssembly module or a face did not load, and the line that names it                                                |
@@ -151,6 +151,8 @@ and New model would clear. The menu button's name and dot and the file state
 line read `isDirty` alone, since a stored session is not an edit on screen. The
 session owns the question so that a keyboard shortcut can open the menu on it.
 New model releases the native handle only after the recovery snapshot clears.
+`AskingMenuCommand` in `menu-items.tsx` draws such a question for any command:
+Delete diagram asks through it what would leave the model with the diagram.
 A recent file asks the same question on its own item, naming the file, and the
 session reads the list again each time the menu opens, which is how one tab
 sees what another added.

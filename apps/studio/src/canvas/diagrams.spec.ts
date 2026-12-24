@@ -247,10 +247,9 @@ describe('renameActiveDiagram', () => {
   });
 });
 
-describe('moveActiveDiagram', () => {
-  const order = () =>
-    modelStore.getState().present.diagrams.map(({ id }) => id);
+const order = () => modelStore.getState().present.diagrams.map(({ id }) => id);
 
+describe('moveActiveDiagram', () => {
   it('moves the diagram on screen one place, keeps it on screen, and says its place', () => {
     expect(moveActiveDiagram('end')).toBe(true);
     expect(order()).toEqual([secondDiagram, mainDiagram]);
