@@ -20,6 +20,7 @@ import {
   tmbomFixture,
   tmbomScopeVariants,
 } from './import.fixtures.js';
+import { renderReadFailure } from './read-failure.js';
 import { readLimits } from './read-limits.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
 import { unusedConstructs } from './wire-coverage.fixtures.js';
@@ -954,6 +955,22 @@ describe('the feature-complete TM-BOM document', () => {
 });
 
 describe('readOrImport', () => {
+  it.each([
+    'https://raw.githubusercontent.com/OWASP/www-project-threat-model-library/v1.0.2/threat-model.schema.json',
+    '../threat-model.schema.json',
+  ])(
+    'says which schema addresses a TM-BOM file is read under where it names %s',
+    ($schema) => {
+      const refused = Result.match(readOrImport(JSON.stringify({ $schema })), {
+        onFailure: renderReadFailure,
+        onSuccess: () => [],
+      });
+      expect(refused.join('\n')).toContain(
+        '/blob/v1.0.2/threat-model.schema.json',
+      );
+    },
+  );
+
   it.each([
     ['threat-dragon', committedText('threat-dragon/feature-complete.json')],
     ['saerskriven-yaml', committedText('saerskriven/feature-complete.yaml')],

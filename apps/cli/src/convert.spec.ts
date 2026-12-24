@@ -244,7 +244,7 @@ describe('convert', () => {
       toYaml,
     );
     expect(outcome).toMatchObject({ code: 1, out: '' });
-    expect(outcome.err).not.toContain('No format claimed');
+    expect(outcome.err).not.toContain('in no format');
   });
 
   it('lists the formats tried where neither a codec nor an import claims the text', () => {

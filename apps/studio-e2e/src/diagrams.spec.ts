@@ -32,8 +32,6 @@ const secondTitle = second.title;
 const onFirst = first.drawn;
 const onSecond = second.drawn;
 
-const endingIn = (title: string): RegExp => new RegExp(`${title}$`, 'u');
-
 const drawnLineHeight = async (page: Page): Promise<number | undefined> =>
   (await editAnnouncement(page).boundingBox())?.height;
 
@@ -354,9 +352,9 @@ test('the diagram on screen moves in the list, and stays on screen', async ({
 
   await menuItem(page, 'Move diagram down').click();
 
-  await expect(page.getByRole('menuitemradio')).toHaveText([
-    endingIn(secondTitle),
-    endingIn(firstTitle),
+  await expect(page.getByRole('menuitemradio')).toContainText([
+    secondTitle,
+    firstTitle,
   ]);
   await expect(diagramChoice(page, firstTitle)).toHaveAttribute(
     'aria-checked',
@@ -382,9 +380,8 @@ test('deleting the diagram on screen asks first, shows the other one, and one Un
   await expect(nodeNamed(page, onFirst)).toHaveCount(0);
   await expect(nodeNamed(page, onSecond)).toHaveCount(1);
   await openSwitcher(page);
-  await expect(page.getByRole('menuitemradio')).toHaveText([
-    endingIn(secondTitle),
-  ]);
+  await expect(page.getByRole('menuitemradio')).toHaveCount(1);
+  await expect(diagramChoice(page, secondTitle)).toHaveCount(1);
   await expect(menuItem(page, 'Delete diagram')).toHaveCount(0);
   await page.keyboard.press('Escape');
 

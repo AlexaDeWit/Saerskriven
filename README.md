@@ -342,10 +342,10 @@ nothing.
 | 2         | The invocation cannot be carried out: the parser or the option schema refused it, a file cannot be read or written, a choice names no diagram, a stream refused the output, a pipe whose reader closed aside, or a projection could not be produced from a model Saerskriven accepted, which is the PDF typesetter or the PNG rasterizer refusing the document or an install missing the files a projection reads. |
 | 3         | `compare` read both files and found at least one record they both hold under one id that differs.                                                                                                                                                                                                                                                                                                                  |
 
-Errors go to standard error. A line starting with `error:` says what went wrong,
-and names the file where one could not be read. Each thing a schema or the model refused
-follows with its path, and with the id of the record it is in where that record
-has one. No failure prints a stack trace.
+Errors go to standard error. A line starting with `error:` says what went
+wrong, and names the file where one could not be read. Each thing a schema or
+the model refused follows with its path, and with the id of the record it is in
+where that record has one. No failure prints a stack trace.
 
 For appearance overrides, website badges, and heading controls, see
 [Render themes and embedded registers](docs/render-themes.md).
