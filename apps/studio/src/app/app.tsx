@@ -2,7 +2,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { useMemo, useState } from 'react';
 import { DiagramCanvas } from '../canvas/diagram-canvas.js';
 import { useViewCommands } from '../canvas/view-commands.js';
-import { unmeasuredCardBottom } from '../canvas/viewport.js';
+import { unmeasuredCardBottom, usePaneCover } from '../canvas/viewport.js';
 import { CommandSurfaceProvider } from '../commands/binding.js';
 import type { CommandSurface } from '../commands/surface.js';
 import {
@@ -32,9 +32,9 @@ export function App() {
 
 function Studio() {
   const session = useFileSession();
-  const paneCoverage = useState(0);
+  const paneCover = usePaneCover();
   const [cardBottom, setCardBottom] = useState(unmeasuredCardBottom);
-  const view = useViewCommands(paneCoverage[0], cardBottom);
+  const view = useViewCommands(paneCover[0], cardBottom);
   const [colourMode, setColourMode] = useColourMode();
   const reference = useShortcutReference();
   const { t } = useTranslator();
@@ -61,10 +61,7 @@ function Studio() {
               session={session}
               triggerRef={reference.menuTrigger}
             />
-            <DiagramCanvas
-              cardBottom={cardBottom}
-              paneCoverage={paneCoverage}
-            />
+            <DiagramCanvas cardBottom={cardBottom} paneCover={paneCover} />
             <span className={styles.version} data-testid="studio-version">
               {studioReleaseTag === ''
                 ? t('shell.development-version', { version: studioVersion })

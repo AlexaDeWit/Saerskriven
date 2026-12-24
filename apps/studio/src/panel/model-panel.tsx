@@ -5,6 +5,7 @@ import {
   announceRefusal,
   resetAnnouncements,
 } from '../canvas/announcements.js';
+import type { PaneCover } from '../canvas/viewport.js';
 import { useKeeps } from '../files/capabilities.js';
 import { NotKept } from '../files/not-kept.js';
 import { statusMessages } from '../messages/enum-labels.js';
@@ -30,7 +31,7 @@ type ModelPanelProps = {
   readonly wide: boolean;
   readonly onToggleWidth: () => void;
   readonly onClose: () => void;
-  readonly onCover?: (cover: number) => void;
+  readonly onCover?: (cover: PaneCover) => void;
 };
 
 /**

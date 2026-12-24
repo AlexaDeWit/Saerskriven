@@ -1,14 +1,7 @@
 import type { Accent } from '@saerskriven/model';
-import type { StudioTranslator } from '../messages/catalogues.js';
 import type { Tool } from '../canvas/tools.js';
 import { commandTable, type CommandEntry } from './table.js';
-import {
-  describeShortcutEntries,
-  type CommandMessageId,
-  firedBy,
-  type ChordEvent,
-  type Platform,
-} from './shortcuts.js';
+import { firedBy, type ChordEvent, type Platform } from './shortcuts.js';
 import type { CommandSurface } from './surface.js';
 
 /** Every command the studio offers, named once. */
@@ -66,20 +59,4 @@ export function commandFor(
 /** Runs a command against the mounted surface. */
 export function runCommand(entry: Command, surface: CommandSurface): void {
   entry.run(surface);
-}
-
-/** The spoken description of registered commands, each with the context it is told in. */
-export function describeCommandShortcuts(
-  described: readonly {
-    readonly id: CommandId;
-    readonly when: CommandMessageId;
-  }[],
-  platform: Platform,
-  t: StudioTranslator['t'],
-): string {
-  return describeShortcutEntries(
-    described.map(({ id, when }) => ({ ...commandTable[id], when })),
-    platform,
-    t,
-  );
 }

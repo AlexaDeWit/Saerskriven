@@ -28,7 +28,9 @@ import {
   detachThreat,
   editNote,
   elementIdsIn,
+  moveDiagram,
   moveElement,
+  removeDiagram,
   removeElement,
   removeThreat,
   renameElement,
@@ -45,6 +47,7 @@ import {
   setFlowEndPosition,
   setFlowWaypoints,
   OperationFailure,
+  type Decimals,
   type Diagram,
   type DiagramId,
   type ElementId,
@@ -52,7 +55,7 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { Action } from './actions.js';
-import { deletionsOn } from './deletion.js';
+import { deletionsOn, everyDeletionOn, type Deletion } from './deletion.js';
 import { activeDiagram, activeDiagramId, holdsDiagram } from './selectors.js';
 import { sameSelection } from './selection.js';
 import {
@@ -152,18 +155,10 @@ export function reduce(state: State, action: Action): State {
         );
       }
       const deletions = deletionsOn(state.present, diagramId, elementIds);
-      const leaving = new Set<string>(
-        deletions.flatMap(({ elementId, fromModel }) =>
-          fromModel ? [elementId] : [],
-        ),
-      );
       return removedElements(
         state,
         deletions.map(({ elementId }) => elementId),
-        (model, removed) =>
-          leaving.has(removed)
-            ? removeElement(model, removed, decimals)
-            : unplaceElement(model, diagramId, removed, decimals),
+        deletingOn(diagramId, deletions, decimals),
       );
     },
     MoveElement: ({ diagramId, elementId, offset, decimals }) =>
@@ -253,6 +248,13 @@ export function reduce(state: State, action: Action): State {
     AddDiagram: ({ diagram }) => addedDiagram(state, diagram),
     RenameDiagram: ({ diagramId, title }) =>
       edited(state, renameDiagram(state.present, diagramId, title)),
+    MoveDiagram: ({ diagramId, towards }) =>
+      edited(
+        onNamedDiagram(state),
+        moveDiagram(state.present, diagramId, towards),
+      ),
+    DeleteDiagram: ({ diagramId, decimals }) =>
+      deletedDiagram(state, diagramId, decimals),
     Undo: () => undone(state),
     Redo: () => redone(state),
     SelectDiagram: ({ diagramId }) => selectedDiagram(state, diagramId),
@@ -356,6 +358,52 @@ function addedDiagram(
   return Result.isFailure(outcome) ? next : selectedDiagram(next, diagram.id);
 }
 
+function onNamedDiagram(state: State): State {
+  const activeDiagram = activeDiagramId(state);
+  return state.activeDiagram === undefined && activeDiagram !== undefined
+    ? { ...state, activeDiagram }
+    : state;
+}
+
+function deletedDiagram(
+  state: State,
+  diagramId: DiagramId,
+  decimals: Decimals | undefined,
+): State {
+  const deletions = everyDeletionOn(state.present, diagramId);
+  const outcome = Result.flatMap(
+    editElements(
+      state.present,
+      deletions.map(({ elementId }) => elementId),
+      deletingOn(diagramId, deletions, decimals),
+    ),
+    (emptied) => removeDiagram(emptied, diagramId),
+  );
+  const next = edited(state, outcome);
+  return Result.isFailure(outcome)
+    ? next
+    : { ...next, ...onScreen(next, next.present, false) };
+}
+
+function deletingOn(
+  diagramId: DiagramId,
+  deletions: readonly Deletion[],
+  decimals: Decimals | undefined,
+): (
+  model: Model,
+  elementId: ElementId,
+) => Result.Result<Model, OperationFailure> {
+  const leaving = new Set<string>(
+    deletions.flatMap(({ elementId, fromModel }) =>
+      fromModel ? [elementId] : [],
+    ),
+  );
+  return (model, elementId) =>
+    leaving.has(elementId)
+      ? removeElement(model, elementId, decimals)
+      : unplaceElement(model, diagramId, elementId, decimals);
+}
+
 function selectedDiagram(state: State, diagramId: DiagramId): State {
   if (!holdsDiagram(state.present, diagramId)) {
     return {
@@ -440,6 +488,7 @@ function followed(state: State, synced: SyncedState): State {
   const { present, past, future, saved, file, recoveryCurrent } = synced;
   return {
     ...state,
+    activeDiagram: onNamedDiagram(state).activeDiagram,
     present,
     past,
     future,

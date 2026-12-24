@@ -1,5 +1,6 @@
 import { elementsById } from '@saerskriven/model';
 import { useEffect, useState } from 'react';
+import type { PaneCover } from '../canvas/viewport.js';
 import { useKeeps } from '../files/capabilities.js';
 import { MenuCommand } from '../files/menu-items.js';
 import { NotKept } from '../files/not-kept.js';
@@ -32,7 +33,7 @@ export type ThreatPanelProps = {
   readonly onClose: () => void;
   readonly wide: boolean;
   readonly onToggleWidth: () => void;
-  readonly onCover?: (cover: number) => void;
+  readonly onCover?: (cover: PaneCover) => void;
 };
 
 /**

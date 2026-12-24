@@ -195,6 +195,14 @@ export type Action = Data.TaggedEnum<{
   SetModelMetadata: { readonly change: ModelMetadataChange };
   AddDiagram: { readonly diagram: Pick<Diagram, 'id' | 'title'> };
   RenameDiagram: { readonly diagramId: DiagramId; readonly title: string };
+  MoveDiagram: {
+    readonly diagramId: DiagramId;
+    readonly towards: 'start' | 'end';
+  };
+  DeleteDiagram: {
+    readonly diagramId: DiagramId;
+    readonly decimals: Decimals | undefined;
+  };
   Undo: {};
   Redo: {};
   SelectDiagram: { readonly diagramId: DiagramId };

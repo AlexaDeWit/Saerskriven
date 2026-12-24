@@ -8,6 +8,8 @@ export const canvasEnCA = catalogue(canvasMessages)('en-CA')({
   'diagram-shown': 'Showing “{title}”.',
   'diagram-added': 'Added “{title}”.',
   'diagram-renamed': 'Renamed the diagram to “{title}”.',
+  'diagram-moved': 'Moved “{title}”, now {place} of {count}.',
+  'diagram-removed': 'Deleted the diagram “{title}”.',
   'selection-cleared': 'Selection cleared.',
   'geometry-updated': 'Position and size updated.',
   'geometry-invalid':

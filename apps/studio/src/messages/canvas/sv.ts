@@ -8,6 +8,8 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
   'diagram-shown': 'Visar ”{title}”.',
   'diagram-added': 'Lade till ”{title}”.',
   'diagram-renamed': 'Bytte namn på diagrammet till ”{title}”.',
+  'diagram-moved': 'Flyttade ”{title}”, nu {place} av {count}.',
+  'diagram-removed': 'Tog bort diagrammet ”{title}”.',
   'selection-cleared': 'Markeringen rensades.',
   'geometry-updated': 'Position och storlek uppdaterades.',
   'geometry-invalid':

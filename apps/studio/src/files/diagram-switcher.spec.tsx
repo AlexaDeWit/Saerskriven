@@ -20,7 +20,13 @@ import {
   currentAnnouncement,
   resetAnnouncements,
 } from '../canvas/announcements.js';
-import { resetDiagramRenaming, stepDiagram } from '../canvas/diagrams.js';
+import {
+  activeDiagramHolds,
+  createDiagram,
+  endRenamingDiagram,
+  resetDiagramRenaming,
+  stepDiagram,
+} from '../canvas/diagrams.js';
 import { activeDiagramId } from '../store/selectors.js';
 import { initialState, untitledDiagram } from '../store/state.js';
 import {
@@ -436,5 +442,86 @@ describe('the diagram switcher', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(switcher('Diagram: Main')).toBeDefined();
     expect(modelStore.getState().present.diagrams).toHaveLength(1);
+  });
+
+  it('offers to move and delete a diagram only while the model has several', async () => {
+    const user = userEvent.setup();
+    modelStore.setState(initialState(sampleModel), true);
+    mounted();
+    await user.click(switcher('Diagram: Main'));
+    await screen.findByRole('menu');
+
+    expect(
+      screen.queryByRole('menuitem', { name: /Move diagram/u }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Delete diagram' }),
+    ).toBeNull();
+  });
+
+  it('moves the diagram on screen from the open menu, as far as the end of the list', async () => {
+    const user = userEvent.setup();
+    modelStore.setState(initialState(twoDiagramModel), true);
+    mounted();
+    await user.click(switcher('Diagram: Main'));
+    await screen.findByRole('menu');
+    const unavailable = (name: string) =>
+      item(name).getAttribute('aria-disabled') === 'true';
+    expect(unavailable('Move diagram up')).toBe(true);
+
+    await user.click(item('Move diagram down'));
+
+    expect(switcher('Diagram: Main')).toBeDefined();
+    expect(screen.getAllByRole('menuitemradio')[1]).toBe(choice('Main'));
+    expect(unavailable('Move diagram down')).toBe(true);
+    expect(unavailable('Move diagram up')).toBe(false);
+  });
+
+  it('asks before a delete that takes elements out of the model, and counts them', async () => {
+    const user = userEvent.setup();
+    modelStore.setState(initialState(twoDiagramModel), true);
+    mounted();
+    await user.click(switcher('Diagram: Main'));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete diagram' }),
+    );
+
+    expect(modelStore.getState().present.diagrams).toHaveLength(2);
+    const { elements } = activeDiagramHolds(modelStore.getState());
+    const question = screen.getByRole('menuitem', { name: /Delete it with/u });
+    expect(question.textContent).toContain(String(elements));
+
+    await user.click(item('Cancel'));
+    expect(modelStore.getState().present.diagrams).toHaveLength(2);
+
+    await user.click(switcher('Diagram: Main'));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete diagram' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: /Delete it with/u }));
+
+    expect(modelStore.getState().present.diagrams).toHaveLength(1);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(switcher('Diagram: Second'));
+    });
+  });
+
+  it('deletes a diagram that takes nothing with it at once', async () => {
+    const user = userEvent.setup();
+    modelStore.setState(initialState(twoDiagramModel), true);
+    act(() => {
+      createDiagram();
+      endRenamingDiagram();
+    });
+    mounted();
+    await user.click(switcher('Diagram: Untitled diagram'));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete diagram' }),
+    );
+
+    expect(modelStore.getState().present.diagrams).toHaveLength(2);
+    expect(modelStore.getState().present.elements).toHaveLength(
+      twoDiagramModel.elements.length,
+    );
   });
 });

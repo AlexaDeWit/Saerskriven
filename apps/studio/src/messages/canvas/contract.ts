@@ -39,6 +39,8 @@ export const canvasMessages = {
   'diagram-shown': text({ title: 'text' }),
   'diagram-added': text({ title: 'text' }),
   'diagram-renamed': text({ title: 'text' }),
+  'diagram-moved': text({ title: 'text', place: 'number', count: 'number' }),
+  'diagram-removed': text({ title: 'text' }),
   'selection-cleared': text(),
   'geometry-updated': text(),
   'geometry-invalid': text(geometryRange),

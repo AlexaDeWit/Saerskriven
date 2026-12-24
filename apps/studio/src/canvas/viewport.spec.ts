@@ -4,6 +4,7 @@ import {
   clearOfPanel,
   fitArea,
   fitViewport,
+  uncovered,
   unmeasuredCardBottom,
   zoomLimits,
   type FitArea,
@@ -30,7 +31,9 @@ const cardBottom = 138;
 
 const underCard = cardBottom + 32;
 
-const whole = fitArea(canvas, 0, 0);
+const beside = { side: panelCover, foot: 0 };
+
+const whole = fitArea(canvas, uncovered, 0);
 
 const diagram = { x: 100, y: 50, width: 800, height: 400 };
 
@@ -60,7 +63,7 @@ describe('fitArea', () => {
   });
 
   it('starts 32 pixels under the card and keeps 64 at the other three edges', () => {
-    expect(fitArea(canvas, 0, cardBottom)).toEqual({
+    expect(fitArea(canvas, uncovered, cardBottom)).toEqual({
       left: 64,
       top: underCard,
       width: canvas.width - 128,
@@ -69,7 +72,7 @@ describe('fitArea', () => {
   });
 
   it('takes the pane off the right and the card off the top together', () => {
-    expect(fitArea(canvas, panelCover, cardBottom)).toEqual({
+    expect(fitArea(canvas, beside, cardBottom)).toEqual({
       left: 64,
       top: underCard,
       width: canvas.width - panelCover - 128,
@@ -77,14 +80,34 @@ describe('fitArea', () => {
     });
   });
 
+  it('ends above the bar a pane folds into, with the same gap at the sides of a phone', () => {
+    const phone = { width: 390, height: 750 };
+    const bar = { side: 0, foot: 112 };
+
+    expect(fitArea(phone, bar, cardBottom)).toEqual({
+      left: 24,
+      top: underCard,
+      width: phone.width - 48,
+      height: phone.height - 112 - 24 - underCard,
+    });
+    expect(fitArea(phone, uncovered, cardBottom)).toEqual({
+      left: 24,
+      top: underCard,
+      width: phone.width - 48,
+      height: phone.height - 64 - underCard,
+    });
+  });
+
   it('is the whole canvas again where a measured card leaves no height under it', () => {
-    expect(fitArea(short, 0, cardBottom)).toEqual(fitArea(short, 0, 0));
-    expect(fitArea(short, 0, cardBottom).height).toBeGreaterThan(0);
+    expect(fitArea(short, uncovered, cardBottom)).toEqual(
+      fitArea(short, uncovered, 0),
+    );
+    expect(fitArea(short, uncovered, cardBottom).height).toBeGreaterThan(0);
   });
 
   it('has no height under a card not yet measured', () => {
-    expect(fitArea(canvas, 0, unmeasuredCardBottom).height).toBe(0);
-    expect(fitArea(short, 0, unmeasuredCardBottom).height).toBe(0);
+    expect(fitArea(canvas, uncovered, unmeasuredCardBottom).height).toBe(0);
+    expect(fitArea(short, uncovered, unmeasuredCardBottom).height).toBe(0);
   });
 });
 
@@ -98,7 +121,7 @@ describe('fitViewport', () => {
   });
 
   it('draws a height-bound diagram from 32 pixels under the card to 64 above the bottom of the canvas', () => {
-    const drawn = placed(tall, fitArea(canvas, 0, cardBottom));
+    const drawn = placed(tall, fitArea(canvas, uncovered, cardBottom));
 
     expect(drawn.top).toBeCloseTo(underCard);
     expect(canvas.height - drawn.bottom).toBeCloseTo(64);
@@ -107,7 +130,7 @@ describe('fitViewport', () => {
   });
 
   it('centres a width-bound diagram in the height under the card, at the zoom the width alone decides', () => {
-    const drawn = placed(wide, fitArea(canvas, 0, cardBottom));
+    const drawn = placed(wide, fitArea(canvas, uncovered, cardBottom));
 
     expect(drawn.left).toBeCloseTo(64);
     expect(canvas.width - drawn.right).toBeCloseTo(64);
@@ -118,7 +141,7 @@ describe('fitViewport', () => {
   });
 
   it('centres in what is left of the pane and under the card where both are reserved', () => {
-    const drawn = placed(diagram, fitArea(canvas, panelCover, cardBottom));
+    const drawn = placed(diagram, fitArea(canvas, beside, cardBottom));
 
     expect(drawn.left).toBeCloseTo(64);
     expect(canvas.width - panelCover - drawn.right).toBeCloseTo(64);
@@ -151,12 +174,12 @@ describe('fitViewport', () => {
 
   it('fits nothing where the padding would take the whole canvas', () => {
     expect(
-      fitViewport(diagram, fitArea({ width: 100, height: 100 }, 0, 0)),
+      fitViewport(diagram, fitArea({ width: 100, height: 100 }, uncovered, 0)),
     ).toBeUndefined();
   });
 
   it('fits the whole canvas, behind the card, where a measured card leaves no room under it', () => {
-    const drawn = placed(diagram, fitArea(short, 0, cardBottom));
+    const drawn = placed(diagram, fitArea(short, uncovered, cardBottom));
 
     expect(drawn.top).toBeCloseTo(64);
     expect(short.height - drawn.bottom).toBeCloseTo(64);
@@ -165,10 +188,10 @@ describe('fitViewport', () => {
 
   it('fits nothing before the card is measured, in a canvas of any height', () => {
     expect(
-      fitViewport(diagram, fitArea(canvas, 0, unmeasuredCardBottom)),
+      fitViewport(diagram, fitArea(canvas, uncovered, unmeasuredCardBottom)),
     ).toBeUndefined();
     expect(
-      fitViewport(diagram, fitArea(short, 0, unmeasuredCardBottom)),
+      fitViewport(diagram, fitArea(short, uncovered, unmeasuredCardBottom)),
     ).toBeUndefined();
   });
 });

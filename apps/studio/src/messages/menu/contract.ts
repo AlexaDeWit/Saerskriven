@@ -26,4 +26,5 @@ export const menuMessages = {
   diagram: text(),
   'no-diagram': text(),
   'diagram-named': text({ title: 'text' }),
+  'delete-diagram-with': text({ things: 'list' }),
 } as const;

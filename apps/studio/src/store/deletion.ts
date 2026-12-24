@@ -34,3 +34,16 @@ export function deletionsOn(
       fromModel: diagramsOf(model, elementId).length === 1,
     }));
 }
+
+/** What deleting the whole diagram `diagramId` names does to each element it draws. */
+export function everyDeletionOn(
+  model: Model,
+  diagramId: DiagramId,
+): readonly Deletion[] {
+  const diagram = model.diagrams.find(({ id }) => id === diagramId);
+  return deletionsOn(
+    model,
+    diagramId,
+    diagram?.placements.map(({ element }) => element) ?? [],
+  );
+}

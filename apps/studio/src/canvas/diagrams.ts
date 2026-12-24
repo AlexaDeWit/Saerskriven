@@ -9,9 +9,16 @@ import {
 } from '@saerskriven/model';
 import { keeps } from '../files/capabilities.js';
 import { Action } from '../store/actions.js';
-import { activeDiagram, activeDiagramId } from '../store/selectors.js';
+import { everyDeletionOn } from '../store/deletion.js';
+import {
+  activeDiagram,
+  activeDiagramId,
+  severalDiagrams,
+} from '../store/selectors.js';
+import type { State } from '../store/state.js';
 import { activeTranslator } from '../messages/locale.js';
 import { diagramTitle } from '../messages/diagram-title.js';
+import { sentences, type Speaker } from '../messages/said.js';
 import { changedModel, dispatch, modelStore } from '../store/store.js';
 import { externalStore } from '../ui/external-store.js';
 import {
@@ -20,7 +27,13 @@ import {
   nameQuoteLength,
   type Announcer,
 } from './announcements.js';
-import { focusElement } from './edits.js';
+import {
+  describeRemoval,
+  focusElement,
+  removalCascade,
+  removedSubject,
+} from './edits.js';
+import { commandDecimals } from './stored-decimals.js';
 
 /** Ends the status line and returns the newly shown diagram, or undefined if unchanged. */
 export function switchDiagram(diagramId: DiagramId): Diagram | undefined {
@@ -138,6 +151,83 @@ export function renameActiveDiagram(title: string): boolean {
   return true;
 }
 
+/**
+ * Moves the diagram on screen one place in the model's list, and says the
+ * place it took. It answers whether the diagram moved.
+ */
+export function moveActiveDiagram(towards: 'start' | 'end'): boolean {
+  const diagram = activeDiagram(modelStore.getState());
+  if (
+    diagram === undefined ||
+    !changedModel(Action.MoveDiagram({ diagramId: diagram.id, towards }))
+  ) {
+    return false;
+  }
+  const { diagrams } = modelStore.getState().present;
+  announce((t) =>
+    t('canvas.diagram-moved', {
+      title: quotedTitle(diagram, t),
+      place: diagrams.findIndex(({ id }) => id === diagram.id) + 1,
+      count: diagrams.length,
+    }),
+  );
+  return true;
+}
+
+/** What deleting the diagram on screen takes out of the model with it. */
+export function activeDiagramHolds(state: State): {
+  readonly elements: number;
+  readonly threats: number;
+} {
+  const leaving = leavingWithDiagram(state);
+  return {
+    elements: leaving.length,
+    threats: removalCascade(state.present, leaving).threats,
+  };
+}
+
+/**
+ * Deletes the diagram on screen as one undo step, with the elements drawn on
+ * it alone, and says what went. The model keeps its last diagram. Undo brings
+ * the diagram back on screen, since the state goes on naming it.
+ */
+export function deleteActiveDiagram(): boolean {
+  const state = modelStore.getState();
+  const diagram = activeDiagram(state);
+  if (diagram === undefined || !severalDiagrams(state)) {
+    return false;
+  }
+  const leaving = leavingWithDiagram(state);
+  const removed = removedSubject(state, leaving);
+  const cascade = removalCascade(state.present, leaving);
+  if (
+    !changedModel(
+      Action.DeleteDiagram({
+        diagramId: diagram.id,
+        decimals: commandDecimals,
+      }),
+    )
+  ) {
+    return false;
+  }
+  announce((t) =>
+    sentences(
+      t('canvas.diagram-removed', { title: quotedTitle(diagram, t) }),
+      leaving.length === 0 ? '' : describeRemoval(t, removed, cascade),
+    ),
+  );
+  return true;
+}
+
+function leavingWithDiagram(state: State): readonly ElementId[] {
+  const diagramId = activeDiagramId(state);
+  return diagramId === undefined
+    ? []
+    : everyDeletionOn(state.present, diagramId).flatMap(
+        ({ elementId, fromModel }) => (fromModel ? [elementId] : []),
+      );
+}
+
 let renaming: DiagramId | undefined;
 
 const renamingStore = externalStore(() => renaming);
@@ -170,11 +260,11 @@ function say(
   diagram: Pick<Diagram, 'title'>,
   announcer: Announcer = announce,
 ): void {
-  announcer((t) =>
-    t(message, {
-      title: excerpt(diagramTitle(diagram.title, t), nameQuoteLength),
-    }),
-  );
+  announcer((t) => t(message, { title: quotedTitle(diagram, t) }));
+}
+
+function quotedTitle(diagram: Pick<Diagram, 'title'>, t: Speaker): string {
+  return excerpt(diagramTitle(diagram.title, t), nameQuoteLength);
 }
 
 function setRenaming(next: DiagramId | undefined): void {

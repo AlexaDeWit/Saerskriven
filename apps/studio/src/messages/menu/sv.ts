@@ -24,6 +24,7 @@ export const menuSv = catalogue(menuMessages)('sv')({
   diagram: 'Diagram',
   'no-diagram': 'Inget diagram',
   'diagram-named': 'Diagram: {title}',
+  'delete-diagram-with': 'Ta bort det med {things}',
   'markdown-register-description': 'Exportera hotregistret utan diagram.',
   'markdown-complete-description':
     'Exportera alla diagram som Mermaid, följt av hotregistret.',

@@ -2,6 +2,7 @@ import { Result } from 'effect';
 import { elementId, softHyphen, validModel } from '../fixtures.js';
 import {
   addDiagram,
+  moveDiagram,
   removeDiagram,
   renameDiagram,
 } from './diagram-operations.js';
@@ -126,6 +127,30 @@ describe('removeDiagram', () => {
   });
 });
 
+describe('moveDiagram', () => {
+  const pair = modelOf(addDiagram(validModel, second));
+  const order = (model: typeof pair) => model.diagrams.map(({ id }) => id);
+
+  it('changes places with the diagram beside it, in either direction', () => {
+    const moved = modelOf(moveDiagram(pair, secondDiagram, 'start'));
+    expect(order(moved)).toEqual([secondDiagram, mainDiagram]);
+    expect(order(modelOf(moveDiagram(moved, secondDiagram, 'end')))).toEqual(
+      order(pair),
+    );
+  });
+
+  it('returns the model itself at the end of the list it moves towards', () => {
+    expect(modelOf(moveDiagram(pair, mainDiagram, 'start'))).toBe(pair);
+    expect(modelOf(moveDiagram(pair, secondDiagram, 'end'))).toBe(pair);
+  });
+
+  it('fails on an unknown diagram', () => {
+    expect(errorOf(moveDiagram(validModel, secondDiagram, 'end'))).toEqual(
+      OperationFailure.UnknownDiagram({ diagramId: secondDiagram }),
+    );
+  });
+});
+
 describe('diagram operations', () => {
   operationContract({
     addDiagram: {
@@ -139,6 +164,10 @@ describe('diagram operations', () => {
     'removeDiagram of the diagram the model holds': {
       input: validModel,
       run: (model) => removeDiagram(model, mainDiagram),
+    },
+    moveDiagram: {
+      input: modelOf(addDiagram(validModel, second)),
+      run: (model) => moveDiagram(model, secondDiagram, 'start'),
     },
     removeDiagram: {
       input: modelOf(addDiagram(validModel, second)),

@@ -54,6 +54,9 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'label-previous-diagram': 'Diagramme précédent',
   'label-new-diagram': 'Nouveau diagramme',
   'label-rename-diagram': 'Renommer le diagramme',
+  'label-move-diagram-up': 'Monter le diagramme',
+  'label-move-diagram-down': 'Descendre le diagramme',
+  'label-delete-diagram': 'Supprimer le diagramme',
   'label-select-tool': 'Sélection',
   'label-hand-tool': 'Main',
   'label-actor-tool': 'Acteur',
@@ -66,14 +69,6 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'label-accent-strong': 'Accentuation forte {slot}',
   'label-accent-light': 'Accentuation légère {slot}',
   'label-shortcut-reference': 'Raccourcis clavier',
-  'when-selection-exists-outside-fields':
-    'Une sélection existe sur le canevas et le focus est hors des champs de texte',
-  'when-one-item-outside-fields':
-    'Un seul élément du canevas est sélectionné et le focus est hors des champs de texte',
-  'when-select-tool':
-    'Hors des champs de texte. Échap annule le placement et vide la sélection',
-  'when-hand-tool':
-    'Maintenez Espace pour un outil Main temporaire, hors des champs de texte',
   'group-edit': 'Édition',
   'group-tools': 'Outils',
   'group-accent': 'Accentuation',
@@ -196,6 +191,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-name-end': 'Fin',
   'key-combination': '{held}+{key}',
   'either-chord': '{first} ou {second}',
+  'shortcut-named': '{label} : {keys}.',
   'shortcut-summary': '{label} : {keys}. {when}.',
   'button-shortcut': 'Raccourci : {chord}',
   'icon-description': '{description} Raccourci : {chord}',

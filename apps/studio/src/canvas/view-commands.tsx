@@ -6,22 +6,25 @@ import { activeDiagramId, modelAsOpened } from '../store/selectors.js';
 import { modelStore, useModelStore } from '../store/store.js';
 import { prefersCoarsePointer } from './coarse-pointer.js';
 import { currentLayout, fitSelectionViewport } from './layout.js';
-import { fitArea, fitViewport } from './viewport.js';
+import { fitArea, fitViewport, uncovered, type PaneCover } from './viewport.js';
 
 /**
- * View commands fit the area left of the measured pane coverage and below
- * the chrome card's measured bottom edge.
+ * View commands fit the area clear of the measured pane cover and below the
+ * chrome card's measured bottom edge.
  */
-export function useViewCommands(panelCover = 0, cardBottom = 0): ViewCommands {
+export function useViewCommands(
+  cover: PaneCover = uncovered,
+  cardBottom = 0,
+): ViewCommands {
   const flow = useReactFlow();
-  const fit = useCanvasFit(panelCover, cardBottom);
+  const fit = useCanvasFit(cover, cardBottom);
   const width = useViewportStore((state) => state.width);
   const height = useViewportStore((state) => state.height);
 
   return useMemo(
     () => ({
       centre: () => {
-        const area = fitArea({ width, height }, panelCover, cardBottom);
+        const area = fitArea({ width, height }, cover, cardBottom);
         const viewport = flow.getViewport();
         return {
           x: (area.left + area.width / 2 - viewport.x) / viewport.zoom,
@@ -36,7 +39,7 @@ export function useViewCommands(panelCover = 0, cardBottom = 0): ViewCommands {
         const viewport = fitSelectionViewport(
           currentLayout(state),
           state.selection,
-          fitArea({ width, height }, panelCover, cardBottom),
+          fitArea({ width, height }, cover, cardBottom),
           prefersCoarsePointer(),
         );
         if (viewport !== undefined) {
@@ -53,7 +56,7 @@ export function useViewCommands(panelCover = 0, cardBottom = 0): ViewCommands {
         fit?.();
       },
     }),
-    [fit, flow, width, height, panelCover, cardBottom],
+    [fit, flow, width, height, cover, cardBottom],
   );
 }
 
@@ -64,7 +67,7 @@ export function useViewCommands(panelCover = 0, cardBottom = 0): ViewCommands {
 export function FitOnOpen({
   cardBottom = 0,
 }: { readonly cardBottom?: number } = {}) {
-  const fit = useCanvasFit(0, cardBottom);
+  const fit = useCanvasFit(uncovered, cardBottom);
   const opened = useModelStore(modelAsOpened);
   const diagram = useModelStore(activeDiagramId);
   const fitted = useRef<{
@@ -86,7 +89,7 @@ export function FitOnOpen({
 }
 
 function useCanvasFit(
-  panelCover: number,
+  cover: PaneCover,
   cardBottom: number,
 ): (() => void) | undefined {
   const flow = useReactFlow();
@@ -97,12 +100,12 @@ function useCanvasFit(
   return useMemo(() => {
     const viewport = fitViewport(
       bounds,
-      fitArea({ width, height }, panelCover, cardBottom),
+      fitArea({ width, height }, cover, cardBottom),
     );
     return viewport === undefined
       ? undefined
       : () => {
           void flow.setViewport(viewport);
         };
-  }, [bounds, flow, height, width, panelCover, cardBottom]);
+  }, [bounds, flow, height, width, cover, cardBottom]);
 }

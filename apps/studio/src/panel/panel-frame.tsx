@@ -4,6 +4,7 @@ import {
   Cross1Icon,
 } from '@radix-ui/react-icons';
 import { useId, useRef, useState, type ReactNode } from 'react';
+import { uncovered, type PaneCover } from '../canvas/viewport.js';
 import { closingOn } from '../commands/binding.js';
 import {
   describeContextualShortcuts,
@@ -34,7 +35,7 @@ type PanelFrameProps = {
   readonly wide: boolean;
   readonly onToggleWidth: () => void;
   readonly onClose: () => void;
-  readonly onCover?: (cover: number) => void;
+  readonly onCover?: (cover: PaneCover) => void;
   readonly tabs?: PanelTabsProps;
   readonly children: ReactNode;
 };
@@ -47,8 +48,9 @@ const widthLabel = (
 /**
  * A pane of one or more {@link PanelPage}s. At phone width it folds into a bar
  * at the foot of the window, which names what the pane is on and gives
- * `summary`, and covers none of the canvas beside it. Its heading has a menu of `actions`, the pane's width and, under a
- * rule, `lastActions`, and is followed by `subheading` where one is given.
+ * `summary`, and covers the foot of the canvas in place of its side. Its
+ * heading has a menu of `actions`, the pane's width and, under a rule,
+ * `lastActions`, and is followed by `subheading` where one is given.
  * `headingField` takes the heading's place where what heads the pane is
  * edited there.
  */
@@ -94,15 +96,16 @@ export function PanelFrame({
       const bar = node.querySelector<HTMLElement>(
         '[data-drawer-toggle][aria-expanded="false"]',
       );
+      const canvas = parent?.getBoundingClientRect();
+      const pane = node.getBoundingClientRect();
       onCover?.(
         bar !== null && bar.offsetParent !== null
-          ? 0
-          : (parent?.getBoundingClientRect().right ?? 0) -
-              node.getBoundingClientRect().left,
+          ? { side: 0, foot: (canvas?.bottom ?? 0) - pane.top }
+          : { side: (canvas?.right ?? 0) - pane.left, foot: 0 },
       );
     },
     () => {
-      onCover?.(0);
+      onCover?.(uncovered);
     },
     { alsoParent: true },
   );

@@ -91,6 +91,9 @@ describe('the command registry', () => {
       'merge-into',
       'new-diagram',
       'rename-diagram',
+      'move-diagram-up',
+      'move-diagram-down',
+      'delete-diagram',
       'accent-none',
       ...Object.values(accentCommands),
     ]);

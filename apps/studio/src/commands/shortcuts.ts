@@ -348,6 +348,26 @@ export function describeShortcutEntries(
     .join(' ');
 }
 
+/**
+ * Each entry as its label and keys alone, for a description a screen reader
+ * gives again on every item, where the condition a key acts under would drown
+ * the item's own name.
+ */
+export function nameShortcutEntries(
+  entries: readonly Pick<ShortcutEntry, 'label' | 'shortcuts'>[],
+  platform: Platform,
+  t: StudioTranslator['t'],
+): string {
+  return entries
+    .map((entry) =>
+      t('commands.shortcut-named', {
+        label: shortcutLabelText(entry.label, t),
+        keys: spellShortcuts(entry.shortcuts, platform, t),
+      }),
+    )
+    .join(' ');
+}
+
 /** Declares available chords using ARIA modifier and key names. */
 export function keyShortcutsAttribute(
   shortcuts: readonly Chord[],
