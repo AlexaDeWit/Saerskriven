@@ -106,22 +106,27 @@ export const coverageResultSchema = readingSchema.extend({
   section: z.enum(coverageSections).optional(),
   diagrams: z
     .array(diagramCoverageSchema)
+    .optional()
     .describe(
       'The summary of each diagram covered, where no section was asked for.',
     ),
   unanalyzed: z
     .array(elementRowSchema)
+    .optional()
     .describe(
       'The elements no threat references, in the `unanalyzed` section.',
     ),
   perElement: z
     .array(elementRowSchema)
+    .optional()
     .describe(
       'Every element with its threat count, in the `perElement` section.',
     ),
-  drawing: drawingChecksSchema.describe(
-    'What makes a diagram hard to read, as the studio lays it out, checking each element by its bounding box, in the `drawing` section. A drawing problem is not an error: the file is valid, and the divergences report does not list these.',
-  ),
+  drawing: drawingChecksSchema
+    .optional()
+    .describe(
+      'What makes a diagram hard to read, as the studio lays it out, checking each element by its bounding box, in the `drawing` section. A drawing problem is not an error: the file is valid, and the divergences report does not list these.',
+    ),
   counts: searchCountsSchema.describe(
     'Where the listed rows stand in the whole list: the diagrams in the summary, or the rows of the section. A list that would pass the size limit stops early and carries `nextOffset`.',
   ),
@@ -161,25 +166,25 @@ export function renderCoverage(result: CoverageResult): readonly string[] {
 }
 
 function sectionLines(result: CoverageResult): readonly string[] {
-  if (result.section === 'unanalyzed') {
+  if (result.unanalyzed !== undefined) {
     return [
       'elements with no threat recorded:',
       ...result.unanalyzed.flatMap(renderElement),
     ];
   }
-  if (result.section === 'perElement') {
+  if (result.perElement !== undefined) {
     return [
       'threats recorded per element:',
       ...result.perElement.flatMap(renderElement),
     ];
   }
-  if (result.section === 'drawing') {
+  if (result.drawing !== undefined) {
     const [, ...lines] = renderDrawingChecks(result.drawing);
     return ['drawing problems listed:', ...lines];
   }
   return [
     'diagrams (elements drawn, with no threat, open threats, drawing problems):',
-    ...result.diagrams.map(
+    ...(result.diagrams ?? []).map(
       (one) =>
         `  ${quotedForTerminal(one.id)}: ${escapedForTerminal(one.title)} (${String(one.elements)}, ${String(one.unanalyzed)}, ${String(one.open)}, ${String(one.drawingProblems)})`,
     ),
@@ -205,10 +210,6 @@ export function coverageOf(
       ...(args.diagram === undefined ? {} : { diagram: args.diagram }),
       summary: scope.summary,
       ...(args.section === undefined ? {} : { section: args.section }),
-      diagrams: [],
-      unanalyzed: [],
-      perElement: [],
-      drawing: noDrawingProblems,
     };
     if (args.section === 'unanalyzed') {
       return budgetedPage(
@@ -266,14 +267,6 @@ export function coverageOf(
     );
   });
 }
-
-const noDrawingProblems: DrawingChecks = {
-  overlapping: [],
-  crossed: [],
-  outside: [],
-  flowCrossings: [],
-  labelOverlaps: [],
-};
 
 type Covered = {
   readonly summary: CoverageResult['summary'];
@@ -350,7 +343,8 @@ type DrawingProblem =
       readonly entry: DrawingChecks['labelOverlaps'][number];
     };
 
-function problemsOf(checks: DrawingChecks): readonly DrawingProblem[] {
+/** Every drawing problem of `checks`, in the order a report lists them. */
+export function problemsOf(checks: DrawingChecks): readonly DrawingProblem[] {
   return [
     ...checks.overlapping.map((entry): DrawingProblem => ({
       kind: 'overlapping',

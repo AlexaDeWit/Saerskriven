@@ -1,10 +1,12 @@
 import { escapedForTerminal, quotedForTerminal } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
+  assumptionIdSchema,
   assumptionSchema,
   elementIdSchema,
   linksOf,
   linksSchema,
+  mitigationIdSchema,
   mitigationSchema,
   recordsLinkedTo,
   severitySchema,
@@ -60,6 +62,16 @@ export const threatDetailSchema = threatRowSchema.extend({
   links: linksSchema,
   mitigations: z.array(mitigationSchema).optional(),
   assumptions: z.array(assumptionSchema).optional(),
+  mitigationsAbove: z
+    .array(mitigationIdSchema)
+    .optional()
+    .describe(
+      'The ids of the linked mitigations that an earlier threat of this page gives in full.',
+    ),
+  assumptionsAbove: z
+    .array(assumptionIdSchema)
+    .optional()
+    .describe('The same for the linked assumptions.'),
 });
 
 /** One threat as a search carries it. */
@@ -93,6 +105,42 @@ export function threatDetail(threat: Threat, model: Model): ThreatDetail {
     mitigations: recordsLinkedTo(model.mitigations, threat.id),
     assumptions: recordsLinkedTo(model.assumptions, threat.id),
   };
+}
+
+/**
+ * The rows of one page with each mitigation and assumption in full on the
+ * first row that carries it alone. Every later row names it by its id in
+ * `mitigationsAbove` or `assumptionsAbove`: the two kinds are told apart,
+ * since a mitigation and an assumption may share an id.
+ */
+export function recordsOnce(
+  rows: readonly ThreatDetail[],
+): readonly ThreatDetail[] {
+  const mitigationsGiven = new Set<string>();
+  const assumptionsGiven = new Set<string>();
+  return rows.map(({ mitigations = [], assumptions = [], ...row }) => {
+    const mitigation = divided(mitigations, mitigationsGiven);
+    const assumption = divided(assumptions, assumptionsGiven);
+    return {
+      ...row,
+      ...(mitigation.above.length === 0
+        ? { mitigations }
+        : {
+            ...(mitigation.full.length === 0
+              ? {}
+              : { mitigations: mitigation.full }),
+            mitigationsAbove: mitigation.above,
+          }),
+      ...(assumption.above.length === 0
+        ? { assumptions }
+        : {
+            ...(assumption.full.length === 0
+              ? {}
+              : { assumptions: assumption.full }),
+            assumptionsAbove: assumption.above,
+          }),
+    };
+  });
 }
 
 /**
@@ -193,5 +241,26 @@ function detailLines(row: ThreatDetail): readonly string[] {
       );
       return [`assumption ${heading}`, ...elements];
     }),
+    ...aboveLine('mitigations', row.mitigationsAbove),
+    ...aboveLine('assumptions', row.assumptionsAbove),
   ];
+}
+
+function aboveLine(
+  records: string,
+  ids: readonly string[] | undefined,
+): readonly string[] {
+  return ids === undefined
+    ? []
+    : [`${records} given in full above: ${quotedList(ids)}`];
+}
+
+function divided<Kept extends { readonly id: string }>(
+  records: readonly Kept[],
+  given: Set<string>,
+): { readonly full: Kept[]; readonly above: Kept['id'][] } {
+  const full = records.filter(({ id }) => !given.has(id));
+  const above = records.filter(({ id }) => given.has(id));
+  full.forEach(({ id }) => given.add(id));
+  return { full, above: above.map(({ id }) => id) };
 }

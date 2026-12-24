@@ -14,10 +14,12 @@ import {
   validModelFixture,
 } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
-import type { EditInput } from './edit.fixtures.js';
 import {
-  applyEdits,
-  modelEditSchema,
+  applyBatch,
+  type BatchInput,
+  type EditInput,
+} from './batch.fixtures.js';
+import {
   renderRefusedEdit,
   type AppliedBatch,
   type RefusedEdit,
@@ -191,7 +193,7 @@ const failures: ByTag<OperationFailure> = {
 };
 
 const refusalOf = (failure: RefusedEdit['failure'], index = 0): string =>
-  renderRefusedEdit({ index, failure })[1] ?? '';
+  renderRefusedEdit({ index, failure }, () => 'put')[1] ?? '';
 
 describe('what a refused edit reads as', () => {
   for (const failure of Object.values<OperationFailure>(failures)) {
@@ -212,11 +214,14 @@ describe('what a refused edit reads as', () => {
     expect(refusal).toContain('never to the element its other end');
   });
 
-  it('names the edit of the batch that was refused', () => {
+  it('names the change of the batch that was refused, with its op', () => {
     expect(
-      renderRefusedEdit({ index: 3, failure: failures.EmptyName })[0],
+      renderRefusedEdit(
+        { index: 3, failure: failures.EmptyName },
+        () => 'put element',
+      )[0],
     ).toEqual(
-      'The edit at index 3 was refused, so none of the batch was applied and the file is as it was.',
+      'The change at index 3 (put element) was refused, so none of the batch was applied and the file is as it was.',
     );
   });
 
@@ -231,17 +236,11 @@ describe('what a refused edit reads as', () => {
 
 const batchOn = (
   model: Model,
-  edits: readonly EditInput[],
+  edits: readonly BatchInput[],
 ): Result.Result<AppliedBatch, RefusedEdit['failure']> =>
-  Result.mapError(
-    applyEdits(
-      model,
-      edits.map((edit) => modelEditSchema.parse(edit)),
-    ),
-    ({ failure }) => failure,
-  );
+  Result.mapError(applyBatch(model, edits), ({ failure }) => failure);
 
-const modelAfter = (model: Model, edits: readonly EditInput[]): Model =>
+const modelAfter = (model: Model, edits: readonly BatchInput[]): Model =>
   Result.getOrThrow(batchOn(model, edits)).model;
 
 const overview = 'overview';
@@ -909,12 +908,13 @@ describe('the records a batch culls more than once', () => {
     const tls = mitigationId('mitigation-tls');
     const tamper = threatId('threat-tamper-order');
     const unlinking = {
-      op: 'unlink_mitigation',
-      mitigation: tls,
-      threat: tamper,
+      op: 'put',
+      record: 'mitigation',
+      id: tls,
+      threats: [],
     } as const;
     const applied = Result.getOrThrow(
-      applyEdits(drawnFixture(validModelFixture), [
+      applyBatch(drawnFixture(validModelFixture), [
         unlinking,
         {
           op: 'add_mitigation',
@@ -1001,7 +1001,12 @@ describe('a reference a later edit of the batch adds', () => {
           elements: ['element-auditor'],
         },
       },
-      { op: 'set_threat_status', threat: 'threat-forge', status: 'mitigated' },
+      {
+        op: 'put',
+        record: 'threat',
+        id: 'threat-forge',
+        status: 'mitigated',
+      },
       {
         op: 'add_element',
         diagram: 'diagram-main',
@@ -1022,14 +1027,11 @@ describe('a reference a later edit of the batch adds', () => {
   });
 
   it('refuses the edit that stored a reference no later edit resolves, naming its holder and the id', () => {
-    const refused = applyEdits(
-      validModel,
-      [
-        { op: 'rename_element', element: 'element-api', name: 'API' },
-        zone,
-        { op: 'rename_element', element: 'element-db', name: 'DB' },
-      ].map((edit) => modelEditSchema.parse(edit)),
-    );
+    const refused = applyBatch(validModel, [
+      { op: 'rename_element', element: 'element-api', name: 'API' },
+      zone,
+      { op: 'rename_element', element: 'element-db', name: 'DB' },
+    ]);
     expect(refused).toMatchObject({
       failure: {
         index: 1,
@@ -1040,30 +1042,34 @@ describe('a reference a later edit of the batch adds', () => {
       },
     });
     const refusal = Result.isFailure(refused)
-      ? renderRefusedEdit(refused.failure).join('\n')
+      ? renderRefusedEdit(refused.failure, () => 'put element').join('\n')
       : '';
-    expect(refusal).toContain('The edit at index 1 was refused');
+    expect(refusal).toContain(
+      'The change at index 1 (put element) was refused',
+    );
     expect(refusal).toContain('"element-zone"');
     expect(refusal).toContain('"element-crossing"');
   });
 
   it.each<{
     readonly name: string;
-    readonly edits: readonly EditInput[];
+    readonly edits: readonly BatchInput[];
     readonly holder: { readonly kind: string; readonly id: string };
   }>([
     {
       name: 'a threat attached to an element, though a later edit stores the threat again',
       edits: [
         {
-          op: 'attach_threat',
-          threat: 'threat-tamper-order',
-          element: 'element-ghost',
+          op: 'put',
+          record: 'threat',
+          id: 'threat-tamper-order',
+          elements: ['element-api', 'element-ghost'],
         },
         { op: 'rename_element', element: 'element-api', name: 'API' },
         {
-          op: 'set_threat_status',
-          threat: 'threat-tamper-order',
+          op: 'put',
+          record: 'threat',
+          id: 'threat-tamper-order',
           status: 'mitigated',
         },
       ],
@@ -1073,14 +1079,16 @@ describe('a reference a later edit of the batch adds', () => {
       name: 'a mitigation linked to a threat, though a later edit stores the mitigation again',
       edits: [
         {
-          op: 'link_mitigation',
-          mitigation: 'mitigation-tls',
-          threat: 'threat-ghost',
+          op: 'put',
+          record: 'mitigation',
+          id: 'mitigation-tls',
+          threats: ['threat-tamper-order', 'threat-ghost'],
         },
         { op: 'rename_element', element: 'element-api', name: 'API' },
         {
-          op: 'set_mitigation_status',
-          mitigation: 'mitigation-tls',
+          op: 'put',
+          record: 'mitigation',
+          id: 'mitigation-tls',
           status: 'implemented',
         },
       ],
@@ -1102,12 +1110,7 @@ describe('a reference a later edit of the batch adds', () => {
   ])(
     'refuses at the edit that first stored the reference of $name',
     ({ edits, holder }) => {
-      expect(
-        applyEdits(
-          validModel,
-          edits.map((edit) => modelEditSchema.parse(edit)),
-        ),
-      ).toMatchObject({
+      expect(applyBatch(validModel, edits)).toMatchObject({
         failure: {
           index: 0,
           failure: { _tag: 'UnresolvedReference', holder },
@@ -1117,35 +1120,29 @@ describe('a reference a later edit of the batch adds', () => {
   );
 
   it('still refuses an id that names an element of the wrong kind at its own edit', () => {
-    const refused = applyEdits(
-      validModel,
-      [
-        { op: 'rename_element', element: 'element-api', name: 'API' },
-        zoneCrossing(['element-db']),
-      ].map((edit) => modelEditSchema.parse(edit)),
-    );
+    const refused = applyBatch(validModel, [
+      { op: 'rename_element', element: 'element-api', name: 'API' },
+      zoneCrossing(['element-db']),
+    ]);
     expect(refused).toMatchObject({
       failure: { index: 1, failure: { _tag: 'InvalidElementRelationship' } },
     });
   });
 
   it('refuses at the edit that stored a reference a later edit resolves to the wrong kind', () => {
-    const refused = applyEdits(
-      validModel,
-      [
-        zoneCrossing(['element-later']),
-        {
-          op: 'add_element',
-          diagram: 'diagram-main',
-          element: {
-            kind: 'actor',
-            id: 'element-later',
-            name: 'Later',
-            placement: 'auto',
-          },
+    const refused = applyBatch(validModel, [
+      zoneCrossing(['element-later']),
+      {
+        op: 'add_element',
+        diagram: 'diagram-main',
+        element: {
+          kind: 'actor',
+          id: 'element-later',
+          name: 'Later',
+          placement: 'auto',
         },
-      ].map((edit) => modelEditSchema.parse(edit)),
-    );
+      },
+    ]);
     expect(refused).toMatchObject({
       failure: {
         index: 0,

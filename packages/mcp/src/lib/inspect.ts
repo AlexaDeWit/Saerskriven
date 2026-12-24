@@ -56,7 +56,7 @@ export const inspectArgumentsSchema = fileArgumentSchema.extend({
     .string()
     .optional()
     .describe(
-      'Outline only this diagram, named by its id or its exact title, with its trust boundaries. Left out, every diagram is outlined without them.',
+      'Outline only this diagram, by id or exact title, with its trust boundaries.',
     ),
   offset: listOffsetSchema(
     'Diagrams of the outline, or with `diagram` its trust boundaries,',
@@ -65,7 +65,10 @@ export const inspectArgumentsSchema = fileArgumentSchema.extend({
 
 export type InspectArguments = z.infer<typeof inspectArgumentsSchema>;
 
-/** The most diagrams or trust boundaries one page of the outline holds. */
+/**
+ * The most diagrams or trust boundaries one page of the outline holds, and the
+ * most ids it lists of what one boundary holds or of what crosses it.
+ */
 export const outlineLimit = 50;
 
 const kindCountsSchema = z.object({
@@ -99,17 +102,25 @@ const boundarySummarySchema = z.object({
   name: acceptedTextSchema,
   shape: z.enum(['box', 'curve']),
   holds: z
-    .int()
-    .nonnegative()
+    .array(elementIdSchema)
     .describe(
-      'The elements the boundary holds on the diagram: drawn wholly inside its box, or listed under its containedElements. A curve holds only what it lists.',
+      'What the boundary holds on the diagram, flows included, at most 50: drawn wholly inside its box, or listed under its containedElements. A curve holds only what it lists.',
     ),
+  holdsCount: z
+    .int()
+    .positive()
+    .optional()
+    .describe('How many it holds, where `holds` lists fewer.'),
   crosses: z
-    .int()
-    .nonnegative()
+    .array(elementIdSchema)
     .describe(
-      'The flows that cross the boundary on the diagram: drawn with one end inside its box, through its box, or across its curve, or listed under its crossingFlows or their trustBoundaryIds.',
+      'The flows that cross the boundary on the diagram, at most 50: drawn with one end inside its box, through its box, or across its curve, or listed under its crossingFlows or their trustBoundaryIds.',
     ),
+  crossesCount: z
+    .int()
+    .positive()
+    .optional()
+    .describe('How many flows cross it, where `crosses` lists fewer.'),
 });
 
 const totalsSchema = z.object({
@@ -136,11 +147,15 @@ const inspectedSchema = z
       .describe(
         'What the format does not keep as designed, by the rows of docs/formats.md. saer_change refuses a batch that adds one; saer_new `import` converts the file to Saerskriven YAML, which keeps all. Absent where the format keeps all.',
       ),
-    metadata: modelMetadataSchema,
+    metadata: modelMetadataSchema
+      .partial()
+      .required({ title: true })
+      .describe('The title alone where the call named a diagram.'),
     assumptions: z
       .array(conciseAssumptionSchema)
+      .optional()
       .describe(
-        'The assumptions that apply to the model, in model order, each counting its links in `linkCount`. saer_find `records` with `response_format` `detailed` lists them.',
+        'The assumptions that apply to the model, in model order, where the call named no diagram, each counting its links in `linkCount`. saer_find `records` with `response_format` `detailed` lists them.',
       ),
     diagram: z
       .string()
@@ -161,7 +176,9 @@ const inspectedSchema = z
       .describe(
         'Where `boundaries` stands among the named diagram’s trust boundaries.',
       ),
-    totals: totalsSchema,
+    totals: totalsSchema
+      .optional()
+      .describe('The counts of the model, where the call named no diagram.'),
     divergences: z.array(divergenceSchema),
     divergenceCounts: searchCountsSchema.describe(
       'Where `divergences` stands in the whole list. A list that would pass the size limit stops early, and saer_report `divergences` reads on from `nextOffset`.',
@@ -254,17 +271,23 @@ function inspectionOf(
       kind: 'inspected',
       ...reportedReading(reading),
       ...notKeptBy(reading.format),
-      metadata: model.metadata,
-      assumptions: model.assumptions
-        .filter(({ appliesToModel }) => appliesToModel)
-        .map(conciseAssumption),
-      ...(args.diagram === undefined ? {} : { diagram: args.diagram }),
+      ...(args.diagram === undefined
+        ? {
+            metadata: model.metadata,
+            assumptions: model.assumptions
+              .filter(({ appliesToModel }) => appliesToModel)
+              .map(conciseAssumption),
+            totals: totalsOf(model, drawnOn),
+          }
+        : {
+            metadata: { title: model.metadata.title },
+            diagram: args.diagram,
+          }),
       diagrams: outline.diagrams.map((diagram) =>
         summaryOf(diagram, model, drawnOn, byId),
       ),
       diagramCounts: outline.diagramCounts,
       ...outline.boundaries,
-      totals: totalsOf(model, drawnOn),
       ...divergences,
     },
   });
@@ -299,8 +322,14 @@ function inspectionOf(
       id: reach.boundary,
       name: byId.get(reach.boundary)?.name ?? reach.boundary,
       shape: reach.shape,
-      holds: reach.holds.length,
-      crosses: reach.crosses.length,
+      holds: reach.holds.slice(0, outlineLimit),
+      ...(reach.holds.length > outlineLimit
+        ? { holdsCount: reach.holds.length }
+        : {}),
+      crosses: reach.crosses.slice(0, outlineLimit),
+      ...(reach.crosses.length > outlineLimit
+        ? { crossesCount: reach.crosses.length }
+        : {}),
     })),
   );
   return budgetedPage(
@@ -401,17 +430,18 @@ function renderModel(
       : [
           `not kept as designed: ${reading.notKept.join(', ')} (saer_change refuses a batch that adds one; saer_new \`import\` converts the file to Saerskriven YAML, which keeps all)`,
         ]),
-    `title: ${escapedForTerminal(reading.metadata.title)}`,
-    `owner: ${escapedForTerminal(reading.metadata.owner)}`,
-    ...(reading.metadata.description.length === 0
+    ...metadataLines(reading.metadata),
+    ...(reading.assumptions === undefined
       ? []
-      : [`description: ${escapedForTerminal(reading.metadata.description)}`]),
-    `contributors: ${quotedList(reading.metadata.contributors)}`,
-    'assumptions that apply to the model:',
-    ...reading.assumptions.flatMap((assumption) =>
-      renderAssumptionLines(assumption).map((line) => `  ${line}`),
-    ),
-    `totals: ${countList(reading.totals)}`,
+      : [
+          'assumptions that apply to the model:',
+          ...reading.assumptions.flatMap((assumption) =>
+            renderAssumptionLines(assumption).map((line) => `  ${line}`),
+          ),
+        ]),
+    ...(reading.totals === undefined
+      ? []
+      : [`totals: ${countList(reading.totals)}`]),
     'diagrams:',
     ...reading.diagrams.map(diagramLine),
     ...readOnLines(
@@ -423,7 +453,7 @@ function renderModel(
       ? []
       : [
           'trust boundaries:',
-          ...reading.boundaries.map(boundaryLine),
+          ...reading.boundaries.flatMap(boundaryLines),
           ...(reading.boundaryCounts === undefined
             ? []
             : readOnLines(
@@ -449,8 +479,36 @@ function diagramLine(diagram: z.infer<typeof diagramSummarySchema>): string {
   return `  ${quotedForTerminal(diagram.id)}: ${escapedForTerminal(diagram.title)} (elements ${String(diagram.elements)}: actors ${String(kinds.actors)}, processes ${String(kinds.processes)}, stores ${String(kinds.stores)}, flows ${String(kinds.flows)}, boundaries ${String(kinds.boundaries)}, notes ${String(kinds.notes)}; threats ${String(diagram.threats)}, open ${String(diagram.openThreats)}; shared ${String(diagram.shared)})`;
 }
 
-function boundaryLine(boundary: z.infer<typeof boundarySummarySchema>): string {
-  return `  ${quotedForTerminal(boundary.id)} on ${quotedForTerminal(boundary.diagram)}: ${escapedForTerminal(boundary.name)} (${boundary.shape}, holds ${String(boundary.holds)}, crosses ${String(boundary.crosses)})`;
+function boundaryLines(
+  boundary: z.infer<typeof boundarySummarySchema>,
+): readonly string[] {
+  return [
+    `  ${quotedForTerminal(boundary.id)} on ${quotedForTerminal(boundary.diagram)}: ${escapedForTerminal(boundary.name)} (${boundary.shape})`,
+    `    holds: ${listedOf(boundary.holds, boundary.holdsCount)}`,
+    `    crossed by: ${listedOf(boundary.crosses, boundary.crossesCount)}`,
+  ];
+}
+
+function listedOf(ids: readonly string[], count: number | undefined): string {
+  return count === undefined
+    ? quotedList(ids)
+    : `${quotedList(ids)} (${String(ids.length)} of ${String(count)}, saer_get reads the rest)`;
+}
+
+function metadataLines(
+  metadata: z.infer<typeof inspectedSchema>['metadata'],
+): readonly string[] {
+  const { title, owner, description, contributors } = metadata;
+  return [
+    `title: ${escapedForTerminal(title)}`,
+    ...(owner === undefined ? [] : [`owner: ${escapedForTerminal(owner)}`]),
+    ...(description === undefined || description.length === 0
+      ? []
+      : [`description: ${escapedForTerminal(description)}`]),
+    ...(contributors === undefined
+      ? []
+      : [`contributors: ${quotedList(contributors)}`]),
+  ];
 }
 
 function renderCandidates(

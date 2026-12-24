@@ -330,7 +330,7 @@ describe('the row of an element on more than one diagram', () => {
   const rows = (args: Parameters<typeof searchElements>[1]) =>
     answerOf(searchElements(shared, args));
 
-  it('is one match, drawn from the first diagram, listing every diagram it is on', () => {
+  it('is one match, drawn from the first diagram, listing every diagram it is on, where an element on one diagram names that one alone', () => {
     const found = rows({ response_format: 'concise' });
     expect(found.counts.matched).toBe(sharedModel.elements.length);
     expect(
@@ -345,7 +345,7 @@ describe('the row of an element on more than one diagram', () => {
     ]);
     expect(
       found.elements.find(({ id }) => id === 'card-vault')?.diagrams,
-    ).toEqual(['payments']);
+    ).toBeUndefined();
   });
 
   it('names the other diagrams in its line', () => {

@@ -38,6 +38,16 @@ describe('a schema as tools/list advertises it', () => {
     });
   });
 
+  it('leaves out the bound every whole number has', () => {
+    expect(
+      compacted({
+        type: 'integer',
+        minimum: 0,
+        maximum: Number.MAX_SAFE_INTEGER,
+      }),
+    ).toEqual({ type: 'integer', minimum: 0 });
+  });
+
   it('keeps a property named description, which is a field and not prose', () => {
     expect(
       compacted({

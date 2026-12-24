@@ -1,3 +1,4 @@
+import { softHyphen } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import type { Model } from '@saerskriven/model';
 import {
@@ -32,6 +33,28 @@ const modelAfter = (raw: readonly Raw[]): Model =>
   Result.getOrThrow(applied(raw)).model;
 
 describe('reading a batch of changes', () => {
+  it.each([
+    ['threat', 'title'],
+    ['threat', 'description'],
+    ['mitigation', 'title'],
+    ['mitigation', 'prose'],
+    ['assumption', 'prose'],
+  ] as const)(
+    'refuses a character no text takes in the %s field %s',
+    (record, field) => {
+      expect(
+        refusal([
+          {
+            op: 'put',
+            record,
+            id: 'record-held',
+            [field]: `Re${softHyphen}worded`,
+          },
+        ]).join(' '),
+      ).toContain(field);
+    },
+  );
+
   it('reads a put and a remove of every record kind', () => {
     expect(
       Result.isSuccess(
@@ -246,11 +269,21 @@ describe('a put', () => {
     ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
   });
 
-  it('refuses a put of a held element that changes nothing', () => {
-    expect(
-      applied([{ op: 'put', record: 'element', id: 'element-db' }]),
-    ).toMatchObject({ failure: { index: 0, lines: ['RefusedChange'] } });
-  });
+  it.each([
+    { record: 'element', id: 'element-db' },
+    { record: 'element', id: 'element-db', unset: [] },
+    { record: 'threat', id: 'threat-tamper-order' },
+    { record: 'mitigation', id: 'mitigation-tls' },
+    { record: 'assumption', id: 'assumption-managed-db' },
+    { record: 'metadata' },
+  ] as const)(
+    'refuses a put of what the model holds that names no field to change: %j',
+    (put) => {
+      expect(applied([{ op: 'put', ...put }])).toMatchObject({
+        failure: { index: 0, lines: ['RefusedChange'] },
+      });
+    },
+  );
 
   it('refuses a diagram on a held element that no drawing field uses', () => {
     expect(

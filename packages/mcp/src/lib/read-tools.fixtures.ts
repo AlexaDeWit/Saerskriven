@@ -336,6 +336,36 @@ export function crowdedTree(): ModelWorkspace {
   return treeHolding(saerskrivenYamlCodec.write(crowded).output);
 }
 
+/**
+ * A disposable root whose default model holds three threats sharing one
+ * mitigation and one assumption, which share an id, with a mitigation of its
+ * own on the last.
+ */
+export function sharedRecordsTree(): ModelWorkspace {
+  const [threat] = editableModel.threats;
+  const [mitigation] = editableModel.mitigations;
+  const [assumption] = editableModel.assumptions;
+  const threats = ['first', 'second', 'third'];
+  return treeHolding(
+    saerskrivenYamlCodec.write(
+      parsedFixture({
+        ...editableModel,
+        threats: threats.map((id, index) => ({
+          ...threat,
+          id,
+          number: index + 1,
+        })),
+        mitigations: [
+          { ...mitigation, id: 'shared', threats },
+          { ...mitigation, id: 'own-mitigation', threats: ['third'] },
+        ],
+        assumptions: [{ ...assumption, id: 'shared', threats }],
+        lastIssuedThreatNumber: threats.length,
+      }),
+    ).output,
+  );
+}
+
 /** How many threats {@link crowdedTree} holds, past every search limit. */
 export const crowdedThreats = 60;
 

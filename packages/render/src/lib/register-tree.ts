@@ -2,13 +2,13 @@ import type { Locale } from '@saerskriven/i18n';
 import {
   diagramsOf,
   elementsById,
-  excerpt,
   flowEndName,
   flowEnds,
   inNumberOrder,
   isEmptyName,
   linkHost,
   linksOf,
+  openingWords,
   recordsLinkedTo,
   taggedThreats,
   tagsOf,
@@ -115,8 +115,6 @@ const overviewColumns = [
 const recordNesting = 2;
 
 const openingLength = 60;
-
-const partWord = /\s\S*…$/u;
 
 const assumptionsTarget = 'model-assumptions';
 
@@ -395,7 +393,7 @@ function placesOf(
       if (!firstPlaces.has(record)) {
         firstPlaces.set(record, place);
       } else if (!openings.has(record) && record.prose.trim().length > 0) {
-        openings.set(record, openingWords(record.prose, context));
+        openings.set(record, quotedOpening(record.prose, context));
       }
     }
   }
@@ -682,7 +680,7 @@ function spaced(parts: readonly (readonly PhrasingContent[])[]): Paragraph {
   };
 }
 
-function openingWords(written: string, context: SectionContext): Text[] {
+function quotedOpening(written: string, context: SectionContext): Text[] {
   const opening: string[] = [];
   visit(
     {
@@ -702,18 +700,10 @@ function openingWords(written: string, context: SectionContext): Text[] {
   return [
     text(
       context.messages.t('register.quoted', {
-        text: withoutPartWord(words, excerpt(words, openingLength)),
+        text: openingWords(words, openingLength),
       }),
     ),
   ];
-}
-
-function withoutPartWord(words: string, cut: string): string {
-  if (cut === excerpt(words, words.length)) {
-    return cut;
-  }
-  const whole = cut.replace(partWord, '…');
-  return whole.length < openingLength / 2 ? cut : whole;
 }
 
 function wordsOf(node: Nodes): string {

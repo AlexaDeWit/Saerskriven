@@ -10,26 +10,24 @@ import {
 } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { boundaryReachOn } from './boundary-reach.js';
+import { applyBatch, type EditInput } from './batch.fixtures.js';
 import { drawingChecks } from './drawing-checks.js';
 import { editableModel } from './edit.fixtures.js';
-import { applyEdits, modelEditSchema, type ModelEdit } from './edits.js';
+import { modelEditSchema } from './edits.js';
 import { largeModel, ownModel } from './large-model.fixtures.js';
 
 const everyDiagram = (
   model: Model,
   direction?: 'right' | 'down',
-): ModelEdit[] =>
+): EditInput[] =>
   model.diagrams.map((diagram) => ({
     op: 'lay_out_diagram',
     diagram: diagram.id,
     ...(direction === undefined ? {} : { direction }),
   }));
 
-const parsed = (edits: readonly unknown[]): ModelEdit[] =>
-  edits.map((edit) => modelEditSchema.parse(edit));
-
-const edited = (model: Model, edits: readonly unknown[]): Model =>
-  Result.getOrThrow(applyEdits(model, parsed(edits))).model;
+const edited = (model: Model, edits: readonly EditInput[]): Model =>
+  Result.getOrThrow(applyBatch(model, edits)).model;
 
 const slantedSegments = (model: Model): string[] =>
   model.diagrams.flatMap((diagram) =>
@@ -161,7 +159,7 @@ describe('the elements lay_out_diagram moves', () => {
     expect(moved).toEqual(['element-customer']);
   });
 
-  it.each([
+  it.each<[string, EditInput, string]>([
     [
       'a diagram the model does not hold',
       { op: 'lay_out_diagram', diagram: 'diagram-ghost' },
@@ -194,8 +192,8 @@ describe('the elements lay_out_diagram moves', () => {
       },
       'NotBoxElement',
     ],
-  ] as const)('refuses %s', (_case, edit, tag) => {
-    const outcome = applyEdits(editableModel, parsed([edit]));
+  ])('refuses %s', (_case, edit, tag) => {
+    const outcome = applyBatch(editableModel, [edit]);
     expect(
       Result.isFailure(outcome) ? outcome.failure.failure._tag : undefined,
     ).toBe(tag);

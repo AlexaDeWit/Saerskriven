@@ -283,6 +283,21 @@ export const helpTopics = [...recordKinds, 'remove', ...drawingOps] as const;
 /** A topic `saer_change_help` answers. */
 export type HelpTopic = (typeof helpTopics)[number];
 
+/**
+ * The element kinds that take a field, for each field of a put of an element
+ * that some kind does not take.
+ */
+export const kindsTaking: ReadonlyMap<string, readonly string[]> = new Map(
+  Object.keys(elementFields)
+    .map((name): readonly [string, readonly string[]] => [
+      name,
+      [...kindFields].flatMap(([kind, takes]) =>
+        takes.has(name) ? [kind] : [],
+      ),
+    ])
+    .filter(([, kinds]) => kinds.length < kindFields.size),
+);
+
 /** The schema a topic's change is read by, as a help answer shows it. */
 export function topicSchema(topic: HelpTopic): z.ZodType {
   if (topic === 'remove') {
@@ -464,8 +479,10 @@ function putEdits(
       ]);
     case 'metadata':
     default: {
-      const { op: _op, record: _record, ...fields } = change;
-      return Result.succeed([{ op: 'set_model_metadata', ...fields }]);
+      const fields = fieldsOf(change);
+      return Object.keys(definedOnly(fields)).length === 0
+        ? namesNoField(change, 'the model')
+        : Result.succeed([{ op: 'set_model_metadata', ...fields }]);
     }
   }
 }
@@ -514,6 +531,9 @@ function threatPut(model: Model, change: PutThreat): Expanded {
       'a new threat takes `title`, `category`, `severity`, `status`, `description` and `elements`',
     );
   }
+  if (onlyNames(fields)) {
+    return namesNoField(change, heldRecord(change));
+  }
   const { number: _number, ...kept } = held;
   return asEdit(
     { op: 'replace_threat', threat: { ...kept, ...fields } },
@@ -525,12 +545,15 @@ function threatPut(model: Model, change: PutThreat): Expanded {
 function mitigationPut(model: Model, change: PutMitigation): Expanded {
   const held = model.mitigations.find(({ id }) => id === change.id);
   const fields = definedOnly(fieldsOf(change));
-  return held === undefined
-    ? asEdit(
-        { op: 'add_mitigation', mitigation: fields },
-        change,
-        'a new mitigation takes `title`, `prose`, `status` and `threats`',
-      )
+  if (held === undefined) {
+    return asEdit(
+      { op: 'add_mitigation', mitigation: fields },
+      change,
+      'a new mitigation takes `title`, `prose`, `status` and `threats`',
+    );
+  }
+  return onlyNames(fields)
+    ? namesNoField(change, heldRecord(change))
     : asEdit(
         { op: 'replace_mitigation', mitigation: { ...held, ...fields } },
         change,
@@ -548,11 +571,31 @@ function assumptionPut(model: Model, change: PutAssumption): Expanded {
       'a new assumption takes `prose` and `threats`',
     );
   }
-  return asEdit(
-    { op: 'replace_assumption', assumption: { ...held, ...fields } },
-    change,
-    '',
-  );
+  return onlyNames(fields)
+    ? namesNoField(change, heldRecord(change))
+    : asEdit(
+        { op: 'replace_assumption', assumption: { ...held, ...fields } },
+        change,
+        '',
+      );
+}
+
+function onlyNames(fields: Readonly<Record<string, unknown>>): boolean {
+  return Object.keys(fields).every((name) => name === 'id');
+}
+
+function heldRecord(change: {
+  readonly record: string;
+  readonly id: string;
+}): string {
+  return `${change.record} ${quotedForTerminal(change.id)}`;
+}
+
+function namesNoField(
+  change: { readonly record: string },
+  held: string,
+): Expanded {
+  return refused(change, `it names no field of ${held} to change`);
 }
 
 const elementDetailFields = [
@@ -626,14 +669,16 @@ function elementPut(model: Model, change: PutElement): Expanded {
       `\`${moved}\` places a new element only: move a held one with place_element, move_element, reconnect_flow or set_flow_end_position`,
     );
   }
-  return elementPatches(held.kind, fields);
+  return elementPatches(change, held.kind, fields);
 }
 
 function elementPatches(
+  change: PutElement,
   kind: string,
-  fields: Record<string, unknown> & { readonly id: string },
+  fields: Record<string, unknown>,
 ): Expanded {
-  const element = fields.id;
+  const element = change.id;
+  const { unset = [] } = change;
   const diagram =
     typeof fields['diagram'] === 'string' ? fields['diagram'] : undefined;
   const edits: Record<string, unknown>[] = [];
@@ -654,12 +699,12 @@ function elementPatches(
   const properties = Object.fromEntries(
     Object.entries(fields).filter(([name]) => !nonPropertyFields.has(name)),
   );
-  if (Object.keys(properties).length > 0 || fields['unset'] !== undefined) {
+  if (Object.keys(properties).length > 0 || unset.length > 0) {
     edits.push({
       op: 'set_element_properties',
       element,
       properties: { kind, ...properties },
-      ...(fields['unset'] === undefined ? {} : { unset: fields['unset'] }),
+      ...(unset.length === 0 ? {} : { unset }),
     });
   }
   if (fields['shape'] !== undefined) {
@@ -694,21 +739,15 @@ function elementPatches(
     });
   }
   if (edits.length === 0) {
-    return Result.fail(
-      EditFailure.RefusedChange({
-        reason: `put element: it names no field of element ${quotedForTerminal(element)} to change`,
-      }),
-    );
+    return namesNoField(change, heldRecord(change));
   }
   if (
     diagram !== undefined &&
     !['shape', 'waypoints', 'accent'].some((name) => fields[name] !== undefined)
   ) {
-    return Result.fail(
-      EditFailure.RefusedChange({
-        reason:
-          'put element: `diagram` on a held element names the drawing its `accent`, `shape` or `waypoints` change, and this put changes none',
-      }),
+    return refused(
+      change,
+      '`diagram` on a held element names the drawing its `accent`, `shape` or `waypoints` change, and this put changes none',
     );
   }
   const read = z.array(modelEditSchema).safeParse(edits);

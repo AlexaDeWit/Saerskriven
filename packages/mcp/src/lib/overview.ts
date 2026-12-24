@@ -32,7 +32,7 @@ export const overviewOutputSchema = inspectOutputSchema.extend({
 export type OverviewResult = z.infer<typeof overviewResultSchema>;
 
 export const overviewDescription = [
-  'Start here: one model in one call, with its `revision` for saer_change, totals, divergences, coverage and a row per diagram. `diagram` outlines one diagram with its trust boundaries.',
+  'Start here: one model in one call, with its `revision` for saer_change, totals, divergences, coverage and a row per diagram. `diagram` outlines one diagram, with what each trust boundary holds and what crosses it.',
   'Never read a model file whole; go on with saer_find and saer_get. With no `file` and no default, lists the model files.',
 ].join(' ');
 

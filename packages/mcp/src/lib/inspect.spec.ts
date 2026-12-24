@@ -1,8 +1,10 @@
 import { capabilitiesOf, featuresNotKept } from '@saerskriven/formats';
+import { parseModel } from '@saerskriven/model';
+import { fixtureOf } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { withinBudget } from './budget.js';
 import { inspect, outlineLimit, renderInspection } from './inspect.js';
-import { largeModelWorkspace } from './large-model.fixtures.js';
+import { largeModelWorkspace, ownModel } from './large-model.fixtures.js';
 import {
   answerOf,
   everyRecordTree,
@@ -71,16 +73,16 @@ describe('an inspection of a model sharing elements between diagrams', () => {
   const { result } = inspection;
 
   it('counts the elements on more than one diagram, so the counts of the diagrams add up', () => {
-    expect(result.kind === 'inspected' ? result.totals.sharedElements : 0).toBe(
-      4,
-    );
+    expect(
+      result.kind === 'inspected' ? result.totals?.sharedElements : 0,
+    ).toBe(4);
     expect(
       result.kind === 'inspected'
         ? result.diagrams.reduce((sum, { elements }) => sum + elements, 0)
         : 0,
     ).toBe(
       result.kind === 'inspected'
-        ? result.totals.elements + result.totals.sharedElements
+        ? (result.totals?.elements ?? 0) + (result.totals?.sharedElements ?? 0)
         : -1,
     );
   });
@@ -113,7 +115,7 @@ describe('the assumptions an inspection lists', () => {
   it('lists every assumption that applies to the model, and none that does not', () => {
     expect(
       scoped.result.kind === 'inspected'
-        ? scoped.result.assumptions.map(({ id, threats }) => ({ id, threats }))
+        ? scoped.result.assumptions?.map(({ id, threats }) => ({ id, threats }))
         : [],
     ).toEqual([
       { id: 'assumption-reviewed', threats: ['threat-tamper-order'] },
@@ -215,19 +217,73 @@ describe('the outline an inspection gives of a large model', () => {
         diagram: 'agent-and-desktop-s3',
         id: 'tb-untrusted-s3',
         shape: 'curve',
-        holds: 0,
-        crosses: 2,
+        holds: [],
+        crosses: ['fl-tool-call-s3', 'fl-renderer-bridge-s3'],
       }),
       expect.objectContaining({
         id: 'tb-desktop-s3',
         shape: 'box',
-        holds: 1,
-        crosses: 2,
+        holds: ['el-main-s3'],
+        crosses: ['fl-bridge-main-s3', 'fl-main-fs-s3'],
       }),
     ]);
-    expect(renderInspection({ root: '', result: one })).toContain(
-      'trust boundaries:',
+    expect(renderInspection({ root: '', result: one })).toEqual(
+      expect.arrayContaining([
+        'trust boundaries:',
+        '    holds: "el-main-s3"',
+        '    crossed by: "fl-bridge-main-s3", "fl-main-fs-s3"',
+      ]),
     );
+  });
+
+  it("leaves out of a named diagram's outline what the model's own outline says, its title aside", () => {
+    const one = inspected({ diagram: 'agent-and-desktop-s3' });
+    expect(one.metadata).toEqual({ title: ownModel().metadata.title });
+    expect([one.assumptions, one.totals]).toEqual([undefined, undefined]);
+    const lines = renderInspection({ root: '', result: one });
+    expect(
+      lines.filter((line) => /^(?:owner|description|totals): /u.test(line)),
+    ).toEqual([]);
+  });
+
+  it('lists 50 of what a boundary holds, with how many there are', () => {
+    const crowd = Array.from(
+      { length: 60 },
+      (_, at) => `el-core-c${String(at)}`,
+    );
+    const own = ownModel();
+    const core = own.elements.filter(({ id }) => id === 'el-core');
+    const crowded = fixtureOf(
+      parseModel({
+        ...own,
+        elements: [
+          ...own.elements,
+          ...crowd.flatMap((id) => core.map((held) => ({ ...held, id }))),
+        ],
+        diagrams: own.diagrams.map((diagram) => ({
+          ...diagram,
+          placements: diagram.placements.flatMap((placement) =>
+            placement.element === 'el-main'
+              ? [
+                  placement,
+                  ...crowd.map((id) => ({ ...placement, element: id })),
+                ]
+              : [placement],
+          ),
+        })),
+      }),
+    );
+    const { result } = answerOf(
+      inspect(largeModelWorkspace(1, crowded), {
+        diagram: 'agent-and-desktop-s0',
+      }),
+    );
+    const desktop =
+      result.kind === 'inspected'
+        ? result.boundaries?.find(({ id }) => id === 'tb-desktop-s0')
+        : undefined;
+    expect(desktop?.holds).toHaveLength(50);
+    expect(desktop?.holdsCount).toBe(61);
   });
 
   it('refuses a diagram the model does not hold', () => {

@@ -36,12 +36,15 @@ import {
 
 const elementContextSchema = z.object({
   diagram: diagramIdSchema.describe(
-    "The diagram the row draws the element from: the first diagram drawing it that the read covers, which is the first of `diagrams`, or of the diagrams a search's `diagram` filter keeps. Its accent, and in a detailed row its geometry, are the ones it has there.",
+    "The diagram the row draws the element from: the first diagram drawing it that the read covers: the first the element is on, or the first of the diagrams a search's `diagram` filter keeps. Its accent, and in a detailed row its geometry, are the ones it has there.",
   ),
   diagrams: z
     .array(diagramIdSchema)
-    .min(1)
-    .describe('Every diagram the element is on, in diagram order.'),
+    .min(2)
+    .optional()
+    .describe(
+      'Every diagram the element is on, in diagram order, where it is on more than one.',
+    ),
   threats: z.int().nonnegative(),
   namedFromEnds: acceptedTextSchema
     .optional()
@@ -126,7 +129,7 @@ export function elementRow(
   return {
     id: element.id,
     diagram: diagram.id,
-    diagrams: [...diagrams],
+    ...ifSeveral(diagrams),
     kind: element.kind,
     name: element.name,
     outOfScope: element.outOfScope,
@@ -146,10 +149,16 @@ export function elementDetail(
   return {
     ...element,
     diagram: diagram.id,
-    diagrams: [...diagrams],
+    ...ifSeveral(diagrams),
     threats: threatsOn(element, counts),
     ...namedFromEnds(element, elements),
   };
+}
+
+function ifSeveral(diagrams: readonly DiagramId[]): {
+  readonly diagrams?: DiagramId[];
+} {
+  return diagrams.length > 1 ? { diagrams: [...diagrams] } : {};
 }
 
 /** Text results retain explicit false, empty text and empty relationship lists. */
@@ -186,7 +195,7 @@ const formattedFields = new Set<string>([
 ]);
 
 function headingFacts(row: ElementDetail | ElementRow): readonly string[] {
-  const others = row.diagrams.filter((id) => id !== row.diagram);
+  const others = (row.diagrams ?? []).filter((id) => id !== row.diagram);
   return [
     row.kind,
     `diagram ${row.diagram}`,

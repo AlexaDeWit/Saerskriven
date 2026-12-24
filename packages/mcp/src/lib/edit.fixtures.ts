@@ -15,12 +15,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { drawingOps } from './change.js';
-import type { modelEditSchema } from './edits.js';
+import type { EditInput } from './batch.fixtures.js';
 import { unclaimedFile, unclaimedYaml } from '../fixtures.js';
-
-/** One edit as a client sends it, before the schema fills its defaults in. */
-export type EditInput = z.input<typeof modelEditSchema>;
 
 /** A revision no file on disk holds, so a write that quotes it is refused. */
 export const staleRevision = `sha256:${'0'.repeat(64)}`;
@@ -161,19 +157,6 @@ export function editableTree(): EditableTree {
   };
 }
 
-const secondThreat: EditInput = {
-  op: 'add_threat',
-  threat: {
-    id: 'threat-replayed-order',
-    title: 'Replayed order',
-    category: { methodology: 'STRIDE', category: 'spoofing' },
-    severity: 'medium',
-    status: 'open',
-    description: 'A captured order is submitted a second time.',
-    elements: ['element-api'],
-  },
-};
-
 /**
  * A placement of the valid model's store on the empty diagram, which moves a
  * version 2 file to version 3.
@@ -204,603 +187,9 @@ export const mergingCopy: readonly EditInput[] = [
 ];
 
 /**
- * One batch per `op` the edit schema declares, each against {@link
- * editableModel} and each changing the model, so a spec can call every
- * variant and hold the write to having produced a different file. The `op` a
- * batch is for is named beside it: a variant taking several edits, as adding
- * elements of different kinds does, is still one entry.
- */
-export const editVariants: readonly {
-  readonly op: EditInput['op'];
-  readonly edits: readonly EditInput[];
-}[] = [
-  {
-    op: 'add_element',
-    edits: [
-      {
-        op: 'add_element',
-        diagram: 'diagram-main',
-        element: {
-          kind: 'actor',
-          id: 'element-auditor',
-          name: 'Auditor',
-          placement: 'auto',
-        },
-      },
-      {
-        op: 'add_element',
-        diagram: 'diagram-main',
-        element: {
-          kind: 'text',
-          id: 'element-second-note',
-          name: 'Second note',
-          text: 'Raised at the review.',
-          placement: {
-            position: { x: 320, y: 420 },
-            size: { width: 180, height: 60 },
-          },
-        },
-      },
-      {
-        op: 'add_element',
-        diagram: 'diagram-main',
-        element: {
-          kind: 'trust-boundary',
-          id: 'element-audit-zone',
-          name: 'Audit zone',
-          shape: {
-            kind: 'curve',
-            waypoints: [
-              { x: 0, y: 500 },
-              { x: 400, y: 520 },
-            ],
-          },
-        },
-      },
-      {
-        op: 'add_element',
-        diagram: 'diagram-main',
-        element: {
-          kind: 'flow',
-          id: 'element-audit-flow',
-          name: 'Audit record',
-          source: { kind: 'attached', element: 'element-api' },
-          target: { kind: 'free', position: { x: 520, y: 460 } },
-        },
-      },
-    ],
-  },
-  {
-    op: 'set_element_properties',
-    edits: [
-      {
-        op: 'set_element_properties',
-        element: 'element-db',
-        properties: {
-          kind: 'store',
-          isEncrypted: true,
-          storesCredentials: false,
-        },
-      },
-    ],
-  },
-  {
-    op: 'add_relationship',
-    edits: [
-      {
-        op: 'add_relationship',
-        element: 'element-perimeter',
-        list: 'containedElements',
-        related: 'element-api',
-      },
-    ],
-  },
-  {
-    op: 'remove_relationship',
-    edits: [
-      {
-        op: 'add_relationship',
-        element: 'element-perimeter',
-        list: 'containedElements',
-        related: 'element-api',
-      },
-      {
-        op: 'add_relationship',
-        element: 'element-perimeter',
-        list: 'containedElements',
-        related: 'element-db',
-      },
-      {
-        op: 'remove_relationship',
-        element: 'element-perimeter',
-        list: 'containedElements',
-        related: 'element-api',
-      },
-    ],
-  },
-  {
-    op: 'remove_element',
-    edits: [{ op: 'remove_element', element: 'element-note' }],
-  },
-  {
-    op: 'place_element',
-    edits: [placingStore],
-  },
-  {
-    op: 'unplace_element',
-    edits: [
-      placingStore,
-      { op: 'unplace_element', element: 'element-db', diagram: 'diagram-main' },
-    ],
-  },
-  {
-    op: 'merge_elements',
-    edits: [
-      {
-        op: 'merge_elements',
-        element: 'element-billing-zone',
-        into: 'element-perimeter',
-      },
-    ],
-  },
-  {
-    op: 'move_element',
-    edits: [
-      { op: 'move_element', element: 'element-api', offset: { x: 40, y: -20 } },
-    ],
-  },
-  {
-    op: 'resize_element',
-    edits: [
-      {
-        op: 'resize_element',
-        element: 'element-api',
-        size: { width: 220, height: 120 },
-      },
-    ],
-  },
-  {
-    op: 'set_boundary_shape',
-    edits: [
-      {
-        op: 'set_boundary_shape',
-        element: 'element-perimeter',
-        shape: {
-          kind: 'curve',
-          waypoints: [
-            { x: 280, y: 40 },
-            { x: 800, y: 60 },
-          ],
-        },
-      },
-    ],
-  },
-  {
-    op: 'rename_element',
-    edits: [
-      { op: 'rename_element', element: 'element-db', name: 'Order store' },
-    ],
-  },
-  {
-    op: 'edit_note',
-    edits: [
-      {
-        op: 'edit_note',
-        element: 'element-note',
-        text: 'Checked again after the review.',
-      },
-    ],
-  },
-  {
-    op: 'set_element_details',
-    edits: [
-      {
-        op: 'set_element_details',
-        element: 'element-db',
-        description: 'Holds every order.',
-        outOfScope: false,
-      },
-    ],
-  },
-  {
-    op: 'set_accent',
-    edits: [
-      {
-        op: 'set_accent',
-        elements: ['element-api', 'element-order-flow'],
-        accent: 's1',
-      },
-    ],
-  },
-  {
-    op: 'set_flow_waypoints',
-    edits: [
-      {
-        op: 'set_flow_waypoints',
-        element: 'element-order-flow',
-        waypoints: [
-          { x: 220, y: 150 },
-          { x: 260, y: 170 },
-        ],
-      },
-    ],
-  },
-  {
-    op: 'set_flow_direction',
-    edits: [
-      {
-        op: 'set_flow_direction',
-        element: 'element-order-flow',
-        bidirectional: true,
-      },
-    ],
-  },
-  {
-    op: 'reconnect_flow',
-    edits: [
-      {
-        op: 'reconnect_flow',
-        element: 'element-order-flow',
-        side: 'target',
-        endpoint: 'element-api',
-        anchor: 'left',
-      },
-    ],
-  },
-  {
-    op: 'set_flow_end_position',
-    edits: [
-      {
-        op: 'set_flow_end_position',
-        element: 'element-order-flow',
-        side: 'source',
-        position: { x: 60, y: 200 },
-      },
-    ],
-  },
-  {
-    op: 'reverse_flow',
-    edits: [{ op: 'reverse_flow', element: 'element-order-flow' }],
-  },
-  {
-    op: 'route_flows',
-    edits: [{ op: 'route_flows', diagram: 'diagram-main' }],
-  },
-  {
-    op: 'lay_out_diagram',
-    edits: [{ op: 'lay_out_diagram', diagram: 'diagram-main' }],
-  },
-  { op: 'add_threat', edits: [secondThreat] },
-  {
-    op: 'replace_threat',
-    edits: [
-      {
-        op: 'replace_threat',
-        threat: {
-          id: 'threat-tamper-order',
-          title: 'Order tampering between the customer and the API',
-          category: { methodology: 'STRIDE', category: 'tampering' },
-          severity: 'critical',
-          status: 'mitigated',
-          description: 'An order can be altered in transit.',
-          elements: ['element-api'],
-          appliesToModel: false,
-        },
-      },
-    ],
-  },
-  {
-    op: 'link_threat_to_model',
-    edits: [{ op: 'link_threat_to_model', threat: 'threat-tamper-order' }],
-  },
-  {
-    op: 'unlink_threat_from_model',
-    edits: [
-      { op: 'link_threat_to_model', threat: 'threat-tamper-order' },
-      {
-        op: 'detach_threat',
-        threat: 'threat-tamper-order',
-        element: 'element-api',
-      },
-      { op: 'unlink_threat_from_model', threat: 'threat-tamper-order' },
-    ],
-  },
-  {
-    op: 'remove_threat',
-    edits: [{ op: 'remove_threat', threat: 'threat-tamper-order' }],
-  },
-  {
-    op: 'attach_threat',
-    edits: [
-      {
-        op: 'attach_threat',
-        threat: 'threat-tamper-order',
-        element: 'element-db',
-      },
-    ],
-  },
-  {
-    op: 'detach_threat',
-    edits: [
-      {
-        op: 'detach_threat',
-        threat: 'threat-tamper-order',
-        element: 'element-api',
-      },
-    ],
-  },
-  {
-    op: 'set_threat_status',
-    edits: [
-      {
-        op: 'set_threat_status',
-        threat: 'threat-tamper-order',
-        status: 'mitigated',
-      },
-    ],
-  },
-  {
-    op: 'set_threat_severity',
-    edits: [
-      {
-        op: 'set_threat_severity',
-        threat: 'threat-tamper-order',
-        severity: 'critical',
-      },
-    ],
-  },
-  {
-    op: 'set_threat_category',
-    edits: [
-      {
-        op: 'set_threat_category',
-        threat: 'threat-tamper-order',
-        category: { methodology: 'LINDDUN', category: 'linking' },
-      },
-    ],
-  },
-  {
-    op: 'set_threat_details',
-    edits: [
-      {
-        op: 'set_threat_details',
-        threat: 'threat-tamper-order',
-        description: 'An order can be altered on its way to the API.',
-      },
-    ],
-  },
-  {
-    op: 'add_mitigation',
-    edits: [
-      {
-        op: 'add_mitigation',
-        mitigation: {
-          id: 'mitigation-audit-log',
-          title: 'Audit log',
-          prose: 'Record every write with the caller.',
-          status: 'proposed',
-          threats: ['threat-tamper-order'],
-        },
-      },
-    ],
-  },
-  {
-    op: 'replace_mitigation',
-    edits: [
-      {
-        op: 'replace_mitigation',
-        mitigation: {
-          id: 'mitigation-tls',
-          title: 'TLS on the order flow',
-          prose: 'Terminate TLS at the perimeter and pin the certificate.',
-          status: 'implemented',
-          threats: ['threat-tamper-order'],
-        },
-      },
-    ],
-  },
-  {
-    op: 'remove_mitigation',
-    edits: [{ op: 'remove_mitigation', mitigation: 'mitigation-tls' }],
-  },
-  {
-    op: 'link_mitigation',
-    edits: [
-      secondThreat,
-      {
-        op: 'link_mitigation',
-        mitigation: 'mitigation-tls',
-        threat: 'threat-replayed-order',
-      },
-    ],
-  },
-  {
-    op: 'unlink_mitigation',
-    edits: [
-      {
-        op: 'unlink_mitigation',
-        mitigation: 'mitigation-tls',
-        threat: 'threat-tamper-order',
-      },
-    ],
-  },
-  {
-    op: 'set_mitigation_status',
-    edits: [
-      {
-        op: 'set_mitigation_status',
-        mitigation: 'mitigation-tls',
-        status: 'implemented',
-      },
-    ],
-  },
-  {
-    op: 'set_mitigation_details',
-    edits: [
-      {
-        op: 'set_mitigation_details',
-        mitigation: 'mitigation-tls',
-        title: 'TLS with a pinned certificate',
-      },
-    ],
-  },
-  {
-    op: 'add_assumption',
-    edits: [
-      {
-        op: 'add_assumption',
-        assumption: {
-          id: 'assumption-backups',
-          prose: 'Backups are encrypted with the same key policy.',
-          threats: ['threat-tamper-order'],
-        },
-      },
-    ],
-  },
-  {
-    op: 'replace_assumption',
-    edits: [
-      {
-        op: 'replace_assumption',
-        assumption: {
-          id: 'assumption-managed-db',
-          prose: 'The order database encrypts its disks.',
-          status: 'invalidated',
-          threats: ['threat-tamper-order'],
-          appliesToModel: true,
-        },
-      },
-    ],
-  },
-  {
-    op: 'remove_assumption',
-    edits: [{ op: 'remove_assumption', assumption: 'assumption-managed-db' }],
-  },
-  {
-    op: 'link_assumption',
-    edits: [
-      secondThreat,
-      {
-        op: 'link_assumption',
-        assumption: 'assumption-managed-db',
-        threat: 'threat-replayed-order',
-      },
-    ],
-  },
-  {
-    op: 'unlink_assumption',
-    edits: [
-      {
-        op: 'unlink_assumption',
-        assumption: 'assumption-managed-db',
-        threat: 'threat-tamper-order',
-      },
-    ],
-  },
-  {
-    op: 'link_assumption_to_element',
-    edits: [
-      {
-        op: 'link_assumption_to_element',
-        assumption: 'assumption-managed-db',
-        element: 'element-db',
-      },
-    ],
-  },
-  {
-    op: 'unlink_assumption_from_element',
-    edits: [
-      {
-        op: 'link_assumption_to_element',
-        assumption: 'assumption-managed-db',
-        element: 'element-db',
-      },
-      {
-        op: 'unlink_assumption',
-        assumption: 'assumption-managed-db',
-        threat: 'threat-tamper-order',
-      },
-      {
-        op: 'unlink_assumption_from_element',
-        assumption: 'assumption-managed-db',
-        element: 'element-db',
-      },
-    ],
-  },
-  {
-    op: 'link_assumption_to_model',
-    edits: [
-      { op: 'link_assumption_to_model', assumption: 'assumption-managed-db' },
-    ],
-  },
-  {
-    op: 'unlink_assumption_from_model',
-    edits: [
-      { op: 'link_assumption_to_model', assumption: 'assumption-managed-db' },
-      {
-        op: 'unlink_assumption',
-        assumption: 'assumption-managed-db',
-        threat: 'threat-tamper-order',
-      },
-      {
-        op: 'unlink_assumption_from_model',
-        assumption: 'assumption-managed-db',
-      },
-    ],
-  },
-  {
-    op: 'set_assumption_status',
-    edits: [
-      {
-        op: 'set_assumption_status',
-        assumption: 'assumption-managed-db',
-        status: 'invalidated',
-      },
-    ],
-  },
-  {
-    op: 'set_assumption_details',
-    edits: [
-      {
-        op: 'set_assumption_details',
-        assumption: 'assumption-managed-db',
-        prose: 'The order database encrypts its disks and its backups.',
-      },
-    ],
-  },
-  {
-    op: 'add_diagram',
-    edits: [
-      { op: 'add_diagram', diagram: 'diagram-payments', title: 'Payments' },
-    ],
-  },
-  {
-    op: 'rename_diagram',
-    edits: [
-      { op: 'rename_diagram', diagram: 'diagram-main', title: 'Main flows' },
-    ],
-  },
-  {
-    op: 'remove_diagram',
-    edits: [{ op: 'remove_diagram', diagram: 'diagram-empty' }],
-  },
-  {
-    op: 'set_model_metadata',
-    edits: [
-      {
-        op: 'set_model_metadata',
-        owner: 'Jonas Lindqvist',
-        contributors: ['Alexandra de Wit', 'Jonas Lindqvist'],
-      },
-    ],
-  },
-];
-
-/**
  * One batch per op and record a `saer_change` takes, each against {@link
  * editableModel} and each changing the model: a `put` of each record kind,
- * new and held, a `remove` of each, and the drawing ops of
- * {@link editVariants}.
+ * new and held, a `remove` of each, and each drawing op.
  */
 export const changeVariants: readonly {
   readonly change: string;
@@ -931,7 +320,159 @@ export const changeVariants: readonly {
       { op: 'remove', record: 'diagram', id: 'diagram-empty' },
     ],
   },
-  ...editVariants
-    .filter(({ op }) => (drawingOps as readonly string[]).includes(op))
-    .map(({ op, edits }) => ({ change: op, changes: edits })),
+  {
+    change: 'add_relationship',
+    changes: [
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+    ],
+  },
+  {
+    change: 'remove_relationship',
+    changes: [
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+      {
+        op: 'add_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-db',
+      },
+      {
+        op: 'remove_relationship',
+        element: 'element-perimeter',
+        list: 'containedElements',
+        related: 'element-api',
+      },
+    ],
+  },
+  {
+    change: 'place_element',
+    changes: [placingStore],
+  },
+  {
+    change: 'unplace_element',
+    changes: [
+      placingStore,
+      { op: 'unplace_element', element: 'element-db', diagram: 'diagram-main' },
+    ],
+  },
+  {
+    change: 'merge_elements',
+    changes: [
+      {
+        op: 'merge_elements',
+        element: 'element-billing-zone',
+        into: 'element-perimeter',
+      },
+    ],
+  },
+  {
+    change: 'move_element',
+    changes: [
+      { op: 'move_element', element: 'element-api', offset: { x: 40, y: -20 } },
+    ],
+  },
+  {
+    change: 'resize_element',
+    changes: [
+      {
+        op: 'resize_element',
+        element: 'element-api',
+        size: { width: 220, height: 120 },
+      },
+    ],
+  },
+  {
+    change: 'set_boundary_shape',
+    changes: [
+      {
+        op: 'set_boundary_shape',
+        element: 'element-perimeter',
+        shape: {
+          kind: 'curve',
+          waypoints: [
+            { x: 280, y: 40 },
+            { x: 800, y: 60 },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    change: 'set_accent',
+    changes: [
+      {
+        op: 'set_accent',
+        elements: ['element-api', 'element-order-flow'],
+        accent: 's1',
+      },
+    ],
+  },
+  {
+    change: 'set_flow_waypoints',
+    changes: [
+      {
+        op: 'set_flow_waypoints',
+        element: 'element-order-flow',
+        waypoints: [
+          { x: 220, y: 150 },
+          { x: 260, y: 170 },
+        ],
+      },
+    ],
+  },
+  {
+    change: 'set_flow_direction',
+    changes: [
+      {
+        op: 'set_flow_direction',
+        element: 'element-order-flow',
+        bidirectional: true,
+      },
+    ],
+  },
+  {
+    change: 'reconnect_flow',
+    changes: [
+      {
+        op: 'reconnect_flow',
+        element: 'element-order-flow',
+        side: 'target',
+        endpoint: 'element-api',
+        anchor: 'left',
+      },
+    ],
+  },
+  {
+    change: 'set_flow_end_position',
+    changes: [
+      {
+        op: 'set_flow_end_position',
+        element: 'element-order-flow',
+        side: 'source',
+        position: { x: 60, y: 200 },
+      },
+    ],
+  },
+  {
+    change: 'reverse_flow',
+    changes: [{ op: 'reverse_flow', element: 'element-order-flow' }],
+  },
+  {
+    change: 'route_flows',
+    changes: [{ op: 'route_flows', diagram: 'diagram-main' }],
+  },
+  {
+    change: 'lay_out_diagram',
+    changes: [{ op: 'lay_out_diagram', diagram: 'diagram-main' }],
+  },
 ];

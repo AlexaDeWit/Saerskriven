@@ -31,9 +31,13 @@ import {
   readChanges,
 } from './change.js';
 import {
+  changedDrawings,
+  changedDrawingSchema,
+  type ChangedDrawing,
+} from './changed-drawings.js';
+import {
   applySteps,
   mergeReportSchema,
-  modelEditSchema,
   renderRefusedEdit,
   type EditStep,
   type MergeReport,
@@ -61,28 +65,6 @@ import {
   type ReadModelFile,
 } from './workspace.js';
 
-export const editArgumentsSchema = revisionArgumentSchema.extend({
-  edits: z
-    .array(modelEditSchema)
-    .min(1)
-    .describe(
-      'The edits to apply, in order. The batch is all or nothing: the first edit the model refuses stops it and nothing is written.',
-    ),
-  dropUndeclared: z
-    .boolean()
-    .default(false)
-    .describe(
-      'Whether to write a file holding what this version of saer cannot read, a key the wire schema does not declare or an accent value the model has no key for, dropping it. Left false, such a file is refused and nothing is written.',
-    ),
-  report: divergenceReportSchema
-    .default('kinds')
-    .describe(
-      '`full` lists each divergence of the write, not one line per kind.',
-    ),
-});
-
-export type EditArguments = z.infer<typeof editArgumentsSchema>;
-
 export const editResultSchema = writeReportSchema.extend({
   applied: z.int().positive(),
   culled: z
@@ -105,6 +87,12 @@ export const editResultSchema = writeReportSchema.extend({
     .describe(
       'Each `merge_elements` edit of the batch, in order: the element merged, the element kept, the diagrams whose drawing of the merged element moved onto the kept one or was dropped where the kept one was already drawn, and the threats, assumptions and flows that moved with it.',
     ),
+  drawings: z
+    .array(changedDrawingSchema)
+    .optional()
+    .describe(
+      'The diagrams the batch redrew, each with the drawing problems it has now, which saer_report `coverage` with section `drawing` lists. Absent where it redrew none.',
+    ),
   movedToVersion3: z
     .boolean()
     .describe(
@@ -121,19 +109,6 @@ export const editOutputSchema = editResultSchema.extend({
 
 export type EditResult = z.infer<typeof editResultSchema>;
 
-/** Validate the revision and batch, then check the revision again before replacement. */
-export function editModel(
-  workspace: ModelWorkspace,
-  args: EditArguments,
-): Result.Result<EditResult, readonly string[]> {
-  return writtenBatch(
-    workspace,
-    args,
-    args.edits.map((edit) => () => Result.succeed([edit])),
-    'edit',
-  );
-}
-
 export const changeArgumentsSchema = revisionArgumentSchema.extend({
   changes: z
     .array(advertisedChangeSchema)
@@ -141,42 +116,48 @@ export const changeArgumentsSchema = revisionArgumentSchema.extend({
     .describe(
       'The changes to apply, in order, each `{op, ...fields}`. All or nothing.',
     ),
-  dropUndeclared: editArgumentsSchema.shape.dropUndeclared.describe(
-    'Drop keys or accents this saer cannot read, rather than refuse the file.',
-  ),
-  report: editArgumentsSchema.shape.report,
+  dropUndeclared: z
+    .boolean()
+    .default(false)
+    .describe(
+      'Drop keys or accents this saer cannot read, rather than refuse the file.',
+    ),
+  report: divergenceReportSchema
+    .default('kinds')
+    .describe(
+      '`full` lists each divergence of the write, not one line per kind.',
+    ),
 });
 
 export type ChangeArguments = z.infer<typeof changeArgumentsSchema>;
 
 /**
- * {@link editModel} for a `saer_change` batch: each change read by the full
- * schema of its op, then applied as the edits it stands for against the
- * model the changes before it left.
+ * A `saer_change` batch: each change read by the full schema of its op, then
+ * applied as the edits it stands for against the model the changes before it
+ * left.
  */
 export function changeModel(
   workspace: ModelWorkspace,
   args: ChangeArguments,
 ): Result.Result<EditResult, readonly string[]> {
   return Result.flatMap(readChanges(args.changes), (changes) =>
-    writtenBatch(workspace, args, changeSteps(changes), 'change', (index) => {
+    writtenBatch(workspace, args, changeSteps(changes), (index) => {
       const item = args.changes[index];
       return item === undefined ? 'change' : describedOp(item);
     }),
   );
 }
 
-function writtenBatch(
+/**
+ * The file with a batch of steps applied and written. The revision is checked
+ * before the batch, and again before the file is replaced. `opAt` names the
+ * op of a step in a refusal.
+ */
+export function writtenBatch(
   workspace: ModelWorkspace,
-  args: {
-    readonly file?: string | undefined;
-    readonly revision: string;
-    readonly dropUndeclared: boolean;
-    readonly report: DivergenceReport;
-  },
+  args: Omit<ChangeArguments, 'changes'>,
   steps: readonly EditStep[],
-  noun: 'edit' | 'change',
-  opAt?: (index: number) => string,
+  opAt: (index: number) => string,
 ): Result.Result<EditResult, readonly string[]> {
   return pipe(
     namedFile(workspace, args.file),
@@ -201,7 +182,7 @@ function writtenBatch(
     ),
     Result.flatMap(({ read, dropped }) =>
       Result.mapBoth(applySteps(read.read.model, steps), {
-        onFailure: (refused) => renderRefusedEdit(refused, noun, opAt),
+        onFailure: (refused) => renderRefusedEdit(refused, opAt),
         onSuccess: (batch) => ({ read, batch, dropped }),
       }),
     ),
@@ -218,6 +199,7 @@ function writtenBatch(
         culledThreats: [...batch.culledThreats],
         merged: [...batch.merged],
         dropped: [...dropped],
+        ...redrawn(read.read.model, batch.model),
         movedToVersion3: movedToVersion3(read.read, batch.model),
       }),
     ),
@@ -244,11 +226,21 @@ export function renderEdit(result: EditResult): readonly string[] {
     ...(result.dropped.length === 0
       ? ['Nothing dropped.']
       : divergenceLines(result.dropped)),
+    ...(result.drawings ?? []).map(drawingLine),
     ...renderWriteReport(result),
     ...(groupsAny(result.divergences)
       ? ['To list each one, a change takes `report` `full`.']
       : []),
   ];
+}
+
+function redrawn(before: Model, after: Model): Pick<EditResult, 'drawings'> {
+  const drawings = changedDrawings(before, after);
+  return drawings.length === 0 ? {} : { drawings: [...drawings] };
+}
+
+function drawingLine({ diagram, problems }: ChangedDrawing): string {
+  return `drawing problems on ${quotedForTerminal(diagram)}: ${String(problems)}${problems === 0 ? '' : ' (saer_report `coverage` with section `drawing` lists them)'}`;
 }
 
 function mergedLine(merge: MergeReport): string {
@@ -326,6 +318,7 @@ function saved(
     | 'culledThreats'
     | 'merged'
     | 'dropped'
+    | 'drawings'
     | 'movedToVersion3'
   >,
 ): Result.Result<EditResult, readonly string[]> {

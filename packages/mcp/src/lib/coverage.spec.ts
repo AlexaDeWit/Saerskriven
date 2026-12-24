@@ -28,7 +28,8 @@ const reading = answerOf(readNamed(workspace, undefined));
 const { model } = reading;
 
 const placedIds = (section: 'unanalyzed' | 'perElement') =>
-  answerOf(coverage(workspace, { section }))[section].map((row) => row.id);
+  answerOf(coverage(workspace, { section }))[section]?.map((row) => row.id) ??
+  [];
 
 describe('the summary the coverage report answers with', () => {
   it('counts the drawn elements no threat references', () => {
@@ -59,21 +60,21 @@ describe('the summary the coverage report answers with', () => {
       0,
     );
     expect(reported.summary.drawingProblems).toBe(total);
-    expect(reported.diagrams.map(({ id }) => id)).toEqual(
+    expect(reported.diagrams?.map(({ id }) => id)).toEqual(
       model.diagrams.map(({ id }) => id),
     );
     expect(
-      reported.diagrams.reduce((sum, one) => sum + one.drawingProblems, 0),
+      reported.diagrams?.reduce((sum, one) => sum + one.drawingProblems, 0),
     ).toBe(total);
   });
 
   it('lists no section where none was asked for', () => {
     expect(reported.section).toBeUndefined();
-    expect([
-      reported.unanalyzed,
-      reported.perElement,
-      reported.drawing.overlapping,
-    ]).toEqual([[], [], []]);
+    expect(Object.keys(reported)).not.toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^(?:unanalyzed|perElement|drawing)$/u),
+      ]),
+    );
   });
 
   it('opens its text with the file, the format and the revision', () => {
@@ -98,9 +99,9 @@ describe('a section of the coverage report', () => {
   it('counts the threats of every element across every diagram', () => {
     expect(
       new Map(
-        answerOf(coverage(workspace, { section: 'perElement' })).perElement.map(
-          (row) => [row.id, row.threats],
-        ),
+        answerOf(
+          coverage(workspace, { section: 'perElement' }),
+        ).perElement?.map((row) => [row.id, row.threats]),
       ),
     ).toEqual(threatCountByElement(model));
   });
@@ -111,12 +112,21 @@ describe('a section of the coverage report', () => {
     ).toEqual(drawingChecks(model));
   });
 
+  it('carries the section asked for and no other list', () => {
+    const only = answerOf(coverage(workspace, { section: 'drawing' }));
+    expect([only.diagrams, only.unanalyzed, only.perElement]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('lists each element once, with every diagram it is on', () => {
     const shared = answerOf(coverage(sharedTree(), { section: 'perElement' }));
-    const ids = shared.perElement.map(({ id }) => id);
+    const ids = shared.perElement?.map(({ id }) => id);
     expect(ids).toEqual([...new Set(ids)]);
     expect(
-      shared.perElement.find(({ id }) => id === 'payments-api')?.diagrams,
+      shared.perElement?.find(({ id }) => id === 'payments-api')?.diagrams,
     ).toEqual(['overview', 'payments']);
   });
 });
@@ -131,7 +141,7 @@ describe('the coverage report narrowed to one diagram', () => {
     );
     const payments = shared.diagrams.filter(({ id }) => id === 'payments');
     expect(scoped.diagram).toBe('payments');
-    expect(scoped.perElement.map(({ id }) => id)).toEqual(
+    expect(scoped.perElement?.map(({ id }) => id)).toEqual(
       payments.flatMap(({ placements }) =>
         placements.map(({ element }) => element),
       ),
@@ -141,7 +151,7 @@ describe('the coverage report narrowed to one diagram', () => {
         ({ status }) => status === 'open',
       ).length,
     );
-    expect(scoped.diagrams).toEqual([]);
+    expect(scoped.diagrams).toBeUndefined();
   });
 
   it('refuses a diagram the model does not hold', () => {
@@ -165,7 +175,7 @@ describe('the coverage report of a model of many systems', () => {
       }),
     );
     expect(next.counts.offset).toBe(all.counts.returned);
-    expect(next.perElement[0]?.id).not.toBe(all.perElement[0]?.id);
+    expect(next.perElement?.[0]?.id).not.toBe(all.perElement?.[0]?.id);
     expect(renderCoverage(all).at(-1)).toBe(
       `rows: ${String(all.counts.returned)} of ${String(all.counts.matched)}, from offset 0. Call saer_report \`coverage\` with \`offset\` ${String(all.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
     );
@@ -179,7 +189,7 @@ describe('an element only an assumption links', () => {
     );
     const listed = answerOf(
       coverage(native, { section: 'unanalyzed' }),
-    ).unanalyzed.map(({ id }) => id);
+    ).unanalyzed?.map(({ id }) => id);
     expect(listed).toContain('store-archive');
   });
 });

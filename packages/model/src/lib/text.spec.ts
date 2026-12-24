@@ -1,7 +1,7 @@
 import { Result } from 'effect';
 import { softHyphen } from '../fixtures.js';
 import { issuesOf, seededModel, validModelFixture } from './model.fixtures.js';
-import { excerpt, firstRefusedCharacter } from './text.js';
+import { excerpt, firstRefusedCharacter, openingWords } from './text.js';
 
 const zeroWidthNonJoiner = '\u200C';
 
@@ -300,5 +300,21 @@ describe('excerpt', () => {
     const family = '👩‍👩‍👧';
     expect(excerpt(family.repeat(3), 3)).toBe(family.repeat(3));
     expect(excerpt(family.repeat(4), 3)).toBe(`${family.repeat(2)}…`);
+  });
+});
+
+describe('openingWords', () => {
+  it('cuts a longer text at the end of a word', () => {
+    expect(openingWords('Callers never share a key', 17)).toBe(
+      'Callers never…',
+    );
+  });
+
+  it('keeps a text within its bound whole, one ending on an ellipsis included', () => {
+    expect(openingWords('Callers never…', 17)).toBe('Callers never…');
+  });
+
+  it('cuts inside a word that leaves less than half of the bound before it', () => {
+    expect(openingWords('See Callersnevershareakey', 12)).toBe('See Callers…');
   });
 });

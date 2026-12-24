@@ -1,4 +1,6 @@
-import { committedText } from '@saerskriven/model/fixtures';
+import { saerskrivenYamlCodec } from '@saerskriven/formats';
+import { committedText, parsedFixture } from '@saerskriven/model/fixtures';
+import { editableModel } from './edit.fixtures.js';
 import {
   answerOf,
   crowdedRecords,
@@ -130,6 +132,49 @@ const proseOf = (format: 'concise' | 'detailed') =>
   search({ threat: '1', response_format: format }).records.map(
     ({ kind, prose }) => `${kind} ${prose ?? 'none'}`,
   );
+
+describe('the row of a mitigation with no title', () => {
+  const [held] = editableModel.mitigations;
+  const untitled = treeHolding(
+    saerskrivenYamlCodec.write(
+      parsedFixture({
+        ...editableModel,
+        mitigations: [
+          held,
+          {
+            ...held,
+            id: 'mitigation-untitled',
+            title: '',
+            prose:
+              'The payment service keeps an append-only log of every order it takes, signed with a key that the operators cannot read.',
+          },
+          { ...held, id: 'mitigation-bare', title: '', prose: '' },
+        ],
+      }),
+    ).output,
+  );
+  const found = (format: 'concise' | 'detailed') =>
+    answerOf(
+      searchRecords(untitled, { kind: 'mitigation', response_format: format }),
+    );
+  const openings = (format: 'concise' | 'detailed') =>
+    found(format).records.map((row) => 'opening' in row && row.opening);
+
+  it('carries the opening words of its prose, cut at a word, in a concise read alone', () => {
+    expect(openings('concise')).toEqual([
+      false,
+      'The payment service keeps an append-only log of every order it takes, signed with a key that the…',
+      false,
+    ]);
+    expect(openings('detailed')).toEqual([false, false, false]);
+  });
+
+  it('says in its text that the words are no title', () => {
+    expect(renderRecordSearch(found('concise'))).toContain(
+      '  mitigation "mitigation-untitled" (proposed, untitled): The payment service keeps an append-only log of every order it takes, signed with a key that the…',
+    );
+  });
+});
 
 describe('the text of a record search', () => {
   it('names each record, its text, its links, and the records linked to nothing', () => {

@@ -215,11 +215,15 @@ The outline is one row per diagram: its id and title, its elements by kind
 many of its elements another diagram draws too (`shared`). It is paged at 50
 diagrams with `offset`, and `diagramCounts` says where a page stands. Named by
 its id or exact title, `diagram` outlines that diagram alone with its trust
-boundaries (`boundaries`), each with its shape and how many elements it holds
-and flows cross it, paged at 50 with `offset` (`boundaryCounts`), and the
-coverage summary then counts that diagram alone. A box boundary holds the
-actors, processes, stores and notes drawn wholly inside its box, and the
-flows whose ends both lie inside it: an end on a node counts where the box
+boundaries (`boundaries`), each with its shape, the ids of what it holds
+(`holds`, flows included) and of the flows that cross it (`crosses`), paged at
+50 with `offset` (`boundaryCounts`). Each list stops at 50 ids, and
+`holdsCount` or `crossesCount` then says how many there are, which `saer_get`
+on the boundary pages through. The coverage summary then counts that diagram
+alone, and the result leaves out the description, owner, contributors,
+assumptions and totals, which the overview of the model gives. A box boundary
+holds the actors, processes, stores and notes drawn wholly inside its box, and
+the flows whose ends both lie inside it: an end on a node counts where the box
 holds that node, and any other end by its point. A flow crosses a box when
 one of its ends lies inside and the other does not, or when its route runs
 through the box with neither end inside. A curve has no inside, so it holds
@@ -239,21 +243,22 @@ result carries `type` and the matches under the key of the same name.
 A search of `elements` takes `element`, `elements`, `diagram`, `kind`, `tag`,
 `touches`, `within`, `crosses` and `query`, and carries the element id, the
 diagram the row draws it from (`diagram`), every diagram it is on
-(`diagrams`), its kind, its name, whether it is out of scope (`outOfScope`),
-its `accent` where it holds one, its `tags` where it carries any, and how many
-threats reference it. An element on more than one diagram is one match, drawn
-as the first diagram the search covers draws it, and its text line names the
-others, as in `diagram overview, also on payments`. Pass `diagram` for its
-accent and geometry on another. A flow left unlabelled keeps its stored
-`name` and adds `namedFromEnds`, which names it from its ends:
+where there are several (`diagrams`), its kind, its name, whether it is out of
+scope (`outOfScope`), its `accent` where it holds one, its `tags` where it
+carries any, and how many threats reference it. An element on more than one
+diagram is one match, drawn as the first diagram the search covers draws it,
+and its text line names the others, as in
+`diagram overview, also on payments`. Pass `diagram` for its accent and
+geometry on another. A flow left unlabelled keeps its stored `name` and adds
+`namedFromEnds`, which names it from its ends:
 `Flow from Shopper to Web shop`, `Flow between Shopper and Web shop` for a
 flow that runs both ways, `a free point` for an end attached to nothing, and
-the element's id for an end whose name is empty or white space alone. Its
-text line shows that name. Every element row carries it the same way: the
-rows of the `coverage` report, the elements `saer_get` lists for a threat,
-and the element the `stride_pass` prompt lays out. Each of those rows names an
-element once and carries `diagrams` and the `accent` too, and its text line
-names them.
+the element's id for an end whose name is empty or white space alone. Its text
+line shows that name. Every element row carries it the same way: the rows of
+the `coverage` report, the elements `saer_get` lists for a threat, and the
+element the `stride_pass` prompt lays out. Each of those rows names an element
+once and carries the `accent` too, and `diagrams` where the element is on
+several, and its text line names them.
 
 A search of `threats` takes `status`, `severity`, `category`, `diagram`,
 `element`, `elements`, `tag`, `within` and `query`, and carries the threat
@@ -272,9 +277,11 @@ with `linkCount` where an element or a threat holds links, and `detailed` adds
 the complete model record, including an element's description, links,
 out-of-scope reason, geometry, flow direction, security facts and declared
 relationships, or a threat's prose, its `links` and the mitigation and
-assumption records linked to it. Use `element` for an exact element-id
-lookup. Element queries also search ids, protocol, privilege level and
-declared relationship ids.
+assumption records linked to it. A page of detailed threats gives each record
+in full once, on the first threat that carries it, and a later threat names it
+by id under `mitigationsAbove` or `assumptionsAbove`. Use `element` for an
+exact element-id lookup. Element queries also search ids, protocol, privilege
+level and declared relationship ids.
 
 The structural filters match exact ids, where `query` matches a substring and
 so finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several
@@ -293,17 +300,19 @@ including a record linked to nothing, which no other tool shows. It takes
 `unlinked` and `query`, and carries the record kind and id, its status, the
 ids of the threats it links, the ids of the elements an assumption links, a
 mitigation's title or an assumption's prose, whether an assumption applies to
-the model (`appliesToModel`), and `unlinked`, true where the record is linked
-to nothing. A mitigation's links are its threat links, and an assumption's are
-its threat links, its element links and its model link, so `unlinked: true`
-keeps a mitigation linking no threat and an assumption linking no threat and
-no element that does not apply to the model, and `unlinked: false` keeps the
-rest. `element` keeps the assumptions linking that element id, and an id no
-element carries matches nothing. `threat` names a threat by id or number, as
-`saer_get` takes it, and a threat the model does not hold is refused. A
-`status` belongs to one kind, so it keeps records of that kind alone. `query`
-looks in the title and the prose. The matches come mitigations first, then
-assumptions, each in register order. `concise` carries no mitigation prose and
+the model (`appliesToModel`), and `unlinked`, given as true where the record
+is linked to nothing. A mitigation's links are its threat links, and an
+assumption's are its threat links, its element links and its model link, so
+`unlinked: true` keeps a mitigation linking no threat and an assumption
+linking no threat and no element that does not apply to the model, and
+`unlinked: false` keeps the rest. `element` keeps the assumptions linking that
+element id, and an id no element carries matches nothing. `threat` names a
+threat by id or number, as `saer_get` takes it, and a threat the model does
+not hold is refused. A `status` belongs to one kind, so it keeps records of
+that kind alone. `query` looks in the title and the prose. The matches come
+mitigations first, then assumptions, each in register order. `concise` carries
+no mitigation prose, gives the first words of it as `opening` where the
+mitigation has no title, as one read from a Threat Dragon file never has, and
 counts a record's links in `linkCount`, and `detailed` adds the prose and the
 links themselves, so an assumption row differs only in its links.
 
@@ -355,7 +364,7 @@ stop at a quarter of the read budget, where `saer_find` with `type` `records`
 and `element` reads on (`assumptionCounts`). The `stride_pass` prompt finds an
 element's flows and the stores they reach with the same code. `diagram`,
 `depth` and `offset` shape an element's read alone, and a read of any other
-record leaves them unused.
+record refuses them, naming them.
 
 A mitigation or an assumption comes back in full under `records`, as a search
 of records with `response_format` `detailed` carries it: its prose and its
@@ -374,25 +383,26 @@ drawing problems, and the same counts for each diagram (`diagrams`).
 name the model does not hold is refused. `section` lists one part, paged with
 `offset`: `unanalyzed`, the elements no threat references, whether or not an
 assumption links them; `perElement`, the count of threats recorded against
-every drawn element; and `drawing`. The open threats themselves are a search:
-`saer_find` with `type` `threats` and `status` `open`.
-The `drawing` section reports what makes each diagram hard to read, as the
-studio lays it out, so an agent placing elements by coordinates can check a
-drawing without rendering it: two actors, processes, stores or notes whose
-boxes overlap (`overlapping`), a flow whose drawn route runs through the box
-of one that is not one of its ends (`crossed`), an element a box boundary
-lists under `containedElements` that the same diagram draws outside the box
-(`outside`), two flows whose drawn routes cross, touch or run along each other
-anywhere but at a point where both end and the stretch they run together from
-it before they part (`flowCrossings`), and a flow's label over another flow's
-label or over the box of an actor, process, store or note that is not one of
-the flow's ends (`labelOverlaps`). Boxes that only touch, and a route that
-runs along an edge, are no problem, and a curve boundary has no inside to
-check. Each element is checked by its bounding box, so a process, which the
-studio draws as an ellipse, can be reported where a flow or another box only
-meets a corner of its box. A drawing problem leaves the file valid, so
-`saer validate` and the `divergences` report do not report them, and the
-studio, which shows the drawing itself, does not either.
+every drawn element; and `drawing`. The result carries the list asked for and
+none of the others. The open threats themselves are a search: `saer_find` with
+`type` `threats` and `status` `open`. The `drawing` section reports what makes
+each diagram hard to read, as the studio lays it out, so an agent placing
+elements by coordinates can check a drawing without rendering it: two actors,
+processes, stores or notes whose boxes overlap (`overlapping`), a flow whose
+drawn route runs through the box of one that is not one of its ends
+(`crossed`), an element a box boundary lists under `containedElements` that
+the same diagram draws outside the box (`outside`), two flows whose drawn
+routes cross, touch or run along each other anywhere but at a point where both
+end and the stretch they run together from it before they part
+(`flowCrossings`), and a flow's label over another flow's label or over the
+box of an actor, process, store or note that is not one of the flow's ends
+(`labelOverlaps`). Boxes that only touch, and a route that runs along an edge,
+are no problem, and a curve boundary has no inside to check. Each element is
+checked by its bounding box, so a process, which the studio draws as an
+ellipse, can be reported where a flow or another box only meets a corner of
+its box. A drawing problem leaves the file valid, so `saer validate` and the
+`divergences` report do not report them, and the studio, which shows the
+drawing itself, does not either.
 
 The `register` report carries the Markdown register, which with no filter is
 the document `saer render --format md` writes. `diagram`, `element`,
@@ -464,27 +474,27 @@ agent pays for in tokens, and the output schemas cost only bytes on the wire.
 
 Grouping the tools into eight, from the thirteen of v0.11.0 and two added since,
 took the names,
-descriptions and input schemas from 86,208 bytes to 11,720, about 3,000
+descriptions and input schemas from 86,208 bytes to under 12,000, about 3,000
 tokens. `saer_change` advertises a change as its `op` and, for a `put` or a
 `remove`, its `record`, and nothing more. The call reads each change by the
-full schema of its op, and `saer_change_help` gives an agent that schema and
-the rules of the change for the topics it names. So the fields of a kind of
-change reach the agent's context only when it is about to make one: a host
-that loads a tool's schema only when the agent reaches for the tool, as
-Claude Code can, loads the small schema of `saer_change`, and then the help
-topics the agent asks for.
+full schema of its op, and `saer_change_help` gives an agent the fields of
+that schema and the rules of the change for the topics it names. So the fields
+of a kind of change reach the agent's context only when it is about to make
+one: a host that loads a tool's schema only when the agent reaches for the
+tool, as Claude Code can, loads the small schema of `saer_change`, and then
+the help topics the agent asks for.
 
-The schemas `tools/list` advertises, and the fields `saer_change_help` gives,
-leave out what they would restate: `$schema`, since 2020-12 is the protocol's
-default dialect, the bound of 1,000,000 on every coordinate and size, which no
-drawing reaches, and a description repeated word for word within one schema,
-kept where it first appears. The server still checks every argument against
-the whole schema, so a coordinate past the bound is refused, naming it. The
-output schemas of `saer_overview` and `saer_report`, and the `dropped` list of
-`saer_change`, do not spell out each divergence code: a host is told a
-divergence's `code` and that its facts follow it, and the result's text words
-each one in full. What a write reports otherwise is a `code`, a `count` and a
-`text` ([what a write reports](#what-a-write-reports)).
+The schemas `tools/list` advertises leave out what they would restate:
+`$schema`, since 2020-12 is the protocol's default dialect, the bound of
+1,000,000 on every coordinate and size, which no drawing reaches, the bound
+every whole number has in JSON, and a description repeated word for word
+within one schema, kept where it first appears. The server still checks every
+argument against the whole schema, so a coordinate past the bound is refused,
+naming it. The output schemas of `saer_overview` and `saer_report`, and the
+`dropped` list of `saer_change`, do not spell out each divergence code: a host
+is told a divergence's `code` and that its facts follow it, and the result's
+text words each one in full. What a write reports otherwise is a `code`, a
+`count` and a `text` ([what a write reports](#what-a-write-reports)).
 
 A spec holds the whole `tools/list`, output schemas included, within 110,000
 bytes, and the names, descriptions and input schemas within 12,000, about
@@ -550,6 +560,14 @@ attachment goes, and a threat the file already held with no reference stays.
 `culled` and `culledThreats` list, once each, what the file held before the
 batch that the batch culled, and leave out what a `remove` deleted and what
 the batch added.
+A batch that redrew a diagram names it under `drawings` with how many drawing
+problems it has now, which the `coverage` report lists with section `drawing`.
+A diagram counts as redrawn where an element, a line, a label or a text on it
+moved, changed or went, or where a box boundary lists other elements of it
+under `containedElements`. A threat can do this: its badge widens a flow's
+label, and a badge on an element, like the frame of an out-of-scope note, can
+push a label aside. An accent, a mark or a badge that moves nothing does not
+count.
 
 A reference may name an element or a threat that a later change of the same
 batch adds (a flow's end is not such a reference: it attaches only to an
@@ -653,19 +671,24 @@ or one relationship list (`place_element`, `unplace_element`,
 `add_relationship` and `remove_relationship`). A field the op does not take
 is refused, naming it, rather than dropped, so a misspelt field never reads
 as a change that did nothing, and so is a field of an element of another kind,
-such as `isEncrypted` on a process. A put of a held element that changes
-nothing is refused, as is a `diagram` on one that no `accent`, `shape` or
-`waypoints` of the put uses. A refusal names the change's index and its op, and the refusal of a change that does not fit its fields names the
-`saer_change_help` topic that gives them.
+such as `isEncrypted` on a process. A put of a held record or of the metadata
+that names no field to change is refused, as is a `diagram` on a held element
+that no `accent`, `shape` or `waypoints` of the put uses. A refusal names the
+change's index and its op, and the refusal of a change that does not fit its
+fields names the `saer_change_help` topic that gives them.
 
 `saer_change_help` takes `topics`, any of the six records a `put` writes
 (`element`, `threat`, `mitigation`, `assumption`, `diagram` and `metadata`),
 `remove`, and the sixteen drawing ops, and answers with each topic's rules in
-a few sentences and its fields as a JSON Schema. It reads no file, and it
-refuses topics whose answer would pass the read budget, naming the first of
-them that fit in one ([how long a result is](#how-long-a-result-is)). The
-description of `saer_change` tells an agent to call it before its first
-change of a kind ([what the catalogue costs](#what-the-catalogue-costs-an-agent)).
+a few sentences and its fields as a type in the manner of TypeScript, which
+says what a JSON Schema would in a fraction of its size. Fields that share
+a type are written together, `x, y: number`, and a bound stands in a comment
+after its type, on the length where the type is a string or a list. The fields
+of an element that only some kinds take follow the rest, under the kinds that
+take them. A rule that several topics share is said once in an answer. It
+reads no file, and every topic together fits in one result. The description of
+`saer_change` tells an agent to call it before its first change of a kind
+([what the catalogue costs](#what-the-catalogue-costs-an-agent)).
 
 #### Put and remove
 

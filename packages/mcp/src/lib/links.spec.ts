@@ -161,7 +161,7 @@ describe('the links a read carries', () => {
     ]);
     expect(
       inspection.result.kind === 'inspected'
-        ? inspection.result.assumptions.map((row) => 'links' in row)
+        ? inspection.result.assumptions?.map((row) => 'links' in row)
         : [],
     ).toEqual([false]);
     const text = renderInspection(inspection).join('\n');
