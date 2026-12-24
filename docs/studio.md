@@ -362,10 +362,10 @@ next and previous diagram while the model has more than one.
 
 A model of several diagrams also offers **Move diagram up**, **Move diagram
 down** and **Delete diagram**, on the one on screen. The menu stays open after
-a move. Deleting a diagram that draws something asks first, on the same menu
-item, naming what leaves the model with it: the elements only that diagram
-draws, and the threats that apply to nothing else. An element another diagram
-draws stays there. One Undo brings the diagram back with all of it.
+a move. Where an element would leave the model with the diagram, deleting asks
+first, on the same menu item, and counts what would go: the elements only that
+diagram draws, and the threats that apply to nothing else. An element another
+diagram draws stays there. One Undo brings the diagram back with all of it.
 
 ## Placing elements
 

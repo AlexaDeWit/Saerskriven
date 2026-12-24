@@ -164,9 +164,10 @@ describe('why a read produced nothing', () => {
   });
 
   it('names the format an import converts where the root names one', () => {
-    const [otm, tmbom] = [
+    const [otm, tmbom, other] = [
       'otmVersion: 0.2.0\n',
-      '{"$schema": "https://example.com/tm.json"}',
+      '{"$schema": "https://github.com/OWASP/www-project-threat-model-library/blob/v9.0.0/threat-model.schema.json"}',
+      '{"$schema": "https://json.schemastore.org/tsconfig"}',
     ].map((text) =>
       Result.match(readAnyFormat(text), {
         onFailure: renderReadFailure,
@@ -175,6 +176,7 @@ describe('why a read produced nothing', () => {
     );
     expect(otm?.join('\n')).toContain('an OTM document');
     expect(tmbom?.join('\n')).toContain('a TM-BOM document');
+    expect(other?.join('\n')).not.toContain('TM-BOM');
   });
 
   it('gives the id of the record an issue is in, beside its path', () => {

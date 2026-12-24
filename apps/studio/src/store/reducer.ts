@@ -360,9 +360,9 @@ function addedDiagram(
 
 function onNamedDiagram(state: State): State {
   const shown = activeDiagramId(state);
-  return state.activeDiagram === undefined && shown !== undefined
-    ? { ...state, activeDiagram: shown }
-    : state;
+  return shown === undefined || shown === state.activeDiagram
+    ? state
+    : { ...state, activeDiagram: shown };
 }
 
 function deletedDiagram(
@@ -486,16 +486,16 @@ function foldedEdits<Item>(
 
 function followed(state: State, synced: SyncedState): State {
   const { present, past, future, saved, file, recoveryCurrent } = synced;
+  const named = onNamedDiagram(state);
   return {
-    ...state,
-    activeDiagram: onNamedDiagram(state).activeDiagram,
+    ...named,
     present,
     past,
     future,
     saved,
     file,
     recoveryCurrent,
-    ...onScreen(state, present, false),
+    ...onScreen(named, present, false),
     lastFailure: undefined,
   };
 }

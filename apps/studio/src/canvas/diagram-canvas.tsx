@@ -88,8 +88,7 @@ import { PlacementPreview } from './placement-preview.js';
 import { usePlacement } from './placement.js';
 import { currentTool } from './tools.js';
 import { FitOnOpen } from './view-commands.js';
-import { usePaneCover } from './viewport.js';
-import { zoomLimits } from './viewport.js';
+import { usePaneCover, zoomLimits } from './viewport.js';
 import { useZoomKeyHeld } from './zoom-key.js';
 import { ZoomCluster } from './zoom-cluster.js';
 import {

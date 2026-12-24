@@ -8,8 +8,8 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
   'diagram-shown': 'Affichage de « {title} ».',
   'diagram-added': '« {title} » ajouté.',
   'diagram-renamed': 'Diagramme renommé en « {title} ».',
-  'diagram-moved': '« {title} » déplacé, maintenant {place} sur {count}.',
-  'diagram-removed': 'Diagramme « {title} » supprimé.',
+  'diagram-moved': '« {title} » déplacé, maintenant {place} sur {count}.',
+  'diagram-removed': 'Diagramme « {title} » supprimé.',
   'selection-cleared': 'Sélection effacée.',
   'geometry-updated': 'Position et taille mises à jour.',
   'geometry-invalid':

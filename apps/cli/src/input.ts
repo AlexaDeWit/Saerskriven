@@ -3,6 +3,7 @@ import {
   escapedForTerminal,
   exceededReadLimit,
   hasDiverged,
+  quotedForTerminal,
   readAnyFormat,
   readOrImport,
   renderDivergences,
@@ -93,7 +94,7 @@ function describeReadFailure(
     ...(DetectionFailure.$is('NoFormatClaimed')(failure) &&
     failure.importable !== undefined
       ? [
-          `Convert it first: saer convert ${escapedForTerminal(file)} --to saerskriven-yaml --out <new file>`,
+          `Convert it first: saer convert ${/\s/u.test(file) ? quotedForTerminal(file) : escapedForTerminal(file)} --to saerskriven-yaml --out <new file>`,
         ]
       : []),
   );

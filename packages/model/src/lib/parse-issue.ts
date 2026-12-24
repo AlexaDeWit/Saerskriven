@@ -226,7 +226,8 @@ const longestRecordId = 128;
 
 /**
  * The id of the innermost record below the root of `given` that `path` leads
- * through or to: an object with a text under `id`, or a diagram's placement,
+ * through or to: an object with a text or a number under `id`, or a diagram's
+ * placement,
  * which goes by the id of the element it draws. Nothing where there is none,
  * where the path is the id itself, which the issue is then about, and where
  * the id is longer than 128 characters.
@@ -245,8 +246,8 @@ export function recordIdAt(
     const id = keyed(value)
       ? value[path[index - 1] === 'placements' ? 'element' : 'id']
       : undefined;
-    if (typeof id === 'string' && id !== '') {
-      innermost = id;
+    if ((typeof id === 'string' && id !== '') || typeof id === 'number') {
+      innermost = String(id);
     }
   }
   return innermost !== undefined && innermost.length <= longestRecordId

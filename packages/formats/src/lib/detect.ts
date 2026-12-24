@@ -95,22 +95,46 @@ export const DetectionFailure = Data.taggedEnum<DetectionFailure>();
 export function readAnyFormat(
   text: string,
 ): Result.Result<DetectedRead, ReadFailure | DetectionFailure> {
-  for (const entry of registry) {
-    const answer = entry.read(text);
-    if (answer !== undefined) {
-      return answer;
-    }
-  }
-  const importable = Result.match(parseYaml(text), {
-    onFailure: () => undefined,
-    onSuccess: importFormatNamed,
-  });
+  return readOrElse(text, (importable) => noFormatClaimed(importable?.format));
+}
+
+/** The failure of a text no codec claims, with the import format it names. */
+export function noFormatClaimed(
+  importable?: ImportFormat,
+): Result.Result<never, DetectionFailure> {
   return Result.fail(
     DetectionFailure.NoFormatClaimed({
       tried: registry.map((entry) => entry.format),
       ...(importable === undefined ? {} : { importable }),
     }),
   );
+}
+
+/** A parsed document whose root names an import format, and that format. */
+export type Importable = {
+  readonly format: ImportFormat;
+  readonly given: unknown;
+};
+
+/**
+ * A text read as {@link readAnyFormat} reads it, or what `unclaimed` makes of
+ * a text no codec claims, handed the document already parsed where its root
+ * names an import format.
+ */
+export function readOrElse<Other>(
+  text: string,
+  unclaimed: (importable: Importable | undefined) => Other,
+): Result.Result<DetectedRead, ReadFailure> | Other {
+  for (const entry of registry) {
+    const answer = entry.read(text);
+    if (answer !== undefined) {
+      return answer;
+    }
+  }
+  const parsed = parseYaml(text);
+  const given = Result.isSuccess(parsed) ? parsed.success : undefined;
+  const format = importFormatNamed(given);
+  return unclaimed(format === undefined ? undefined : { format, given });
 }
 
 /**

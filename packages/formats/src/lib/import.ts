@@ -4,9 +4,10 @@ import { tmbomWireSchema, type TmbomDocument } from '@saerskriven/wire-tmbom';
 import { Result } from 'effect';
 import { parseWire, ReadFailure } from './codec.js';
 import {
-  DetectionFailure,
-  readAnyFormat,
+  noFormatClaimed,
+  readOrElse,
   type DetectedRead,
+  type DetectionFailure,
 } from './detect.js';
 import type { Divergence } from './divergence.js';
 import { importFormatNamed, type ImportFormat } from './import-format.js';
@@ -23,8 +24,8 @@ export type ImportResult = {
 };
 
 /**
- * A complete OTM or TM-BOM document as a native model, told apart by an
- * `otmVersion` or a `$schema` key at the root.
+ * A complete OTM or TM-BOM document as a native model, told apart by the
+ * `otmVersion` or the `$schema` at the root.
  */
 export function importModel(
   text: string,
@@ -35,7 +36,7 @@ export function importModel(
 }
 
 /**
- * A text read by whichever codec claims it, as {@link readAnyFormat} reads
+ * A text read by whichever codec claims it, as `readAnyFormat` reads
  * it, or converted as {@link importModel} converts it where no codec claims
  * it and its root names OTM or TM-BOM. Any other text no codec claims keeps
  * the detection failure, which names the codec formats tried.
@@ -43,11 +44,12 @@ export function importModel(
 export function readOrImport(
   text: string,
 ): Result.Result<DetectedRead | ImportResult, ReadFailure | DetectionFailure> {
-  return Result.orElse(readAnyFormat(text), (failure) =>
-    DetectionFailure.$is('NoFormatClaimed')(failure) &&
-    failure.importable !== undefined
-      ? importNamed(text, failure)
-      : Result.fail(failure),
+  return readOrElse<
+    Result.Result<ImportResult, ReadFailure | DetectionFailure>
+  >(text, (importable) =>
+    importable === undefined
+      ? noFormatClaimed()
+      : convert(importable.format, importable.given),
   );
 }
 
@@ -82,20 +84,6 @@ const releasesRead = {
 function releaseNamedBy(schemaUri: string): string {
   const start = schemaUri.indexOf(schemaReleaseMark) + schemaReleaseMark.length;
   return schemaUri.slice(start, schemaUri.indexOf('/', start));
-}
-
-function importNamed(
-  text: string,
-  unclaimed: DetectionFailure,
-): Result.Result<ImportResult, ReadFailure | DetectionFailure> {
-  const given = parseYaml(text);
-  if (Result.isFailure(given)) {
-    return Result.fail(unclaimed);
-  }
-  const format = importFormatOf(given.success);
-  return Result.isFailure(format)
-    ? Result.fail(unclaimed)
-    : convert(format.success, given.success);
 }
 
 function convert(

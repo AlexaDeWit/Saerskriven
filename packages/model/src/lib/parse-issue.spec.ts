@@ -416,7 +416,7 @@ describe('recordIdAt', () => {
     [['title'], undefined],
     [[], undefined],
     [['absent', 3, 'name'], undefined],
-    [['threats', 0, 'title'], undefined],
+    [['threats', 0, 'title'], '7'],
     [['threats', 1, 'title'], undefined],
   ])('finds the record %j leads into', (path, id) => {
     expect(recordIdAt(given, path)).toBe(id);

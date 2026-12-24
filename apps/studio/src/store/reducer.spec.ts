@@ -755,6 +755,17 @@ describe('placing elements the model already holds', () => {
   });
 });
 
+const following = (
+  tab: State,
+  { present, past, future, saved, file, recoveryCurrent }: State,
+): State =>
+  reduce(
+    tab,
+    Action.Followed({
+      state: { present, past, future, saved, file, recoveryCurrent },
+    }),
+  );
+
 describe('moving a diagram', () => {
   const twoStart = initialState(twoDiagramModel);
   const moved = reduce(
@@ -772,15 +783,29 @@ describe('moving a diagram', () => {
     expect(activeDiagramId(reduce(moved, Action.Undo()))).toBe(mainDiagram);
   });
 
-  it('keeps the diagram on screen in another tab that follows the move', () => {
-    const { present, past, future, saved, file, recoveryCurrent } = moved;
-    const followed = reduce(
-      twoStart,
-      Action.Followed({
-        state: { present, past, future, saved, file, recoveryCurrent },
-      }),
+  it('keeps the diagram a delete left on screen', () => {
+    const third = diagramId('diagram-third');
+    const deleted = [
+      Action.AddDiagram({ diagram: { id: third, title: 'Third' } }),
+      Action.DeleteDiagram({ diagramId: third, decimals: undefined }),
+    ].reduce(reduce, twoStart);
+    expect(activeDiagramId(deleted)).toBe(mainDiagram);
+    const next = reduce(
+      deleted,
+      Action.MoveDiagram({ diagramId: mainDiagram, towards: 'end' }),
     );
+    expect(activeDiagramId(next)).toBe(mainDiagram);
+    expect(activeDiagramId(following(deleted, next))).toBe(mainDiagram);
+  });
+
+  it('keeps the diagram on screen, and the selection on it, in another tab that follows the move', () => {
+    const selecting = reduce(
+      twoStart,
+      Action.Select({ elementIds: [actorElement] }),
+    );
+    const followed = following(selecting, moved);
     expect(activeDiagramId(followed)).toBe(mainDiagram);
+    expect(followed.selection).toEqual([actorElement]);
   });
 });
 

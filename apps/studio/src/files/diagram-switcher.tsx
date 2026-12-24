@@ -126,10 +126,6 @@ export function DiagramSwitcher() {
   );
 }
 
-/**
- * The commands on the diagram on screen's place in the list, while there are
- * several. Deleting it asks first where elements would leave the model.
- */
 function OrderAndDelete({
   active,
   diagrams,
