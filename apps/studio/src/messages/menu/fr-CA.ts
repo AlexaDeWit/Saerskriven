@@ -24,6 +24,7 @@ export const menuFrCA = catalogue(menuMessages)('fr-CA')({
   diagram: 'Diagramme',
   'no-diagram': 'Aucun diagramme',
   'diagram-named': 'Diagramme : {title}',
+  'delete-diagram-with': 'Le supprimer avec {things}',
   'markdown-register-description':
     'Exporter le registre des menaces sans diagrammes.',
   'markdown-complete-description':

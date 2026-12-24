@@ -23,6 +23,7 @@ export const registerSv = catalogue(registerMessages)('sv')({
   'tag-filter':
     'Registret tar bara upp hot som är taggade ”{tag}” och hot som är kopplade till ett objekt som är taggat ”{tag}”.',
   'no-threats': 'Inga hot är införda i den här modellen.',
+  'none-kept': 'Modellen har hot införda, men inget av dem är med här.',
   see: '(se {place})',
   'place-threat': 'hot {number}',
   quoted: '”{text}”',

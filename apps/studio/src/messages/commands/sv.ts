@@ -54,6 +54,9 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'label-previous-diagram': 'Föregående diagram',
   'label-new-diagram': 'Nytt diagram',
   'label-rename-diagram': 'Byt namn på diagrammet',
+  'label-move-diagram-up': 'Flytta upp diagrammet',
+  'label-move-diagram-down': 'Flytta ner diagrammet',
+  'label-delete-diagram': 'Ta bort diagrammet',
   'label-select-tool': 'Markera',
   'label-hand-tool': 'Hand',
   'label-actor-tool': 'Aktör',
@@ -66,14 +69,6 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'label-accent-strong': 'Stark accent {slot}',
   'label-accent-light': 'Lätt accent {slot}',
   'label-shortcut-reference': 'Tangentbordsgenvägar',
-  'when-selection-exists-outside-fields':
-    'Det finns en markering på arbetsytan och fokus ligger utanför textfält',
-  'when-one-item-outside-fields':
-    'Ett enda objekt på arbetsytan är markerat och fokus ligger utanför textfält',
-  'when-select-tool':
-    'Utanför textfält. Esc avbryter placeringen och tömmer markeringen',
-  'when-hand-tool':
-    'Håll ned blanksteg för ett tillfälligt handverktyg, utanför textfält',
   'group-edit': 'Redigera',
   'group-tools': 'Verktyg',
   'group-accent': 'Accent',
@@ -190,6 +185,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-name-end': 'End',
   'key-combination': '{held}+{key}',
   'either-chord': '{first} eller {second}',
+  'shortcut-named': '{label}: {keys}.',
   'shortcut-summary': '{label}: {keys}. {when}.',
   'button-shortcut': 'Genväg: {chord}',
   'icon-description': '{description} Genväg: {chord}',

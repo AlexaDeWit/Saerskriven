@@ -91,7 +91,10 @@ The active diagram, the selection, whether the model panel is shown, the inline
 editor, the last refusal, and the file lifecycle stay out of the undo stacks.
 `ShowModelPanel` shows the model panel and clears the selection, a `Select`
 naming an element hides it, and `HideModelPanel` hides it. `activeDiagram`
-names the diagram on screen, and nothing until one has been chosen.
+names the diagram on screen, and nothing until one has been chosen or moved.
+`MoveDiagram`, and a follow of another tab's edits, name the one on screen, so
+a new order leaves it there. `DeleteDiagram` keeps naming the diagram it takes
+away, so an Undo shows it again unless one of those two came between.
 `SelectDiagram` sets it, clears the selection and closes the editor, since both
 belong to the diagram left, and moves neither the model nor the history. The
 `activeDiagram` selector falls back to the first diagram while the model does

@@ -20,8 +20,11 @@ import {
   resetAnnouncements,
 } from './announcements.js';
 import {
+  activeDiagramHolds,
   createDiagram,
+  deleteActiveDiagram,
   endRenamingDiagram,
+  moveActiveDiagram,
   renameActiveDiagram,
   resetDiagramRenaming,
   retitleActiveDiagram,
@@ -241,5 +244,49 @@ describe('renameActiveDiagram', () => {
     const added = modelStore.getState().present.diagrams;
     expect(added).toHaveLength(3);
     expect(result.current).toBe(added[2].id);
+  });
+});
+
+const order = () => modelStore.getState().present.diagrams.map(({ id }) => id);
+
+describe('moveActiveDiagram', () => {
+  it('moves the diagram on screen one place, keeps it on screen, and says its place', () => {
+    expect(moveActiveDiagram('end')).toBe(true);
+    expect(order()).toEqual([secondDiagram, mainDiagram]);
+    expect(shown()).toBe(mainDiagram);
+    expect(modelStore.getState().past).toHaveLength(1);
+    expect(currentAnnouncement().message).toContain('Main');
+    expect(currentAnnouncement().message).toContain('2');
+  });
+
+  it('does nothing at the end of the list', () => {
+    expect(moveActiveDiagram('start')).toBe(false);
+    expect(order()).toEqual([mainDiagram, secondDiagram]);
+    expect(modelStore.getState().past).toEqual([]);
+    expect(currentAnnouncement().message).toBe('');
+  });
+});
+
+describe('deleteActiveDiagram', () => {
+  it('deletes the diagram on screen as one undo step and says what went', () => {
+    const { threats } = activeDiagramHolds(modelStore.getState());
+    expect(threats).toBeGreaterThan(0);
+
+    expect(deleteActiveDiagram()).toBe(true);
+
+    const state = modelStore.getState();
+    expect(state.present.diagrams.map(({ id }) => id)).toEqual([secondDiagram]);
+    expect(state.past).toHaveLength(1);
+    const { message } = currentAnnouncement();
+    expect(message).toContain('Main');
+    expect(message).toContain(
+      inLocale('en-CA')('canvas.threats-removed', { count: threats }),
+    );
+  });
+
+  it("keeps the model's last diagram", () => {
+    modelStore.setState(initialState(sampleModel), true);
+    expect(deleteActiveDiagram()).toBe(false);
+    expect(modelStore.getState().present).toBe(sampleModel);
   });
 });

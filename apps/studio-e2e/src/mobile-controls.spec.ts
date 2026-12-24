@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { committedText } from '@saerskriven/model/fixtures';
 import { commandChord } from './chords.fixtures.js';
 import { audit } from './accessibility.fixtures.js';
 import {
@@ -7,6 +8,7 @@ import {
   centreOf,
   canvasSettled,
   drawnBy,
+  elementNodes,
   halfwayAlong,
   lineOf,
   touchDrag,
@@ -20,6 +22,7 @@ import {
   menuButton,
   menuItem,
   nodeNamed,
+  openModelDocument,
   openPlaceholder,
   openTwoDiagrams,
   placeholder,
@@ -29,6 +32,23 @@ import {
   threatPanel,
   threatSummary,
 } from './studio.fixtures.js';
+
+const transposed = (_key: string, value: unknown): unknown => {
+  if (typeof value !== 'object' || value === null) {
+    return value;
+  }
+  if ('x' in value && 'y' in value) {
+    return { x: value.y, y: value.x };
+  }
+  return 'width' in value && 'height' in value
+    ? { width: value.height, height: value.width }
+    : value;
+};
+
+const tallTwoDiagrams: unknown = JSON.parse(
+  committedText('two-diagrams.model.json'),
+  transposed,
+);
 
 test(
   'touch selection exposes deletion with the drawer collapsed or expanded, and Undo restores the element',
@@ -121,6 +141,33 @@ test(
     ).toHaveAttribute('aria-expanded', 'true');
     await expect(threatSummary(page, storefront.takeover)).toBeVisible();
     await expect(bar).toHaveCount(0);
+  },
+);
+
+test(
+  'Fit to view with an element selected draws every element clear of the folded bar and the card',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await openModelDocument(page, tallTwoDiagrams);
+    await selectNode(page, storefront.shopper);
+    const panel = threatPanel(page);
+    await expect(
+      panel.getByRole('button', { name: /Expand pane$/u }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Fit to view' }).tap();
+    await canvasSettled(page);
+
+    const bar = await screenBoxOf(panel);
+    const card = await screenBoxOf(chromeCard(page));
+    const drawn = await Promise.all(
+      (await elementNodes(page).all()).map((element) => screenBoxOf(element)),
+    );
+    const top = Math.min(...drawn.map((box) => box.y));
+    const foot = Math.max(...drawn.map((box) => box.y + box.height));
+    expect(top).toBeGreaterThanOrEqual(card.y + card.height);
+    expect(foot).toBeLessThanOrEqual(bar.y);
+    expect(bar.y - foot).toBeLessThan(80);
   },
 );
 

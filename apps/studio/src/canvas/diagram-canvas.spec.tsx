@@ -35,6 +35,7 @@ import {
   type ShortcutEntry,
 } from '../commands/shortcuts.js';
 import { activeTranslator, chooseLanguage } from '../messages/locale.js';
+import { inLocale } from '../messages/messages.fixtures.js';
 import { currentAnnouncement } from './announcements.js';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
@@ -1315,15 +1316,12 @@ describe('DiagramCanvas', () => {
 
     for (const entry of [
       contextualEntry('select-canvas-item'),
-      contextualEntry('edit-canvas-text'),
-      commandById('hand-tool'),
-      commandById('focus-threats'),
+      contextualEntry('open-element-menu'),
+      commandById('shortcut-reference'),
     ]) {
       expect(nodeDescription?.textContent).toContain(spelled(entry));
+      expect(flowDescription?.textContent).toContain(spelled(entry));
     }
-    expect(flowDescription?.textContent).toContain(
-      spelled(contextualEntry('edit-canvas-text')),
-    );
   });
 
   it('rewords what React Flow and the resize controls say in a language chosen after it mounted', () => {
@@ -1341,7 +1339,7 @@ describe('DiagramCanvas', () => {
 
     expect(nodeDescriptionText()).not.toBe(english);
     expect(nodeDescriptionText()).toContain(
-      shortcutLabelText(contextualEntry('edit-canvas-text').label, french),
+      shortcutLabelText(contextualEntry('open-element-menu').label, french),
     );
     expect(
       screen.getByRole('button', {
@@ -1377,16 +1375,30 @@ describe('DiagramCanvas', () => {
     }
   });
 
-  it('describes the canvas keys to the application it labels', () => {
-    render(<DiagramCanvas />);
+  it.each(locales)(
+    'describes the canvas and each item in %s by the keys to go on with, and leaves the rest to the shortcut reference',
+    (locale) => {
+      act(() => {
+        chooseLanguage(locale);
+      });
+      const { container } = render(<DiagramCanvas />);
+      const say = inLocale(locale);
+      const described = [
+        ...container.querySelectorAll('[role="application"], [role="group"]'),
+      ].flatMap((item) => {
+        const id = item.getAttribute('aria-describedby');
+        return id === null
+          ? []
+          : [document.getElementById(id)?.textContent ?? ''];
+      });
 
-    const canvas = screen.getByRole('application', { name: 'Diagram' });
-    const description = canvas.getAttribute('aria-describedby') ?? '';
-
-    expect(document.getElementById(description)?.textContent).toContain(
-      spelled(contextualEntry('edit-canvas-text')),
-    );
-  });
+      expect(described.length).toBeGreaterThan(1);
+      for (const description of described) {
+        expect(description).toContain(say('commands.label-shortcut-reference'));
+        expect(description.length).toBeLessThan(200);
+      }
+    },
+  );
 
   describe('a double-click over the panel', () => {
     beforeEach(() => {

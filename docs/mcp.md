@@ -411,9 +411,10 @@ search of threats, and the register is then written of those threats alone.
 A `tag` narrows it as `saer render --tag` does: a line under the title names
 the tag, and the section of assumptions keeps those on the model and, of
 those on elements, the ones under an element carrying the tag. Where the
-register of the threats kept would pass the read budget, the result is its
-overview table alone, one row per threat in number order, paged with
-`offset` (`form` `overview` rather than `whole`), and its text says which
+filters keep no threat of a model that has some, the register says so, rather
+than that the model records none. Where the register of the threats kept would
+pass the read budget, the result is its overview table alone, one row per threat
+in number order, paged with `offset` (`form` `overview` rather than `whole`), and its text says which
 filters narrow it. A mitigation or assumption listed in several places is
 written in full in the first, and by its status, its title or opening words
 and the place to read it in the others.
@@ -426,7 +427,8 @@ every issue the schema raised. A Saerskriven YAML file stating a version above
 those this release reads comes back naming that version and the versions read,
 and saying to upgrade saer, as it does from every tool that reads a file. An
 OTM or TM-BOM file, which only `saer_new` `import` reads, answers with what
-that import reports, one entry each, and its `reads` line says so. The list of
+that import reports, one entry each, and its `reads` line says so. Every other
+read of one is refused, naming its format and that import. The list of
 divergences is paged with `offset`
 ([how long a result is](#how-long-a-result-is)).
 

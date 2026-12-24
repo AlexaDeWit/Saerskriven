@@ -24,6 +24,7 @@ export const menuEnCA = catalogue(menuMessages)('en-CA')({
   diagram: 'Diagram',
   'no-diagram': 'No diagram',
   'diagram-named': 'Diagram: {title}',
+  'delete-diagram-with': 'Delete it with {things}',
   'markdown-register-description':
     'Export the threat register without diagrams.',
   'markdown-complete-description':

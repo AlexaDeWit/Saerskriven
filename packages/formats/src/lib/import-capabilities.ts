@@ -1,5 +1,5 @@
 import { kept, unreported, type FormatCapabilities } from './capabilities.js';
-import type { ImportFormat } from './import.js';
+import type { ImportFormat } from './import-format.js';
 
 /**
  * What reading an OTM file gives the model of each feature. No codec writes

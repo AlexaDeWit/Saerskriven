@@ -52,7 +52,7 @@ const scenarios: readonly Scenario[] = [
     args: ['validate', 'test-data/absent.json'],
     code: 2,
     out: '',
-    err: "error: cannot read test-data/absent.json: ENOENT: no such file or directory, open 'test-data/absent.json'\n",
+    err: 'error: cannot read test-data/absent.json: it does not exist\n',
   },
   {
     name: 'writes a native file back in the form it was read',

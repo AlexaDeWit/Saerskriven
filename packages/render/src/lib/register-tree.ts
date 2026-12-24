@@ -227,7 +227,7 @@ export function registerDocument(
         : [heading(first, registerTitle(model, context))]),
       ...tagNote(context),
       threats.length === 0
-        ? paragraph(context.messages.t('register.no-threats'))
+        ? noThreats(model, options, context)
         : overviewTable(threats, context),
       ...assumptionSection(onModel, records),
       ...onThreats.flatMap((held) => threatSection(held, records)),
@@ -244,7 +244,7 @@ export function registerDocument(
 export function registerOverviewDocument(
   model: Model,
   locale: Locale,
-  options: Pick<RegisterOptions, 'tag'> = {},
+  options: Pick<RegisterOptions, 'tag' | 'narrowed'> = {},
 ): Root {
   const threats = inNumberOrder(keptThreats(model, options.tag));
   const context: SectionContext = {
@@ -261,7 +261,7 @@ export function registerOverviewDocument(
       heading(1, registerTitle(model, context)),
       ...tagNote(context),
       threats.length === 0
-        ? paragraph(context.messages.t('register.no-threats'))
+        ? noThreats(model, options, context)
         : overviewTable(threats, context, (number) => text(String(number))),
     ],
   };
@@ -271,6 +271,20 @@ function keptThreats(model: Model, tag: string | undefined): Threat[] {
   return tag === undefined
     ? [...model.threats]
     : taggedThreats(model.threats, model.elements, tag);
+}
+
+function noThreats(
+  model: Model,
+  { narrowed }: Pick<RegisterOptions, 'narrowed'>,
+  { messages }: Wording,
+): Paragraph {
+  return paragraph(
+    messages.t(
+      narrowed === true || model.threats.length > 0
+        ? 'register.none-kept'
+        : 'register.no-threats',
+    ),
+  );
 }
 
 function tagNote({ messages, tag }: SectionContext): Paragraph[] {

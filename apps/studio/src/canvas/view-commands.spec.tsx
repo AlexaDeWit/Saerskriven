@@ -23,7 +23,7 @@ import {
 } from '../store/store.fixtures.js';
 import { canvasModel, openCanvas, requestFlow } from './canvas.fixtures.js';
 import { FitOnOpen, useViewCommands } from './view-commands.js';
-import { unmeasuredCardBottom } from './viewport.js';
+import { uncovered, unmeasuredCardBottom, type PaneCover } from './viewport.js';
 
 const unfitted = 'transform: translate(0px,0px) scale(1);';
 
@@ -53,10 +53,10 @@ const fitted = async (): Promise<string> => {
 };
 
 function ViewControls({
-  cover = 0,
+  cover = uncovered,
   cardBottom = 0,
 }: {
-  readonly cover?: number;
+  readonly cover?: PaneCover;
   readonly cardBottom?: number;
 }) {
   const snapping = useSnap();
@@ -217,14 +217,14 @@ describe('useViewCommands', () => {
     const before = modelStore.getState();
     const { rerender } = render(
       <ReactFlow width={1000} height={600} edges={[]} nodes={[]}>
-        <ViewControls cover={100} />
+        <ViewControls cover={{ side: 100, foot: 0 }} />
       </ReactFlow>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Fit selection' }));
     const narrow = await fitted();
     rerender(
       <ReactFlow width={1000} height={600} edges={[]} nodes={[]}>
-        <ViewControls cover={200} />
+        <ViewControls cover={{ side: 200, foot: 0 }} />
       </ReactFlow>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Fit selection' }));

@@ -128,6 +128,7 @@ describe('an assumption that links elements', () => {
           code: 'unknown-element-reference',
           parameters: { id: 'element-ghost' },
         },
+        record: adminPort,
       },
     ]);
   });

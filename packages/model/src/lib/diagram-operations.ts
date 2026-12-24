@@ -28,6 +28,12 @@ export type RemoveDiagramFailure = Extract<
   { _tag: 'UnknownDiagram' | 'DiagramNotEmpty' }
 >;
 
+/** The failures {@link moveDiagram} can produce. */
+export type MoveDiagramFailure = Extract<
+  OperationFailure,
+  { _tag: 'UnknownDiagram' }
+>;
+
 /**
  * Appends an empty diagram under a new id with a valid title. An element
  * joins it through `addElement` or a paste.
@@ -98,6 +104,31 @@ export function removeDiagram(
             ),
           }),
   );
+}
+
+/**
+ * Moves a diagram one place towards the start or the end of the model's list,
+ * the order the documents and a reader stepping through them follow. The model
+ * comes back unchanged where the diagram already stands at that end.
+ */
+export function moveDiagram(
+  model: Model,
+  diagramId: DiagramId,
+  towards: 'start' | 'end',
+): Result.Result<Model, MoveDiagramFailure> {
+  return Result.map(diagramIndexOf(model, diagramId), (from) => {
+    const to = towards === 'start' ? from - 1 : from + 1;
+    const moved = model.diagrams[from];
+    const displaced = model.diagrams[to];
+    return moved === undefined || displaced === undefined
+      ? model
+      : {
+          ...model,
+          diagrams: model.diagrams.map((diagram, index) =>
+            index === from ? displaced : index === to ? moved : diagram,
+          ),
+        };
+  });
 }
 
 function refusedTitle(

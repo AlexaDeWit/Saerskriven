@@ -204,7 +204,8 @@ never leaves the last issued number below one it kept. A threat that applies
 to the model survives the cut, so its paste issues no number at all, as the
 fragment rules below set out.
 
-`addDiagram` appends an empty diagram, and `removeDiagram` refuses a diagram
+`addDiagram` appends an empty diagram, `moveDiagram` moves one a place towards
+the start or the end of the list, and `removeDiagram` refuses a diagram
 that still places elements. A cascade would delete records the caller never
 named, which no other operation does, so a caller removes the elements with
 `removeElement` first.

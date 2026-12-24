@@ -17,7 +17,9 @@ import {
   type WriteResult,
 } from './codec.js';
 import type { Divergence, DivergenceSubject } from './divergence.js';
+import { importFormatNamed, type ImportFormat } from './import-format.js';
 import type { WireIssueDetail } from './import-issue-detail.js';
+import { parseYaml } from './parse-yaml.js';
 import type { SaerskrivenYamlRead } from './saerskriven-yaml-read.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
 import { threatDragonCodec } from './threat-dragon.js';
@@ -55,10 +57,14 @@ export type RetainedSource =
 /**
  * No registered codec claimed the text. `tried` names every format offered
  * it, in order, and no codec's issues are carried, since a codec that did not
- * claim was describing a document nobody wrote.
+ * claim was describing a document nobody wrote. `importable` is the format
+ * the document's root names where an import converts it.
  */
 export type DetectionFailure = Data.TaggedEnum<{
-  NoFormatClaimed: { readonly tried: readonly FormatName[] };
+  NoFormatClaimed: {
+    readonly tried: readonly FormatName[];
+    readonly importable?: ImportFormat;
+  };
 }>;
 
 /** Constructors and matchers for {@link DetectionFailure}. */
@@ -89,17 +95,46 @@ export const DetectionFailure = Data.taggedEnum<DetectionFailure>();
 export function readAnyFormat(
   text: string,
 ): Result.Result<DetectedRead, ReadFailure | DetectionFailure> {
+  return readOrElse(text, (importable) => noFormatClaimed(importable?.format));
+}
+
+/** The failure of a text no codec claims, with the import format it names. */
+export function noFormatClaimed(
+  importable?: ImportFormat,
+): Result.Result<never, DetectionFailure> {
+  return Result.fail(
+    DetectionFailure.NoFormatClaimed({
+      tried: registry.map((entry) => entry.format),
+      ...(importable === undefined ? {} : { importable }),
+    }),
+  );
+}
+
+/** A parsed document whose root names an import format, and that format. */
+export type Importable = {
+  readonly format: ImportFormat;
+  readonly given: unknown;
+};
+
+/**
+ * A text read as {@link readAnyFormat} reads it, or what `unclaimed` makes of
+ * a text no codec claims, handed the document already parsed where its root
+ * names an import format.
+ */
+export function readOrElse<Other>(
+  text: string,
+  unclaimed: (importable: Importable | undefined) => Other,
+): Result.Result<DetectedRead, ReadFailure> | Other {
   for (const entry of registry) {
     const answer = entry.read(text);
     if (answer !== undefined) {
       return answer;
     }
   }
-  return Result.fail(
-    DetectionFailure.NoFormatClaimed({
-      tried: registry.map((entry) => entry.format),
-    }),
-  );
+  const parsed = parseYaml(text);
+  const given = Result.isSuccess(parsed) ? parsed.success : undefined;
+  const format = importFormatNamed(given);
+  return unclaimed(format === undefined ? undefined : { format, given });
 }
 
 /**

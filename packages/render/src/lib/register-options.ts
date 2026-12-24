@@ -10,14 +10,17 @@ export const registerOptionsSchema = z.object({
   tag: z.string().optional(),
   title: z.boolean().optional(),
   headingLevel: z
-    .union([
-      z.literal(1),
-      z.literal(2),
-      z.literal(3),
-      z.literal(4),
-      z.literal(5),
-      z.literal(6),
-    ])
+    .union(
+      [
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+        z.literal(6),
+      ],
+      { error: 'must be a whole number from 1 to 6' },
+    )
     .optional(),
 });
 
@@ -29,11 +32,18 @@ export const markdownOptionsSchema = registerOptionsSchema.extend({
   stylesheet: z.boolean().optional(),
 });
 
-/** Heading and tag controls shared by portable and styled registers. */
-export type RegisterOptions = z.infer<typeof registerOptionsSchema>;
+/**
+ * Heading and tag controls shared by portable and styled registers.
+ * `narrowed` says that a caller's own filter took threats out of the model
+ * it passed, so a register left with none does not say the model has none.
+ */
+export type RegisterOptions = z.infer<typeof registerOptionsSchema> & {
+  readonly narrowed?: boolean | undefined;
+};
 
 /**
  * The Markdown register's options: the heading controls, and for styled
  * output the theme and stylesheet. Diagrams are opt-in Mermaid projections.
  */
-export type MarkdownOptions = z.infer<typeof markdownOptionsSchema>;
+export type MarkdownOptions = z.infer<typeof markdownOptionsSchema> &
+  Pick<RegisterOptions, 'narrowed'>;

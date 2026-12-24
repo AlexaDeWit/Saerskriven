@@ -1,5 +1,6 @@
 import type { CanvasBounds } from '@saerskriven/canvas';
 import type { Viewport } from '@xyflow/react';
+import { useCallback, useState } from 'react';
 
 /** How much of the page the canvas has, in its own pixels. */
 export type CanvasExtent = {
@@ -23,11 +24,44 @@ export type FitArea = CanvasExtent & {
  */
 export const unmeasuredCardBottom = Number.POSITIVE_INFINITY;
 
+/**
+ * What a pane takes of the canvas, in its pixels: `side` from the right edge
+ * for a pane standing beside the drawing, and `foot` from the bottom edge for
+ * the bar a pane folds into on a phone.
+ */
+export type PaneCover = {
+  readonly side: number;
+  readonly foot: number;
+};
+
+/** No pane over the canvas. */
+export const uncovered: PaneCover = { side: 0, foot: 0 };
+
+/** The measured pane cover, which stays the same object while a new measure agrees with it. */
+export function usePaneCover(): readonly [
+  PaneCover,
+  (cover: PaneCover) => void,
+] {
+  const [cover, setCover] = useState(uncovered);
+  const measured = useCallback((next: PaneCover) => {
+    setCover((previous) =>
+      previous.side === next.side && previous.foot === next.foot
+        ? previous
+        : next,
+    );
+  }, []);
+  return [cover, measured];
+}
+
 const canvasPadding = 64;
+
+const narrowPadding = 24;
+
+const narrowCanvas = 640;
 
 /**
  * What a fit keeps clear under the chrome card, where the other three edges
- * keep the padding: room for a badge stepped out above a selected element at
+ * keep a padding: room for a badge stepped out above a selected element at
  * full zoom and for the touch resize handles. A notice hanging under the card
  * can overlap a top element.
  */
@@ -48,26 +82,33 @@ export function clearOfPanel(
 }
 
 /**
- * The area a fit draws in: left of the measured pane coverage, the padding
- * clear of each edge, and {@link cardGap} under the chrome card, whose bottom
- * edge `cardBottom` gives in the canvas's own pixels. A measured card that
- * leaves no height under it is left out, so the fit takes the whole canvas.
- * An unmeasured card leaves an area of no height.
+ * The area a fit draws in: left of the pane `cover` measured beside it, above
+ * the bar it measured at the foot, the padding clear of each edge, and
+ * {@link cardGap} under the chrome card, whose bottom edge `cardBottom` gives
+ * in the canvas's own pixels. A canvas no wider than a phone keeps less at its
+ * sides, still enough to reach the resize handles there. A measured card and
+ * bar that leave no height between them are left out, so the fit takes the
+ * whole canvas. An unmeasured card leaves an area of no height.
  */
 export function fitArea(
   extent: CanvasExtent,
-  panelCover: number,
+  cover: PaneCover,
   cardBottom: number,
 ): FitArea {
-  const clear = clearOfPanel(extent, panelCover);
+  const clear = clearOfPanel(extent, cover.side);
+  const left = extent.width <= narrowCanvas ? narrowPadding : canvasPadding;
   const whole = {
-    left: canvasPadding,
+    left,
     top: canvasPadding,
-    width: Math.max(clear.width - canvasPadding * 2, 0),
+    width: Math.max(clear.width - left * 2, 0),
     height: Math.max(clear.height - canvasPadding * 2, 0),
   };
   const top = Math.max(cardBottom + cardGap, canvasPadding);
-  const height = clear.height - canvasPadding - top;
+  const foot = Math.max(
+    cover.foot === 0 ? 0 : cover.foot + narrowPadding,
+    canvasPadding,
+  );
+  const height = clear.height - foot - top;
   return height <= 0 && cardBottom !== unmeasuredCardBottom
     ? whole
     : { ...whole, top, height: Math.max(height, 0) };

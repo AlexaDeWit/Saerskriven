@@ -360,6 +360,13 @@ and opens its title for naming. **Rename diagram** turns the name into a field:
 Enter or leaving it commits and Escape cancels. PageDown and PageUp step to the
 next and previous diagram while the model has more than one.
 
+A model of several diagrams also offers **Move diagram up**, **Move diagram
+down** and **Delete diagram**, on the one on screen. The menu stays open after
+a move. Where an element would leave the model with the diagram, deleting asks
+first, on the same menu item, and counts what would go: the elements only that
+diagram draws, and the threats that apply to nothing else. An element another
+diagram draws stays there. One Undo brings the diagram back with all of it.
+
 ## Placing elements
 
 The card's second row holds Select, Actor, Process, Store, Trust boundary,
@@ -872,7 +879,9 @@ Opening a model, or switching to another diagram, centres the diagram in the
 space below the top card, so nothing opens behind the card. **Fit to view** and
 **Fit selection** centre in that same space, less what the open threat panel
 covers. A tall diagram opens smaller than the window alone would allow, since
-the card's height and a gap under it come off the room. The zoom controls show
+the card's height and a gap under it come off the room. On a phone the sides
+keep smaller margins, and a fit stays above the bar a selection's panel folds
+to. The zoom controls show
 the current percentage, and pressing it resets the zoom to 100%. Selecting or
 dropping an element does not move the view. Tab onto an item outside the
 viewport, and an arrow key that moves the selected element out of it, bring the
@@ -1306,7 +1315,9 @@ Every element and flow is a tab stop whose accessible name comes from the
 model: its name, its kind, what its badge says, and each flag its threats
 raise. A flow also names the elements it runs between, and an end drawn away
 from its element as on another diagram. An element on more than one diagram
-ends by naming the others ("also on Payments"). The inline name field is
+ends by naming the others ("also on Payments"). Its description names the keys
+that select it, open its menu and open the shortcut reference, which lists the
+rest. The inline name field is
 named "Name of" the element it renames. Selection is a dashed frame and a
 heavier line, and focus is a separate ring, so neither depends on colour and
 both survive forced colours. A picked box in the Add existing element and
@@ -1367,7 +1378,6 @@ navigation keys do not.
 
 ## Current limitations
 
-- Removing and reordering diagrams is not offered.
 - The view is not brought to an item under a pane, nor to one a pointer action
   leaves outside the viewport, such as a newly drawn flow
   ([Accessibility](#accessibility)).

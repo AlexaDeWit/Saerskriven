@@ -128,6 +128,14 @@ const applied: ActionsByTag<ModelActionTag> = {
     diagramId: mainDiagram,
     title: 'Retitled',
   }),
+  MoveDiagram: Action.MoveDiagram({
+    diagramId: secondDiagram,
+    towards: 'start',
+  }),
+  DeleteDiagram: Action.DeleteDiagram({
+    diagramId: mainDiagram,
+    decimals: 3,
+  }),
   PlaceElements: Action.PlaceElements({
     diagramId: mainDiagram,
     placements: [
@@ -335,6 +343,14 @@ const refused: ActionsByTag<ModelActionTag> = {
   RenameDiagram: Action.RenameDiagram({
     diagramId: diagramId('diagram-missing'),
     title: 'Retitled',
+  }),
+  MoveDiagram: Action.MoveDiagram({
+    diagramId: diagramId('diagram-missing'),
+    towards: 'end',
+  }),
+  DeleteDiagram: Action.DeleteDiagram({
+    diagramId: diagramId('diagram-missing'),
+    decimals: undefined,
   }),
   PlaceElements: Action.PlaceElements({
     diagramId: mainDiagram,
@@ -635,7 +651,9 @@ function stateFor(action: Action): State {
   }
   if (
     Action.$is('PlaceElements')(action) ||
-    Action.$is('MergeElements')(action)
+    Action.$is('MergeElements')(action) ||
+    Action.$is('MoveDiagram')(action) ||
+    Action.$is('DeleteDiagram')(action)
   ) {
     return initialState(twoDiagramModel);
   }
@@ -734,6 +752,109 @@ describe('placing elements the model already holds', () => {
     expect(next.lastFailure).toMatchObject({
       failure: { _tag: 'ElementAlreadyOnDiagram', elementId: actorElement },
     });
+  });
+});
+
+const following = (
+  tab: State,
+  { present, past, future, saved, file, recoveryCurrent }: State,
+): State =>
+  reduce(
+    tab,
+    Action.Followed({
+      state: { present, past, future, saved, file, recoveryCurrent },
+    }),
+  );
+
+describe('moving a diagram', () => {
+  const twoStart = initialState(twoDiagramModel);
+  const moved = reduce(
+    twoStart,
+    Action.MoveDiagram({ diagramId: mainDiagram, towards: 'end' }),
+  );
+
+  it('keeps the diagram on screen there, also where none was chosen before', () => {
+    expect(twoStart.activeDiagram).toBeUndefined();
+    expect(moved.present.diagrams.map(({ id }) => id)).toEqual([
+      secondDiagram,
+      mainDiagram,
+    ]);
+    expect(activeDiagramId(moved)).toBe(mainDiagram);
+    expect(activeDiagramId(reduce(moved, Action.Undo()))).toBe(mainDiagram);
+  });
+
+  it('keeps the diagram a delete left on screen', () => {
+    const third = diagramId('diagram-third');
+    const deleted = [
+      Action.AddDiagram({ diagram: { id: third, title: 'Third' } }),
+      Action.DeleteDiagram({ diagramId: third, decimals: undefined }),
+    ].reduce(reduce, twoStart);
+    expect(activeDiagramId(deleted)).toBe(mainDiagram);
+    const next = reduce(
+      deleted,
+      Action.MoveDiagram({ diagramId: mainDiagram, towards: 'end' }),
+    );
+    expect(activeDiagramId(next)).toBe(mainDiagram);
+    expect(activeDiagramId(following(deleted, next))).toBe(mainDiagram);
+  });
+
+  it('keeps the diagram on screen, and the selection on it, in another tab that follows the move', () => {
+    const selecting = reduce(
+      twoStart,
+      Action.Select({ elementIds: [actorElement] }),
+    );
+    const followed = following(selecting, moved);
+    expect(activeDiagramId(followed)).toBe(mainDiagram);
+    expect(followed.selection).toEqual([actorElement]);
+  });
+});
+
+describe('deleting a diagram', () => {
+  const twoStart = initialState(twoDiagramModel);
+
+  it('takes what it alone draws out of the model, in one undo step', () => {
+    const next = reduce(twoStart, applied.DeleteDiagram);
+    expect(next.present.diagrams.map(({ id }) => id)).toEqual([secondDiagram]);
+    expect(next.present.elements.map(({ id }) => id)).toEqual([otherElement]);
+    expect(next.present.threats).toEqual([]);
+    expect(next.past).toEqual([twoStart.present]);
+  });
+
+  it('keeps an element another diagram draws, with its threats', () => {
+    const placed = reduce(
+      twoStart,
+      Action.PlaceElements({
+        diagramId: secondDiagram,
+        placements: [
+          {
+            element: actorElement,
+            position: { x: 400, y: 0 },
+            size: { width: 120, height: 60 },
+          },
+        ],
+        decimals: undefined,
+      }),
+    );
+    const next = reduce(placed, applied.DeleteDiagram);
+    expect(next.lastFailure).toBeUndefined();
+    expect(new Set(next.present.elements.map(({ id }) => id))).toEqual(
+      new Set([otherElement, actorElement]),
+    );
+    expect(next.present.threats).toEqual([sampleThreat]);
+  });
+
+  it('drops the selection with it, shows the first diagram left, and shows it again on undo', () => {
+    const selected = reduce(
+      reduce(twoStart, show(secondDiagram)),
+      Action.Select({ elementIds: [otherElement] }),
+    );
+    const next = reduce(
+      selected,
+      Action.DeleteDiagram({ diagramId: secondDiagram, decimals: 3 }),
+    );
+    expect(next.selection).toEqual([]);
+    expect(activeDiagramId(next)).toBe(mainDiagram);
+    expect(activeDiagramId(reduce(next, Action.Undo()))).toBe(secondDiagram);
   });
 });
 

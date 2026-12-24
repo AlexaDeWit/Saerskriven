@@ -46,6 +46,9 @@ export const registeredChords = {
   'previous-diagram': ['PageUp'],
   'new-diagram': [],
   'rename-diagram': [],
+  'move-diagram-up': [],
+  'move-diagram-down': [],
+  'delete-diagram': [],
 
   open: ['ControlOrMeta+o'],
   save: ['ControlOrMeta+s'],

@@ -1,5 +1,9 @@
 import type { RenderTheme, UnplacedEndpoint } from '@saerskriven/canvas';
-import { collapsedWhitespace, escapedForTerminal } from '@saerskriven/formats';
+import {
+  collapsedWhitespace,
+  escapedForTerminal,
+  quotedForTerminal,
+} from '@saerskriven/formats';
 import {
   defaultLocale,
   locales,
@@ -9,6 +13,7 @@ import {
 import {
   chosenDiagram,
   DiagramChoiceFailure,
+  modelTags,
   type Diagram,
   type Model,
 } from '@saerskriven/model';
@@ -47,7 +52,7 @@ export const renderOptionsSchema = registerOptionsSchema.extend({
   includeDiagrams: markdownOptionsSchema.shape.includeDiagrams,
   stylesheet: z.boolean().optional(),
   headingLevel: z.coerce
-    .number()
+    .number({ error: 'must be a whole number from 1 to 6' })
     .pipe(registerOptionsSchema.shape.headingLevel.unwrap())
     .optional(),
   format: z.enum(['svg', 'png', 'md', 'pdf'], {
@@ -105,11 +110,14 @@ function withLocale(
       );
       const diagnostics = [
         ...selected.diagnostics,
-        ...markdownOptionDiagnostics(options),
+        ...stylesheetDiagnostics(options),
       ];
       return {
         ...outcome,
-        err: themeWarnings(options.theme, diagnostics) + outcome.err,
+        err:
+          themeWarnings(options.theme, diagnostics) +
+          unusedOptionWarnings(options) +
+          outcome.err,
       };
     },
   });
@@ -132,36 +140,42 @@ function refusedLanguage(lang: string): string {
   );
 }
 
-function markdownOptionDiagnostics(
+function stylesheetDiagnostics(
   options: RenderOptions,
 ): ThemeRead['diagnostics'] {
-  return [
-    ...(options.format === 'md' &&
+  return options.format === 'md' &&
     options.styled === true &&
     options.stylesheet === false &&
     options.theme !== undefined
-      ? [
-          {
-            key: '',
-            message:
-              'the stylesheet is omitted, so the host CSS controls appearance',
-          },
-        ]
-      : []),
-    ...(options.format !== 'md' &&
-    (options.title === false ||
-      options.headingLevel !== undefined ||
-      options.styled === true ||
-      options.stylesheet === false ||
-      options.includeDiagrams === true)
-      ? [
-          {
-            key: '',
-            message: 'Markdown embedding options do not apply to this output',
-          },
-        ]
-      : []),
-  ];
+    ? [
+        {
+          key: '',
+          message:
+            'the stylesheet is omitted, so the host CSS controls appearance',
+        },
+      ]
+    : [];
+}
+
+function unusedOptionWarnings(options: RenderOptions): string {
+  const markdown = options.format === 'md';
+  const unused = [
+    ['--include-diagrams', options.includeDiagrams === true && !markdown],
+    ['--styled', options.styled === true && !markdown],
+    ['--no-stylesheet', options.stylesheet === false && !markdown],
+    ['--no-title', options.title === false && !markdown],
+    ['--heading-level', options.headingLevel !== undefined && !markdown],
+    ['--no-threat-labels', options.threatLabels === false && markdown],
+  ] as const;
+  return lines(
+    ...unused.flatMap(([option, given]) =>
+      given
+        ? [
+            `warning: ${option} changes nothing in --format ${options.format}, only in ${markdown ? 'svg, png or pdf' : 'md'}.`,
+          ]
+        : [],
+    ),
+  );
 }
 
 function projection(
@@ -185,8 +199,25 @@ function wholeModel(
   locale: Locale,
 ): Promise<CommandOutcome> {
   return options.diagram === undefined
-    ? document(model, format, options, assets, theme, locale)
+    ? document(model, format, options, assets, theme, locale).then(
+        (outcome) => ({
+          ...outcome,
+          err: unheldTagWarning(model, options.tag) + outcome.err,
+        }),
+      )
     : Promise.resolve(usageError(lines(refusedDiagram(format))));
+}
+
+function unheldTagWarning(model: Model, tag: string | undefined): string {
+  const held = modelTags(model);
+  return tag === undefined || held.includes(tag)
+    ? ''
+    : lines(
+        `warning: no element or threat is tagged ${quotedForTerminal(tag)}, so the register lists no threat.`,
+        held.length === 0
+          ? 'The model holds no tags.'
+          : `The model's tags: ${held.map(escapedForTerminal).join(', ')}.`,
+      );
 }
 
 function refusedDiagram(format: WholeModelFormat): string {

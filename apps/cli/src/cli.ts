@@ -182,14 +182,19 @@ function compareCommand(program: Command, state: ParseState): void {
 function renderCommand(program: Command, state: ParseState): void {
   program
     .command('render')
-    .description('write a projection of a model file')
+    .description(
+      'draw a diagram of a model file as SVG or PNG, or write its threat register as Markdown or PDF',
+    )
     .argument('<file>', 'the model file to read')
-    .option('--format <format>', 'svg, png, md or pdf')
+    .option('--format <format>', 'required: svg, png, md or pdf')
     .option(
       '--lang <tag>',
       `the language to write the document in, matched to ${locales.join(', ')} by subtag, default ${defaultLocale}`,
     )
-    .option('--out <path>', 'the file to write, or - for standard output')
+    .option(
+      '--out <path>',
+      'required: the file to write, or - for standard output',
+    )
     .option(
       '--theme <path>',
       'partial YAML appearance overrides, read best effort',
@@ -231,12 +236,17 @@ function renderCommand(program: Command, state: ParseState): void {
 function convertCommand(program: Command, state: ParseState): void {
   program
     .command('convert')
-    .description('write a model file in another format, or rewrite it')
+    .description(
+      'read a Saerskriven YAML, Threat Dragon, OTM or TM-BOM file, and write it as Saerskriven YAML or Threat Dragon',
+    )
     .argument('<file>', 'the model file to read')
-    .option('--to <format>', formatNameSchema.options.join(' or '))
+    .option(
+      '--to <format>',
+      `required: ${formatNameSchema.options.join(' or ')}`,
+    )
     .option(
       '--out <path>',
-      'the file to write, which may be <file> itself, or - for standard output',
+      'required: the file to write, which may be <file> itself, or - for standard output',
     )
     .option(
       '--drop-undeclared',
@@ -295,10 +305,17 @@ function refused(issues: readonly z.core.$ZodIssue[]): Request {
     kind: 'usage',
     text: lines(
       ...issues.map(
-        (issue) => `error: --${issue.path.join('.')}: ${issue.message}`,
+        (issue) => `error: ${optionNamed(issue.path)} ${issue.message}`,
       ),
     ),
   };
+}
+
+function optionNamed(path: readonly PropertyKey[]): string {
+  return `--${path
+    .map(String)
+    .join('.')
+    .replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`;
 }
 
 function outcomeOf(request: Request): Promise<CommandOutcome> {

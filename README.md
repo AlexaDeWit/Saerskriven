@@ -230,7 +230,8 @@ saer compare device.yaml service.yaml
 
 `validate`, `render` and `convert` read Threat Dragon v2 JSON and
 Saerskriven YAML, and the content decides which: the file name is never
-consulted, so a model saved under any extension reads.
+consulted, so a model saved under any extension reads. An OTM or TM-BOM file is
+refused with the `saer convert` step that turns it into a model they read.
 
 `validate` prints one line naming the format, for Saerskriven YAML the version
 a save writes, and what the model holds. For a format that does not keep every
@@ -254,7 +255,9 @@ landscape page, then that same register, so it takes no `--diagram` either.
 to an element that carries it, matched exactly, in `--format md` and in the
 PDF's register, whose diagrams stay whole; a line under the register's title
 names the tag, and the assumptions on elements are kept only under an element
-carrying it. `--format svg` and `png` refuse it.
+carrying it. `--format svg` and `png` refuse it. A tag nothing in the model
+carries is warned of on standard error, with the tags the model does carry, and
+the register is still written.
 `--no-threat-labels` hides threat badges in SVG, PNG and PDF diagrams.
 The threat register is unchanged. Labels remain visible by default.
 `--out -` writes to standard output, the PDF's and the PNG's bytes included.
@@ -339,8 +342,10 @@ nothing.
 | 2         | The invocation cannot be carried out: the parser or the option schema refused it, a file cannot be read or written, a choice names no diagram, a stream refused the output, a pipe whose reader closed aside, or a projection could not be produced from a model Saerskriven accepted, which is the PDF typesetter or the PNG rasterizer refusing the document or an install missing the files a projection reads. |
 | 3         | `compare` read both files and found at least one record they both hold under one id that differs.                                                                                                                                                                                                                                                                                                                  |
 
-Errors go to standard error, path-precise where a schema refused something,
-and no failure prints a stack trace.
+Errors go to standard error. A line starting with `error:` says what went
+wrong, and names the file where one could not be read. Each thing a schema or
+the model refused follows with its path, and with the id of the record it is in
+where that record has one. No failure prints a stack trace.
 
 For appearance overrides, website badges, and heading controls, see
 [Render themes and embedded registers](docs/render-themes.md).

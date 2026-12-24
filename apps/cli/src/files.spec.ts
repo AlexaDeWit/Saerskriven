@@ -16,9 +16,13 @@ describe('text files at the edge', () => {
   it('names the path and the reason where a file is not there', () => {
     const path = join(directory, 'absent.txt');
     expect(readTextFile(path)).toEqual(
-      Result.fail(
-        `cannot read ${path}: ENOENT: no such file or directory, open '${path}'`,
-      ),
+      Result.fail(`cannot read ${path}: it does not exist`),
+    );
+  });
+
+  it('says that a folder is one where a file is asked for', () => {
+    expect(readTextFile(directory)).toEqual(
+      Result.fail(`cannot read ${directory}: it is a folder, not a file`),
     );
   });
 
@@ -26,7 +30,7 @@ describe('text files at the edge', () => {
     const path = join(directory, 'absent', 'written.txt');
     expect(writeFile(path, '')).toEqual(
       Result.fail(
-        `cannot write ${path}: ENOENT: no such file or directory, open '${path}'`,
+        `cannot write ${path}: it, or the folder it goes in, does not exist`,
       ),
     );
     expect(existsSync(path)).toBe(false);

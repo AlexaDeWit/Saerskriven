@@ -54,6 +54,9 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'label-previous-diagram': 'Previous diagram',
   'label-new-diagram': 'New diagram',
   'label-rename-diagram': 'Rename diagram',
+  'label-move-diagram-up': 'Move diagram up',
+  'label-move-diagram-down': 'Move diagram down',
+  'label-delete-diagram': 'Delete diagram',
   'label-select-tool': 'Select',
   'label-hand-tool': 'Hand',
   'label-actor-tool': 'Actor',
@@ -66,14 +69,6 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'label-accent-strong': 'Strong accent {slot}',
   'label-accent-light': 'Light accent {slot}',
   'label-shortcut-reference': 'Keyboard shortcuts',
-  'when-selection-exists-outside-fields':
-    'A canvas selection exists and focus is outside a text field',
-  'when-one-item-outside-fields':
-    'One canvas item is selected and focus is outside a text field',
-  'when-select-tool':
-    'Outside text fields. Esc cancels placement and clears selection',
-  'when-hand-tool':
-    'Hold the Spacebar for a temporary Hand tool outside text fields',
   'group-edit': 'Edit',
   'group-tools': 'Tools',
   'group-accent': 'Accent',
@@ -186,6 +181,7 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'key-name-end': 'End',
   'key-combination': '{held}+{key}',
   'either-chord': '{first} or {second}',
+  'shortcut-named': '{label}: {keys}.',
   'shortcut-summary': '{label}: {keys}. {when}.',
   'button-shortcut': 'Shortcut: {chord}',
   'icon-description': '{description} Shortcut: {chord}',

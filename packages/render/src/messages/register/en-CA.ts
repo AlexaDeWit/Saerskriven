@@ -23,6 +23,7 @@ export const registerEnCA = catalogue(registerMessages)('en-CA')({
   'tag-filter':
     'This register lists only the threats tagged "{tag}" and those attached to an element tagged "{tag}".',
   'no-threats': 'This model records no threats.',
+  'none-kept': 'This model records threats, but none of them is listed here.',
   see: '(see {place})',
   'place-threat': 'threat {number}',
   quoted: '"{text}"',

@@ -643,7 +643,8 @@ function unplacedSubject(
   };
 }
 
-function removedSubject(
+/** How a removal names what it took: one element by itself, or their count. */
+export function removedSubject(
   state: State,
   selection: readonly ElementId[],
 ): RemovedSubject {

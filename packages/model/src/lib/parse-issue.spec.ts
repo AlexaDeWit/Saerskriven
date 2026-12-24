@@ -5,6 +5,7 @@ import {
   issueLine,
   parseIssueDetailSchema,
   parseIssueText,
+  recordIdAt,
   toParseIssues,
   type ParseIssueDetail,
   type SchemaIssue,
@@ -376,5 +377,48 @@ describe('issueLine', () => {
     expect(issueLine({ path: [], detail }, parseIssueText)).toBe(
       '(root): duplicate diagram id "diagram-main": diagram ids must be unique across the model',
     );
+  });
+
+  it('gives the id of the record beside the path where the issue has one', () => {
+    const issue = {
+      path: ['threats', 8, 'severity'],
+      detail: { code: 'option-unmatched' },
+      record: 'tampering',
+    } as const;
+    expect(issueLine(issue, parseIssueText)).toMatch(
+      /^threats\.8\.severity \(id "tampering"\): /u,
+    );
+  });
+});
+
+describe('recordIdAt', () => {
+  const given = {
+    id: 'document',
+    title: 'Root',
+    diagrams: [
+      {
+        id: 'main',
+        title: 'Main',
+        cells: [{ id: 'web', data: { name: 'Web' } }, { data: {} }],
+        placements: [{ element: 'api', position: { x: 'left' } }],
+      },
+    ],
+    threats: [{ id: 7 }, { id: 'x'.repeat(200) }],
+  };
+
+  it.each([
+    [['diagrams', 0, 'title'], 'main'],
+    [['diagrams', 0, 'cells', 0, 'data', 'name'], 'web'],
+    [['diagrams', 0, 'cells', 0], 'web'],
+    [['diagrams', 0, 'cells', 1, 'data', 'name'], 'main'],
+    [['diagrams', 0, 'placements', 0, 'position', 'x'], 'api'],
+    [['diagrams', 0, 'cells', 0, 'id'], undefined],
+    [['title'], undefined],
+    [[], undefined],
+    [['absent', 3, 'name'], undefined],
+    [['threats', 0, 'title'], '7'],
+    [['threats', 1, 'title'], undefined],
+  ])('finds the record %j leads into', (path, id) => {
+    expect(recordIdAt(given, path)).toBe(id);
   });
 });

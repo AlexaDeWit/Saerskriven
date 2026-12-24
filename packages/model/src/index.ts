@@ -66,6 +66,7 @@ export {
   issueLine,
   parseIssueDetailSchema,
   parseIssueText,
+  recordIdAt,
   toParseIssues,
   type ParseIssue,
   type ParseIssueCode,

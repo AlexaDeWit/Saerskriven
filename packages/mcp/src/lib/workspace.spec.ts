@@ -1,6 +1,6 @@
 import { DetectionFailure, renderReadFailure } from '@saerskriven/formats';
 import { Result } from 'effect';
-import { realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { modelFile } from './edit.fixtures.js';
 import { hostTree, insideFile, leakFile } from './host-directories.fixtures.js';
@@ -58,7 +58,7 @@ describe('the root a server is confined to', () => {
       Result.isFailure(refused)
         ? renderWorkspaceFailure(refused.failure).join('\n')
         : 'the root was accepted',
-    ).toContain(`The root "${missing}" cannot be used: ENOENT`);
+    ).toContain(`The root "${missing}" cannot be used: it does not exist.`);
   });
 
   it('takes a default file inside the root and resolves it', () => {
@@ -152,6 +152,13 @@ describe('a path a tool call names', () => {
       'The file "unclaimed.yaml" was not read.',
       ...renderReadFailure(unclaimed),
     ]);
+  });
+
+  it('names the import that converts a file no read opens', () => {
+    writeFileSync(join(tree.root, 'given.otm'), 'otmVersion: 0.2.0\n');
+    const lines = renderWorkspaceFailure(failureOf('given.otm')).join('\n');
+    expect(lines).toContain('OTM');
+    expect(lines).toContain('saer_new `import`');
   });
 });
 

@@ -34,14 +34,12 @@ import { Action } from '../store/actions.js';
 import { keyboardOwner, useCommandSurface } from '../commands/binding.js';
 import {
   contextualShortcuts,
-  describeContextualShortcuts,
   pressesContextualShortcut,
   type ContextualShortcutId,
 } from '../commands/contextual-shortcuts.js';
-import { commandFor, describeCommandShortcuts } from '../commands/registry.js';
-import { hostPlatform } from '../commands/shortcuts.js';
+import { commandById, commandFor } from '../commands/registry.js';
+import { hostPlatform, nameShortcutEntries } from '../commands/shortcuts.js';
 import { useTranslator } from '../messages/locale.js';
-import { sentences } from '../messages/said.js';
 import {
   activeDiagramId,
   selectedElement,
@@ -90,7 +88,7 @@ import { PlacementPreview } from './placement-preview.js';
 import { usePlacement } from './placement.js';
 import { currentTool } from './tools.js';
 import { FitOnOpen } from './view-commands.js';
-import { zoomLimits } from './viewport.js';
+import { usePaneCover, zoomLimits } from './viewport.js';
 import { useZoomKeyHeld } from './zoom-key.js';
 import { ZoomCluster } from './zoom-cluster.js';
 import {
@@ -104,37 +102,12 @@ import styles from './diagram-canvas.module.css';
 
 const panMouseButtons: number[] = [1];
 
-const itemKeys = [
+const canvasKeys: readonly ContextualShortcutId[] = ['focus-canvas-item'];
+
+const itemKeys: readonly ContextualShortcutId[] = [
   'select-canvas-item',
-  'edit-canvas-text',
   'open-element-menu',
-  'toggle-canvas-item',
-  'move-selection',
-  'move-selection-far',
-] as const;
-
-const flowKeys = [
-  'select-canvas-item',
-  'edit-canvas-text',
-  'open-element-menu',
-  'toggle-canvas-item',
-] as const;
-
-const toolbarKeys: ReadonlySet<ContextualShortcutId> = new Set([
-  'move-in-toolbar',
-  'toolbar-ends',
-]);
-
-const canvasCommands = [
-  { id: 'hand-tool', when: 'commands.when-hand-tool' },
-  { id: 'focus-threats', when: 'commands.when-one-item-outside-fields' },
-  { id: 'delete', when: 'commands.when-selection-exists-outside-fields' },
-  {
-    id: 'delete-from-model',
-    when: 'commands.when-selection-exists-outside-fields',
-  },
-  { id: 'select-tool', when: 'commands.when-select-tool' },
-] as const;
+];
 
 type CanvasKeyboardText = {
   readonly a11y: AriaLabelConfig;
@@ -145,28 +118,22 @@ function useCanvasKeyboardText(): CanvasKeyboardText {
   const { t } = useTranslator();
 
   return useMemo(() => {
-    const commandText = describeCommandShortcuts(
-      canvasCommands,
-      hostPlatform,
-      t,
-    );
-    const itemText = describeContextualShortcuts(
-      [...itemKeys],
-      hostPlatform,
-      t,
-    );
-    const flowText = describeContextualShortcuts(
-      [...flowKeys],
-      hostPlatform,
-      t,
-    );
-    const nodeText = sentences(itemText, commandText);
+    const named = (ids: readonly ContextualShortcutId[]): string =>
+      nameShortcutEntries(
+        [
+          ...contextualShortcuts.filter(({ id }) => ids.includes(id)),
+          commandById('shortcut-reference'),
+        ],
+        hostPlatform,
+        t,
+      );
+    const itemText = named(itemKeys);
     return {
       a11y: {
-        'node.a11yDescription.default': nodeText,
-        'node.a11yDescription.keyboardDisabled': nodeText,
+        'node.a11yDescription.default': itemText,
+        'node.a11yDescription.keyboardDisabled': itemText,
         'node.a11yDescription.ariaLiveMessage': preMoveMessage,
-        'edge.a11yDescription.default': sentences(flowText, commandText),
+        'edge.a11yDescription.default': itemText,
         'controls.ariaLabel': t('canvas.flow-controls'),
         'controls.zoomIn.ariaLabel': t('commands.label-zoom-in'),
         'controls.zoomOut.ariaLabel': t('commands.label-zoom-out'),
@@ -175,15 +142,7 @@ function useCanvasKeyboardText(): CanvasKeyboardText {
         'minimap.ariaLabel': t('canvas.minimap'),
         'handle.ariaLabel': t('canvas.handle'),
       },
-      description: describeContextualShortcuts(
-        contextualShortcuts
-          .filter(
-            ({ id, situation }) => situation !== 'lists' || toolbarKeys.has(id),
-          )
-          .map((entry) => entry.id),
-        hostPlatform,
-        t,
-      ),
+      description: named(canvasKeys),
     };
   }, [t]);
 }
@@ -195,10 +154,10 @@ function useCanvasKeyboardText(): CanvasKeyboardText {
  */
 export function DiagramCanvas({
   cardBottom = 0,
-  paneCoverage,
+  paneCover,
 }: {
   readonly cardBottom?: number;
-  readonly paneCoverage?: readonly [number, (cover: number) => void];
+  readonly paneCover?: ReturnType<typeof usePaneCover>;
 } = {}) {
   const snapping = useSnap();
   const zooming = useZoomKeyHeld(hostPlatform);
@@ -227,8 +186,8 @@ export function DiagramCanvas({
   const view = useRef<ReactFlowInstance<DiagramNode, CanvasFlowEdge> | null>(
     null,
   );
-  const localCoverage = useState(0);
-  const [panelCover, setPanelCover] = paneCoverage ?? localCoverage;
+  const localCover = usePaneCover();
+  const [{ side: panelCover }, setPaneCover] = paneCover ?? localCover;
   const registerOpen = useThreatRegisterOpen();
   const placement = usePlacement(surface, view, layout);
   const { mode } = placement;
@@ -526,7 +485,7 @@ export function DiagramCanvas({
       </div>
       <ElementMenu onClose={elementMenu.close} place={elementMenu.place} />
       <ThreatRegister cover={panelCover} />
-      <ThreatOverlay onCover={setPanelCover} />
+      <ThreatOverlay onCover={setPaneCover} />
     </div>
   );
   return (

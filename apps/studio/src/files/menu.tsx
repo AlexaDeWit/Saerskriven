@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { commandById, type CommandId } from '../commands/registry.js';
+import { commandById } from '../commands/registry.js';
 import { useTranslator } from '../messages/locale.js';
 import {
   canRedo,
@@ -24,6 +24,7 @@ import type { ColourMode } from '../theme-preference.js';
 import { notKeptIn } from './capabilities.js';
 import { DiagramSwitcher } from './diagram-switcher.js';
 import {
+  AskingMenuCommand,
   MenuCommand,
   MenuItem,
   panelPlacement,
@@ -36,39 +37,6 @@ import styles from './menu.module.css';
 import { AppearanceMenu, LanguageMenu } from './settings-menu.js';
 import { Submenu, SubmenuEdge } from './submenu.js';
 import { formatFiles, formatOf, formatsFrom } from './session.js';
-
-type UnsavedChangesCommandProps = {
-  readonly asking: boolean;
-  readonly asksFirst: boolean;
-  readonly cancel: () => void;
-  readonly command: CommandId;
-  readonly proceed: () => void;
-  readonly question: DiscardQuestion;
-};
-
-type DiscardQuestion = 'menu.discard-and-open' | 'menu.discard-and-new';
-
-function UnsavedChangesCommand({
-  asking,
-  asksFirst,
-  cancel,
-  command,
-  proceed,
-  question,
-}: UnsavedChangesCommandProps) {
-  const { t } = useTranslator();
-
-  return (
-    <>
-      <RegisteredMenuCommand
-        asking={asking ? { question: t(question), answer: proceed } : undefined}
-        entry={commandById(command)}
-        keepOpen={asksFirst && !asking}
-      />
-      {asking && <MenuItem onChoose={cancel}>{t('menu.cancel')}</MenuItem>}
-    </>
-  );
-}
 
 function ProjectLink({
   href,
@@ -273,13 +241,13 @@ function FileMenu({
 
   return (
     <DropdownMenu.Group>
-      <UnsavedChangesCommand
+      <AskingMenuCommand
         asking={askingOpen}
         asksFirst={unsaved}
         cancel={cancelOpen}
         command="open"
         proceed={confirmOpen}
-        question="menu.discard-and-open"
+        question={t('menu.discard-and-open')}
       />
       {recent !== undefined && <RecentMenu recent={recent} unsaved={unsaved} />}
       <MenuCommand command="save" />
@@ -319,13 +287,13 @@ function FileMenu({
           ))}
       {convertible && <MenuCommand command="convert" />}
       <ExportMenu />
-      <UnsavedChangesCommand
+      <AskingMenuCommand
         asking={askingClose}
         asksFirst={unsaved}
         cancel={cancelClose}
         command="close-file"
         proceed={confirmClose}
-        question="menu.discard-and-new"
+        question={t('menu.discard-and-new')}
       />
     </DropdownMenu.Group>
   );

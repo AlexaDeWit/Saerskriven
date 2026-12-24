@@ -194,3 +194,42 @@ export function RegisteredMenuCommand({
     </MenuItem>
   );
 }
+
+type AskingMenuCommandProps = {
+  readonly asking: boolean;
+  readonly asksFirst: boolean;
+  readonly cancel: () => void;
+  readonly command: CommandId;
+  readonly onChoose?: () => void;
+  readonly proceed: () => void;
+  readonly question: string;
+};
+
+/**
+ * A command that asks in the menu before it takes something away. While
+ * `asksFirst`, choosing it leaves the menu open on `question` with a Cancel
+ * under it, and choosing it again proceeds.
+ */
+export function AskingMenuCommand({
+  asking,
+  asksFirst,
+  cancel,
+  command,
+  onChoose,
+  proceed,
+  question,
+}: AskingMenuCommandProps) {
+  const { t } = useTranslator();
+
+  return (
+    <>
+      <RegisteredMenuCommand
+        asking={asking ? { question, answer: proceed } : undefined}
+        entry={commandById(command)}
+        keepOpen={asksFirst && !asking}
+        onChoose={onChoose}
+      />
+      {asking && <MenuItem onChoose={cancel}>{t('menu.cancel')}</MenuItem>}
+    </>
+  );
+}

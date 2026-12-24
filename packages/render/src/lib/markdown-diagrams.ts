@@ -62,6 +62,7 @@ export function markdownWithDiagrams(
         title: false,
         headingLevel: childDepth,
         tag: options.tag,
+        narrowed: options.narrowed,
       }).children,
     ],
   };

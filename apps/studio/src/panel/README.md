@@ -42,7 +42,8 @@ nothing: the fit commands use the coverage the pane reports ([the
 canvas](../canvas/README.md#the-view)). Its default width comes from
 `panelCover` in the canvas tokens, projected as `--saer-panel-cover`. At phone
 widths a selection starts folded to a bar at the foot, which names the element
-and reports no coverage, since the canvas beside it stays clear. Folding never
+and reports the height it takes from the foot of the canvas in place of a
+width. Folding never
 unmounts the fields, so drafts remain in place. `--saer-pane-bar` is what the
 toolbars over the canvas add to the room they leave at the foot while it shows.
 

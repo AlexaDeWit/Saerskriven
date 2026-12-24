@@ -244,7 +244,7 @@ describe('convert', () => {
       toYaml,
     );
     expect(outcome).toMatchObject({ code: 1, out: '' });
-    expect(outcome.err).not.toContain('No format claimed');
+    expect(outcome.err).not.toContain('in no format');
   });
 
   it('lists the formats tried where neither a codec nor an import claims the text', () => {
@@ -290,7 +290,7 @@ describe('convert', () => {
     });
     expect(outcome).toMatchObject({ code: 2, out: '' });
     expect(outcome.err).toEqual(
-      `error: cannot write ${join(directory, 'absent', 'model.yaml')}: ENOENT: no such file or directory\n`,
+      `error: cannot write ${join(directory, 'absent', 'model.yaml')}: it, or the folder it goes in, does not exist\n`,
     );
   });
 });

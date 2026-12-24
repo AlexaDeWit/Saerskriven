@@ -100,7 +100,7 @@ describe('render', () => {
       options({ ...storefront, includeDiagrams: true }),
     );
     expect(svg.code).toBe(0);
-    expect(svg.err).toContain('Markdown embedding options do not apply');
+    expect(svg.err).toContain('--include-diagrams');
     const md = await render(
       twoDiagrams,
       options({ format: 'md', ...storefront, includeDiagrams: true }),
@@ -351,6 +351,44 @@ describe('render', () => {
     expect(threatSections(out)).toBeLessThan(threatSections(whole.out));
   });
 
+  it('warns where nothing carries the tag, naming the tags there are, and still writes the register', async () => {
+    const file = testDataPath('saerskriven/feature-complete-v3.yaml');
+    const run = await render(file, options({ format: 'md', tag: 'Release-2' }));
+    expect(run.code).toBe(0);
+    expect(run.err).toMatch(/^warning: .*"Release-2"/u);
+    expect(run.err).toMatch(/tags: .*release-2/u);
+    expect(String(run.out)).not.toContain('<a name="threat-');
+    expect(String(run.out)).not.toContain('records no threats');
+    const held = await render(
+      file,
+      options({ format: 'md', tag: 'release-2' }),
+    );
+    expect(held.err).not.toContain('tagged');
+  });
+
+  it.each([
+    { given: { styled: true }, option: '--styled' },
+    { given: { includeDiagrams: true }, option: '--include-diagrams' },
+    { given: { stylesheet: false }, option: '--no-stylesheet' },
+    { given: { title: false }, option: '--no-title' },
+    { given: { headingLevel: 2 }, option: '--heading-level' },
+    {
+      given: { threatLabels: false, format: 'md' },
+      option: '--no-threat-labels',
+    },
+  ] as const)(
+    'names $option where the format takes nothing from it, and blames no theme',
+    async ({ given, option }) => {
+      const run = await render(
+        twoDiagrams,
+        options('format' in given ? given : { ...storefront, ...given }),
+      );
+      expect(run.code).toBe(0);
+      expect(run.err).toContain(`warning: ${option} `);
+      expect(run.err).not.toContain('theme');
+    },
+  );
+
   it('refuses a tag for a drawing, which draws one diagram whole', async () => {
     await expect(
       render(twoDiagrams, options({ ...storefront, tag: 'v2' })),
@@ -438,7 +476,7 @@ describe('render', () => {
     ).resolves.toEqual({
       code: 2,
       out: '',
-      err: `error: cannot write ${out}: ENOENT: no such file or directory, open '${out}'\n`,
+      err: `error: cannot write ${out}: it, or the folder it goes in, does not exist\n`,
     });
   });
 

@@ -258,8 +258,11 @@ empty, so an open, a close or another tab's open fits again, while an edit or
 a save moves nothing.
 
 `fitArea` is what a fit draws in: the canvas left of the pane's measured
-coverage, with 64 pixels clear at the left, right and bottom edges and
-`cardGap` clear under the chrome card's bottom edge. The shell measures that
+coverage, with 64 pixels clear at the left, right and bottom edges, 24 at the
+sides of a canvas no wider than 640 pixels, and `cardGap` clear under the chrome
+card's bottom edge. The coverage is a `PaneCover`: what a pane takes from the
+side, and what the bar it folds to on a phone takes from the foot, which a fit
+stays 24 pixels above. The shell measures that
 edge with the card (`../app/chrome.tsx`), holds it in state beside the pane
 coverage, and hands it to the view commands and to `FitOnOpen`, so a fit
 follows the height the card has. Until the first measurement arrives the edge

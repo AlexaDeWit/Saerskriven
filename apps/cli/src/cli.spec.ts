@@ -21,6 +21,12 @@ const collecting = (failing?: 'out' | 'err') => {
   return { written, streams };
 };
 
+const marked = async (command: string) =>
+  (await runCli([command, '--help'])).out
+    .toString()
+    .split('\n')
+    .flatMap((line) => /^ +(--[a-z-]+).* required: /u.exec(line)?.[1] ?? []);
+
 describe('the arguments as the outcome they ask for', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -134,8 +140,8 @@ describe('the arguments as the outcome they ask for', () => {
       code: 2,
       out: '',
       err:
-        'error: --format: must be svg, png, md or pdf\n' +
-        'error: --out: must be a path, or - for standard output\n',
+        'error: --format must be svg, png, md or pdf\n' +
+        'error: --out must be a path, or - for standard output\n',
     });
   });
 
@@ -145,8 +151,27 @@ describe('the arguments as the outcome they ask for', () => {
     ).resolves.toEqual({
       code: 2,
       out: '',
-      err: 'error: --format: must be svg, png, md or pdf\n',
+      err: 'error: --format must be svg, png, md or pdf\n',
     });
+  });
+
+  it.each(['9', '0', '1.5', 'two'])(
+    'names --heading-level as it is typed, and what it takes, for %s',
+    async (level) => {
+      const given = ['render', model, '--format', 'md', '--out', '-'];
+      await expect(
+        runCli([...given, '--heading-level', level]),
+      ).resolves.toEqual({
+        code: 2,
+        out: '',
+        err: 'error: --heading-level must be a whole number from 1 to 6\n',
+      });
+    },
+  );
+
+  it('marks the options a command does not run without in its help', async () => {
+    await expect(marked('render')).resolves.toEqual(['--format', '--out']);
+    await expect(marked('convert')).resolves.toEqual(['--to', '--out']);
   });
 
   it('hands convert the options it was given', async () => {
@@ -203,7 +228,7 @@ describe('the arguments as the outcome they ask for', () => {
       ).resolves.toEqual({
         code: 2,
         out: '',
-        err: 'error: --to: must be threat-dragon or saerskriven-yaml\n',
+        err: 'error: --to must be threat-dragon or saerskriven-yaml\n',
       });
     },
   );
@@ -246,7 +271,7 @@ describe('the arguments as the outcome they ask for', () => {
     ).resolves.toEqual({
       code: 2,
       out: '',
-      err: 'error: --project: names the file a project commits and --user the one that covers every project, so pass one of them\n',
+      err: 'error: --project names the file a project commits and --user the one that covers every project, so pass one of them\n',
     });
   });
 

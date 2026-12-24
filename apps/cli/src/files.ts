@@ -1,5 +1,5 @@
 import { withinTextBytes } from '@saerskriven/formats';
-import { reasonOf, type WriteTarget } from '@saerskriven/mcp';
+import { fileReasonOf, type WriteTarget } from '@saerskriven/mcp';
 import { Result } from 'effect';
 import {
   existsSync,
@@ -10,11 +10,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 
-/** A file as UTF-8 text, or a sentence naming the path and the system's reason. */
+/** A file as UTF-8 text, or a sentence naming the path and the reason. */
 export function readTextFile(path: string): Result.Result<string, string> {
   return Result.try({
     try: () => readFileSync(path, 'utf8'),
-    catch: (error) => `cannot read ${path}: ${reasonOf(error)}`,
+    catch: (error) => `cannot read ${path}: ${fileReasonOf(error, 'read')}`,
   });
 }
 
@@ -35,7 +35,7 @@ export function withinReadBound<Failure>(
 
 /**
  * The content written to a path, text as UTF-8 and bytes as they are, or a
- * sentence naming the path and the system's reason.
+ * sentence naming the path and the reason.
  */
 export function writeFile(
   path: string,
@@ -45,7 +45,7 @@ export function writeFile(
     try: () => {
       writeFileSync(path, content);
     },
-    catch: (error) => `cannot write ${path}: ${reasonOf(error)}`,
+    catch: (error) => `cannot write ${path}: ${fileReasonOf(error, 'write')}`,
   });
 }
 

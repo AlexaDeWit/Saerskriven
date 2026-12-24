@@ -2,6 +2,7 @@ import type { ElementPropertyDrafts } from './element-properties.js';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { focusElement } from '../canvas/edits.js';
+import type { PaneCover } from '../canvas/viewport.js';
 import { selectedElements } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
 import { ModelPanel } from './model-panel.js';
@@ -29,7 +30,7 @@ const freshHeld = (file: string | undefined): Held => ({
 export const ThreatOverlay = memo(function ThreatOverlay({
   onCover,
 }: {
-  readonly onCover?: (cover: number) => void;
+  readonly onCover?: (cover: PaneCover) => void;
 }) {
   const subject = useModelStore(useShallow(panelSubject));
   const file = useModelStore(openFileName);

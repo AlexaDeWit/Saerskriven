@@ -14,6 +14,8 @@ import { startFlow } from '../canvas/connecting.js';
 import {
   beginRenamingDiagram,
   createDiagram,
+  deleteActiveDiagram,
+  moveActiveDiagram,
   stepDiagram,
 } from '../canvas/diagrams.js';
 import {
@@ -539,6 +541,34 @@ export const commandTable = {
     situation: 'diagram',
     shortcuts: [],
     run: beginRenamingDiagram,
+  }),
+  'move-diagram-up': command({
+    id: 'move-diagram-up',
+    label: 'commands.label-move-diagram-up',
+    situation: 'diagram',
+    shortcuts: [],
+    available: severalDiagrams,
+    run: () => {
+      moveActiveDiagram('start');
+    },
+  }),
+  'move-diagram-down': command({
+    id: 'move-diagram-down',
+    label: 'commands.label-move-diagram-down',
+    situation: 'diagram',
+    shortcuts: [],
+    available: severalDiagrams,
+    run: () => {
+      moveActiveDiagram('end');
+    },
+  }),
+  'delete-diagram': command({
+    id: 'delete-diagram',
+    label: 'commands.label-delete-diagram',
+    situation: 'diagram',
+    shortcuts: [],
+    available: severalDiagrams,
+    run: deleteActiveDiagram,
   }),
   'select-tool': toolCommand({
     id: 'select-tool',
