@@ -33,7 +33,7 @@ import { revisionOf } from './revision.js';
 import {
   confined,
   namedModel,
-  reasonOf,
+  fileReasonOf,
   renderWorkspaceFailure,
   resultPath,
   type ModelWorkspace,
@@ -463,7 +463,7 @@ function modeOf(path: string): number | undefined {
 }
 
 function unwritten(file: string, error: unknown): Unwritten {
-  return WriteFailure.Unwritten({ file, reason: reasonOf(error) });
+  return WriteFailure.Unwritten({ file, reason: fileReasonOf(error, 'write') });
 }
 
 function occupiedOrUnwritten(file: string, error: unknown): WriteFailure {

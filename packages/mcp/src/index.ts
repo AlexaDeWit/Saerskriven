@@ -14,6 +14,7 @@ export {
 } from './lib/write.js';
 export {
   openWorkspace,
+  fileReasonOf,
   reasonOf,
   renderWorkspaceFailure,
   type Reach,

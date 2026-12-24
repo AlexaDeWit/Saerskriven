@@ -9,16 +9,21 @@ import type { Speaker } from '../said.js';
 
 /**
  * One parse or import issue as a line in the reader's language: where in the
- * input it sits, then what the code says, with the whole document named
- * where the issue points at no path.
+ * input it sits, with the id of the record it is in where the read found
+ * one, then what the code says. The whole document is named where the issue
+ * points at no path.
  */
 export function parseIssueLine(t: Speaker, issue: WireIssue): string {
   const detail = isImportIssueDetail(issue.detail)
     ? importIssueDetail(t, issue.detail)
     : parseIssueDetail(t, issue.detail);
-  return issue.path.length > 0
-    ? t('issues.line', { path: issue.path.join('.'), detail })
-    : t('issues.line-root', { detail });
+  if (issue.path.length === 0) {
+    return t('issues.line-root', { detail });
+  }
+  const path = issue.path.join('.');
+  return issue.record === undefined
+    ? t('issues.line', { path, detail })
+    : t('issues.line-record', { path, id: issue.record, detail });
 }
 
 /** What one parse issue code says, with the data the parse passed through. */

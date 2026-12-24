@@ -47,11 +47,16 @@ export function unnamedWithLoopedFlow(draft: typeof validModelFixture): void {
   }
 }
 
-/** The issues a parse reported, empty where it reported none. */
+/**
+ * The issues a parse reported, each as its path and detail, empty where it
+ * reported none.
+ */
 export function issuesOf(
   result: Result.Result<Model, ParseFailure>,
 ): readonly ParseIssue[] {
-  return Result.isFailure(result) ? result.failure.issues : [];
+  return Result.isFailure(result)
+    ? result.failure.issues.map(({ path, detail }) => ({ path, detail }))
+    : [];
 }
 
 /**

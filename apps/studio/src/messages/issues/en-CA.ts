@@ -3,6 +3,7 @@ import { issueMessages } from './contract.js';
 
 export const issuesEnCA = catalogue(issueMessages)('en-CA')({
   line: '{path}: {detail}',
+  'line-record': '{path} (id {id}): {detail}',
   'line-root': 'the whole document: {detail}',
   'kind-string': 'a text',
   'kind-number': 'a number',

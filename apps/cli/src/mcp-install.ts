@@ -1,6 +1,6 @@
 import {
   createdFile,
-  reasonOf,
+  fileReasonOf,
   replacedFile,
   revisionOf,
   WriteFailure,
@@ -244,7 +244,7 @@ function readHeld(
     catch: (error) =>
       InstallFailure.Unreadable({
         path: target.file,
-        reason: reasonOf(error),
+        reason: fileReasonOf(error, 'read'),
       }),
   });
 }
@@ -289,6 +289,9 @@ function directoryFor(target: WriteTarget): Result.Result<void, WriteFailure> {
       mkdirSync(dirname(target.path), { recursive: true });
     },
     catch: (error) =>
-      WriteFailure.Unwritten({ file: target.file, reason: reasonOf(error) }),
+      WriteFailure.Unwritten({
+        file: target.file,
+        reason: fileReasonOf(error, 'write'),
+      }),
   });
 }

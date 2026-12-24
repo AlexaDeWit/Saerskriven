@@ -223,14 +223,5 @@ function refusedWrite(failure: OverwriteFailure): readonly string[] {
     ? [
         `error: ${file} was not written: the converted document is ${String(failure.size)} bytes, past the ${String(readLimits.maxTextBytes)} bytes Saerskriven reads.`,
       ]
-    : [
-        `error: cannot write ${file}: ${escapedForTerminal(withoutPath(failure.reason))}`,
-      ];
-}
-
-function withoutPath(reason: string): string {
-  return (
-    /^(?<system>E[A-Z]+: [^,]*), \w+ '.*'$/u.exec(reason)?.groups?.['system'] ??
-    reason
-  );
+    : [`error: cannot write ${file}: ${escapedForTerminal(failure.reason)}`];
 }

@@ -1,5 +1,6 @@
 import { pastBoundYaml, unclaimedYaml } from '@saerskriven/mcp/fixtures';
 import { committedText, testDataPath } from '@saerskriven/model/fixtures';
+import { join } from 'node:path';
 import {
   brokenDocumentYaml,
   danglingReferenceYaml,
@@ -79,7 +80,8 @@ describe('validate', () => {
       code: 1,
       out: '',
       err:
-        'The file is not a valid document of the format that claimed it:\n' +
+        `error: ${join(directory, 'broken.yaml')} was not read.\n` +
+        'The file is not a valid document of its format:\n' +
         'metadata.title: expected a string, received a number\n',
     });
   });
@@ -89,8 +91,9 @@ describe('validate', () => {
       code: 1,
       out: '',
       err:
+        `error: ${join(directory, 'dangling.yaml')} was not read.\n` +
         'The file is a valid document, and the model it maps to is not:\n' +
-        'threats.0.elements.0: names unknown element id "element-2"\n',
+        'threats.0.elements.0 (id "threat-1"): names unknown element id "element-2"\n',
     });
   });
 
@@ -99,8 +102,9 @@ describe('validate', () => {
       code: 1,
       out: '',
       err:
+        `error: ${join(directory, 'past-bound.yaml')} was not read.\n` +
         'The file is a valid document, and the model it maps to is not:\n' +
-        'diagrams.0.elements.0.position.x: expected at most 1000000\n',
+        'diagrams.0.elements.0.position.x (id "element-1"): expected at most 1000000\n',
     });
   });
 
@@ -109,7 +113,8 @@ describe('validate', () => {
       code: 1,
       out: '',
       err:
-        'The file is past a read bound, so nothing read it.\n' +
+        `error: ${testDataPath('adversarial/deep-nesting.json')} was not read.\n` +
+        'The file is past a limit on what Saerskriven reads, so nothing read it.\n' +
         'maxNestingDepth: the bound is 64, the file reached 65.\n',
     });
   });
@@ -123,6 +128,7 @@ describe('validate', () => {
       code: 1,
       out: '',
       err:
+        `error: ${join(directory, 'later.yaml')} was not read.\n` +
         'The file is Saerskriven YAML version 4, and this release of saer reads versions 1 to 3.\n' +
         'Upgrade saer to a release that reads it.\n',
     });

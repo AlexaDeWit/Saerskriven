@@ -1,6 +1,7 @@
 import { ReadFailure } from './codec.js';
 import { DetectionFailure } from './detect.js';
 import { escapedForTerminal } from './divergence.js';
+import type { ImportFormat } from './import-format.js';
 import { wireIssueLine, type WireIssue } from './import-issue-detail.js';
 
 /**
@@ -13,15 +14,17 @@ export function renderReadFailure(
 ): readonly string[] {
   return DetectionFailure.$is('NoFormatClaimed')(failure)
     ? [
-        `No format claimed the file. Saerskriven tried ${failure.tried.join(', ')}.`,
+        failure.importable === undefined
+          ? `The file is in no format Saerskriven reads. It tried ${failure.tried.join(', ')}.`
+          : `The file is ${importedDocuments[failure.importable]}, which Saerskriven converts into a new model rather than opening it.`,
       ]
     : ReadFailure.$match(failure, {
         ExceededReadLimit: ({ limit, bound, observed }) => [
-          'The file is past a read bound, so nothing read it.',
+          'The file is past a limit on what Saerskriven reads, so nothing read it.',
           `${limit}: the bound is ${String(bound)}, the file reached ${String(observed)}.`,
         ],
         MalformedText: ({ message }) => [
-          'The file is not valid text of the format that claimed it.',
+          'The file is not valid text of its format.',
           message,
         ],
         LaterFormatVersion: ({ stated, read }) => {
@@ -32,7 +35,7 @@ export function renderReadFailure(
           ];
         },
         InvalidWireDocument: ({ issues }) => [
-          'The file is not a valid document of the format that claimed it:',
+          'The file is not a valid document of its format:',
           ...issueLines(issues),
         ],
         InvalidModel: ({ issues }) => [
@@ -52,6 +55,11 @@ export function versionsReadSpan(read: readonly number[]): {
 } {
   return { first: Math.min(...read), last: Math.max(...read) };
 }
+
+const importedDocuments = {
+  otm: 'an OTM document',
+  tmbom: 'a TM-BOM document',
+} as const satisfies Record<ImportFormat, string>;
 
 function issueLines(issues: readonly WireIssue[]): readonly string[] {
   return issues.map((issue) => escapedForTerminal(wireIssueLine(issue)));

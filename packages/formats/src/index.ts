@@ -68,13 +68,8 @@ export {
   importedId,
   type SourceNamedKind,
 } from './lib/import-budget.js';
-export {
-  importFormatSchema,
-  importModel,
-  readOrImport,
-  type ImportFormat,
-  type ImportResult,
-} from './lib/import.js';
+export { importModel, readOrImport, type ImportResult } from './lib/import.js';
+export { importFormatSchema, type ImportFormat } from './lib/import-format.js';
 export { importCapabilities } from './lib/import-capabilities.js';
 export { inferredMitigationStatus } from './lib/mitigation-text.js';
 export { parseYaml } from './lib/parse-yaml.js';

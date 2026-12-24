@@ -1,8 +1,7 @@
-import type { Model } from '@saerskriven/model';
+import { recordIdAt, type Model } from '@saerskriven/model';
 import { otmWireSchema, type OtmDocument } from '@saerskriven/wire-otm';
 import { tmbomWireSchema, type TmbomDocument } from '@saerskriven/wire-tmbom';
 import { Result } from 'effect';
-import { z } from 'zod';
 import { parseWire, ReadFailure } from './codec.js';
 import {
   DetectionFailure,
@@ -10,17 +9,11 @@ import {
   type DetectedRead,
 } from './detect.js';
 import type { Divergence } from './divergence.js';
+import { importFormatNamed, type ImportFormat } from './import-format.js';
 import { mapOtm } from './otm-import.js';
 import { parseYaml } from './parse-yaml.js';
-import { isRecord } from './records.js';
 import { mapTmbom } from './tmbom-import.js';
 import { undeclaredDivergences } from './undeclared.js';
-
-/** The formats an import converts into a new native model. */
-export const importFormatSchema = z.enum(['otm', 'tmbom']);
-
-/** A format an import reads and no codec writes. */
-export type ImportFormat = z.infer<typeof importFormatSchema>;
 
 /** A converted model, with no source document kept for a later save. */
 export type ImportResult = {
@@ -51,7 +44,8 @@ export function readOrImport(
   text: string,
 ): Result.Result<DetectedRead | ImportResult, ReadFailure | DetectionFailure> {
   return Result.orElse(readAnyFormat(text), (failure) =>
-    DetectionFailure.$is('NoFormatClaimed')(failure)
+    DetectionFailure.$is('NoFormatClaimed')(failure) &&
+    failure.importable !== undefined
       ? importNamed(text, failure)
       : Result.fail(failure),
   );
@@ -60,11 +54,9 @@ export function readOrImport(
 function importFormatOf(
   given: unknown,
 ): Result.Result<ImportFormat, ReadFailure> {
-  if (isRecord(given) && Object.hasOwn(given, 'otmVersion')) {
-    return Result.succeed('otm');
-  }
-  if (isRecord(given) && Object.hasOwn(given, '$schema')) {
-    return Result.succeed('tmbom');
+  const format = importFormatNamed(given);
+  if (format !== undefined) {
+    return Result.succeed(format);
   }
   return Result.fail(
     ReadFailure.InvalidWireDocument({
@@ -124,7 +116,12 @@ function convert(
   }
   if (mapped.context.issues.length > 0) {
     return Result.fail(
-      ReadFailure.InvalidWireDocument({ issues: mapped.context.issues }),
+      ReadFailure.InvalidWireDocument({
+        issues: mapped.context.issues.map((issue) => {
+          const record = recordIdAt(given, issue.path);
+          return record === undefined ? issue : { ...issue, record };
+        }),
+      }),
     );
   }
   const undeclared = undeclaredDivergences(

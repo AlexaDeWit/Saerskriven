@@ -17,7 +17,9 @@ import {
   type WriteResult,
 } from './codec.js';
 import type { Divergence, DivergenceSubject } from './divergence.js';
+import { importFormatNamed, type ImportFormat } from './import-format.js';
 import type { WireIssueDetail } from './import-issue-detail.js';
+import { parseYaml } from './parse-yaml.js';
 import type { SaerskrivenYamlRead } from './saerskriven-yaml-read.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
 import { threatDragonCodec } from './threat-dragon.js';
@@ -55,10 +57,14 @@ export type RetainedSource =
 /**
  * No registered codec claimed the text. `tried` names every format offered
  * it, in order, and no codec's issues are carried, since a codec that did not
- * claim was describing a document nobody wrote.
+ * claim was describing a document nobody wrote. `importable` is the format
+ * the document's root names where an import converts it.
  */
 export type DetectionFailure = Data.TaggedEnum<{
-  NoFormatClaimed: { readonly tried: readonly FormatName[] };
+  NoFormatClaimed: {
+    readonly tried: readonly FormatName[];
+    readonly importable?: ImportFormat;
+  };
 }>;
 
 /** Constructors and matchers for {@link DetectionFailure}. */
@@ -95,9 +101,14 @@ export function readAnyFormat(
       return answer;
     }
   }
+  const importable = Result.match(parseYaml(text), {
+    onFailure: () => undefined,
+    onSuccess: importFormatNamed,
+  });
   return Result.fail(
     DetectionFailure.NoFormatClaimed({
       tried: registry.map((entry) => entry.format),
+      ...(importable === undefined ? {} : { importable }),
     }),
   );
 }

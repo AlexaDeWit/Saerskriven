@@ -120,11 +120,14 @@ export type ParseIssueCode = ParseIssueDetail['code'];
  * a code and its parameters. The detail holds no sentence, so an app words it
  * in the reader's language and this package needs none. `Detail` is wider
  * than this package's own codes where a caller's schemas name details of
- * their own, as {@link toParseIssues} reads them.
+ * their own, as {@link toParseIssues} reads them. `record` is the id of the
+ * record the path leads into, as {@link recordIdAt} finds it, so a reader
+ * need not count list entries to find it.
  */
 export type ParseIssue<Detail = ParseIssueDetail> = {
   readonly path: readonly (string | number)[];
   readonly detail: Detail;
+  readonly record?: string;
 };
 
 /** The code of the one root issue that stands for a flood of issues. */
@@ -207,25 +210,62 @@ export function toParseIssues<Named = never>(
   given: unknown,
   named?: SchemaParser<Named>,
 ): readonly ParseIssue<ParseIssueDetail | Named>[] {
-  return issues.map((issue) => ({
-    path: issue.path.map((key) =>
-      typeof key === 'symbol' ? String(key) : key,
-    ),
-    detail: namedDetail(issue, named) ?? detailOf(issue, given),
-  }));
+  return issues.map((issue) => {
+    const record = recordIdAt(given, issue.path);
+    return {
+      path: issue.path.map((key) =>
+        typeof key === 'symbol' ? String(key) : key,
+      ),
+      detail: namedDetail(issue, named) ?? detailOf(issue, given),
+      ...(record === undefined ? {} : { record }),
+    };
+  });
+}
+
+const longestRecordId = 128;
+
+/**
+ * The id of the innermost record below the root of `given` that `path` leads
+ * through or to: an object with a text under `id`, or a diagram's placement,
+ * which goes by the id of the element it draws. Nothing where there is none,
+ * where the path is the id itself, which the issue is then about, and where
+ * the id is longer than 128 characters.
+ */
+export function recordIdAt(
+  given: unknown,
+  path: readonly PropertyKey[],
+): string | undefined {
+  if (path.at(-1) === 'id') {
+    return undefined;
+  }
+  let innermost: string | undefined;
+  let value = given;
+  for (const [index, key] of path.entries()) {
+    value = keyed(value) ? value[key] : undefined;
+    const id = keyed(value)
+      ? value[path[index - 1] === 'placements' ? 'element' : 'id']
+      : undefined;
+    if (typeof id === 'string' && id !== '') {
+      innermost = id;
+    }
+  }
+  return innermost !== undefined && innermost.length <= longestRecordId
+    ? innermost
+    : undefined;
 }
 
 /**
  * One issue as a line of text: its dotted path, `(root)` for an empty one,
- * then what `text` says of its detail, {@link parseIssueText} for this
- * package's own codes.
+ * the id of the record it is in where it names one, then what `text` says of
+ * its detail, {@link parseIssueText} for this package's own codes.
  */
 export function issueLine<Detail>(
   issue: ParseIssue<Detail>,
   text: (detail: Detail) => string,
 ): string {
   const path = issue.path.length > 0 ? issue.path.join('.') : '(root)';
-  return `${path}: ${text(issue.detail)}`;
+  const record = issue.record === undefined ? '' : ` (id "${issue.record}")`;
+  return `${path}${record}: ${text(issue.detail)}`;
 }
 
 /**

@@ -14,6 +14,7 @@ const bound = { bound: 'number' } as const;
  */
 export const issueMessages = {
   line: text({ path: 'text', detail: 'text' }),
+  'line-record': text({ path: 'text', id: 'text', detail: 'text' }),
   'line-root': text({ detail: 'text' }),
   'kind-string': text(),
   'kind-number': text(),

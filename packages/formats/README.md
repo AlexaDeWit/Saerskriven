@@ -47,7 +47,9 @@ Two codecs are registered:
 
 `readAnyFormat` ([`detect.ts`](src/lib/detect.ts)) opens a text without being
 told its format and answers with the codec that claimed it, so a later write
-goes back through the same one. `keptByWriteBack` says whether that write
+goes back through the same one. A text no codec claims comes back with the
+import format its root names, where it names one, so a caller can say how to
+convert it. `keptByWriteBack` says whether that write
 keeps a divergence the read reported, from the codec's `keepsNarrowed`: the
 Threat Dragon merge keeps a value the read narrowed, the native codec
 projects and keeps none, and no codec keeps an `undeclared` key.
@@ -151,6 +153,7 @@ source record a divergence names by its id.
 An `InvalidWireDocument` issue carries a parse issue code of
 `@saerskriven/model` or an import code of
 [`import-issue-detail.ts`](src/lib/import-issue-detail.ts).
+An issue inside a record that has an id carries that id as `record`.
 `renderReadFailure` words both in English, and the CLI and the MCP server
 print that text, so it is an interface.
 

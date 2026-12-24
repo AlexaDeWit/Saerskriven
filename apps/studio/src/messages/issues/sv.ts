@@ -3,6 +3,7 @@ import { issueMessages } from './contract.js';
 
 export const issuesSv = catalogue(issueMessages)('sv')({
   line: '{path}: {detail}',
+  'line-record': '{path} (id {id}): {detail}',
   'line-root': 'hela dokumentet: {detail}',
   'kind-string': 'en text',
   'kind-number': 'ett tal',

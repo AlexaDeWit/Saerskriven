@@ -103,7 +103,7 @@ describe('what the divergences report gives', () => {
   it('refuses a file holding a coordinate past 1,000,000, naming the field and the bound', () => {
     const refused = refusalOf(validate(unreadable, { file: pastBoundFile }));
     expect(refused).toContain(
-      'diagrams.0.elements.0.position.x: expected at most 1000000',
+      'diagrams.0.elements.0.position.x (id "element-1"): expected at most 1000000',
     );
   });
 

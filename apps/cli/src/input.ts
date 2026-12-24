@@ -1,4 +1,6 @@
 import {
+  DetectionFailure,
+  escapedForTerminal,
   exceededReadLimit,
   hasDiverged,
   readAnyFormat,
@@ -6,7 +8,6 @@ import {
   renderDivergences,
   renderReadFailure,
   type DetectedRead,
-  type DetectionFailure,
   type Divergence,
   type ImportResult,
   type ReadFailure,
@@ -23,7 +24,8 @@ import {
 /**
  * The file read as whichever format claims its content, or the outcome the
  * edge reports instead. An unreadable path exits 2, and a text no codec
- * claims, past a read bound, or refused by its codec exits 1.
+ * claims, past a read bound, or refused by its codec exits 1. Either way the
+ * first line starts with `error:` and names the file.
  */
 export function readModel(
   file: string,
@@ -67,7 +69,7 @@ function readWith<Read>(
       onFailure: (reason) => Result.fail(usageError(lines(`error: ${reason}`))),
       onSuccess: (text) =>
         Result.mapError(read(text), (failure) =>
-          invalidInput(describeReadFailure(failure)),
+          invalidInput(describeReadFailure(file, failure)),
         ),
     }),
   );
@@ -76,11 +78,23 @@ function readWith<Read>(
 function withinSizeBound(file: string): Result.Result<void, CommandOutcome> {
   return withinReadBound(file, (observed) =>
     invalidInput(
-      describeReadFailure(exceededReadLimit('maxTextBytes', observed)),
+      describeReadFailure(file, exceededReadLimit('maxTextBytes', observed)),
     ),
   );
 }
 
-function describeReadFailure(failure: ReadFailure | DetectionFailure): string {
-  return lines(...renderReadFailure(failure));
+function describeReadFailure(
+  file: string,
+  failure: ReadFailure | DetectionFailure,
+): string {
+  return lines(
+    `error: ${escapedForTerminal(file)} was not read.`,
+    ...renderReadFailure(failure),
+    ...(DetectionFailure.$is('NoFormatClaimed')(failure) &&
+    failure.importable !== undefined
+      ? [
+          `Convert it first: saer convert ${escapedForTerminal(file)} --to saerskriven-yaml --out <new file>`,
+        ]
+      : []),
+  );
 }

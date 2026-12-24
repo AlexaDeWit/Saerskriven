@@ -1,5 +1,6 @@
+import { Result } from 'effect';
 import { ReadFailure } from './codec.js';
-import { DetectionFailure } from './detect.js';
+import { DetectionFailure, readAnyFormat } from './detect.js';
 import { renderReadFailure } from './read-failure.js';
 
 describe('why a read produced nothing', () => {
@@ -13,7 +14,7 @@ describe('why a read produced nothing', () => {
         }),
       ),
     ).toEqual([
-      'The file is past a read bound, so nothing read it.',
+      'The file is past a limit on what Saerskriven reads, so nothing read it.',
       'maxNestingDepth: the bound is 64, the file reached 65.',
     ]);
   });
@@ -21,10 +22,7 @@ describe('why a read produced nothing', () => {
   it("carries the parser's own message for a text of no syntax", () => {
     expect(
       renderReadFailure(ReadFailure.MalformedText({ message: 'bad token' })),
-    ).toEqual([
-      'The file is not valid text of the format that claimed it.',
-      'bad token',
-    ]);
+    ).toEqual(['The file is not valid text of its format.', 'bad token']);
   });
 
   it('names the version a later release wrote, the versions read, and the upgrade', () => {
@@ -54,7 +52,7 @@ describe('why a read produced nothing', () => {
         }),
       ),
     ).toEqual([
-      'The file is not a valid document of the format that claimed it:',
+      'The file is not a valid document of its format:',
       'metadata.title: expected a string, received a number',
     ]);
   });
@@ -121,7 +119,7 @@ describe('why a read produced nothing', () => {
         }),
       ),
     ).toEqual([
-      'The file is not a valid document of the format that claimed it:',
+      'The file is not a valid document of its format:',
       '(root): import requires an OTM 0.2.0 version stamp or a TM-BOM 1.0.1 or 1.0.2 schema URI',
       'components.0.parent: a parent names exactly one trust zone or component',
     ]);
@@ -161,7 +159,52 @@ describe('why a read produced nothing', () => {
         }),
       ),
     ).toEqual([
-      'No format claimed the file. Saerskriven tried threat-dragon, saerskriven-yaml.',
+      'The file is in no format Saerskriven reads. It tried threat-dragon, saerskriven-yaml.',
     ]);
+  });
+
+  it('names the format an import converts where the root names one', () => {
+    const [otm, tmbom] = [
+      'otmVersion: 0.2.0\n',
+      '{"$schema": "https://example.com/tm.json"}',
+    ].map((text) =>
+      Result.match(readAnyFormat(text), {
+        onFailure: renderReadFailure,
+        onSuccess: () => [],
+      }),
+    );
+    expect(otm?.join('\n')).toContain('an OTM document');
+    expect(tmbom?.join('\n')).toContain('a TM-BOM document');
+  });
+
+  it('gives the id of the record an issue is in, beside its path', () => {
+    const text = JSON.stringify({
+      version: '2.4.0',
+      summary: { title: 'A model' },
+      detail: {
+        contributors: [],
+        diagrams: [
+          {
+            id: 0,
+            title: 'Main',
+            diagramType: 'STRIDE',
+            version: '2.4.0',
+            thumbnail: '',
+            cells: [{ id: 'cell-web', shape: 'process', zIndex: 'top' }],
+          },
+        ],
+        diagramTop: 1,
+        reviewer: '',
+        threatTop: 0,
+      },
+    });
+    const lines = Result.match(readAnyFormat(text), {
+      onFailure: renderReadFailure,
+      onSuccess: () => [],
+    });
+    expect(lines.slice(1)).not.toEqual([]);
+    expect(
+      lines.slice(1).every((line) => line.includes('(id "cell-web"): ')),
+    ).toBe(true);
   });
 });

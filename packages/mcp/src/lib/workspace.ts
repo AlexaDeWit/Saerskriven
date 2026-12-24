@@ -1,4 +1,5 @@
 import {
+  DetectionFailure,
   escapedForTerminal,
   exceededReadLimit,
   quotedForTerminal,
@@ -6,7 +7,6 @@ import {
   renderReadFailure,
   withinTextBytes,
   type DetectedRead,
-  type DetectionFailure,
   type ReadFailure,
 } from '@saerskriven/formats';
 import { Data, Result } from 'effect';
@@ -268,6 +268,7 @@ export function renderWorkspaceFailure(
     Unread: ({ path, failure: refusal }) => [
       `The file ${quotedForTerminal(path)} was not read.`,
       ...renderReadFailure(refusal),
+      ...importLines(refusal),
     ],
   });
 }
@@ -282,6 +283,56 @@ export function extensionOf(path: string): string {
   return dot <= 0 ? '' : name.slice(dot).toLowerCase();
 }
 
+function importLines(
+  failure: ReadFailure | DetectionFailure,
+): readonly string[] {
+  return DetectionFailure.$is('NoFormatClaimed')(failure) &&
+    failure.importable !== undefined
+    ? [
+        'Convert it to a Saerskriven model with saer_new `import`, then work on the new file.',
+      ]
+    : [];
+}
+
+/**
+ * Why the system refused to read or write a file or a folder, in words that
+ * name no path, since the caller names it. A reason with no wording of its
+ * own keeps the system's sentence, without the path it repeats.
+ */
+export function fileReasonOf(error: unknown, doing: 'read' | 'write'): string {
+  const code =
+    error instanceof Error && 'code' in error ? String(error.code) : '';
+  return fileReasons[doing][code] ?? withoutPath(reasonOf(error));
+}
+
+function withoutPath(reason: string): string {
+  return (
+    /^(?<system>E[A-Z]+: [^,]*), \w+ '.*'$/u.exec(reason)?.groups?.['system'] ??
+    reason
+  );
+}
+
+const fileReasons: Readonly<
+  Record<'read' | 'write', Readonly<Record<string, string>>>
+> = {
+  read: {
+    ENOENT: 'it does not exist',
+    ENOTDIR: 'it does not exist',
+    EISDIR: 'it is a folder, not a file',
+    EACCES: 'this account may not read it',
+    EPERM: 'this account may not read it',
+  },
+  write: {
+    ENOENT: 'it, or the folder it goes in, does not exist',
+    ENOTDIR: 'a part of its path is not a folder',
+    EISDIR: 'it is a folder, not a file',
+    EACCES: 'this account may not write it',
+    EPERM: 'this account may not write it',
+    EROFS: 'its disk is read-only',
+    ENOSPC: 'its disk is full',
+  },
+};
+
 /** What a thrown value says, for the system's own sentence on a failure. */
 export function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -291,7 +342,7 @@ function rootOf(root: string): Result.Result<string, WorkspaceFailure> {
   return Result.try({
     try: () => realpathSync(resolve(root)),
     catch: (error) =>
-      WorkspaceFailure.NoRoot({ root, reason: reasonOf(error) }),
+      WorkspaceFailure.NoRoot({ root, reason: fileReasonOf(error, 'read') }),
   });
 }
 
@@ -395,7 +446,7 @@ function statted(
     catch: (error) =>
       WorkspaceFailure.Unreadable({
         path: requested,
-        reason: reasonOf(error),
+        reason: fileReasonOf(error, 'read'),
       }),
   });
 }
@@ -423,7 +474,7 @@ function bytesOf(
     catch: (error) =>
       WorkspaceFailure.Unreadable({
         path: requested,
-        reason: reasonOf(error),
+        reason: fileReasonOf(error, 'read'),
       }),
   });
 }

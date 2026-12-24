@@ -90,7 +90,7 @@ describe('replacing a file', () => {
       staleRevision,
     );
     expect(renderWriteFailure(failureOf(refused)).join('\n')).toContain(
-      'was not written: ENOENT',
+      'was not written: it, or the folder it goes in, does not exist.',
     );
   });
 });
@@ -129,7 +129,7 @@ describe('a save that lands while a replacement is being prepared', () => {
     );
     expect(new Set(readdirSync(tree.root))).toEqual(before);
     expect(renderWriteFailure(failureOf(refused)).join('\n')).toContain(
-      'was not written: ENOENT',
+      'was not written: it, or the folder it goes in, does not exist.',
     );
   });
 
