@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import {
   announce,
-  announceUndrawn,
+  announceDrawn,
   resetAnnouncements,
 } from './announcements.js';
 import { CanvasAnnouncement } from './canvas-announcement.js';
@@ -16,8 +16,7 @@ const said = () => 'An edit completed.';
 
 const region = (): HTMLElement => screen.getByRole('status');
 
-const drawnLine = (): HTMLElement | null =>
-  within(region()).queryByRole('paragraph');
+const drawnLine = (): HTMLElement | null => screen.queryByTestId('canvas-line');
 
 describe('CanvasAnnouncement', () => {
   beforeEach(() => {
@@ -35,35 +34,37 @@ describe('CanvasAnnouncement', () => {
     expect(drawnLine()).toBeNull();
   });
 
-  it('holds an undrawn announcement as text a screen reader is given, with no line', () => {
+  it('draws the line of a refusal outside the status region, so a screen reader hears it once', () => {
     act(() => {
-      announceUndrawn(said);
+      announceDrawn(said, () => 'Nothing happened.');
     });
 
     expect(region().textContent).toBe(said());
-    expect(isInaccessible(within(region()).getByText(said()))).toBe(false);
+    const line = drawnLine();
+    expect(line?.textContent).toBe('Nothing happened.');
+    expect(line !== null && isInaccessible(line)).toBe(true);
+    expect(region().contains(line)).toBe(false);
+  });
+
+  it('takes the line away at the next announcement', () => {
+    act(() => {
+      announceDrawn(said);
+    });
+    act(() => {
+      announce(() => 'A later edit.');
+    });
+
+    expect(region().textContent).toBe('A later edit.');
     expect(drawnLine()).toBeNull();
   });
 
-  it('puts an undrawn announcement in place of a drawn line', () => {
+  it('replaces the text node of an announcement said again in the same words', () => {
     act(() => {
-      announce(() => 'An earlier edit.');
-    });
-    act(() => {
-      announceUndrawn(said);
-    });
-
-    expect(region().textContent).toBe(said());
-    expect(drawnLine()).toBeNull();
-  });
-
-  it('replaces the text node of an undrawn announcement said again in the same words', () => {
-    act(() => {
-      announceUndrawn(said);
+      announce(said);
     });
     const first = region().firstChild;
     act(() => {
-      announceUndrawn(said);
+      announce(said);
     });
 
     expect(region().firstChild).not.toBe(first);

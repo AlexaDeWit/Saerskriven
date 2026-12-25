@@ -167,7 +167,7 @@ describe('the diagram switcher', () => {
     expect(modelStore.getState().past).toEqual([]);
   });
 
-  it('draws no status line for a choice and returns focus to the button naming it', async () => {
+  it('says nothing of a choice and returns focus to the button naming it', async () => {
     const user = userEvent.setup();
     modelStore.setState(initialState(twoDiagramModel), true);
     mounted();
@@ -182,7 +182,7 @@ describe('the diagram switcher', () => {
     });
   });
 
-  it('draws no status line for a title committed with Enter and returns focus to the button naming it', async () => {
+  it('says nothing of a title committed with Enter and returns focus to the button naming it', async () => {
     const user = userEvent.setup();
     modelStore.setState(initialState(twoDiagramModel), true);
     mounted();
@@ -200,32 +200,27 @@ describe('the diagram switcher', () => {
     expect(document.activeElement).toBe(switcher('Diagram: Core'));
   });
 
-  it('says a step made with focus on its button without drawing it, in place of a drawn line', async () => {
+  it('says a step made with focus on its button', async () => {
     const user = userEvent.setup();
     modelStore.setState(initialState(twoDiagramModel), true);
     mounted();
     act(() => {
-      stepDiagram('next');
-      stepDiagram('previous');
       switcher('Diagram: Main').focus();
     });
-    expect(currentAnnouncement().drawn).toBe(true);
 
     await user.keyboard('{PageDown}');
 
     expect(activeDiagramId(modelStore.getState())).toBe(secondDiagram);
     expect(currentAnnouncement().message).toContain('Second');
-    expect(currentAnnouncement().drawn).toBe(false);
     expect(document.activeElement).toBe(switcher('Diagram: Second'));
 
     await user.keyboard('{PageUp}');
 
     expect(activeDiagramId(modelStore.getState())).toBe(mainDiagram);
     expect(currentAnnouncement().message).toContain('Main');
-    expect(currentAnnouncement().drawn).toBe(false);
   });
 
-  it('leaves a step made with focus elsewhere to the drawn line', async () => {
+  it('says a step made with focus elsewhere', async () => {
     const user = userEvent.setup();
     modelStore.setState(initialState(twoDiagramModel), true);
     mounted();
@@ -237,7 +232,6 @@ describe('the diagram switcher', () => {
 
     expect(activeDiagramId(modelStore.getState())).toBe(secondDiagram);
     expect(currentAnnouncement().message).toContain('Second');
-    expect(currentAnnouncement().drawn).toBe(true);
   });
 
   it('leaves the step keys on its button to the browser in a model of one diagram', () => {
@@ -267,7 +261,7 @@ describe('the diagram switcher', () => {
     },
   );
 
-  it('says a title committed by leaving the field in the status line', async () => {
+  it('says a title committed by leaving the field', async () => {
     const user = userEvent.setup();
     modelStore.setState(initialState(sampleModel), true);
     mounted();
@@ -277,7 +271,6 @@ describe('the diagram switcher', () => {
     await user.tab();
 
     expect(currentAnnouncement().message).toContain('Core');
-    expect(currentAnnouncement().drawn).toBe(true);
     expect(document.activeElement).not.toBe(switcher('Diagram: Core'));
   });
 

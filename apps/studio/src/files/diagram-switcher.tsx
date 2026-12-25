@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { Diagram, DiagramId } from '@saerskriven/model';
 import { useShallow } from 'zustand/react/shallow';
 import { focusAddExisting, offersExisting } from '../canvas/add-existing.js';
-import { announceRefusal, announceUndrawn } from '../canvas/announcements.js';
+import { announceRefusal } from '../canvas/announcements.js';
 import {
   activeDiagramHolds,
   deleteActiveDiagram,
@@ -34,7 +34,7 @@ import { RadioChoices } from './radio-choices.js';
 
 /**
  * Enter and Escape return focus to the button. A blur commits without moving
- * focus. Diagram steps on the button announce without drawing a status line.
+ * focus.
  */
 export function DiagramSwitcher() {
   const diagrams = useModelStore((state) => state.present.diagrams);
@@ -86,7 +86,7 @@ export function DiagramSwitcher() {
         })}
         className={styles.switcher}
         data-testid="diagram-switcher"
-        onKeyDown={stepUndrawn}
+        onKeyDown={stepOnButton}
         ref={trigger}
       >
         {title}
@@ -184,12 +184,12 @@ const steps: Partial<Record<CommandId, 'next' | 'previous'>> = {
   'previous-diagram': 'previous',
 };
 
-function stepUndrawn(event: KeyboardEvent<HTMLButtonElement>): void {
+function stepOnButton(event: KeyboardEvent<HTMLButtonElement>): void {
   const command = commandForKey(event.nativeEvent, hostPlatform);
   const direction = command === undefined ? undefined : steps[command.id];
   if (direction !== undefined) {
     event.preventDefault();
-    stepDiagram(direction, announceUndrawn);
+    stepDiagram(direction);
   }
 }
 

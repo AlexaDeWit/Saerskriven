@@ -173,8 +173,8 @@ export function toggleBoundaryShape(): void {
 /**
  * Gives every selected element the key `accent`, or clears theirs where it is
  * undefined, as one undo step. While the open file's format keeps no accent,
- * it only clears, and an accent asked for gives none: the status line says
- * why, as the accent bar does, and that Convert keeps accents.
+ * it only clears, and an accent asked for gives none: the announcement
+ * says why, and the accent bar draws the same.
  */
 export function accentSelected(accent: Accent | undefined): void {
   const state = modelStore.getState();

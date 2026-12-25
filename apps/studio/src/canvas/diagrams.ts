@@ -21,12 +21,7 @@ import { diagramTitle } from '../messages/diagram-title.js';
 import { sentences, type Speaker } from '../messages/said.js';
 import { changedModel, dispatch, modelStore } from '../store/store.js';
 import { externalStore } from '../ui/external-store.js';
-import {
-  announce,
-  endAnnouncement,
-  nameQuoteLength,
-  type Announcer,
-} from './announcements.js';
+import { announce, endAnnouncement, nameQuoteLength } from './announcements.js';
 import {
   describeRemoval,
   focusElement,
@@ -35,7 +30,7 @@ import {
 } from './edits.js';
 import { commandDecimals } from './stored-decimals.js';
 
-/** Ends the status line and returns the newly shown diagram, or undefined if unchanged. */
+/** Ends the announcement and returns the newly shown diagram, or undefined if unchanged. */
 export function switchDiagram(diagramId: DiagramId): Diagram | undefined {
   const before = activeDiagramId(modelStore.getState());
   dispatch(Action.SelectDiagram({ diagramId }));
@@ -47,16 +42,13 @@ export function switchDiagram(diagramId: DiagramId): Diagram | undefined {
   return shown;
 }
 
-/** Announces a changed diagram through the status line unless given `announceUndrawn`. */
-export function showDiagram(
-  diagramId: DiagramId,
-  announcer: Announcer = announce,
-): boolean {
+/** Shows the diagram `diagramId` names and says which, where another was on screen. */
+export function showDiagram(diagramId: DiagramId): boolean {
   const shown = switchDiagram(diagramId);
   if (shown === undefined) {
     return false;
   }
-  say('canvas.diagram-shown', shown, announcer);
+  say('canvas.diagram-shown', shown);
   return true;
 }
 
@@ -88,10 +80,7 @@ export function revealElement(
  * Shows the next or previous diagram in the model's order, wrapping at either
  * end, and says which as {@link showDiagram} does.
  */
-export function stepDiagram(
-  direction: 'next' | 'previous',
-  announcer: Announcer = announce,
-): boolean {
+export function stepDiagram(direction: 'next' | 'previous'): boolean {
   const state = modelStore.getState();
   const diagrams = state.present.diagrams;
   const current = activeDiagramId(state);
@@ -101,7 +90,7 @@ export function stepDiagram(
   }
   const step = direction === 'next' ? 1 : diagrams.length - 1;
   const target = diagrams[(at + step) % diagrams.length];
-  return target === undefined ? false : showDiagram(target.id, announcer);
+  return target === undefined ? false : showDiagram(target.id);
 }
 
 /**
@@ -141,7 +130,7 @@ export function retitleActiveDiagram(title: string): Diagram | undefined {
   return retitled?.title === title ? retitled : undefined;
 }
 
-/** Retitles the diagram on screen and says so in the status line, where the title changed. */
+/** Retitles the diagram on screen and says so, where the title changed. */
 export function renameActiveDiagram(title: string): boolean {
   const renamed = retitleActiveDiagram(title);
   if (renamed === undefined) {
@@ -258,9 +247,8 @@ function say(
     | 'canvas.diagram-added'
     | 'canvas.diagram-renamed',
   diagram: Pick<Diagram, 'title'>,
-  announcer: Announcer = announce,
 ): void {
-  announcer((t) => t(message, { title: quotedTitle(diagram, t) }));
+  announce((t) => t(message, { title: quotedTitle(diagram, t) }));
 }
 
 function quotedTitle(diagram: Pick<Diagram, 'title'>, t: Speaker): string {

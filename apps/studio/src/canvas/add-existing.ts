@@ -21,7 +21,7 @@ import { activeDiagram } from '../store/selectors.js';
 import type { State } from '../store/state.js';
 import { changedModel, dispatch, modelStore } from '../store/store.js';
 import { externalStore } from '../ui/external-store.js';
-import { announce } from './announcements.js';
+import { announce, announceDrawn } from './announcements.js';
 import { focusCanvas, focusElement } from './edits.js';
 import { commandDecimals } from './stored-decimals.js';
 
@@ -71,11 +71,11 @@ export function openAddExisting(): void {
     return;
   }
   if (!keeps(state, 'shared-elements')) {
-    announce(notKeptSaid(state, 'shared-elements'));
+    announceDrawn(notKeptSaid(state, 'shared-elements'));
     return;
   }
   if (!offersExisting(state)) {
-    announce((t) =>
+    announceDrawn((t) =>
       t('canvas.nothing-to-add', { diagram: diagramTitle(diagram.title, t) }),
     );
     return;

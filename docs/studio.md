@@ -24,12 +24,30 @@ bar](#accents). The threat panel floats over the right edge while one element or
 flow is selected, a [toolbar](#moving-resizing-and-arranging) stands under
 several, and the zoom controls float at the bottom right. Notices hang under the
 card: a refused edit or file, and what a save or an open could not keep. Each
-stands until you dismiss it or the state it describes resolves. None is removed
-by a timer.
+stands until you dismiss it or the state it describes resolves. No notice is
+removed by a timer.
 
 Screen readers announce canvas activity through a hidden status region on
 all layouts. These announcements take no space over the drawing. File notices
 remain visible until dismissed or resolved.
+
+A command that did nothing also draws one line under the card, where you would
+otherwise take it as done or could not tell why it was refused:
+
+- a copy or a cut the browser blocked
+- a copy, a cut or a duplicate of a selection that is too large, or that the
+  model refuses
+- a cut dropped because the selection or the model changed meanwhile, or a
+  paste because the model did
+- a paste the browser blocked, or of a copied selection that cannot be added
+- a paste, a duplicate, a merge or **Add existing element** whose result the
+  open file's format does not keep
+- **Add existing element** with every element already on the diagram
+
+The line is not a notice: it goes with your next change or selection, or after
+ten seconds, moves nothing, and lets a press through to what is under it.
+Nothing is drawn for a clipboard that holds something else, a copy with nothing
+selected, or a limit the canvas shows.
 
 The menu is headed by the open file's name and state, and holds what acts on the
 file and the app. What acts on one thing is with that thing: the diagram's
@@ -122,8 +140,8 @@ What a Threat Dragon file leaves off:
 - A relationship to an element of another diagram: a relationship list offers
   the elements of the diagram on screen.
 - A width or a height under 10: Position and size refuses one.
-- Paste, and a merge, where what it adds is something of the above; the
-  status line says what.
+- Paste, and a merge, where what it adds is something of the above; a line
+  under the card says what.
 
 A control is still shown where the model already holds what it edits, as a
 model saved as Threat Dragon JSON from Saerskriven YAML can, so nothing the
@@ -139,7 +157,7 @@ not keep, and Convert. A relationship to an element of
 another diagram shows under that element's name, its row offering it and
 the elements of the diagram on screen. The accent bar shows while the
 selection holds an accent, or focus is in it, with No accent alone and the
-line saying why; an accent command gives no accent, and the status line
+line saying why; an accent command gives no accent, and the announcement
 says why and that Convert keeps accents. A mitigation whose status is
 not the one Threat Dragon gives from its threat's shows its status, offering
 that status and the one Threat Dragon gives. An assumption's status stays
@@ -827,7 +845,7 @@ and assumptions stay as the model holds them. Where the threat was edited or
 removed meanwhile, or no longer applies to the whole model, the paste adds a
 copy that does not, as for any other threat.
 
-The status line counts the records linked and added, the threats attached in
+The announcement counts the records linked and added, the threats attached in
 place of being copied where there are any, and on a copy, a cut or a duplicate
 the links left behind. A duplicate counts none for a threat it is attached to,
 which keeps them all. Duplicate leaves the clipboard alone. Text fields keep
@@ -837,8 +855,8 @@ Paste reads the clipboard within the same size, depth and alias bounds as a
 file, and anything that is not a Saerskriven selection makes no edit. A
 selection copied by a release whose assumptions linked elements in version 1
 pastes with those links. Fields of the source file that the model does not hold,
-such as a Threat Dragon file's extra keys, are not copied, and the status line
-says so.
+such as a Threat Dragon file's extra keys, are not copied, and the
+announcement says so.
 
 ## Deleting and undoing
 
@@ -1197,7 +1215,7 @@ part that is set:
   attached to an element that carries it.
 
 The count beside the heading then reads how many of all are shown ("2 of 11"),
-and the status line says so too. Where no threat is left, **Clear the filters**
+and the announcement says so too. Where no threat is left, **Clear the filters**
 brings every row back. A threat edited until it no longer matches leaves the
 rows. The filters are the register's alone: they dim nothing on the canvas, and
 they go when the register closes.
@@ -1205,7 +1223,7 @@ they go when the register closes.
 The Register is the global threat index. Choosing a row by its title opens
 that threat alone in the [model panel](#the-model-panel), landed at the top, and
 shows that panel where something else was in its place. The register stays open with the row
-marked and focus on its title, and the status line says which threat opened.
+marked and focus on its title, and the announcement says which threat opened.
 A threat holding refused text in the model panel stays open there, and
 another row chosen meanwhile is not marked.
 

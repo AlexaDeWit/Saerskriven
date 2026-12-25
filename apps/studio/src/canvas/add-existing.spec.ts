@@ -199,7 +199,7 @@ describe('Add existing element', () => {
     openAddExisting();
 
     expect(offersExisting(modelStore.getState())).toBe(false);
-    expect(currentAnnouncement().message).toContain('Main');
+    expect(currentAnnouncement().line).toContain('Main');
   });
 
   it('opens nothing and says so where the diagram leaves only a flow off', () => {

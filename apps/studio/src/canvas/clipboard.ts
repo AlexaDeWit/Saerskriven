@@ -24,7 +24,7 @@ import { describeOperation } from '../ui/failure-notice.js';
 import { featuresMadeBy } from '../files/capabilities.js';
 import { formatOf } from '../files/session.js';
 import { formatNames } from '../format-names.js';
-import { announce } from './announcements.js';
+import { announce, announceDrawn } from './announcements.js';
 import { commandDecimals } from './stored-decimals.js';
 import {
   deletedFromModel,
@@ -40,7 +40,7 @@ type ClipboardFailure = Data.TaggedEnum<{
   NothingSelected: {};
   Unfragmentable: { readonly failure: SelectionFragmentFailure };
   TooLarge: {};
-  WriteFailed: {};
+  WriteFailed: { readonly cut: boolean };
   ReadFailed: {};
 }>;
 const ClipboardFailure = Data.taggedEnum<ClipboardFailure>();
@@ -57,11 +57,11 @@ export async function copySelected(cut = false): Promise<void> {
   const state = modelStore.getState();
   const copy = selectedCopy(state);
   if (Result.isFailure(copy)) {
-    announce(refusal(copy.failure));
+    refuse(copy.failure);
     return;
   }
   if (Result.isFailure(await writeClipboard(copy.success.text))) {
-    announce(refusal(ClipboardFailure.WriteFailed()));
+    refuse(ClipboardFailure.WriteFailed({ cut }));
     return;
   }
   const { report } = copy.success;
@@ -84,14 +84,18 @@ export async function copySelected(cut = false): Promise<void> {
       ),
     );
     focusCanvas();
-  } else {
-    announce((t) =>
-      sentences(
-        t('canvas.copied'),
-        copyReport(t, report),
-        cut ? t('canvas.cut-abandoned') : '',
-      ),
+  } else if (cut) {
+    announceDrawn(
+      (t) =>
+        sentences(
+          t('canvas.copied'),
+          copyReport(t, report),
+          t('canvas.cut-abandoned'),
+        ),
+      (t) => t('canvas.cut-abandoned'),
     );
+  } else {
+    announce((t) => sentences(t('canvas.copied'), copyReport(t, report)));
   }
 }
 
@@ -100,7 +104,7 @@ export function duplicateSelected(): void {
   const state = modelStore.getState();
   const copy = selectedCopy(state, state.present);
   if (Result.isFailure(copy)) {
-    announce(refusal(copy.failure));
+    refuse(copy.failure);
     return;
   }
   const { report } = copy.success;
@@ -123,19 +127,19 @@ export async function pasteSelected(
     ),
   );
   if (Result.isFailure(read)) {
-    announce(refusal(read.failure));
+    refuse(read.failure);
+    return;
+  }
+  const text = read.success;
+  if (!text.startsWith(marker)) {
+    announce((t) => t('canvas.paste-no-selection'));
     return;
   }
   if (
     modelStore.getState().present !== state.present ||
     modelStore.getState().file !== state.file
   ) {
-    announce((t) => t('canvas.paste-document-changed'));
-    return;
-  }
-  const text = read.success;
-  if (!text.startsWith(marker)) {
-    announce((t) => t('canvas.paste-no-selection'));
+    announceDrawn((t) => t('canvas.paste-document-changed'));
     return;
   }
   const parsed = saerskrivenYamlCodec.read(text);
@@ -144,7 +148,7 @@ export async function pasteSelected(
     parsed.success.divergences.length > 0 ||
     parsed.success.model.diagrams.length !== 1
   ) {
-    announce((t) => t('canvas.paste-invalid'));
+    announceDrawn((t) => t('canvas.paste-invalid'));
     return;
   }
   const fragment = parsed.success.model;
@@ -168,7 +172,7 @@ function insertCopy(fragment: Model, offset: Point, said: Said): boolean {
   const state = modelStore.getState();
   const diagramId = activeDiagramId(state);
   if (diagramId === undefined) {
-    announce((t) => t('canvas.paste-no-diagram'));
+    announceDrawn((t) => t('canvas.paste-no-diagram'));
     return false;
   }
   const remapped = remapFragment(
@@ -179,7 +183,7 @@ function insertCopy(fragment: Model, offset: Point, said: Said): boolean {
     commandDecimals,
   );
   if (Result.isFailure(remapped)) {
-    announce((t) => t('canvas.paste-remap-failed'));
+    announceDrawn((t) => t('canvas.paste-remap-failed'));
     return false;
   }
   const { linked, cloned } = fragmentRecordCounts(
@@ -192,7 +196,7 @@ function insertCopy(fragment: Model, offset: Point, said: Said): boolean {
     ? featuresMadeBy(state, state.present, inserted.success)
     : [];
   if (lost.length > 0) {
-    announce((t) =>
+    announceDrawn((t) =>
       t('notice.paste-not-kept', {
         format: formatNames[formatOf(state.file)],
         features: lost.map((feature) => t(`enums.feature-${feature}`)),
@@ -278,6 +282,13 @@ function copyReport(t: Speaker, report: CopyReport): string {
   );
 }
 
+function refuse(failure: ClipboardFailure): void {
+  const say = ClipboardFailure.$is('NothingSelected')(failure)
+    ? announce
+    : announceDrawn;
+  say(refusal(failure));
+}
+
 function refusal(failure: ClipboardFailure): Said {
   return (t) =>
     ClipboardFailure.$match(failure, {
@@ -285,8 +296,9 @@ function refusal(failure: ClipboardFailure): Said {
       Unfragmentable: ({ failure: refused }) =>
         sentences(t('canvas.copy-refused'), ...describeOperation(t, refused)),
       TooLarge: () => t('canvas.copy-too-large'),
-      WriteFailed: () => t('canvas.clipboard-write-failed'),
-      ReadFailed: () => t('canvas.clipboard-read-failed'),
+      WriteFailed: ({ cut }) =>
+        t(cut ? 'canvas.cut-blocked' : 'canvas.copy-blocked'),
+      ReadFailed: () => t('canvas.paste-blocked'),
     });
 }
 

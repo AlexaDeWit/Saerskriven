@@ -17,19 +17,19 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
     'Saerskriven a rejeté l’instantané de récupération enregistré.',
   'recovery-unavailable': 'La récupération locale n’est pas disponible.',
   'recovery-not-restored': 'Saerskriven n’a pas restauré la dernière session.',
-  'no-format-claimed': 'Aucun format n’a reconnu {name}.',
-  'formats-tried': 'Saerskriven a essayé {formats}.',
-  'read-limit': '{name} dépasse une limite de lecture, alors rien ne l’a lu.',
+  'no-format-claimed':
+    'Saerskriven n’a pu lire {name} dans aucun des formats qu’il connaît.',
+  'formats-tried': 'Formats lus : {formats}.',
+  'read-limit':
+    'Saerskriven n’a pas ouvert {name}, qui dépasse une limite de lecture.',
   'read-limit-detail':
     '{limit} : la limite est de {bound}, le fichier a atteint {observed}.',
-  'malformed-text':
-    '{name} n’est pas un texte valide du format qui l’a reconnu.',
+  'malformed-text': '{name} n’est pas un texte valide dans son format.',
   'later-format-version':
     '{name} provient d’une version ultérieure de Saerskriven.',
   'later-format-version-detail':
     'Il est en Saerskriven YAML version {stated}, et cette version de Saerskriven lit les versions {first} à {last} du format. Ouvrez-le dans une version ultérieure.',
-  'invalid-document':
-    '{name} n’est pas un document valide du format qui l’a reconnu.',
+  'invalid-document': '{name} n’est pas un document valide dans son format.',
   'invalid-model':
     '{name} est un document valide, mais le modèle qui en découle ne l’est pas.',
   'snapshot-limit-detail':
@@ -49,7 +49,7 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
   'op-element-properties': 'Les propriétés de l’élément ont été refusées.',
   'op-element-relationships':
     'L’élément a des relations de frontière invalides.',
-  'op-fragment': 'Le graphe copié a été refusé.',
+  'op-fragment': 'Les éléments copiés ont été refusés.',
   'op-unknown-diagram': 'Le modèle ne contient aucun diagramme {id}.',
   'op-duplicate-diagram': 'Le modèle contient déjà un diagramme {id}.',
   'op-empty-title': 'Le diagramme {id} ne peut pas rester sans titre.',
@@ -127,5 +127,5 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
   'merge-not-kept':
     'Rien n’a été fusionné : un fichier {format} ne garde pas ceci : {features}. Convertissez en modèle Saerskriven pour les fusionner.',
   'paste-not-kept':
-    'Rien n’a été collé : un fichier {format} ne garde pas ceci : {features}. Convertissez en modèle Saerskriven pour le coller.',
+    'Rien n’a été ajouté : un fichier {format} ne garde pas ceci : {features}. Convertissez en modèle Saerskriven pour l’ajouter.',
 });

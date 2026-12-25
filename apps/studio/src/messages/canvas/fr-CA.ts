@@ -146,21 +146,22 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
   'assumption-added': 'Hypothèse {number} ajoutée.',
   'copy-nothing-selected': 'Sélectionnez des éléments à copier.',
   'copy-refused': 'La sélection n’a pas pu être copiée.',
-  'copy-too-large':
-    'La sélection dépasse la taille maximale du presse-papiers.',
-  'clipboard-write-failed':
-    'L’écriture dans le presse-papiers a échoué. Rien n’a été coupé. Vérifiez l’autorisation du presse-papiers dans le navigateur.',
-  'clipboard-read-failed':
-    'La lecture du presse-papiers a échoué. Vérifiez l’autorisation du presse-papiers dans le navigateur.',
+  'copy-too-large': 'La sélection est trop grande pour être copiée.',
+  'copy-blocked':
+    'Rien n’a été copié : le navigateur a bloqué le presse-papiers. Vérifiez l’autorisation du presse-papiers pour ce site.',
+  'cut-blocked':
+    'Rien n’a été coupé : le navigateur a bloqué le presse-papiers. Vérifiez l’autorisation du presse-papiers pour ce site.',
+  'paste-blocked':
+    'Rien n’a été collé : le navigateur a bloqué le presse-papiers. Vérifiez l’autorisation du presse-papiers pour ce site.',
   'paste-document-changed':
-    'Le document a changé pendant la lecture du presse-papiers. Collez de nouveau.',
+    'Rien n’a été collé : le modèle a changé pendant la lecture du presse-papiers. Collez de nouveau.',
   'paste-no-selection':
     'Le presse-papiers ne contient aucune sélection Saerskriven.',
   'paste-invalid':
-    'La sélection du presse-papiers est invalide, non prise en charge ou au-delà d’une limite de lecture.',
+    'Rien n’a été collé : la sélection copiée est endommagée, trop grande ou provient d’une autre version de Saerskriven.',
   'paste-no-diagram': 'Aucun diagramme dans lequel coller.',
   'paste-remap-failed':
-    'Les identifiants du graphe copié n’ont pas pu être réattribués.',
+    'Rien n’a été ajouté : les éléments copiés n’ont pas pu recevoir de nouveaux identifiants.',
   copied: 'Sélection copiée.',
   cut: 'Sélection coupée.',
   duplicated: 'Sélection dupliquée.',
@@ -177,7 +178,7 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
   },
   'cut-remains': 'Les autres flux rattachés gardent des extrémités libres.',
   'cut-abandoned':
-    'La sélection a changé pendant la copie. Rien n’a été coupé.',
+    'Rien n’a été coupé : la sélection ou le modèle a changé pendant la copie.',
   'threats-attached': 'Menaces rattachées, non copiées : {attached}.',
   'records-counts': 'Fiches liées : {linked}. Fiches clonées : {cloned}.',
   'node-moved': 'Sélection déplacée. Nouvelle position, x : {x}, y : {y}.',

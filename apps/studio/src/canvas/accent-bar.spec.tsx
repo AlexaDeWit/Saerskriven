@@ -193,7 +193,7 @@ describe('the accent bar while a Threat Dragon file is open', () => {
     expect(screen.queryByRole('toolbar')).toBeNull();
   });
 
-  it('gives no accent from its command, and the status line says why and that Convert keeps one', () => {
+  it('gives no accent from its command, and the announcement says why and that Convert keeps one', () => {
     openedAsThreatDragon();
     resetAnnouncements();
     const before = modelStore.getState().present;

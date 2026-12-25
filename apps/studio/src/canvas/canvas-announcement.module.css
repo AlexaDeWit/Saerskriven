@@ -1,0 +1,13 @@
+/* Pointer input goes through the line to the drawing under it. */
+.line {
+  align-self: center;
+  max-inline-size: 100%;
+  margin: var(--saer-space-2) 0 0;
+  padding: var(--saer-space-2) var(--saer-space-3);
+  border: 1px solid var(--saer-colour-border);
+  border-radius: var(--saer-radius);
+  background: var(--saer-colour-surface-raised);
+  color: var(--saer-colour-text);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

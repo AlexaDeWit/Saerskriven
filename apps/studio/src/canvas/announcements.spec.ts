@@ -6,8 +6,9 @@ import { actorElement, sampleModel } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
   announce,
-  announceUndrawn,
+  announceDrawn,
   currentAnnouncement,
+  lineStands,
   quoted,
   resetAnnouncements,
   useAnnouncement,
@@ -26,11 +27,11 @@ describe('announce', () => {
     resetAnnouncements();
   });
 
-  it('holds what was last said, to be drawn', () => {
+  it('holds what was last said, with no line drawn', () => {
     announce(said);
 
     expect(currentAnnouncement().message).toBe(message);
-    expect(currentAnnouncement().drawn).toBe(true);
+    expect(currentAnnouncement().line).toBeUndefined();
   });
 
   it('counts every announcement, so the same words twice over are two of them', () => {
@@ -65,32 +66,65 @@ describe('announce', () => {
   });
 });
 
-describe('announceUndrawn', () => {
+describe('announceDrawn', () => {
   const message = 'message';
   const said = () => message;
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    modelStore.setState(initialState(sampleModel), true);
     resetAnnouncements();
   });
 
-  it('holds what was said in place of a drawn announcement, counted as one more, and not to be drawn', () => {
-    announce(() => 'earlier');
-    const earlier = currentAnnouncement();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-    announceUndrawn(said);
+  it('holds the words both to be heard and to be drawn, or other words for the line', () => {
+    announceDrawn(said);
+    expect(currentAnnouncement()).toMatchObject({ message, line: message });
+
+    announceDrawn(said, () => 'shorter');
+    expect(currentAnnouncement()).toMatchObject({ message, line: 'shorter' });
+  });
+
+  it('takes the line away after its time, and leaves the words for a screen reader', () => {
+    announceDrawn(said);
+    const { sequence } = currentAnnouncement();
+
+    vi.advanceTimersByTime(lineStands - 1);
+    expect(currentAnnouncement().line).toBe(message);
+    vi.advanceTimersByTime(1);
 
     expect(currentAnnouncement()).toEqual({
       message,
-      sequence: earlier.sequence + 1,
-      drawn: false,
+      sequence,
+      line: undefined,
     });
   });
 
-  it('gives way to the next drawn announcement', () => {
-    announceUndrawn(said);
+  it('gives a line said again its whole time', () => {
+    announceDrawn(said);
+    vi.advanceTimersByTime(lineStands - 1);
+    announceDrawn(said);
+    vi.advanceTimersByTime(lineStands - 1);
+
+    expect(currentAnnouncement().line).toBe(message);
+  });
+
+  it('ends the line at the next announcement', () => {
+    announceDrawn(said);
     announce(said);
 
-    expect(currentAnnouncement().drawn).toBe(true);
+    expect(currentAnnouncement().line).toBeUndefined();
+  });
+
+  it('ends the line when the next action changes canvas state', () => {
+    announceDrawn(said);
+
+    dispatch(Action.Select({ elementIds: [actorElement] }));
+
+    expect(currentAnnouncement().line).toBeUndefined();
   });
 });
 

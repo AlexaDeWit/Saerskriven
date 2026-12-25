@@ -25,6 +25,8 @@ import {
 import { createDiagram } from '../canvas/diagrams.js';
 import { placeElement } from '../canvas/edits.js';
 import { freshElement } from '../canvas/elements.js';
+import { duplicateSelected } from '../canvas/clipboard.js';
+import { openAddExisting } from '../canvas/add-existing.js';
 import { mergeEntries, mergeInto } from '../canvas/merge-into.js';
 import { recordedThreat, showThreatEditor } from '../panel/panel.fixtures.js';
 import { activeTranslator } from '../messages/locale.js';
@@ -349,8 +351,37 @@ describe('what the open file keeps', () => {
     expect(mergeInto(ordersApiCopy, ordersApi)).toBe(false);
 
     expect(modelStore.getState().present).toBe(copiesModel);
-    expect(currentAnnouncement().message).toContain(
+    expect(currentAnnouncement().line).toContain(
       activeTranslator().t('enums.feature-shared-elements'),
+    );
+  });
+
+  it('draws a line saying why Add existing element and a duplicate add nothing', () => {
+    opened(foreignSource, 'model.json', copiesModel);
+    modelStore.setState({ activeDiagram: storefront, selection: [] });
+    openAddExisting();
+    expect(currentAnnouncement().line).toContain(
+      activeTranslator().t('enums.feature-shared-elements'),
+    );
+
+    const accented = parsedFixture({
+      ...copiesModelInput,
+      diagrams: copiesModelInput.diagrams.map((diagram) => ({
+        ...diagram,
+        placements: diagram.placements.map((placed) =>
+          placed.element === 'orders-api'
+            ? { ...placed, accent: 's2' as const }
+            : placed,
+        ),
+      })),
+    });
+    opened(foreignSource, 'model.json', accented);
+    modelStore.setState({ activeDiagram: storefront, selection: [ordersApi] });
+    duplicateSelected();
+
+    expect(modelStore.getState().present).toBe(accented);
+    expect(currentAnnouncement().line).toContain(
+      activeTranslator().t('enums.feature-accents'),
     );
   });
 

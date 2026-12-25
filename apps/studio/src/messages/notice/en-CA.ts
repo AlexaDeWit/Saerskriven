@@ -15,21 +15,22 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   'recovery-rejected': 'Saerskriven rejected the stored recovery snapshot.',
   'recovery-unavailable': 'Local recovery is unavailable.',
   'recovery-not-restored': 'Saerskriven did not restore the last session.',
-  'no-format-claimed': 'No format claimed {name}.',
-  'formats-tried': 'Saerskriven tried {formats}.',
-  'read-limit': '{name} is past a read bound, so nothing read it.',
+  'no-format-claimed':
+    'Saerskriven could not read {name} in any format it knows.',
+  'formats-tried': 'It reads {formats}.',
+  'read-limit':
+    'Saerskriven did not open {name}, which is past a limit on what it reads.',
   'read-limit-detail':
-    '{limit}: the bound is {bound}, the file reached {observed}.',
-  'malformed-text': '{name} is not valid text of the format that claimed it.',
+    '{limit}: the limit is {bound}, and the file reached {observed}.',
+  'malformed-text': '{name} is not valid text of its format.',
   'later-format-version': '{name} is from a later release of Saerskriven.',
   'later-format-version-detail':
     'It is Saerskriven YAML version {stated}, and this release reads versions {first} to {last}. Open it in a later release.',
-  'invalid-document':
-    '{name} is not a valid document of the format that claimed it.',
+  'invalid-document': '{name} is not a valid document of its format.',
   'invalid-model':
     '{name} is a valid document, and the model it maps to is not.',
   'snapshot-limit-detail':
-    '{limit}: the bound is {bound}, the snapshot reached {observed}.',
+    '{limit}: the limit is {bound}, and the snapshot reached {observed}.',
   'snapshot-unsupported': 'The stored snapshot is malformed or unsupported.',
   'snapshot-earlier-release':
     'An earlier release of Saerskriven stored this session, in a form this release cannot restore.',
@@ -42,7 +43,7 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   'empty-name': 'A name cannot be empty.',
   'op-element-properties': 'The element properties were refused.',
   'op-element-relationships': 'The element has invalid boundary relationships.',
-  'op-fragment': 'The copied graph was refused.',
+  'op-fragment': 'The copied elements were refused.',
   'op-unknown-diagram': 'The model holds no diagram {id}.',
   'op-duplicate-diagram': 'The model already holds a diagram {id}.',
   'op-empty-title': 'Diagram {id} cannot be left without a title.',
@@ -113,7 +114,7 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   'accent-not-kept':
     'No accent given: a {format} file does not keep {features}. Convert to a Saerskriven model to give accents.',
   'merge-not-kept':
-    'Nothing merged: a {format} file does not keep {features}. Convert to a Saerskriven model to merge them.',
+    'Nothing was merged: a {format} file does not keep {features}. Convert to a Saerskriven model to merge them.',
   'paste-not-kept':
-    'Nothing pasted: a {format} file does not keep {features}. Convert to a Saerskriven model to paste it.',
+    'Nothing was added: a {format} file does not keep {features}. Convert to a Saerskriven model to add it.',
 });

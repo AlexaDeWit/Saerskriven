@@ -17,17 +17,17 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   'recovery-unavailable': 'Lokal återställning är inte tillgänglig.',
   'recovery-not-restored':
     'Saerskriven återställde inte den senaste sessionen.',
-  'no-format-claimed': 'Inget format kände igen {name}.',
-  'formats-tried': 'Saerskriven försökte med {formats}.',
-  'read-limit': '{name} överskrider en läsgräns, så inget läste den.',
+  'no-format-claimed':
+    'Saerskriven kunde inte läsa {name} i något format som stöds.',
+  'formats-tried': 'Format som läses: {formats}.',
+  'read-limit': 'Saerskriven öppnade inte {name}, som överskrider en läsgräns.',
   'read-limit-detail': '{limit}: gränsen är {bound}, filen nådde {observed}.',
-  'malformed-text': '{name} är inte giltig text i formatet som kände igen den.',
+  'malformed-text': '{name} är inte giltig text i sitt format.',
   'later-format-version':
     '{name} kommer från en senare version av Saerskriven.',
   'later-format-version-detail':
     'Den är Saerskriven YAML version {stated}, och den här versionen av Saerskriven läser formatets versioner {first} till {last}. Öppna den i en senare version.',
-  'invalid-document':
-    '{name} är inte ett giltigt dokument i formatet som kände igen den.',
+  'invalid-document': '{name} är inte ett giltigt dokument i sitt format.',
   'invalid-model':
     '{name} är ett giltigt dokument, men modellen det ger är inte giltig.',
   'snapshot-limit-detail':
@@ -45,7 +45,7 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   'empty-name': 'Ett namn kan inte vara tomt.',
   'op-element-properties': 'Objektets egenskaper avvisades.',
   'op-element-relationships': 'Objektet har ogiltiga gränsrelationer.',
-  'op-fragment': 'Den kopierade grafen avvisades.',
+  'op-fragment': 'De kopierade objekten avvisades.',
   'op-unknown-diagram': 'Modellen innehåller inget diagram {id}.',
   'op-duplicate-diagram': 'Modellen innehåller redan ett diagram {id}.',
   'op-empty-title': 'Diagram {id} kan inte lämnas utan titel.',
@@ -118,5 +118,5 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   'merge-not-kept':
     'Inget slogs samman: en {format}-fil behåller inte {features}. Konvertera till en Saerskriven-modell för att slå samman dem.',
   'paste-not-kept':
-    'Inget klistrades in: en {format}-fil behåller inte {features}. Konvertera till en Saerskriven-modell för att klistra in det.',
+    'Inget lades till: en {format}-fil behåller inte {features}. Konvertera till en Saerskriven-modell för att lägga till det.',
 });
