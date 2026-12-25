@@ -45,6 +45,10 @@ export const canvasEnCA = catalogue(canvasMessages)('en-CA')({
     one: 'Added {count} element to {diagram}.',
     other: 'Added {count} elements to {diagram}.',
   },
+  'flows-added': {
+    one: '{count} flow added.',
+    other: '{count} flows added.',
+  },
   'nothing-to-add': 'Every element is already on {diagram}.',
   merged: '{element} merged into {into}.',
   'merge-dropped': 'Its placement on {diagrams} was dropped.',

@@ -8,6 +8,10 @@ export const toolsEnCA = catalogue(toolMessages)('en-CA')({
   'also-on-diagrams': 'also on {diagrams}',
   'existing-detail': '{what}, on {diagrams}',
   'add-picked': 'Add {count}',
+  'bring-flows': {
+    one: 'Bring {count} connecting flow',
+    other: 'Bring {count} connecting flows',
+  },
   'pick-existing-first': 'Pick an element first.',
   'merge-into': 'Merge into {name}',
   merge: 'Merge',

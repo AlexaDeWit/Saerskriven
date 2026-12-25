@@ -8,6 +8,11 @@ export const toolsFrCA = catalogue(toolMessages)('fr-CA')({
   'also-on-diagrams': 'aussi sur {diagrams}',
   'existing-detail': '{what}, sur {diagrams}',
   'add-picked': 'Ajouter {count}',
+  'bring-flows': {
+    one: 'Inclure {count} flux de liaison',
+    many: 'Inclure {count} de flux de liaison',
+    other: 'Inclure {count} flux de liaison',
+  },
   'pick-existing-first': 'Choisissez d’abord un élément.',
   'merge-into': 'Fusionner dans {name}',
   merge: 'Fusionner',

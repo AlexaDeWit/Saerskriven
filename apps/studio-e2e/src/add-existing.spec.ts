@@ -77,6 +77,33 @@ test('Add existing element picks by keyboard and adds the picks to the diagram o
   ).toHaveCount(1);
 });
 
+test('a pick connected to the diagram brings its flow, and the box that says so keeps it off', async ({
+  page,
+}) => {
+  await openModelDocument(page, sharedModelInput);
+  const fraudCheck = picker(page).getByRole('button', { name: 'Fraud check' });
+  const flows = picker(page).getByRole('button', {
+    name: 'Bring 1 connecting flow',
+  });
+  const score = nodeNamed(page, /^Score, flow, from Fraud check to Payments/u);
+
+  await runFromSwitcher(page, 'Add existing element');
+  await expect(flows).toHaveCount(0);
+  await fraudCheck.click();
+  await expect(flows).toHaveAttribute('aria-pressed', 'true');
+  await flows.click();
+  await expect(flows).toHaveAttribute('aria-pressed', 'false');
+  await picker(page).getByRole('button', { name: 'Add 1' }).click();
+  await expect(nodeNamed(page, /^Fraud check, process/u)).toHaveCount(1);
+  await expect(score).toHaveCount(0);
+
+  await runFromMenu(page, 'Undo');
+  await runFromSwitcher(page, 'Add existing element');
+  await fraudCheck.click();
+  await picker(page).getByRole('button', { name: 'Add 1' }).click();
+  await expect(score).toHaveCount(1);
+});
+
 test('a click anywhere on a box of Add existing element picks it, and a second puts it back', async ({
   page,
 }) => {
