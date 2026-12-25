@@ -746,7 +746,7 @@ placement, at the end of the element list of its `diagram`, which it needs. It
 takes `kind` (`actor`, `process`, `store`, `flow`, `trust-boundary` or `text`),
 `name`, and, by its kind, the geometry it is drawn with. An actor, process,
 store or text note takes a `placement`: a `position` and `size`, or `"auto"` for
-the next place on the shared grid that touches no box boundary. A trust boundary
+the next place on the shared grid clear of every box drawn. A trust boundary
 takes a `shape`: a box with a `position` and a `size`, a curve through at least
 two `waypoints`, or `"auto"` for an empty box above everything the diagram
 draws, for `lay_out_diagram` to fill. A flow takes a `source` and a `target`,
@@ -875,11 +875,11 @@ other diagram: `place_element` does that.
 the end of its element list, with an optional `accent` there. Its `placement`
 is the geometry of the element's kind:
 
-| Element kind                     | `placement`                                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| Actor, process, store, text note | `position` and `size`, or `"auto"` for the next place on the grid outside every box boundary |
-| Trust boundary                   | `shape`, a box or a curve, or `"auto"` for an empty box above all                            |
-| Flow                             | `source` and `target`, and `waypoints`, which default to none                                |
+| Element kind                     | `placement`                                                             |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| Actor, process, store, text note | `position` and `size`, or `"auto"` for the next clear place on the grid |
+| Trust boundary                   | `shape`, a box or a curve, or `"auto"` for an empty box above all       |
+| Flow                             | `source` and `target`, and `waypoints`, which default to none           |
 
 Each end of a flow is `{}` or a pinned `side` where the element it attaches to
 is on that diagram, and otherwise the `position` it is

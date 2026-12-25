@@ -289,7 +289,8 @@ describe('the arguments as the outcome they ask for', () => {
   });
 
   it.each([
-    ['a blank directory', ['--root', '']],
+    ['a directory with no name', ['--root', '']],
+    ['a blank directory', ['--root', ' ']],
     [
       'more directories than a server reads',
       Array.from({ length: maxDirectories + 2 }, () => ['--root', '.']).flat(),

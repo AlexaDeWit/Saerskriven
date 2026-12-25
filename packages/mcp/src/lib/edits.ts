@@ -472,12 +472,10 @@ function edited(
   }
   switch (edit.op) {
     case 'add_element':
-      return addElement(
-        model,
-        edit.diagram,
+      return Result.flatMap(
         addedElement(edit.element, autoPlaceOn(model, edit.diagram)),
-        undefined,
-        'later',
+        (element): Result.Result<Model, OperationFailure> =>
+          addElement(model, edit.diagram, element, undefined, 'later'),
       );
     case 'set_element_properties':
       return setElementProperties(
@@ -505,9 +503,7 @@ function edited(
     case 'remove_element':
       return removeElement(model, edit.element);
     case 'place_element':
-      return placeElement(
-        model,
-        edit.diagram,
+      return Result.flatMap(
         placementFor(
           edit,
           autoPlaceOn(model, edit.diagram),
@@ -515,6 +511,8 @@ function edited(
             ({ id, kind }) => id === edit.element && kind === 'trust-boundary',
           ),
         ),
+        (placement): Result.Result<Model, OperationFailure> =>
+          placeElement(model, edit.diagram, placement),
       );
     case 'unplace_element':
       return unplaceElement(model, edit.diagram, edit.element);

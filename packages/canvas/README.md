@@ -143,9 +143,7 @@ flows held, so a second run gives the same routes.
 `placeElements(diagram, model, options)` computes new boxes for the actors,
 processes, stores, notes and box boundaries of one diagram, for a caller to
 store with the model's `setElementBoxes` and then route with `routeFlows`, as
-the MCP server's `lay_out_diagram` edit does and a studio command could. An
-element `contain` names for a box boundary is nested in it before the layout
-runs, and nothing else changes boundary. It
+the MCP server's `lay_out_diagram` edit does and a studio command could. It
 is a layered layout run once per box boundary, from the innermost out, and
 once for what lies outside them all, where each box boundary is one block.
 Flows give the edges between the blocks at each level: a cycle is broken by a
@@ -166,7 +164,9 @@ a boundary, a block with a flow from outside joins a point before the first
 layer and one with a flow to outside a point after the last, so flows enter
 at the start and leave at the end. A box boundary is then sized to fit its
 blocks with 50 units around them and its wrapped name above them, and every
-position is rounded to the studio's grid of 25.
+position is rounded to the studio's grid of 25. An element `contain` names for
+a box boundary is nested in it before any of this, and nothing else changes
+boundary.
 
 What a boundary holds never changes. An element inside a box boundary is laid
 out with the other blocks of that boundary, and the block of what one boundary

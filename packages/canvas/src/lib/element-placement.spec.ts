@@ -843,6 +843,24 @@ describe('placeElements, told what a boundary is to hold', () => {
     expect(boxesOf(one)).toEqual(boxesOf(other));
   });
 
+  it('keeps an element in the boundary named for it while the one between them moves out', () => {
+    const model = modelWith({
+      elements: [
+        boxBoundary('tb-to', 2000, 0, 300, 200),
+        boxBoundary('tb-out', 0, 0, 900, 700),
+        boxBoundary('tb-in', 50, 100, 500, 400),
+        boxAt('el-n', 120, 200),
+        boxAt('el-other', 300, 200),
+      ],
+    });
+    const held = holders(
+      placed(model, containing(['tb-to', ['tb-in']], ['tb-out', ['el-n']])),
+    );
+    expect(held.get('el-n')).toEqual(['tb-out']);
+    expect(held.get('tb-in')).toEqual(['tb-to']);
+    expect(sorted(held.get('el-other') ?? [])).toEqual(['tb-in', 'tb-to']);
+  });
+
   it('grows a boundary that holds a pinned element in place, and moves only what the call names', () => {
     const model = modelWith({
       elements: [

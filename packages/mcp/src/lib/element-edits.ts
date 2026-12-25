@@ -28,8 +28,10 @@ import {
   type Placement,
   type Point,
 } from '@saerskriven/model';
+import { Result } from 'effect';
 import { z } from 'zod';
 import { overlap, type Box } from './canvas-geometry.js';
+import { EditFailure } from './operation-failure.js';
 
 /** The `links` an added element, threat, mitigation or assumption takes. */
 export const linksField = linksSchema.describe(
@@ -60,7 +62,7 @@ const nodeGeometrySchema = z.union([
 
 const placedDefaults = creationDefaults.extend({
   placement: nodeGeometrySchema.describe(
-    'A position and size, or "auto" for the next place on the shared grid outside every box boundary.',
+    'A position and size, or "auto" for the next clear place on the shared grid, outside every box boundary.',
   ),
 });
 
@@ -144,8 +146,9 @@ export const placementEditSchema = z.object({
 /**
  * What an `"auto"` place is worked out from: how many elements the diagram
  * draws, from which a node takes the first place on the shared grid that
- * touches no box boundary, and those elements, which a boundary's box is
- * drawn above. So neither puts an element in a boundary nobody named.
+ * touches nothing drawn as a box, and those elements, which a boundary's box
+ * is drawn above. So neither puts an element in a boundary nobody named, and
+ * either is refused where the file's geometry limits leave it no place.
  */
 export type AutoPlace = {
   readonly index: number;
@@ -156,21 +159,24 @@ export type AutoPlace = {
 export function addedElement(
   input: z.infer<typeof addedElementSchema>,
   place: AutoPlace,
-): DrawnElement {
+): Result.Result<DrawnElement, EditFailure> {
   const tagged =
     input.tags === undefined
       ? input
       : { ...input, tags: normalizedTags(input.tags) };
   if (tagged.kind === 'trust-boundary') {
     const { shape, ...boundary } = tagged;
-    return {
-      ...boundary,
-      shape: shape === 'auto' ? boxAbove(place.drawn) : shape,
-    };
+    return Result.map(
+      shape === 'auto' ? boxAbove(place) : Result.succeed(shape),
+      (drawn) => ({ ...boundary, shape: drawn }),
+    );
   }
-  if (!('placement' in tagged)) return tagged;
+  if (!('placement' in tagged)) return Result.succeed(tagged);
   const { placement, ...element } = tagged;
-  return { ...element, ...nodeGeometry(placement, place) };
+  return Result.map(nodeGeometry(placement, place), (geometry) => ({
+    ...element,
+    ...geometry,
+  }));
 }
 
 /**
@@ -182,15 +188,18 @@ export function placementFor(
   edit: z.infer<typeof placementEditSchema>,
   place: AutoPlace,
   boundary: boolean,
-): Placement {
+): Result.Result<Placement, EditFailure> {
   const held = { element: edit.element, ...accentField(edit) };
   const { placement } = edit;
   if (placement === 'auto' && boundary) {
-    return { ...held, shape: boxAbove(place.drawn) };
+    return Result.map(boxAbove(place), (shape) => ({ ...held, shape }));
   }
   return placement === 'auto' || 'position' in placement
-    ? { ...held, ...nodeGeometry(placement, place) }
-    : { ...held, ...placement };
+    ? Result.map(nodeGeometry(placement, place), (geometry) => ({
+        ...held,
+        ...geometry,
+      }))
+    : Result.succeed({ ...held, ...placement });
 }
 
 /** Converts the explicit JSON clearing list into the model's property patch. */
@@ -210,41 +219,60 @@ function placeAt(index: number): Box {
 function nodeGeometry(
   choice: z.infer<typeof nodeGeometrySchema>,
   { index, drawn }: AutoPlace,
-): Exclude<z.infer<typeof nodeGeometrySchema>, 'auto'> {
+): Result.Result<
+  Exclude<z.infer<typeof nodeGeometrySchema>, 'auto'>,
+  EditFailure
+> {
   if (choice !== 'auto') {
-    return choice;
+    return Result.succeed(choice);
   }
-  const boxes = drawn.flatMap((element) =>
-    element.kind === 'trust-boundary' && element.shape.kind === 'box'
-      ? [element.shape]
-      : [],
+  const taken = drawn.flatMap(boxesOf);
+  for (let at = index; ; at += 1) {
+    const place = placeAt(at);
+    if (place.position.y > geometryLimits.bound) {
+      return noPlace('a `position` and `size`');
+    }
+    if (!taken.some((box) => overlap(box, place))) {
+      return Result.succeed(place);
+    }
+  }
+}
+
+function noPlace(instead: string): Result.Result<never, EditFailure> {
+  return Result.fail(
+    EditFailure.RefusedChange({
+      reason: `the drawing leaves no \`"auto"\` place within the limits of a file, so give the element ${instead}`,
+    }),
   );
-  let at = index;
-  while (
-    boxes.some((box) => overlap(box, placeAt(at))) &&
-    placeAt(at).position.y < geometryLimits.bound
-  ) {
-    at += 1;
+}
+
+function boxesOf(element: DrawnElement): readonly Box[] {
+  if (element.kind === 'flow') {
+    return [];
   }
-  return placeAt(at);
+  if (element.kind === 'trust-boundary') {
+    return element.shape.kind === 'box' ? [element.shape] : [];
+  }
+  return [element];
 }
 
 const boxGap = 80;
 
-function boxAbove(drawn: readonly DrawnElement[]): BoundaryShape {
+function boxAbove({
+  drawn,
+}: AutoPlace): Result.Result<BoundaryShape, EditFailure> {
   const points = drawn.flatMap(pointsOf);
   const { x, y } = autoPlacement(0);
-  return {
-    kind: 'box',
-    position: {
-      x: points.reduce((least, point) => Math.min(least, point.x), x),
-      y:
-        points.reduce((least, point) => Math.min(least, point.y), y) -
-        boxGap -
-        autoExtent.height,
-    },
-    size: autoExtent,
+  const position = {
+    x: points.reduce((least, point) => Math.min(least, point.x), x),
+    y:
+      points.reduce((least, point) => Math.min(least, point.y), y) -
+      boxGap -
+      autoExtent.height,
   };
+  return position.y < -geometryLimits.bound
+    ? noPlace('a box or a curve as its `shape`')
+    : Result.succeed({ kind: 'box', position, size: autoExtent });
 }
 
 function pointsOf(element: DrawnElement): readonly Point[] {

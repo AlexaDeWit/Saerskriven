@@ -94,7 +94,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
   remove: ['Deletes the `record` with that `id`.', elementRemoval, culling],
   place_element: [
     'Draws an element the model holds on one more diagram, last there, with its own geometry and `accent`. Refuses an element already there. An element on two diagrams takes a Saerskriven YAML file to version 3. To move an element to another diagram keeping its id and threats, place it there and unplace it from the first in one batch, its flows too.',
-    'Its `placement` follows its kind: an actor, process, store or text note a `position` and `size`, or `"auto"` for the next place on the shared grid outside every box boundary; a trust boundary a `shape`, or `"auto"` for an empty box above the drawing; a flow a `source`, a `target` and optional `waypoints`, each end `{}` or a pinned `side` where its element is on that diagram, and otherwise the `position` it is drawn at.',
+    'Its `placement` follows its kind: an actor, process, store or text note a `position` and `size`, or `"auto"` for the next clear place on the shared grid, outside every box boundary; a trust boundary a `shape`, or `"auto"` for an empty box above the drawing; a flow a `source`, a `target` and optional `waypoints`, each end `{}` or a pinned `side` where its element is on that diagram, and otherwise the `position` it is drawn at.',
     byIdOrTitle,
     accents,
   ],

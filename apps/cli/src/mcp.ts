@@ -30,7 +30,7 @@ import { cliVersion } from './version.js';
  * directory, and no more than a server starts with.
  */
 export const rootsSchema = z
-  .array(z.string().min(1, 'names no directory'))
+  .array(z.string().regex(/\S/u, 'names no directory'))
   .max(
     maxDirectories + 1,
     `is given more than the ${String(maxDirectories + 1)} times a server reads`,

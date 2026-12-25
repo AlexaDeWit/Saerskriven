@@ -70,10 +70,9 @@ export const placementBudget: PlacementBudget = {
  * already. A caller checks the boxes for each it named, since one that may not
  * move, or that finds no clear place there, stays where it was. Otherwise an
  * element wholly inside a box boundary stays inside it and one outside stays
- * outside, and an element no
- * layout may move, pinned, left out of `elements`, or held by a box boundary
- * that overlaps another box boundary without holding it or being held by it,
- * stays where it is, a box the moved elements keep clear of, also where it
+ * outside. An element no layout may move, pinned, left out of `elements`, or
+ * held by a box boundary that overlaps another box boundary without holding it
+ * or being held by it, stays where it is, a box the moved elements keep clear of, also where it
  * reaches into their boundary across its edge. A flow end that is free, or
  * drawn away from an element the diagram does not place, keeps its point, so
  * each box boundary keeps exactly the ends of that kind it held: the moved
@@ -532,10 +531,13 @@ function parentFor(
   const { held } = pieces[index];
   pieces[index].parent = before;
   const above = chainOf(pieces, index).slice(1);
+  const unmoved = above.every((at) => !pieces[at].arriving);
   const inside = into.every(
     (box) =>
       above.includes(box) ||
-      (holdsWhole(pieces[box].held, held) && !sameRect(pieces[box].held, held)),
+      (unmoved &&
+        holdsWhole(pieces[box].held, held) &&
+        !sameRect(pieces[box].held, held)),
   );
   return inside
     ? before

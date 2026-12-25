@@ -356,6 +356,71 @@ describe('lay_out_diagram told what each boundary is to hold', () => {
     expect(held).not.toContain('log');
   });
 
+  it('gives each "auto" node a place of its own, past a boundary drawn over the grid', () => {
+    const after = edited(drawn([]), [
+      {
+        op: 'set_boundary_shape',
+        element: 'network',
+        diagram: 'drawn',
+        shape: {
+          kind: 'box',
+          position: { x: 25, y: 25 },
+          size: { width: 1100, height: 900 },
+        },
+      },
+      node('process', 'n1'),
+      node('process', 'n2'),
+      node('process', 'n3'),
+    ]);
+    const added = new Set(['n1', 'n2', 'n3']);
+    expect(
+      drawingChecks(after).overlapping.filter(
+        ({ first, second }) => added.has(first) || added.has(second),
+      ),
+    ).toEqual([]);
+    expect(
+      after.diagrams
+        .flatMap((diagram) => boundaryReachOn(diagram, after))
+        .flatMap(({ holds }) => holds)
+        .filter((id) => added.has(id)),
+    ).toEqual([]);
+  });
+
+  it.each<readonly [string, EditInput, EditInput]>([
+    [
+      'a node where a boundary covers the grid',
+      {
+        op: 'set_boundary_shape',
+        element: 'network',
+        diagram: 'drawn',
+        shape: {
+          kind: 'box',
+          position: { x: 0, y: 0 },
+          size: { width: 1_000_000, height: 1_000_000 },
+        },
+      },
+      node('process', 'late'),
+    ],
+    [
+      'a boundary where an element is drawn at the top limit',
+      {
+        op: 'move_element',
+        element: 'api',
+        diagram: 'drawn',
+        offset: { x: 0, y: -1_000_000 },
+      },
+      boundary('late'),
+    ],
+  ])(
+    'refuses an "auto" place past the limits of a file for %s',
+    (_what, first, second) => {
+      const outcome = applyBatch(edited(drawn([]), [first]), [second]);
+      expect(
+        Result.isFailure(outcome) ? outcome.failure.failure._tag : 'accepted',
+      ).toBe('RefusedChange');
+    },
+  );
+
   it('changes the drawing alone, and records no containment the call did not', () => {
     const after = drawn([layOut]);
     expect(after.elements).toEqual(drawn([]).elements);
