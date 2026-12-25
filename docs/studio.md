@@ -1413,8 +1413,7 @@ navigation keys do not.
 - A flow is added to another diagram only along with an element at one of its
   ends. One left off between two elements the diagram already draws is placed
   by the MCP server's `place_element` ([shared
-  elements](mcp.md#shared-elements)), or by taking one of the two off the
-  diagram and adding it again.
+  elements](mcp.md#shared-elements)).
 - A threat's id and number cannot be edited.
 - A custom methodology cannot be created in the studio. A threat that arrived
   with one shows it and can be moved to a listed category.

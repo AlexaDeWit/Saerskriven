@@ -341,6 +341,21 @@ describe('lay_out_diagram told what each boundary is to hold', () => {
     expect(edited(after, [layOut])).toBe(after);
   });
 
+  it('leaves an element added later out of every boundary the call names it for none of', () => {
+    const after = edited(drawn([layOut]), [
+      node('process', 'visitor'),
+      node('store', 'log'),
+      { op: 'lay_out_diagram', diagram: 'drawn' },
+    ]);
+    const held = [...after.diagrams]
+      .filter(({ id }) => id === 'drawn')
+      .flatMap((diagram) => boundaryReachOn(diagram, after))
+      .flatMap(({ holds }) => holds);
+    expect(held).toContain('api');
+    expect(held).not.toContain('visitor');
+    expect(held).not.toContain('log');
+  });
+
   it('changes the drawing alone, and records no containment the call did not', () => {
     const after = drawn([layOut]);
     expect(after.elements).toEqual(drawn([]).elements);

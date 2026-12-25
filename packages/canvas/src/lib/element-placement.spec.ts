@@ -824,6 +824,25 @@ describe('placeElements, told what a boundary is to hold', () => {
     }
   });
 
+  it('draws an element named for two boundaries the call nests inside both, whatever the order', () => {
+    const model = modelWith({
+      elements: [
+        boxBoundary('tb-out', 0, -400, 180, 80),
+        boxBoundary('tb-in', 0, -600, 180, 80),
+        boxAt('el-a', 0, 0),
+        boxAt('el-b', 300, 0),
+        flowFrom('el-ab', 'el-a', 'el-b'),
+      ],
+    });
+    const [one, other] = [
+      containing(['tb-in', ['el-b']], ['tb-out', ['el-a', 'tb-in', 'el-b']]),
+      containing(['tb-out', ['el-b', 'tb-in', 'el-a']], ['tb-in', ['el-b']]),
+    ].map((options) => placed(model, options));
+    expect(sorted(holders(one).get('el-b') ?? [])).toEqual(['tb-in', 'tb-out']);
+    expect(holders(one).get('el-a')).toEqual(['tb-out']);
+    expect(boxesOf(one)).toEqual(boxesOf(other));
+  });
+
   it('grows a boundary that holds a pinned element in place, and moves only what the call names', () => {
     const model = modelWith({
       elements: [
@@ -865,6 +884,10 @@ describe('placeElements, told what a boundary is to hold', () => {
     ],
     ['the element holds the boundary', containing(['tb-inner', ['tb-outer']])],
     ['the boundary is to hold itself', containing(['tb-new', ['tb-new']])],
+    [
+      'the call turns two boundaries inside out',
+      containing(['tb-inner', ['tb-outer']], ['tb-new', ['tb-inner']]),
+    ],
   ])('moves nothing in or out where %s', (_name, options) => {
     const model = withNew(crowd);
     expect(holders(placed(model, options))).toEqual(holders(model));

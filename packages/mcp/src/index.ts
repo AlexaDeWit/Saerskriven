@@ -13,6 +13,7 @@ export {
   type WriteTarget,
 } from './lib/write.js';
 export {
+  maxDirectories,
   openWorkspace,
   fileReasonOf,
   reasonOf,

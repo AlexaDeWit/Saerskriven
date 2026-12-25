@@ -19,6 +19,7 @@ import {
   elementIdSchema,
   elementPropertiesSchema,
   flowPlacementSchema,
+  geometryLimits,
   nodePlacementSchema,
   waypointsSchema,
   type BoundaryShape,
@@ -28,6 +29,7 @@ import {
   type Point,
 } from '@saerskriven/model';
 import { z } from 'zod';
+import { overlap, type Box } from './canvas-geometry.js';
 
 /** The `links` an added element, threat, mitigation or assumption takes. */
 export const linksField = linksSchema.describe(
@@ -58,7 +60,7 @@ const nodeGeometrySchema = z.union([
 
 const placedDefaults = creationDefaults.extend({
   placement: nodeGeometrySchema.describe(
-    'A position and size, or "auto" for the next place on the shared grid.',
+    'A position and size, or "auto" for the next place on the shared grid outside every box boundary.',
   ),
 });
 
@@ -141,8 +143,9 @@ export const placementEditSchema = z.object({
 
 /**
  * What an `"auto"` place is worked out from: how many elements the diagram
- * draws, which picks a node's place on the shared grid, and those elements,
- * which a boundary's box is drawn above.
+ * draws, from which a node takes the first place on the shared grid that
+ * touches no box boundary, and those elements, which a boundary's box is
+ * drawn above. So neither puts an element in a boundary nobody named.
  */
 export type AutoPlace = {
   readonly index: number;
@@ -167,7 +170,7 @@ export function addedElement(
   }
   if (!('placement' in tagged)) return tagged;
   const { placement, ...element } = tagged;
-  return { ...element, ...nodeGeometry(placement, place.index) };
+  return { ...element, ...nodeGeometry(placement, place) };
 }
 
 /**
@@ -186,7 +189,7 @@ export function placementFor(
     return { ...held, shape: boxAbove(place.drawn) };
   }
   return placement === 'auto' || 'position' in placement
-    ? { ...held, ...nodeGeometry(placement, place.index) }
+    ? { ...held, ...nodeGeometry(placement, place) }
     : { ...held, ...placement };
 }
 
@@ -200,13 +203,30 @@ export function editedProperties(
   );
 }
 
+function placeAt(index: number): Box {
+  return { position: autoPlacement(index), size: autoExtent };
+}
+
 function nodeGeometry(
   choice: z.infer<typeof nodeGeometrySchema>,
-  index: number,
+  { index, drawn }: AutoPlace,
 ): Exclude<z.infer<typeof nodeGeometrySchema>, 'auto'> {
-  return choice === 'auto'
-    ? { position: autoPlacement(index), size: autoExtent }
-    : choice;
+  if (choice !== 'auto') {
+    return choice;
+  }
+  const boxes = drawn.flatMap((element) =>
+    element.kind === 'trust-boundary' && element.shape.kind === 'box'
+      ? [element.shape]
+      : [],
+  );
+  let at = index;
+  while (
+    boxes.some((box) => overlap(box, placeAt(at))) &&
+    placeAt(at).position.y < geometryLimits.bound
+  ) {
+    at += 1;
+  }
+  return placeAt(at);
 }
 
 const boxGap = 80;

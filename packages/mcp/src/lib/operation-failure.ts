@@ -61,7 +61,7 @@ export function describeEditRefusal(
     return `After the last change of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this change stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
   }
   if (EditFailure.$is('NotContained')(failure)) {
-    return `No layout draws ${failure.elements.map((id) => quotedForTerminal(id)).join(', ')} inside boundary ${quotedForTerminal(failure.boundary)}: something is kept in place or leaves no room. Look for a \`pinned\` element, an \`elements\` list that leaves out a boundary around this one, boundaries whose edges overlap, a curve boundary or a loose flow end in the way, or a boundary named inside itself.`;
+    return `No layout draws ${failure.elements.map((id) => quotedForTerminal(id)).join(', ')} inside boundary ${quotedForTerminal(failure.boundary)}: something is kept in place or leaves no room. Look for a \`pinned\` element, an \`elements\` list that leaves out a boundary around this one, boundaries whose edges overlap, a curve boundary or a loose flow end in the way, a boundary named inside one it holds, or an element named for two boundaries when neither holds the other.`;
   }
   if (EditFailure.$is('RefusedChange')(failure)) {
     return `The change does not apply: ${failure.reason.replace(/\.$/u, '')}.`;

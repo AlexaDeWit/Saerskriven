@@ -17,9 +17,10 @@ import { revisionOf } from './revision.js';
 /**
  * What is read beside the root for one call. `Pinned` is a server that never
  * asks the host and reads the real paths its own configuration names, and
- * `Unasked` one that follows the host on a call that stayed under the root. The rest are a call that left it: the host declares no
- * roots, its answer carried no list, its list held more entries than the
- * server reads, so none of them was read, or it listed these real paths.
+ * `Unasked` one that follows the host on a call that stayed under the root.
+ * The rest are a call that left it: the host declares no roots, its answer
+ * carried no list, its list held more entries than the server reads, so none
+ * of them was read, or it listed these real paths.
  */
 export type HostDirectories = Data.TaggedEnum<{
   Pinned: { readonly directories: readonly string[] };
@@ -144,12 +145,12 @@ export function openWorkspace(
 
 /**
  * A requested path as the absolute path it resolves to, inside the root, a
- * directory the server was started with or one the host listed for this call, or the refusal naming where it
- * landed. Every path this server reads or writes passes through here. A
- * relative path is resolved against the root. Symbolic links are followed on
- * the deepest ancestor that exists, so a path whose last segments do not
- * exist yet resolves too, and a link pointing out of every permitted
- * directory is refused.
+ * directory the server was started with or one the host listed for this call,
+ * or the refusal naming where it landed. Every path this server reads or
+ * writes passes through here. A relative path is resolved against the root.
+ * Symbolic links are followed on the deepest ancestor that exists, so a path
+ * whose last segments do not exist yet resolves too, and a link pointing out
+ * of every permitted directory is refused.
  */
 export function confined(
   workspace: ModelWorkspace,

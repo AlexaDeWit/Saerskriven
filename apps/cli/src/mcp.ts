@@ -5,6 +5,7 @@ import {
 } from '@modelcontextprotocol/server/stdio';
 import {
   createSaerskrivenServer,
+  maxDirectories,
   openWorkspace,
   renderWorkspaceFailure,
   type RasterizerAssets,
@@ -24,6 +25,18 @@ import {
 import { cliVersion } from './version.js';
 
 /**
+ * The directories `--root` names, in the order given: the root, then those
+ * read beside it, none of them blank, which would read as the working
+ * directory, and no more than a server starts with.
+ */
+export const rootsSchema = z
+  .array(z.string().min(1, 'names no directory'))
+  .max(
+    maxDirectories + 1,
+    `is given more than the ${String(maxDirectories + 1)} times a server reads`,
+  );
+
+/**
  * What `mcp` needs, and the one gate on the option bag the parser hands over.
  * Without `--root` the root is the working directory, which is where a host
  * launches the server, and `reach` is `host`: the server follows the
@@ -32,7 +45,7 @@ import { cliVersion } from './version.js';
  */
 export const mcpOptionsSchema = z
   .object({
-    root: z.array(z.string()).optional(),
+    root: rootsSchema.optional(),
     file: z.string().optional(),
   })
   .transform(({ root: [root, ...directories] = [], file }) => ({

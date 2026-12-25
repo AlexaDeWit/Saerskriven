@@ -264,6 +264,8 @@ function convertCommand(program: Command, state: ParseState): void {
     });
 }
 
+type InstallFlags = { readonly root?: readonly string[] | undefined };
+
 function everyValue(
   value: string,
   held: readonly string[] | undefined,
@@ -305,8 +307,14 @@ function mcpCommand(program: Command, state: ParseState): void {
     )
     .option('--file <path>', 'the model a tool call reads when it names none')
     .option('--print', 'print the entry rather than writing it')
-    .action((options: unknown) => {
-      const parsed = installOptionsSchema.safeParse(options);
+    .action((options: InstallFlags) => {
+      const before = mcp.opts<InstallFlags>();
+      const roots = [...(before.root ?? []), ...(options.root ?? [])];
+      const parsed = installOptionsSchema.safeParse({
+        ...before,
+        ...options,
+        root: roots.length === 0 ? undefined : roots,
+      });
       state.request = parsed.success
         ? { kind: 'mcp-install', options: parsed.data }
         : refused(parsed.error.issues);
@@ -326,6 +334,7 @@ function refused(issues: readonly z.core.$ZodIssue[]): Request {
 
 function optionNamed(path: readonly PropertyKey[]): string {
   return `--${path
+    .filter((part) => typeof part !== 'number')
     .map(String)
     .join('.')
     .replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`;

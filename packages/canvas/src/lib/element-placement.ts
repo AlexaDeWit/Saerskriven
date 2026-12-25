@@ -483,38 +483,87 @@ function regroup(
   indexOf: ReadonlyMap<ElementId, number>,
 ): number {
   const before = pieces.map(({ parent }) => parent);
-  const named = sortedBy(
-    [...(contain ?? [])].flatMap(([boundary, elements]) =>
-      [...elements].flatMap((element) => {
-        const into = indexOf.get(boundary);
-        const index = indexOf.get(element);
-        return into === undefined || index === undefined
-          ? []
-          : [{ index, into, depth: chainOf(pieces, index).length }];
-      }),
-    ),
-    (one, other) => one.depth - other.depth || one.index - other.index,
-  );
-  for (const { index, into } of named) {
-    const { held } = pieces[index];
-    if (
-      !chainOf(pieces, index).slice(1).includes(into) &&
-      !(
-        holdsWhole(pieces[into].held, held) &&
-        !sameRect(pieces[into].held, held)
-      )
-    ) {
-      pieces[index].parent = into;
-      pieces[index].arriving = true;
+  const intoOf = new Map<number, number[]>();
+  for (const [boundary, elements] of contain ?? []) {
+    const into = indexOf.get(boundary);
+    for (const element of elements) {
+      const index = indexOf.get(element);
+      if (into !== undefined && index !== undefined) {
+        intoOf.set(index, [...(intoOf.get(index) ?? []), into]);
+      }
     }
   }
-  if (pieces.some((_, index) => insideItself(pieces, index))) {
+  const named = sortedBy(
+    [...intoOf].map(([index, into]) => ({
+      index,
+      into: sortedBy(into, (one, other) => one - other),
+      depth: chainOf(pieces, index).length,
+    })),
+    (one, other) => one.depth - other.depth || one.index - other.index,
+  );
+  let steps = 0;
+  let settled = named.length === 0;
+  for (let pass = 0; !settled && pass <= intoOf.size; pass += 1) {
+    settled = true;
+    for (const { index, into, depth } of named) {
+      const held = pieces[index].parent;
+      const parent = parentFor(pieces, index, into, before[index]);
+      pieces[index].parent = parent;
+      pieces[index].arriving = parent !== before[index];
+      settled &&= parent === held;
+      steps += depth + into.length;
+    }
+  }
+  if (turnedInsideOut(pieces, before)) {
     pieces.forEach((piece, index) => {
       piece.parent = before[index];
       piece.arriving = false;
     });
   }
-  return named.length;
+  return steps;
+}
+
+function parentFor(
+  pieces: Piece[],
+  index: number,
+  into: readonly number[],
+  before: number,
+): number {
+  const { held } = pieces[index];
+  pieces[index].parent = before;
+  const above = chainOf(pieces, index).slice(1);
+  const inside = into.every(
+    (box) =>
+      above.includes(box) ||
+      (holdsWhole(pieces[box].held, held) && !sameRect(pieces[box].held, held)),
+  );
+  return inside
+    ? before
+    : (into.find((box) => {
+        const around = chainOf(pieces, box);
+        return into.every((other) => around.includes(other));
+      }) ?? into[0]);
+}
+
+function turnedInsideOut(
+  pieces: readonly Piece[],
+  before: readonly number[],
+): boolean {
+  return pieces.some(
+    ({ arriving }, index) =>
+      arriving &&
+      (insideItself(pieces, index) ||
+        chainOf(pieces, index)
+          .slice(1)
+          .some((box) => {
+            for (let at = before[box]; at !== root; at = before[at]) {
+              if (at === index) {
+                return true;
+              }
+            }
+            return false;
+          })),
+  );
 }
 
 function chainOf(pieces: readonly Piece[], index: number): number[] {
@@ -1963,6 +2012,11 @@ function strayUnits(scene: Scene, work: Work): number[] {
   if (movedOnes.length === 0) {
     return [];
   }
+  const regrouped = pieces.some((piece) => piece.regrouped);
+  const above = regrouped
+    ? pieces.map((_, index) => new Set(chainOf(pieces, index)))
+    : [];
+  work.steps += above.reduce((total, { size }) => total + size, 0);
   const units = new Set<number>();
   pieces.forEach((box, index) => {
     if (!box.container) {
@@ -1973,7 +2027,7 @@ function strayUnits(scene: Scene, work: Work): number[] {
     for (const other of others) {
       if (
         other !== index &&
-        meantToHold(pieces, index, other, rects) !==
+        meantToHold(scene, index, other, rects, above) !==
           holdsWhole(rects[index], rects[other])
       ) {
         units.add(unitOf(scene, index));
@@ -1996,13 +2050,14 @@ function strayUnits(scene: Scene, work: Work): number[] {
 }
 
 function meantToHold(
-  pieces: readonly Piece[],
+  { pieces }: Scene,
   box: number,
   other: number,
   rects: readonly Rect[],
+  above: readonly ReadonlySet<number>[],
 ): boolean {
   if (pieces[box].regrouped || pieces[other].regrouped) {
-    return chainOf(pieces, other).includes(box);
+    return above[other].has(box);
   }
   return sameRect(pieces[box].held, pieces[other].held)
     ? holdsWhole(rects[box], rects[other])

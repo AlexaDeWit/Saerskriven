@@ -31,6 +31,7 @@ import {
   type HostScope,
   type InstallEnvironment,
 } from './mcp-hosts.js';
+import { rootsSchema } from './mcp.js';
 import {
   lines,
   succeeded,
@@ -52,7 +53,7 @@ export const installOptionsSchema = z
     host: hostNameSchema,
     project: z.boolean().optional(),
     user: z.boolean().optional(),
-    root: z.array(z.string()).optional(),
+    root: rootsSchema.optional(),
     file: z.string().optional(),
     print: z.boolean().optional(),
   })
