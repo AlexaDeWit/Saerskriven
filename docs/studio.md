@@ -45,8 +45,9 @@ otherwise take it as done or could not tell why it was refused:
 - **Add existing element** with every element already on the diagram
 
 The line is not a notice: it goes with your next change or selection, or after
-ten seconds, moves nothing, and lets a press through to what is under it. Nothing is drawn for a clipboard that holds something else, a
-copy with nothing selected, or a limit the canvas shows.
+ten seconds, moves nothing, and lets a press through to what is under it.
+Nothing is drawn for a clipboard that holds something else, a copy with nothing
+selected, or a limit the canvas shows.
 
 The menu is headed by the open file's name and state, and holds what acts on the
 file and the app. What acts on one thing is with that thing: the diagram's
