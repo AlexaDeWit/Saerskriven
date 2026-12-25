@@ -62,7 +62,7 @@ describe('the records a threat text makes', () => {
     ]);
   });
 
-  it('chooses ids that repeat no held id and no other chosen id, the same on every call', () => {
+  it('chooses ids that repeat no held id and no other chosen id, the same on every call', async () => {
     const statuses = fc.constantFrom<ThreatStatus>(
       ...threatStatusSchema.options,
     );
@@ -70,7 +70,7 @@ describe('the records a threat text makes', () => {
       fc.constantFrom('ab', 'ab-mitigation', 'ab-mitigation-2'),
       fc.string({ minLength: 2 }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({

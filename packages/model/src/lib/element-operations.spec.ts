@@ -975,8 +975,8 @@ describe('moveElement over generated models', () => {
   });
   const offsetArbitrary = fc.record({ x: coordinate, y: coordinate });
 
-  it('stores each point it writes at the decimals named, nearest where the offset puts it, the same on every call, and touches no other element', () => {
-    fc.assert(
+  it('stores each point it writes at the decimals named, nearest where the offset puts it, the same on every call, and touches no other element', async () => {
+    await fc.assert(
       fc.property(
         generatedModel,
         offsetArbitrary,
@@ -1016,8 +1016,8 @@ describe('moveElement over generated models', () => {
     );
   });
 
-  it('stores what the offset computes where no count is named', () => {
-    fc.assert(
+  it('stores what the offset computes where no count is named', async () => {
+    await fc.assert(
       fc.property(generatedModel, offsetArbitrary, (model, offset) => {
         for (const { diagram, element } of drawnIn(model)) {
           const moved = modelOf(
