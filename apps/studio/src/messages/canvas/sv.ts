@@ -130,14 +130,13 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
   'assumption-added': 'Antagande {number} tillagt.',
   'copy-nothing-selected': 'Markera objekt att kopiera.',
   'copy-refused': 'Markeringen kunde inte kopieras.',
-  'copy-too-large':
-    'Markeringen är för stor för att kopieras eller klippas ut.',
+  'copy-too-large': 'Markeringen är för stor för att kopieras.',
   'copy-blocked':
-    'Inget kopierades: webbläsaren blockerade urklipp. Kontrollera dess behörighet för webbplatsen.',
+    'Inget kopierades: webbläsaren blockerade urklipp. Kontrollera webbplatsens behörighet för urklipp.',
   'cut-blocked':
-    'Inget klipptes ut: webbläsaren blockerade urklipp. Kontrollera dess behörighet för webbplatsen.',
+    'Inget klipptes ut: webbläsaren blockerade urklipp. Kontrollera webbplatsens behörighet för urklipp.',
   'paste-blocked':
-    'Inget klistrades in: webbläsaren blockerade urklipp. Kontrollera dess behörighet för webbplatsen.',
+    'Inget klistrades in: webbläsaren blockerade urklipp. Kontrollera webbplatsens behörighet för urklipp.',
   'paste-document-changed':
     'Inget klistrades in: modellen ändrades medan urklippet lästes. Klistra in igen.',
   'paste-no-selection':
@@ -161,7 +160,8 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
       'Kopierade hot: {copied}, varav {removed} togs bort med sina sista objekt.',
   },
   'cut-remains': 'Andra anslutna flöden behåller fria ändar.',
-  'cut-abandoned': 'Inget klipptes ut: markeringen ändrades under kopieringen.',
+  'cut-abandoned':
+    'Inget klipptes ut: markeringen eller modellen ändrades under kopieringen.',
   'threats-attached': 'Kopplade hot, inte kopierade: {attached}.',
   'records-counts': 'Länkade poster: {linked}. Klonade poster: {cloned}.',
   'node-moved': 'Flyttade markeringen. Ny position, x: {x}, y: {y}.',

@@ -122,13 +122,13 @@ export const canvasEnCA = catalogue(canvasMessages)('en-CA')({
   'assumption-added': 'Assumption {number} added.',
   'copy-nothing-selected': 'Select elements to copy.',
   'copy-refused': 'The selection could not be copied.',
-  'copy-too-large': 'The selection is too large to copy or cut.',
+  'copy-too-large': 'The selection is too large to copy.',
   'copy-blocked':
-    'Nothing was copied: the browser blocked the clipboard. Check its permission for this site.',
+    'Nothing was copied: the browser blocked the clipboard. Check the clipboard permission for this site.',
   'cut-blocked':
-    'Nothing was cut: the browser blocked the clipboard. Check its permission for this site.',
+    'Nothing was cut: the browser blocked the clipboard. Check the clipboard permission for this site.',
   'paste-blocked':
-    'Nothing was pasted: the browser blocked the clipboard. Check its permission for this site.',
+    'Nothing was pasted: the browser blocked the clipboard. Check the clipboard permission for this site.',
   'paste-document-changed':
     'Nothing was pasted: the model changed while the clipboard was read. Paste again.',
   'paste-no-selection': 'The clipboard contains no Saerskriven selection.',
@@ -152,7 +152,7 @@ export const canvasEnCA = catalogue(canvasMessages)('en-CA')({
   },
   'cut-remains': 'Other attached flows retain free endpoints.',
   'cut-abandoned':
-    'Nothing was cut: the selection changed while it was copied.',
+    'Nothing was cut: the selection or the model changed during the copy.',
   'threats-attached': 'Threats attached, not copied: {attached}.',
   'records-counts': 'Records linked: {linked}. Records cloned: {cloned}.',
   'node-moved': 'Moved the selection. New position, x: {x}, y: {y}.',

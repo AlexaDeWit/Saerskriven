@@ -130,16 +130,16 @@ export async function pasteSelected(
     refuse(read.failure);
     return;
   }
+  const text = read.success;
+  if (!text.startsWith(marker)) {
+    announce((t) => t('canvas.paste-no-selection'));
+    return;
+  }
   if (
     modelStore.getState().present !== state.present ||
     modelStore.getState().file !== state.file
   ) {
     announceDrawn((t) => t('canvas.paste-document-changed'));
-    return;
-  }
-  const text = read.success;
-  if (!text.startsWith(marker)) {
-    announce((t) => t('canvas.paste-no-selection'));
     return;
   }
   const parsed = saerskrivenYamlCodec.read(text);

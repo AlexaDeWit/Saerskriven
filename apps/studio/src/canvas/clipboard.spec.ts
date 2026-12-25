@@ -832,6 +832,28 @@ describe('the clipboard refusals', () => {
     ]);
   });
 
+  it('draws nothing for a clipboard with no selection, though the model changed while it was read', async () => {
+    const clipboard = recordingClipboard();
+    const read = deferred<string>();
+    clipboard.readText.mockReturnValueOnce(read.promise);
+
+    const refused = await refusedBy(async () => {
+      const pending = pasteSelected();
+      dispatch(
+        Action.MoveElement({
+          diagramId: mainDiagram,
+          elementId: actorElement,
+          offset: { x: 1, y: 0 },
+          decimals: undefined,
+        }),
+      );
+      read.resolve('ordinary text');
+      await pending;
+    });
+
+    expect(refused.drawn).toBe(false);
+  });
+
   it('words every paste refusal apart, and draws all but the one of a clipboard with no selection', async () => {
     const clipboard = recordingClipboard();
     const text = marker + saerskrivenYamlCodec.write(canvasModel).output;

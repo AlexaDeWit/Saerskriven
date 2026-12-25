@@ -15,7 +15,8 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   'recovery-rejected': 'Saerskriven rejected the stored recovery snapshot.',
   'recovery-unavailable': 'Local recovery is unavailable.',
   'recovery-not-restored': 'Saerskriven did not restore the last session.',
-  'no-format-claimed': 'Saerskriven does not read {name}.',
+  'no-format-claimed':
+    'Saerskriven could not read {name} in any format it knows.',
   'formats-tried': 'It reads {formats}.',
   'read-limit':
     'Saerskriven did not open {name}, which is past a limit on what it reads.',
@@ -113,7 +114,7 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   'accent-not-kept':
     'No accent given: a {format} file does not keep {features}. Convert to a Saerskriven model to give accents.',
   'merge-not-kept':
-    'Nothing merged: a {format} file does not keep {features}. Convert to a Saerskriven model to merge them.',
+    'Nothing was merged: a {format} file does not keep {features}. Convert to a Saerskriven model to merge them.',
   'paste-not-kept':
     'Nothing was added: a {format} file does not keep {features}. Convert to a Saerskriven model to add it.',
 });

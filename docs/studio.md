@@ -35,10 +35,12 @@ A command that did nothing also draws one line under the card, where you would
 otherwise take it as done or could not tell why it was refused:
 
 - a copy or a cut the browser blocked, or of a selection that is too large
-- a cut dropped because the selection or the model changed meanwhile
+- a cut dropped because the selection or the model changed meanwhile, or a
+  paste because the model did
 - a paste the browser blocked, or of a copied selection that cannot be added
 - a paste, a duplicate, a merge or **Add existing element** whose result the
   open file's format does not keep
+- **Add existing element** with every element already on the diagram
 
 The line goes with your next change or selection, or after ten seconds, and
 takes no press. Nothing is drawn for a clipboard that holds something else, a

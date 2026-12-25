@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canvasSettled, screenBoxOf } from './canvas.fixtures.js';
-import { commandChord } from './chords.fixtures.js';
+import { boxesOverlap, canvasSettled, screenBoxOf } from './canvas.fixtures.js';
+import { commandChord, registeredChords } from './chords.fixtures.js';
 import {
   chromeCard,
   editAnnouncement,
@@ -41,7 +41,8 @@ test(
     expect(await screenBoxOf(chromeCard(page))).toEqual(card);
     const under = await page.evaluate(
       ({ x, y }) =>
-        document.elementFromPoint(x, y)?.closest('.react-flow') !== null,
+        document.elementFromPoint(x, y)?.closest('.react-flow') instanceof
+        Element,
       { x: drawn.x + drawn.width / 2, y: drawn.y + drawn.height / 2 },
     );
     expect(under).toBe(true);
@@ -51,6 +52,35 @@ test(
     await expect(line).toHaveCount(0);
   },
 );
+
+test('the line of a refusal stands over the open threat register', async ({
+  page,
+}) => {
+  await openPlaceholder(page);
+  await refuseClipboardWrites(page);
+  await page.keyboard.press(registeredChords['threat-register'][0]);
+  const register = page.getByRole('region', { name: 'Threat register' });
+  await expect(register).toBeVisible();
+  await selectByKeyboard(page, placeholder.actor);
+
+  await press(page, 'ControlOrMeta+c');
+
+  const line = refusalLine(page);
+  await expect(line).toBeVisible();
+  const drawn = await screenBoxOf(line);
+  expect(boxesOverlap(drawn, await screenBoxOf(register))).toBe(true);
+  const over = await line.evaluate((node) => {
+    node.style.pointerEvents = 'auto';
+    const box = node.getBoundingClientRect();
+    const at = document.elementFromPoint(
+      box.left + 4,
+      box.top + box.height / 2,
+    );
+    node.style.pointerEvents = '';
+    return at === node;
+  });
+  expect(over).toBe(true);
+});
 
 test('pasting what no Saerskriven copied, and copying nothing, draw no line', async ({
   page,

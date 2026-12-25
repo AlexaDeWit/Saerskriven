@@ -34,6 +34,8 @@ import {
   panelField,
   placeByClick,
   placeholder,
+  refusalLine,
+  refuseClipboardWrites,
   savedFromMenu,
   selectByKeyboard,
   showDetails,
@@ -233,6 +235,21 @@ test('the studio carries no violation while it shows a refusal', async ({
   await expect(page.getByTestId('failure-notice')).toContainText('notes.txt');
 
   await audit(page, 'showing a refusal');
+});
+test('the studio carries no violation while a line says why a copy was refused, in either scheme', async ({
+  page,
+}) => {
+  await openPlaceholder(page);
+  await refuseClipboardWrites(page);
+  await selectByKeyboard(page, placeholder.actor);
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.keyboard.press(await commandChord(page, 'ControlOrMeta+c'));
+    await expect(refusalLine(page)).toBeVisible();
+
+    await audit(page, `saying why a copy was refused, ${colorScheme}`);
+  }
 });
 test('the studio carries no violation while it says what an edit did', async ({
   page,

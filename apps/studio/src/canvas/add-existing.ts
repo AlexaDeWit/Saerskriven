@@ -75,7 +75,7 @@ export function openAddExisting(): void {
     return;
   }
   if (!offersExisting(state)) {
-    announce((t) =>
+    announceDrawn((t) =>
       t('canvas.nothing-to-add', { diagram: diagramTitle(diagram.title, t) }),
     );
     return;

@@ -17,7 +17,8 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
     'Saerskriven a rejeté l’instantané de récupération enregistré.',
   'recovery-unavailable': 'La récupération locale n’est pas disponible.',
   'recovery-not-restored': 'Saerskriven n’a pas restauré la dernière session.',
-  'no-format-claimed': 'Saerskriven ne lit pas {name}.',
+  'no-format-claimed':
+    'Saerskriven n’a pu lire {name} dans aucun des formats qu’il connaît.',
   'formats-tried': 'Formats lus : {formats}.',
   'read-limit':
     'Saerskriven n’a pas ouvert {name}, qui dépasse une limite de lecture.',

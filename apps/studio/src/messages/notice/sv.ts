@@ -17,7 +17,8 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   'recovery-unavailable': 'Lokal återställning är inte tillgänglig.',
   'recovery-not-restored':
     'Saerskriven återställde inte den senaste sessionen.',
-  'no-format-claimed': 'Saerskriven läser inte {name}.',
+  'no-format-claimed':
+    'Saerskriven kunde inte läsa {name} i något format som stöds.',
   'formats-tried': 'Format som läses: {formats}.',
   'read-limit': 'Saerskriven öppnade inte {name}, som överskrider en läsgräns.',
   'read-limit-detail': '{limit}: gränsen är {bound}, filen nådde {observed}.',

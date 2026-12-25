@@ -146,13 +146,13 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
   'assumption-added': 'Hypothèse {number} ajoutée.',
   'copy-nothing-selected': 'Sélectionnez des éléments à copier.',
   'copy-refused': 'La sélection n’a pas pu être copiée.',
-  'copy-too-large': 'La sélection est trop grande pour être copiée ou coupée.',
+  'copy-too-large': 'La sélection est trop grande pour être copiée.',
   'copy-blocked':
-    'Rien n’a été copié : le navigateur a bloqué le presse-papiers. Vérifiez son autorisation pour ce site.',
+    'Rien n’a été copié : le navigateur a bloqué le presse-papiers. Vérifiez l’autorisation du presse-papiers pour ce site.',
   'cut-blocked':
-    'Rien n’a été coupé : le navigateur a bloqué le presse-papiers. Vérifiez son autorisation pour ce site.',
+    'Rien n’a été coupé : le navigateur a bloqué le presse-papiers. Vérifiez l’autorisation du presse-papiers pour ce site.',
   'paste-blocked':
-    'Rien n’a été collé : le navigateur a bloqué le presse-papiers. Vérifiez son autorisation pour ce site.',
+    'Rien n’a été collé : le navigateur a bloqué le presse-papiers. Vérifiez l’autorisation du presse-papiers pour ce site.',
   'paste-document-changed':
     'Rien n’a été collé : le modèle a changé pendant la lecture du presse-papiers. Collez de nouveau.',
   'paste-no-selection':
@@ -178,7 +178,7 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
   },
   'cut-remains': 'Les autres flux rattachés gardent des extrémités libres.',
   'cut-abandoned':
-    'Rien n’a été coupé : la sélection a changé pendant la copie.',
+    'Rien n’a été coupé : la sélection ou le modèle a changé pendant la copie.',
   'threats-attached': 'Menaces rattachées, non copiées : {attached}.',
   'records-counts': 'Fiches liées : {linked}. Fiches clonées : {cloned}.',
   'node-moved': 'Sélection déplacée. Nouvelle position, x : {x}, y : {y}.',

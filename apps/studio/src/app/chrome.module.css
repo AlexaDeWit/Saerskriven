@@ -15,10 +15,12 @@
   pointer-events: none;
 }
 
-/* Over the card beside an element while a menu or a picker of its own is in
-   use, and under that card otherwise. */
+/* Over the card beside an element and the open register while a menu or a
+   picker of its own is in use or a refusal's line stands, and under them
+   otherwise. */
 .chrome:focus-within,
-.chrome:has([role='menu']) {
+.chrome:has([role='menu']),
+.chrome:has([data-refusal-line]) {
   z-index: 4;
 }
 

@@ -18,7 +18,12 @@ export function CanvasAnnouncement() {
         )}
       </LiveRegion>
       {line !== undefined && (
-        <p aria-hidden="true" className={styles.line} data-testid="canvas-line">
+        <p
+          aria-hidden="true"
+          className={styles.line}
+          data-refusal-line=""
+          data-testid="canvas-line"
+        >
           {line}
         </p>
       )}
