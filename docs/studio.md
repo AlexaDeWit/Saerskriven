@@ -24,8 +24,8 @@ bar](#accents). The threat panel floats over the right edge while one element or
 flow is selected, a [toolbar](#moving-resizing-and-arranging) stands under
 several, and the zoom controls float at the bottom right. Notices hang under the
 card: a refused edit or file, and what a save or an open could not keep. Each
-stands until you dismiss it or the state it describes resolves. None is removed
-by a timer.
+stands until you dismiss it or the state it describes resolves. No notice is
+removed by a timer.
 
 Screen readers announce canvas activity through a hidden status region on
 all layouts. These announcements take no space over the drawing. File notices
@@ -34,7 +34,9 @@ remain visible until dismissed or resolved.
 A command that did nothing also draws one line under the card, where you would
 otherwise take it as done or could not tell why it was refused:
 
-- a copy or a cut the browser blocked, or of a selection that is too large
+- a copy or a cut the browser blocked
+- a copy, a cut or a duplicate of a selection that is too large, or that the
+  model refuses
 - a cut dropped because the selection or the model changed meanwhile, or a
   paste because the model did
 - a paste the browser blocked, or of a copied selection that cannot be added
@@ -42,8 +44,8 @@ otherwise take it as done or could not tell why it was refused:
   open file's format does not keep
 - **Add existing element** with every element already on the diagram
 
-The line goes with your next change or selection, or after ten seconds, and
-takes no press. Nothing is drawn for a clipboard that holds something else, a
+The line is not a notice: it goes with your next change or selection, or after
+ten seconds, moves nothing, and lets a press through to what is under it. Nothing is drawn for a clipboard that holds something else, a
 copy with nothing selected, or a limit the canvas shows.
 
 The menu is headed by the open file's name and state, and holds what acts on the
