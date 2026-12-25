@@ -18,6 +18,8 @@ import {
   openTwoDiagrams,
   panelControl,
   recordFinder,
+  refusalLine,
+  refuseClipboardWrites,
   runFromMenu,
   selectionToolbar,
   selectNode,
@@ -83,6 +85,11 @@ test(
     await keep('Several elements selected');
     await openPanelActions(page, selectionToolbar(page, 3));
     await keep('Their menu');
+    await closeMenu(page);
+    await refuseClipboardWrites(page);
+    await page.keyboard.press(await commandChord(page, 'ControlOrMeta+c'));
+    await expect(refusalLine(page)).toBeVisible();
+    await keep('A copy the browser blocked');
 
     await openTwoDiagrams(page);
     await openMenu(page);

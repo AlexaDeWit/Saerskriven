@@ -14,11 +14,7 @@ import {
   twoDiagramModel,
 } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
-import {
-  announceUndrawn,
-  currentAnnouncement,
-  resetAnnouncements,
-} from './announcements.js';
+import { currentAnnouncement, resetAnnouncements } from './announcements.js';
 import {
   activeDiagramHolds,
   createDiagram,
@@ -95,7 +91,7 @@ describe('showDiagram', () => {
 });
 
 describe('switchDiagram', () => {
-  it('puts the diagram on screen and leaves the status line empty', () => {
+  it('puts the diagram on screen and announces nothing', () => {
     expect(switchDiagram(secondDiagram)?.id).toBe(secondDiagram);
     expect(shown()).toBe(secondDiagram);
     expect(currentAnnouncement().message).toBe('');
@@ -129,28 +125,19 @@ describe('stepDiagram', () => {
     expect(shown()).toBe(mainDiagram);
   });
 
-  it('says which diagram it showed in the status line', () => {
+  it('says which diagram it showed, with no line drawn', () => {
     stepDiagram('next');
     expect(currentAnnouncement().message).toContain('Second');
-    expect(currentAnnouncement().drawn).toBe(true);
-  });
-
-  it('says it without drawing it through announceUndrawn, in place of a drawn line', () => {
-    stepDiagram('next');
-    stepDiagram('next', announceUndrawn);
-
-    expect(shown()).toBe(mainDiagram);
-    expect(currentAnnouncement().message).toContain('Main');
-    expect(currentAnnouncement().drawn).toBe(false);
+    expect(currentAnnouncement().line).toBeUndefined();
   });
 
   it('says a step between two diagrams of one title as a new announcement in the same words', () => {
     stepDiagram('next');
     retitleActiveDiagram('Main');
-    stepDiagram('next', announceUndrawn);
+    stepDiagram('next');
     const first = currentAnnouncement();
 
-    stepDiagram('next', announceUndrawn);
+    stepDiagram('next');
 
     expect(shown()).toBe(secondDiagram);
     expect(currentAnnouncement().message).toBe(first.message);
@@ -192,7 +179,7 @@ describe('createDiagram', () => {
 });
 
 describe('retitleActiveDiagram', () => {
-  it('retitles the diagram on screen as one undo step and leaves the status line empty', () => {
+  it('retitles the diagram on screen as one undo step and announces nothing', () => {
     expect(retitleActiveDiagram('Renamed')?.id).toBe(mainDiagram);
     const state = modelStore.getState();
     expect(state.present.diagrams[0].title).toBe('Renamed');

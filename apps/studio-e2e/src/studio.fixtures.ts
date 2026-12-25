@@ -213,6 +213,22 @@ export const allowClipboard = async (
   await context.grantPermissions([...(clipboardPermissions[engine] ?? [])]);
 };
 
+/** Has the page's clipboard refuse every write from here on, and hold `held` for a read. */
+export const refuseClipboardWrites = async (
+  page: Page,
+  held = '',
+): Promise<void> => {
+  await page.evaluate((text) => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        readText: () => Promise.resolve(text),
+        writeText: () => Promise.reject(new Error('denied')),
+      },
+    });
+  }, held);
+};
+
 /**
  * Uses native text paste because this Linux WebKit driver refuses programmatic
  * clipboard reads. The temporary field blurs the focused control.
@@ -520,6 +536,10 @@ export const canvasSurface = (page: Page): Locator =>
 /** What the canvas last said an edit did. */
 export const editAnnouncement = (page: Page): Locator =>
   page.getByTestId('canvas-announcement');
+
+/** The line drawn under the chrome card for a command that was refused. */
+export const refusalLine = (page: Page): Locator =>
+  page.getByTestId('canvas-line');
 
 /** One icon in the toolbox, row two of the chrome card. */
 export const toolButton = (page: Page, name: string): Locator =>

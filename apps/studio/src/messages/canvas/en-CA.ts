@@ -122,18 +122,21 @@ export const canvasEnCA = catalogue(canvasMessages)('en-CA')({
   'assumption-added': 'Assumption {number} added.',
   'copy-nothing-selected': 'Select elements to copy.',
   'copy-refused': 'The selection could not be copied.',
-  'copy-too-large': 'The selection exceeds the clipboard size limit.',
-  'clipboard-write-failed':
-    'Clipboard write failed. Nothing was cut. Check browser clipboard permission.',
-  'clipboard-read-failed':
-    'Clipboard read failed. Check browser clipboard permission.',
+  'copy-too-large': 'The selection is too large to copy or cut.',
+  'copy-blocked':
+    'Nothing was copied: the browser blocked the clipboard. Check its permission for this site.',
+  'cut-blocked':
+    'Nothing was cut: the browser blocked the clipboard. Check its permission for this site.',
+  'paste-blocked':
+    'Nothing was pasted: the browser blocked the clipboard. Check its permission for this site.',
   'paste-document-changed':
-    'The document changed while reading the clipboard. Paste again.',
+    'Nothing was pasted: the model changed while the clipboard was read. Paste again.',
   'paste-no-selection': 'The clipboard contains no Saerskriven selection.',
   'paste-invalid':
-    'The clipboard selection is invalid, unsupported, or exceeds a read limit.',
+    'Nothing was pasted: the copied selection is damaged, too large or from another version of Saerskriven.',
   'paste-no-diagram': 'There is no diagram to paste into.',
-  'paste-remap-failed': 'The copied graph could not be remapped.',
+  'paste-remap-failed':
+    'Nothing was added: the copied elements could not be given new ids.',
   copied: 'Copied the selection.',
   cut: 'Cut the selection.',
   duplicated: 'Duplicated the selection.',
@@ -148,7 +151,8 @@ export const canvasEnCA = catalogue(canvasMessages)('en-CA')({
       'Threats copied: {copied}, of which {removed} were removed with their last element.',
   },
   'cut-remains': 'Other attached flows retain free endpoints.',
-  'cut-abandoned': 'The selection changed while copying. Nothing was cut.',
+  'cut-abandoned':
+    'Nothing was cut: the selection changed while it was copied.',
   'threats-attached': 'Threats attached, not copied: {attached}.',
   'records-counts': 'Records linked: {linked}. Records cloned: {cloned}.',
   'node-moved': 'Moved the selection. New position, x: {x}, y: {y}.',

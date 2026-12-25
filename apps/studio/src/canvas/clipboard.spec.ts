@@ -155,6 +155,14 @@ function heldFirstThreat(): Threat | undefined {
     .present.threats.find((threat) => threat.id === firstThreat);
 }
 
+type Refused = { readonly said: string; readonly drawn: boolean };
+
+/** What `run` announced, and whether a line was drawn for it. */
+async function refusedBy(run: () => Promise<void>): Promise<Refused> {
+  const said = await announcedBy(run);
+  return { said, drawn: currentAnnouncement().line !== undefined };
+}
+
 async function announcedBy(run: () => Promise<void>): Promise<string> {
   const before = currentAnnouncement().sequence;
   await run();
@@ -192,7 +200,12 @@ describe('copySelected', () => {
     const refused = await announcedBy(() => copySelected(true));
     expect(modelStore.getState()).toBe(before);
     expect(clipboard.text()).toBe('existing clipboard');
+    expect(currentAnnouncement().line).toBe(refused);
     expect(await announcedBy(() => copySelected(true))).not.toBe(refused);
+    expect(currentAnnouncement().line).toBeUndefined();
+    clipboard.writeText.mockRejectedValueOnce(new Error('denied'));
+    openCanvas([actorElement]);
+    expect(await announcedBy(() => copySelected())).not.toBe(refused);
   });
 
   it('reports excluded links in related records and source-only format fields', async () => {
@@ -279,6 +292,10 @@ describe('copySelected', () => {
     });
     expect(modelStore.getState().present).toBe(canvasModel);
     expect(kept).not.toBe(copied);
+    const { line = '' } = currentAnnouncement();
+    expect(line).not.toBe('');
+    expect(kept.endsWith(line)).toBe(true);
+    expect(line).not.toContain(copied);
     dispatch(Action.Select({ elementIds: [actorElement] }));
     expect(await announcedBy(() => copySelected(true))).not.toBe(kept);
   });
@@ -786,16 +803,16 @@ describe('the clipboard refusals', () => {
     pastePrefix.fixed = undefined;
   });
 
-  it('words every copy refusal apart', async () => {
+  it('words every copy refusal apart, and draws all but the one with nothing selected', async () => {
     const clipboard = recordingClipboard();
-    const said: string[] = [];
+    const refused: Refused[] = [];
     dispatch(Action.Select({ elementIds: [] }));
-    said.push(await announcedBy(() => copySelected()));
+    refused.push(await refusedBy(() => copySelected()));
     dispatch(Action.Select({ elementIds: [elementId('missing-element')] }));
-    said.push(await announcedBy(() => copySelected()));
+    refused.push(await refusedBy(() => copySelected()));
     openCanvas([actorElement]);
     clipboard.writeText.mockRejectedValueOnce(new Error('denied'));
-    said.push(await announcedBy(() => copySelected()));
+    refused.push(await refusedBy(() => copySelected()));
     openCanvas([actorElement], {
       ...canvasModel,
       metadata: {
@@ -803,13 +820,19 @@ describe('the clipboard refusals', () => {
         description: 'x'.repeat(readLimits.maxTextBytes + 1),
       },
     });
-    said.push(await announcedBy(() => copySelected()));
+    refused.push(await refusedBy(() => copySelected()));
 
     expect(clipboard.writeText).toHaveBeenCalledTimes(1);
-    expect(new Set(said).size).toBe(said.length);
+    expect(new Set(refused.map(({ said }) => said)).size).toBe(refused.length);
+    expect(refused.map(({ drawn }) => drawn)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
   });
 
-  it('words every paste refusal apart', async () => {
+  it('words every paste refusal apart, and draws all but the one of a clipboard with no selection', async () => {
     const clipboard = recordingClipboard();
     const text = marker + saerskrivenYamlCodec.write(canvasModel).output;
     const heldMitigation: MitigationInput = {
@@ -834,13 +857,13 @@ describe('the clipboard refusals', () => {
           ],
         }),
       ).output;
-    const said: string[] = [];
+    const refused: Refused[] = [];
     clipboard.readText.mockRejectedValueOnce(new Error('denied'));
-    said.push(await announcedBy(() => pasteSelected()));
+    refused.push(await refusedBy(() => pasteSelected()));
     const read = deferred<string>();
     clipboard.readText.mockReturnValueOnce(read.promise);
-    said.push(
-      await announcedBy(async () => {
+    refused.push(
+      await refusedBy(async () => {
         const pending = pasteSelected();
         dispatch(
           Action.MoveElement({
@@ -855,22 +878,30 @@ describe('the clipboard refusals', () => {
       }),
     );
     clipboard.readText.mockResolvedValueOnce('ordinary text');
-    said.push(await announcedBy(() => pasteSelected()));
+    refused.push(await refusedBy(() => pasteSelected()));
     clipboard.readText.mockResolvedValueOnce(marker + 'invalid: [');
-    said.push(await announcedBy(() => pasteSelected()));
+    refused.push(await refusedBy(() => pasteSelected()));
     openCanvas(
       [actorElement],
       parsedFixture({ ...canvasModel, mitigations: [heldMitigation] }),
     );
     pastePrefix.fixed = 'pinned';
     clipboard.readText.mockResolvedValueOnce(colliding);
-    said.push(await announcedBy(() => pasteSelected()));
+    refused.push(await refusedBy(() => pasteSelected()));
     modelStore.setState(initialState(emptyModel), true);
     clipboard.readText.mockResolvedValueOnce(text);
-    said.push(await announcedBy(() => pasteSelected()));
+    refused.push(await refusedBy(() => pasteSelected()));
 
     expect(modelStore.getState().present).toBe(emptyModel);
-    expect(new Set(said).size).toBe(said.length);
+    expect(new Set(refused.map(({ said }) => said)).size).toBe(refused.length);
+    expect(refused.map(({ drawn }) => drawn)).toEqual([
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+    ]);
   });
 });
 

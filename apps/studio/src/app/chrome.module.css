@@ -44,5 +44,8 @@
 .below {
   inline-size: 30rem;
   max-inline-size: 100%;
+}
+
+.reports {
   pointer-events: auto;
 }

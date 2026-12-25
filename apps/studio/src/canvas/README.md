@@ -40,7 +40,7 @@ person can do with it is in [Using the studio](../../../../docs/studio.md).
 | `clipboard.ts`, `arrangement.ts`, `snap.ts`                                                     | Copy, cut, paste and duplicate, align and distribute, and the snap setting                                                                                 |
 | `stored-decimals.ts`                                                                            | How many decimals a gesture, a command and a typed form each store                                                                                         |
 | `diagrams.ts`                                                                                   | Switching, adding and renaming diagrams                                                                                                                    |
-| `announcements.ts`, `canvas-announcement.tsx`                                                   | What an edit said, and the status host that says it                                                                                                        |
+| `announcements.ts`, `canvas-announcement.tsx`                                                   | What an edit said, the status host that says it, and a refusal's line                                                                                      |
 | `move-message.tsx`                                                                              | What React Flow's live region says once an arrow key has moved the selection                                                                               |
 | `keyboard-moves.ts`                                                                             | How the view's follower is told that a key press moved or resized something, and what                                                                      |
 | `viewport.ts`, `view-commands.tsx`                                                              | The zoom limits, the canvas area left of the pane and the viewport that fits a box into it, and the hooks applying them                                    |
@@ -187,9 +187,14 @@ a scheme or holds a mode. The CLI embeds the resolved sheet instead.
   person wrote is quoted through `quoted` in `announcements.ts`, on one line
   and cut past `nameQuoteLength` (40 grapheme clusters) or `recordQuoteLength`
   (24).
-- **Activity announcements are hidden on every layout.** The live region keeps
-  its text in the accessibility tree without occupying canvas space. Diagram
-  changes also announce when focus stays on the switcher.
+- **Activity announcements are hidden on every layout, but for a refusal a
+  person would miss.** The live region keeps its text in the accessibility tree
+  without occupying canvas space. `announceDrawn` also draws a line under the
+  chrome card, for a command that did nothing where a person would take it as
+  done or could not tell why. A limit or a result the canvas shows, and a
+  refusal a field or a bar draws itself, go through `announce`. The line is
+  hidden from a screen reader, takes no pointer input, and goes with the
+  announcement or after `lineStands`.
 - **The status lives outside the model store**, since it does not belong in the
   undo stacks. The empty host stays mounted, a sequence key makes repeated
   words arrive as separate messages, and the store defines when a message ends

@@ -352,6 +352,7 @@ test('the diagram on screen moves in the list, and stays on screen', async ({
 
   await menuItem(page, 'Move diagram down').click();
 
+  await expect(page.getByRole('menuitemradio')).toHaveCount(2);
   await expect(page.getByRole('menuitemradio')).toContainText([
     secondTitle,
     firstTitle,

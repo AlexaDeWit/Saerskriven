@@ -9,19 +9,19 @@ import type { RefusedDraft } from '../ui/text-field.js';
 type Held = {
   readonly said: Said | undefined;
   readonly sequence: number;
-  readonly drawn: boolean;
+  readonly line: Said | undefined;
 };
 
 type Announcement = {
   readonly message: string;
   readonly sequence: number;
-  readonly drawn: boolean;
+  readonly line: string | undefined;
 };
 
-/** A way of saying an announcement: {@link announce} draws it, {@link announceUndrawn} does not. */
-export type Announcer = (said: Said) => void;
+const nothingSaid: Held = { said: undefined, sequence: 0, line: undefined };
 
-const nothingSaid: Held = { said: undefined, sequence: 0, drawn: true };
+/** How long a drawn line stands, in milliseconds, where nothing ends it first. */
+export const lineStands = 10_000;
 
 /** How many grapheme clusters of a record's first line an announcement quotes. */
 export const recordQuoteLength = 24;
@@ -31,25 +31,34 @@ export const nameQuoteLength = 40;
 
 let current = nothingSaid;
 
+let lineEnds: ReturnType<typeof setTimeout> | undefined;
+
 const announcementStore = externalStore(() => current);
 
 onCanvasOrPanelChange(endAnnouncement);
 
 /**
  * Says `said` in the canvas announcement, worded in the language active when
- * it is shown. Its sequence moves, so repeated words announce again.
+ * it is heard. A screen reader hears it and nothing is drawn. Its sequence
+ * moves, so repeated words announce again.
  */
 export function announce(said: Said): void {
-  hold(said, true);
+  hold(said, undefined);
 }
 
 /**
- * Says `said` as {@link announce} does without drawing it: the status region
- * holds the words as hidden text and no line appears. For a result the
- * control with focus shows in place, which a screen reader may not read out.
+ * Says `said` as {@link announce} does, and draws `line` under the chrome card
+ * for {@link lineStands}, or until the next announcement or edit. For a
+ * command that did nothing where a person who sees the screen would take it as
+ * done, or could not tell why it was refused. A limit the canvas shows, and a
+ * result it shows, stay with `announce`.
  */
-export function announceUndrawn(said: Said): void {
-  hold(said, false);
+export function announceDrawn(said: Said, line: Said = said): void {
+  hold(said, line);
+  lineEnds = setTimeout(() => {
+    current = { ...current, line: undefined };
+    announcementStore.notify();
+  }, lineStands);
 }
 
 /** Says a refusal, unless its text is `heldText`, the draft already refused in that field. */
@@ -82,6 +91,7 @@ export function spokenElement(
 
 /** Clears the announcement and its sequence. */
 export function resetAnnouncements(): void {
+  clearTimeout(lineEnds);
   current = nothingSaid;
   announcementStore.notify();
 }
@@ -91,11 +101,12 @@ export function endAnnouncement(): void {
   if (current.said === undefined) {
     return;
   }
-  current = { ...current, said: undefined };
+  clearTimeout(lineEnds);
+  current = { ...current, said: undefined, line: undefined };
   announcementStore.notify();
 }
 
-/** What was last said, worded in the active language, and whether the status line draws it. */
+/** What was last said and the line drawn for it, worded in the active language. */
 export function currentAnnouncement(): Announcement {
   return worded(current, activeTranslator().t);
 }
@@ -107,8 +118,9 @@ export function useAnnouncement(): Announcement {
   return worded(held, t);
 }
 
-function hold(said: Said, drawn: boolean): void {
-  current = { said, sequence: current.sequence + 1, drawn };
+function hold(said: Said, line: Said | undefined): void {
+  clearTimeout(lineEnds);
+  current = { said, sequence: current.sequence + 1, line };
   announcementStore.notify();
 }
 
@@ -116,6 +128,6 @@ function worded(held: Held, t: Speaker): Announcement {
   return {
     message: held.said === undefined ? '' : held.said(t),
     sequence: held.sequence,
-    drawn: held.drawn,
+    line: held.line?.(t),
   };
 }

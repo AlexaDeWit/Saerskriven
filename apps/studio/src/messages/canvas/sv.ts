@@ -130,19 +130,23 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
   'assumption-added': 'Antagande {number} tillagt.',
   'copy-nothing-selected': 'Markera objekt att kopiera.',
   'copy-refused': 'Markeringen kunde inte kopieras.',
-  'copy-too-large': 'Markeringen överskrider urklippets storleksgräns.',
-  'clipboard-write-failed':
-    'Det gick inte att skriva till urklipp. Inget klipptes ut. Kontrollera webbläsarens behörighet för urklipp.',
-  'clipboard-read-failed':
-    'Det gick inte att läsa från urklipp. Kontrollera webbläsarens behörighet för urklipp.',
+  'copy-too-large':
+    'Markeringen är för stor för att kopieras eller klippas ut.',
+  'copy-blocked':
+    'Inget kopierades: webbläsaren blockerade urklipp. Kontrollera dess behörighet för webbplatsen.',
+  'cut-blocked':
+    'Inget klipptes ut: webbläsaren blockerade urklipp. Kontrollera dess behörighet för webbplatsen.',
+  'paste-blocked':
+    'Inget klistrades in: webbläsaren blockerade urklipp. Kontrollera dess behörighet för webbplatsen.',
   'paste-document-changed':
-    'Dokumentet ändrades medan urklippet lästes. Klistra in igen.',
+    'Inget klistrades in: modellen ändrades medan urklippet lästes. Klistra in igen.',
   'paste-no-selection':
     'Urklippet innehåller ingen markering från Saerskriven.',
   'paste-invalid':
-    'Markeringen i urklippet är ogiltig, stöds inte eller överskrider en läsgräns.',
+    'Inget klistrades in: den kopierade markeringen är skadad, för stor eller från en annan version av Saerskriven.',
   'paste-no-diagram': 'Det finns inget diagram att klistra in i.',
-  'paste-remap-failed': 'Den kopierade grafen kunde inte få nya id:n.',
+  'paste-remap-failed':
+    'Inget lades till: de kopierade objekten kunde inte få nya id:n.',
   copied: 'Kopierade markeringen.',
   cut: 'Klippte ut markeringen.',
   duplicated: 'Duplicerade markeringen.',
@@ -157,7 +161,7 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
       'Kopierade hot: {copied}, varav {removed} togs bort med sina sista objekt.',
   },
   'cut-remains': 'Andra anslutna flöden behåller fria ändar.',
-  'cut-abandoned': 'Markeringen ändrades under kopieringen. Inget klipptes ut.',
+  'cut-abandoned': 'Inget klipptes ut: markeringen ändrades under kopieringen.',
   'threats-attached': 'Kopplade hot, inte kopierade: {attached}.',
   'records-counts': 'Länkade poster: {linked}. Klonade poster: {cloned}.',
   'node-moved': 'Flyttade markeringen. Ny position, x: {x}, y: {y}.',

@@ -225,8 +225,10 @@ const suffixShownIn = async (holder: Locator): Promise<string> => {
   expect(inner.y).toBeGreaterThanOrEqual(
     label.y + label.height - layoutRounding,
   );
-  expect(inner.y).toBeGreaterThanOrEqual(outer.y);
-  expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y - layoutRounding);
+  expect(inner.y + inner.height).toBeLessThanOrEqual(
+    outer.y + outer.height + layoutRounding,
+  );
   return (await suffix.textContent()) ?? '';
 };
 

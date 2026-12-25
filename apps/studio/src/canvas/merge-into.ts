@@ -16,7 +16,7 @@ import { elementById, selectedElement } from '../store/selectors.js';
 import type { State } from '../store/state.js';
 import { changedModel, dispatch, modelStore } from '../store/store.js';
 import { entriesOf, openPicker, type ExistingEntry } from './add-existing.js';
-import { announce, spokenElement } from './announcements.js';
+import { announce, announceDrawn, spokenElement } from './announcements.js';
 import { focusElement } from './edits.js';
 
 /**
@@ -79,7 +79,7 @@ export function openMergeInto(): void {
  * focuses the element kept and says what was merged and the diagrams where
  * its placement was dropped. A refusal is the failure notice's to say. A
  * merge that would make the model hold what the open file's format does not
- * keep is refused, and the status line says what and that Convert keeps it.
+ * keep is refused, and a drawn line says what and that Convert keeps it.
  */
 export function mergeInto(elementId: ElementId, intoId: ElementId): boolean {
   const state = modelStore.getState();
@@ -90,7 +90,7 @@ export function mergeInto(elementId: ElementId, intoId: ElementId): boolean {
     ? featuresMadeBy(state, state.present, outcome.success)
     : [];
   if (lost.length > 0) {
-    announce((t) =>
+    announceDrawn((t) =>
       t('notice.merge-not-kept', {
         format: formatNames[formatOf(state.file)],
         features: lost.map((feature) => t(`enums.feature-${feature}`)),
