@@ -729,8 +729,9 @@ It takes `kind` (`actor`, `process`, `store`, `flow`, `trust-boundary` or
 `text`), `name`, and, by its kind, the geometry it is drawn with. An actor,
 process, store or text note takes a `placement`: a `position` and `size`, or
 `"auto"` for the next place on the shared grid. A trust boundary takes a
-`shape`: a box with a `position` and a `size`, or a curve through at least two
-`waypoints`. A flow takes a `source` and a `target`, each an end attached to
+`shape`: a box with a `position` and a `size`, a curve through at least two
+`waypoints`, or `"auto"` for an empty box above everything the diagram draws,
+for `lay_out_diagram` to fill. A flow takes a `source` and a `target`, each an end attached to
 an element, `{"kind": "attached", "element": "..."}` with an optional `side`,
 or a free end, `{"kind": "free", "position": {...}}`, and optional
 `waypoints` and `bidirectional`.
@@ -860,7 +861,7 @@ is the geometry of the element's kind:
 | Element kind                     | `placement`                                                       |
 | -------------------------------- | ----------------------------------------------------------------- |
 | Actor, process, store, text note | `position` and `size`, or `"auto"` for the next place on the grid |
-| Trust boundary                   | `shape`, a box or a curve                                         |
+| Trust boundary                   | `shape`, a box or a curve, or `"auto"` for an empty box above all |
 | Flow                             | `source` and `target`, and `waypoints`, which default to none     |
 
 Each end of a flow is `{}` or a pinned `side` where the element it attaches to
@@ -1058,8 +1059,20 @@ position falls on the studio's grid. Routing every flow afterwards replaces
 bends the moves left pointing at old places, and the same drawing always gives
 the same layout and routes, so running it again changes nothing.
 
-Nothing moves into or out of a boundary, and no id, name or element changes. An
-element it keeps, by `pinned`, by leaving it out of `elements`, or because a box
+`contain` lists what box boundaries are to hold, each entry a `boundary` and
+the `elements` to draw inside it, a box boundary with everything it holds among
+them. The layout puts each inside that boundary, out of every box boundary that
+does not hold that one and on its side of a curve, and leaves an element already
+inside where it is. With `"auto"` for each new element and boundary, an agent
+draws a whole diagram without a coordinate. It changes the drawing alone: what
+the file lists under `containedElements` is an assertion of its own, set with
+`add_relationship`. What `contain` names moves whether or not `elements` names
+it. Where one cannot go inside, such as an element that is `pinned`, or a
+boundary that a pinned element, a curve boundary or a free flow end leaves no
+room to grow, the change is refused, naming it.
+
+Nothing `contain` does not name moves into or out of a boundary, and no id, name
+or element changes. An element it keeps, by `pinned`, by leaving it out of `elements`, or because a box
 boundary holding it overlaps another box boundary without either holding the
 other, stays where it is, and the moved boxes keep 50 units clear of it, also
 where it reaches into their boundary across its edge. Free flow ends and ends
@@ -1073,8 +1086,9 @@ boundary cannot fit what it holds, or it would need a size or place within 1,000
 units of the file's coordinate limits or past them, that boundary's elements
 keep their places, so moved boxes never overlap and every box stays within those
 limits. A last check compares what each box boundary holds with what it held and
-puts back whatever changed it, so no case moves an element into or out of a
-boundary. It refuses an empty `elements` or `pinned` list, an id the diagram does
+puts back whatever changed it, so no case moves an element `contain` does not
+name into or out of a boundary. It refuses an empty `elements`, `pinned` or
+`contain` list, a `boundary` that is no trust boundary, an id the diagram does
 not draw, and a flow or a boundary drawn as a curve there, which have no box to
 move. On Saerskriven's own model and on sixteen copies of it, laying out every
 diagram leaves no overlapping boxes, no flow through a box, no slanted segment
@@ -1094,6 +1108,7 @@ section of the `coverage` report counts what is left.
   "op": "lay_out_diagram",
   "diagram": "diagram-id",
   "pinned": ["element-id"],
+  "contain": [{ "boundary": "boundary-id", "elements": ["other-id"] }],
   "direction": "down"
 }
 ```

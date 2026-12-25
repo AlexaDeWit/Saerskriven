@@ -4,6 +4,7 @@ import {
   issueLine,
   parseIssueText,
   type DiagramId,
+  type ElementId,
   type Model,
   type ParseIssue,
 } from '@saerskriven/model';
@@ -21,7 +22,8 @@ export type ReferenceHolder = {
  * `diagram` that is no diagram's id and the exact title of more than one,
  * naming their ids, or a reference the edit stored that still names nothing
  * once the batch's last edit has run, its issue's path starting at the
- * holder's field, or a `saer_change` that no edit of the model expresses,
+ * holder's field, or elements a layout could not draw inside the boundary it
+ * was to hold them in, or a `saer_change` that no edit of the model expresses,
  * such as a new record missing a field it needs.
  */
 export type EditFailure = Data.TaggedEnum<{
@@ -32,6 +34,10 @@ export type EditFailure = Data.TaggedEnum<{
   UnresolvedReference: {
     readonly holder: ReferenceHolder;
     readonly issue: ParseIssue;
+  };
+  NotContained: {
+    readonly boundary: ElementId;
+    readonly elements: readonly ElementId[];
   };
   RefusedChange: {
     readonly reason: string;
@@ -53,6 +59,9 @@ export function describeEditRefusal(
   }
   if (EditFailure.$is('UnresolvedReference')(failure)) {
     return `After the last change of the batch, ${failure.holder.kind} ${quotedForTerminal(failure.holder.id)} still holds a reference this change stored, and it does not resolve: ${issueLine(failure.issue, parseIssueText)}.`;
+  }
+  if (EditFailure.$is('NotContained')(failure)) {
+    return `No layout draws ${failure.elements.map((id) => quotedForTerminal(id)).join(', ')} inside boundary ${quotedForTerminal(failure.boundary)}: something is kept in place or leaves no room. Look for a \`pinned\` element, an \`elements\` list that leaves out a boundary around this one, boundaries whose edges overlap, a curve boundary or a loose flow end in the way, or a boundary named inside itself.`;
   }
   if (EditFailure.$is('RefusedChange')(failure)) {
     return `The change does not apply: ${failure.reason.replace(/\.$/u, '')}.`;

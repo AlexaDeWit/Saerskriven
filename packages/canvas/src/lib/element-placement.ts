@@ -20,12 +20,15 @@ export type LayoutDirection = 'right' | 'down';
  * What a layout of one diagram may change: the elements it moves, every
  * actor, process, store, note and box boundary the diagram draws where
  * `elements` is not given, a box boundary taking everything it holds with
- * it; the elements it keeps where they are whatever `elements` says; and the
- * way its flows run, `right` unless given.
+ * it; the elements it keeps where they are whatever `elements` says; the
+ * elements each box boundary is to hold, by the boundary's id, which move
+ * with that boundary whatever `elements` says; and the way its flows run,
+ * `right` unless given.
  */
 export type PlacementOptions = {
   readonly elements?: ReadonlySet<ElementId> | undefined;
   readonly pinned?: ReadonlySet<ElementId> | undefined;
+  readonly contain?: ReadonlyMap<ElementId, ReadonlySet<ElementId>> | undefined;
   readonly direction?: LayoutDirection | undefined;
 };
 
@@ -61,8 +64,13 @@ export const placementBudget: PlacementBudget = {
  * is drawn toward its start and one with a flow to outside toward its end.
  * Every position falls on the studio's grid.
  *
- * Nothing changes which boundary holds what: an element wholly inside a box
- * boundary stays inside it and one outside stays outside, and an element no
+ * Only `contain` changes which boundary holds what: an element it names, a box
+ * boundary with everything it holds, goes inside the boundary named for it,
+ * out of every box boundary that does not hold that one, unless it is inside
+ * already. A caller checks the boxes for each it named, since one that may not
+ * move, or that finds no clear place there, stays where it was. Otherwise an
+ * element wholly inside a box boundary stays inside it and one outside stays
+ * outside, and an element no
  * layout may move, pinned, left out of `elements`, or held by a box boundary
  * that overlaps another box boundary without holding it or being held by it,
  * stays where it is, a box the moved elements keep clear of, also where it
@@ -89,10 +97,10 @@ export const placementBudget: PlacementBudget = {
  * it was keeps its place and size, and where a moved block meets a box that
  * stays, the elements of that boundary keep their places. Last, what each box
  * boundary holds, the elements wholly inside it and the free and away ends, is
- * compared with what it held, and the boundary and the elements that changed
- * it are put back with all that moved with them, until nothing changes, or,
- * after four rounds, every element is; so no case changes what a boundary
- * holds.
+ * compared with what it held and what `contain` puts in it, and the boundary
+ * and the elements that differ are put back with all that moved with them,
+ * until nothing does, or, after four rounds, every element is; so no case
+ * moves an element `contain` does not name into or out of a boundary.
  *
  * Flows are not routed here: their bends stay as they are, for a caller to
  * route the drawing with `routeFlows` after storing the boxes. The same
@@ -193,6 +201,8 @@ type Piece = {
   readonly children: number[];
   parent: number;
   depth: number;
+  arriving: boolean;
+  regrouped: boolean;
   movable: boolean;
   free: boolean;
   growable: boolean;
@@ -306,6 +316,8 @@ function sceneOf(
       children: [],
       parent: root,
       depth: 0,
+      arriving: false,
+      regrouped: false,
       movable: false,
       free: false,
       growable: false,
@@ -316,6 +328,7 @@ function sceneOf(
   }
   const fixed = fixedEnds(drawn);
   let setup = drawn.length + nest(pieces);
+  setup += regroup(pieces, options.contain, indexOf);
   const tangled = tangledBoxes(pieces);
   setup += tangled.steps;
   const top: number[] = [];
@@ -328,8 +341,9 @@ function sceneOf(
   });
   pieces.forEach((piece, index) => {
     piece.depth = depthOf(pieces, index);
+    piece.regrouped = chainOf(pieces, index).some((at) => pieces[at].arriving);
   });
-  const selected = selectedPieces(pieces, top, options.elements, indexOf);
+  const selected = selectedPieces(pieces, top, options, indexOf);
   pieces.forEach((piece, index) => {
     piece.movable =
       selected.has(index) &&
@@ -463,6 +477,62 @@ function nest(pieces: Piece[]): number {
   return pieces.length * boxes.length;
 }
 
+function regroup(
+  pieces: Piece[],
+  contain: PlacementOptions['contain'],
+  indexOf: ReadonlyMap<ElementId, number>,
+): number {
+  const before = pieces.map(({ parent }) => parent);
+  const named = sortedBy(
+    [...(contain ?? [])].flatMap(([boundary, elements]) =>
+      [...elements].flatMap((element) => {
+        const into = indexOf.get(boundary);
+        const index = indexOf.get(element);
+        return into === undefined || index === undefined
+          ? []
+          : [{ index, into, depth: chainOf(pieces, index).length }];
+      }),
+    ),
+    (one, other) => one.depth - other.depth || one.index - other.index,
+  );
+  for (const { index, into } of named) {
+    const { held } = pieces[index];
+    if (
+      !chainOf(pieces, index).slice(1).includes(into) &&
+      !(
+        holdsWhole(pieces[into].held, held) &&
+        !sameRect(pieces[into].held, held)
+      )
+    ) {
+      pieces[index].parent = into;
+      pieces[index].arriving = true;
+    }
+  }
+  if (pieces.some((_, index) => insideItself(pieces, index))) {
+    pieces.forEach((piece, index) => {
+      piece.parent = before[index];
+      piece.arriving = false;
+    });
+  }
+  return named.length;
+}
+
+function chainOf(pieces: readonly Piece[], index: number): number[] {
+  const chain: number[] = [];
+  for (
+    let at = index;
+    at !== root && chain.length <= pieces.length;
+    at = pieces[at].parent
+  ) {
+    chain.push(at);
+  }
+  return chain;
+}
+
+function insideItself(pieces: readonly Piece[], index: number): boolean {
+  return chainOf(pieces, index).length > pieces.length;
+}
+
 function tangledBoxes(pieces: readonly Piece[]): {
   readonly boxes: ReadonlySet<number>;
   readonly steps: number;
@@ -522,7 +592,7 @@ function depthOf(pieces: readonly Piece[], index: number): number {
 function selectedPieces(
   pieces: readonly Piece[],
   top: readonly number[],
-  elements: ReadonlySet<ElementId> | undefined,
+  { elements, contain }: PlacementOptions,
   indexOf: ReadonlyMap<ElementId, number>,
 ): ReadonlySet<number> {
   const chosen = new Set<number>();
@@ -536,7 +606,11 @@ function selectedPieces(
     top.forEach(take);
     return chosen;
   }
-  for (const id of elements) {
+  const joined = [...(contain ?? [])].flatMap(([boundary, held]) => [
+    boundary,
+    ...held,
+  ]);
+  for (const id of [...elements, ...joined]) {
     const index = indexOf.get(id);
     if (index !== undefined) {
       take(index);
@@ -932,11 +1006,15 @@ function anchorOf(
   members: readonly number[],
   region: Rect,
 ): Point {
-  const rects = members.map((member) => scene.pieces[member].held);
-  return {
-    x: Math.max(region.x, snapped(Math.min(...rects.map(({ x }) => x)))),
-    y: Math.max(region.y, snapped(Math.min(...rects.map(({ y }) => y)))),
-  };
+  const rects = members
+    .filter((member) => !scene.pieces[member].arriving)
+    .map((member) => scene.pieces[member].held);
+  return rects.length === 0
+    ? { x: region.x, y: region.y }
+    : {
+        x: Math.max(region.x, snapped(Math.min(...rects.map(({ x }) => x)))),
+        y: Math.max(region.y, snapped(Math.min(...rects.map(({ y }) => y)))),
+      };
 }
 
 function placedAt(scene: Scene, index: number, at: Point): void {
@@ -1895,8 +1973,7 @@ function strayUnits(scene: Scene, work: Work): number[] {
     for (const other of others) {
       if (
         other !== index &&
-        !sameRect(box.held, pieces[other].held) &&
-        holdsWhole(box.held, pieces[other].held) !==
+        meantToHold(pieces, index, other, rects) !==
           holdsWhole(rects[index], rects[other])
       ) {
         units.add(unitOf(scene, index));
@@ -1916,6 +1993,20 @@ function strayUnits(scene: Scene, work: Work): number[] {
     }
   });
   return sortedBy([...units], (one, other) => one - other);
+}
+
+function meantToHold(
+  pieces: readonly Piece[],
+  box: number,
+  other: number,
+  rects: readonly Rect[],
+): boolean {
+  if (pieces[box].regrouped || pieces[other].regrouped) {
+    return chainOf(pieces, other).includes(box);
+  }
+  return sameRect(pieces[box].held, pieces[other].held)
+    ? holdsWhole(rects[box], rects[other])
+    : holdsWhole(pieces[box].held, pieces[other].held);
 }
 
 function unitOf(scene: Scene, index: number): number {

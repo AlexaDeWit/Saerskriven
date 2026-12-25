@@ -441,15 +441,54 @@ describe('elementsToPlace', () => {
       elementsToPlace(validModel, mainDiagram, {
         elements: [elementId('element-perimeter')],
         pinned: [elementId('element-db')],
+        contain: [
+          {
+            boundary: elementId('element-perimeter'),
+            elements: [elementId('element-api')],
+          },
+          {
+            boundary: elementId('element-perimeter'),
+            elements: [elementId('element-customer')],
+          },
+        ],
       }),
     ).toEqual(
       Result.succeed({
         elements: new Set([elementId('element-perimeter')]),
         pinned: new Set([elementId('element-db')]),
+        contain: new Map([
+          [
+            elementId('element-perimeter'),
+            new Set([elementId('element-api'), elementId('element-customer')]),
+          ],
+        ]),
       }),
     );
     expect(elementsToPlace(validModel, mainDiagram, {})).toEqual(
-      Result.succeed({ elements: undefined, pinned: new Set() }),
+      Result.succeed({
+        elements: undefined,
+        pinned: new Set(),
+        contain: new Map(),
+      }),
+    );
+  });
+
+  it('refuses to put an element inside anything but a trust boundary', () => {
+    expect(
+      refusal(
+        elementsToPlace(validModel, mainDiagram, {
+          contain: [
+            {
+              boundary: elementId('element-api'),
+              elements: [elementId('element-db')],
+            },
+          ],
+        }),
+      ),
+    ).toEqual(
+      OperationFailure.NotTrustBoundaryElement({
+        elementId: elementId('element-api'),
+      }),
     );
   });
 

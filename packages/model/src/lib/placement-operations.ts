@@ -30,10 +30,21 @@ export type PlaceElementFailure =
       { _tag: 'ElementAlreadyOnDiagram' | 'InvalidPlacement' }
     >;
 
-/** The failures {@link setElementBoxes} and {@link elementsToPlace} can produce. */
+/** The failures {@link setElementBoxes} can produce. */
 export type ElementBoxFailure =
   | UndrawnElementFailure
   | Extract<OperationFailure, { _tag: 'NotBoxElement' }>;
+
+/** The failures {@link elementsToPlace} can produce. */
+export type ElementsToPlaceFailure =
+  | ElementBoxFailure
+  | Extract<OperationFailure, { _tag: 'NotTrustBoundaryElement' }>;
+
+/** The elements a layout is to draw inside one box boundary. */
+export type Containment = {
+  readonly boundary: ElementId;
+  readonly elements: readonly ElementId[];
+};
 
 /**
  * Where an element drawn as a box sits on one diagram, and how large it is
@@ -199,11 +210,13 @@ export function setElementBoxes(
 }
 
 /**
- * The elements a layout of the diagram `diagramId` names may move and those
- * it keeps where they are, as `elements` and `pinned` name them: `elements`
- * undefined where it is not given. Refuses an unknown diagram, an id that
- * diagram does not draw, and an element it does not draw as a box, a flow or
- * a boundary drawn as a curve.
+ * The elements a layout of the diagram `diagramId` names may move, those it
+ * keeps where they are, and those each box boundary is to hold, as
+ * `elements`, `pinned` and `contain` name them: `elements` undefined where it
+ * is not given, and a boundary `contain` names more than once holding all it
+ * is named with. Refuses an unknown diagram, an id that diagram does not
+ * draw, an element it does not draw as a box, a flow or a boundary drawn as a
+ * curve, and a boundary of `contain` that is no trust boundary.
  */
 export function elementsToPlace(
   model: Model,
@@ -211,25 +224,39 @@ export function elementsToPlace(
   named: {
     readonly elements?: readonly ElementId[] | undefined;
     readonly pinned?: readonly ElementId[] | undefined;
+    readonly contain?: readonly Containment[] | undefined;
   },
 ): Result.Result<
   {
     readonly elements: ReadonlySet<ElementId> | undefined;
     readonly pinned: ReadonlySet<ElementId>;
+    readonly contain: ReadonlyMap<ElementId, ReadonlySet<ElementId>>;
   },
-  ElementBoxFailure
+  ElementsToPlaceFailure
 > {
   return Result.flatMap(locatedDiagram(model, diagramId), () => {
-    const refused = [...(named.elements ?? []), ...(named.pinned ?? [])]
+    const contain = named.contain ?? [];
+    const boundaries = new Set(contain.map(({ boundary }) => boundary));
+    const refused = [
+      ...(named.elements ?? []),
+      ...(named.pinned ?? []),
+      ...contain.flatMap(({ boundary, elements }) => [boundary, ...elements]),
+    ]
       .map((elementId) =>
         Result.flatMap(
           locatedDrawn(model, diagramId, elementId),
-          ({ drawn }): Result.Result<ElementId, ElementBoxFailure> =>
-            boxOf(drawn) === undefined
+          ({ drawn }): Result.Result<ElementId, ElementsToPlaceFailure> => {
+            if (boundaries.has(elementId) && drawn.kind !== 'trust-boundary') {
+              return Result.fail(
+                OperationFailure.NotTrustBoundaryElement({ elementId }),
+              );
+            }
+            return boxOf(drawn) === undefined
               ? Result.fail(
                   OperationFailure.NotBoxElement({ elementId, diagramId }),
                 )
-              : Result.succeed(elementId),
+              : Result.succeed(elementId);
+          },
         ),
       )
       .find(Result.isFailure);
@@ -238,6 +265,16 @@ export function elementsToPlace(
           elements:
             named.elements === undefined ? undefined : new Set(named.elements),
           pinned: new Set(named.pinned ?? []),
+          contain: new Map(
+            [...boundaries].map((id) => [
+              id,
+              new Set(
+                contain.flatMap(({ boundary, elements }) =>
+                  boundary === id ? elements : [],
+                ),
+              ),
+            ]),
+          ),
         })
       : Result.fail(refused.failure);
   });

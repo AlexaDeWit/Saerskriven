@@ -8,6 +8,7 @@ import {
   autoExtent,
   autoPlacement,
   boundaryPlacementSchema,
+  boundaryShapeSchema,
   diagramIdSchema,
   drawnActorSchema,
   drawnFlowSchema,
@@ -20,9 +21,11 @@ import {
   flowPlacementSchema,
   nodePlacementSchema,
   waypointsSchema,
+  type BoundaryShape,
   type DrawnElement,
   type ElementProperties,
   type Placement,
+  type Point,
 } from '@saerskriven/model';
 import { z } from 'zod';
 
@@ -73,7 +76,13 @@ export const addedElementSchema = z.discriminatedUnion('kind', [
   drawnTextSchema
     .omit({ position: true, size: true })
     .extend(placedDefaults.shape),
-  drawnTrustBoundarySchema.extend(creationDefaults.shape),
+  drawnTrustBoundarySchema.extend(creationDefaults.shape).extend({
+    shape: z
+      .union([z.literal('auto'), boundaryShapeSchema])
+      .describe(
+        'A box or a curve, or, on a new boundary, "auto" for an empty box above the drawing, to fill with lay_out_diagram and its `contain`.',
+      ),
+  }),
   drawnFlowSchema.extend(creationDefaults.shape).extend({
     waypoints: waypointsSchema.default([]),
     bidirectional: z.boolean().default(false),
@@ -130,33 +139,54 @@ export const placementEditSchema = z.object({
   accent: accentSchema.optional(),
 });
 
+/**
+ * What an `"auto"` place is worked out from: how many elements the diagram
+ * draws, which picks a node's place on the shared grid, and those elements,
+ * which a boundary's box is drawn above.
+ */
+export type AutoPlace = {
+  readonly index: number;
+  readonly drawn: readonly DrawnElement[];
+};
+
 /** Resolves placement without discarding optional model properties. */
 export function addedElement(
   input: z.infer<typeof addedElementSchema>,
-  index: number,
+  place: AutoPlace,
 ): DrawnElement {
   const tagged =
     input.tags === undefined
       ? input
       : { ...input, tags: normalizedTags(input.tags) };
+  if (tagged.kind === 'trust-boundary') {
+    const { shape, ...boundary } = tagged;
+    return {
+      ...boundary,
+      shape: shape === 'auto' ? boxAbove(place.drawn) : shape,
+    };
+  }
   if (!('placement' in tagged)) return tagged;
   const { placement, ...element } = tagged;
-  return { ...element, ...nodeGeometry(placement, index) };
+  return { ...element, ...nodeGeometry(placement, place.index) };
 }
 
 /**
- * The placement a `place_element` edit asks for, `"auto"` resolved to the
- * place on the shared grid an element at `index` takes, as in
- * {@link addedElement}.
+ * The placement a `place_element` edit asks for, `"auto"` resolved as
+ * {@link addedElement} resolves it for a node or, where `boundary` says the
+ * element is one, for a trust boundary.
  */
 export function placementFor(
   edit: z.infer<typeof placementEditSchema>,
-  index: number,
+  place: AutoPlace,
+  boundary: boolean,
 ): Placement {
   const held = { element: edit.element, ...accentField(edit) };
   const { placement } = edit;
+  if (placement === 'auto' && boundary) {
+    return { ...held, shape: boxAbove(place.drawn) };
+  }
   return placement === 'auto' || 'position' in placement
-    ? { ...held, ...nodeGeometry(placement, index) }
+    ? { ...held, ...nodeGeometry(placement, place.index) }
     : { ...held, ...placement };
 }
 
@@ -177,4 +207,44 @@ function nodeGeometry(
   return choice === 'auto'
     ? { position: autoPlacement(index), size: autoExtent }
     : choice;
+}
+
+const boxGap = 80;
+
+function boxAbove(drawn: readonly DrawnElement[]): BoundaryShape {
+  const points = drawn.flatMap(pointsOf);
+  const { x, y } = autoPlacement(0);
+  return {
+    kind: 'box',
+    position: {
+      x: points.reduce((least, point) => Math.min(least, point.x), x),
+      y:
+        points.reduce((least, point) => Math.min(least, point.y), y) -
+        boxGap -
+        autoExtent.height,
+    },
+    size: autoExtent,
+  };
+}
+
+function pointsOf(element: DrawnElement): readonly Point[] {
+  switch (element.kind) {
+    case 'flow':
+      return [
+        ...element.waypoints,
+        ...[element.source, element.target].flatMap((end) =>
+          end.kind === 'attached' ? [] : [end.position],
+        ),
+      ];
+    case 'trust-boundary':
+      return element.shape.kind === 'box'
+        ? [element.shape.position]
+        : element.shape.waypoints;
+    case 'actor':
+    case 'process':
+    case 'store':
+    case 'text':
+    default:
+      return [element.position];
+  }
 }

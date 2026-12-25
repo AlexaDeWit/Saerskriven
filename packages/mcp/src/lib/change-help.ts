@@ -60,7 +60,7 @@ const accents = '`s1` to `s4` are strong accents, `l1` to `l4` light.';
 const rules: Record<HelpTopic, readonly string[]> = {
   element: [
     'The first line of `fields` is for every kind, and each line after it adds the fields of the kinds it names.',
-    'A new element takes `kind`, `name` (empty only for a flow or a text note), `diagram`, which draws it last, and, by its kind, `placement`, `shape`, or `source` and `target`.',
+    'A new element takes `kind`, `name` (empty only for a flow or a text note), `diagram`, which draws it last, and, by its kind, `placement`, `shape`, or `source` and `target`. A `placement` or `shape` of `"auto"` leaves the place to lay_out_diagram.',
     'A flow end attaches only to an actor, process or store its diagram draws, never to the element at the other end; `away` draws an end on an element this diagram does not draw.',
     'A box boundary holds what is drawn wholly inside it, and a curve nothing; `containedElements`, `crossingFlows` and `trustBoundaryIds` add what the drawing does not show.',
     'A held element takes any field its kind has but `placement`, `source` and `target`: move it with place_element, move_element, reconnect_flow or set_flow_end_position. Its kind and id never change. False, empty text and empty lists are recorded values.',
@@ -94,7 +94,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
   remove: ['Deletes the `record` with that `id`.', elementRemoval, culling],
   place_element: [
     'Draws an element the model holds on one more diagram, last there, with its own geometry and `accent`. Refuses an element already there. An element on two diagrams takes a Saerskriven YAML file to version 3. To move an element to another diagram keeping its id and threats, place it there and unplace it from the first in one batch, its flows too.',
-    'Its `placement` follows its kind: an actor, process, store or text note a `position` and `size`, or `"auto"` for the next place on the shared grid; a trust boundary a `shape`; a flow a `source`, a `target` and optional `waypoints`, each end `{}` or a pinned `side` where its element is on that diagram, and otherwise the `position` it is drawn at.',
+    'Its `placement` follows its kind: an actor, process, store or text note a `position` and `size`, or `"auto"` for the next place on the shared grid; a trust boundary a `shape`, or `"auto"` for an empty box above the drawing; a flow a `source`, a `target` and optional `waypoints`, each end `{}` or a pinned `side` where its element is on that diagram, and otherwise the `position` it is drawn at.',
     byIdOrTitle,
     accents,
   ],
@@ -142,7 +142,8 @@ const rules: Record<HelpTopic, readonly string[]> = {
     byIdOrTitle,
   ],
   lay_out_diagram: [
-    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each box boundary to fit, then routes every flow there as route_flows does. A boundary named moves with all it holds. No element moves into or out of a boundary. The same drawing always gives the same result.',
+    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each box boundary to fit, then routes every flow there as route_flows does. A boundary named moves with all it holds. The same drawing always gives the same result.',
+    '`contain` says which elements each box boundary is to hold: the layout draws them inside it, out of any boundary that does not hold that one, and nothing it does not name moves into or out of a boundary. It changes the drawing alone, never `containedElements`. With `"auto"` for every new element and boundary, a diagram needs no coordinates.',
     byIdOrTitle,
   ],
   add_relationship: [
