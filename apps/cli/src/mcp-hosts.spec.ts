@@ -25,7 +25,7 @@ const entryOf = (host: HostName, file?: string): string =>
     entryText(
       hostRegistrations[host],
       'entry',
-      hostEntry(hostRegistrations[host], file),
+      hostEntry(hostRegistrations[host], { file }),
     ),
   );
 
@@ -66,9 +66,29 @@ args = [ "mcp" ]
   });
 
   it('passes a named model file on as the server default', () => {
-    expect(hostEntry(hostRegistrations['claude-code'], 'threats.yaml')).toEqual(
-      { command: 'saer', args: ['mcp', '--file', 'threats.yaml'] },
-    );
+    expect(
+      hostEntry(hostRegistrations['claude-code'], { file: 'threats.yaml' }),
+    ).toEqual({ command: 'saer', args: ['mcp', '--file', 'threats.yaml'] });
+  });
+
+  it('passes each directory on as a root of the server, in the order given', () => {
+    expect(
+      hostEntry(hostRegistrations['claude-code'], {
+        file: 'threats.yaml',
+        roots: ['.', '../infra'],
+      }),
+    ).toEqual({
+      command: 'saer',
+      args: [
+        'mcp',
+        '--root',
+        '.',
+        '--root',
+        '../infra',
+        '--file',
+        'threats.yaml',
+      ],
+    });
   });
 });
 

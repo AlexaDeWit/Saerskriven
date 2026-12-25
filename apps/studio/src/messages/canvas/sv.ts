@@ -45,6 +45,10 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
     one: '{count} objekt lades till i {diagram}.',
     other: '{count} objekt lades till i {diagram}.',
   },
+  'flows-added': {
+    one: '{count} flöde lades till.',
+    other: '{count} flöden lades till.',
+  },
   'nothing-to-add': 'Alla objekt finns redan i {diagram}.',
   merged: '{element} slogs samman med {into}.',
   'merge-dropped': 'Dess placering i {diagrams} togs bort.',

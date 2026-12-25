@@ -728,3 +728,186 @@ describe('placeElements', () => {
     expect(larger.steps).toBeLessThanOrEqual(2_000_000);
   });
 });
+
+const containing = (
+  ...entries: readonly (readonly [string, readonly string[]])[]
+): PlacementOptions => ({
+  contain: new Map(
+    entries.map(([boundary, ids]) => [
+      elementId(boundary),
+      new Set(ids.map((id) => elementId(id))),
+    ]),
+  ),
+});
+
+const regrouped = (
+  model: Model,
+  boundary: string,
+  ids: readonly string[],
+  leaves: readonly string[] = [],
+): Map<string, string[]> =>
+  new Map(
+    [...holders(model)].map(([id, holds]) => [
+      id,
+      ids.includes(id)
+        ? [boundary, ...holds.filter((held) => !leaves.includes(held))]
+        : holds,
+    ]),
+  );
+
+const sortedHolders = (held: ReadonlyMap<string, readonly string[]>) =>
+  new Map([...held].map(([id, holds]) => [id, sorted(holds)]));
+
+const withNew = (model: Model): Model =>
+  modelWith({
+    elements: [
+      boxBoundary('tb-new', 0, -400, 180, 80),
+      ...drawnElements(model, model.diagrams[0]),
+    ],
+  });
+
+describe('placeElements, told what a boundary is to hold', () => {
+  const crowd = tangle(60, 90, 5, true);
+
+  it.each([
+    ['from outside every boundary', ['el-n30', 'el-n41', 'el-n55'], []],
+    [
+      'from inside others and from outside',
+      ['el-n0', 'el-n7', 'el-n41'],
+      ['tb-outer', 'tb-inner'],
+    ],
+  ])(
+    'puts the elements named inside, %s, and moves no other in or out',
+    (_name, ids, leaves) => {
+      const model = withNew(crowd);
+      const options = containing(['tb-new', ids]);
+      const after = placed(model, options);
+      expect(sortedHolders(holders(after))).toEqual(
+        sortedHolders(regrouped(model, 'tb-new', ids, leaves)),
+      );
+      expect(overlaps(after)).toEqual([]);
+      expect(placed(after, options)).toBe(after);
+      expect(placed(after)).toBe(after);
+    },
+  );
+
+  it('adds to what a boundary holds, and leaves one already inside in the boundary nearest it', () => {
+    const inner = [...holders(crowd)].flatMap(([id, holds]) =>
+      holds.includes('tb-inner') ? [id] : [],
+    );
+    const after = placed(
+      crowd,
+      containing(['tb-outer', ['el-n50', ...inner.slice(0, 1)]]),
+    );
+    expect(inner.length).toBeGreaterThan(0);
+    expect(sortedHolders(holders(after))).toEqual(
+      sortedHolders(regrouped(crowd, 'tb-outer', ['el-n50'])),
+    );
+  });
+
+  it('nests a boundary with what it holds, whatever the order the call names them in', () => {
+    const model = withNew(crowd);
+    for (const options of [
+      containing(['tb-new', ['tb-inner', 'el-n50']], ['tb-inner', ['el-n51']]),
+      containing(['tb-inner', ['el-n51']], ['tb-new', ['el-n50', 'tb-inner']]),
+    ]) {
+      const held = holders(placed(model, options));
+      expect(held.get('tb-inner')).toEqual(['tb-new']);
+      expect(sorted(held.get('el-n51') ?? [])).toEqual(['tb-inner', 'tb-new']);
+      expect(held.get('el-n50')).toEqual(['tb-new']);
+      const inInner = [...holders(model)].flatMap(([id, holds]) =>
+        holds.includes('tb-inner') ? [id] : [],
+      );
+      expect(inInner.map((id) => sorted(held.get(id) ?? []))).toEqual(
+        inInner.map(() => ['tb-inner', 'tb-new']),
+      );
+    }
+  });
+
+  it('draws an element named for two boundaries the call nests inside both, whatever the order', () => {
+    const model = modelWith({
+      elements: [
+        boxBoundary('tb-out', 0, -400, 180, 80),
+        boxBoundary('tb-in', 0, -600, 180, 80),
+        boxAt('el-a', 0, 0),
+        boxAt('el-b', 300, 0),
+        flowFrom('el-ab', 'el-a', 'el-b'),
+      ],
+    });
+    const [one, other] = [
+      containing(['tb-in', ['el-b']], ['tb-out', ['el-a', 'tb-in', 'el-b']]),
+      containing(['tb-out', ['el-b', 'tb-in', 'el-a']], ['tb-in', ['el-b']]),
+    ].map((options) => placed(model, options));
+    expect(sorted(holders(one).get('el-b') ?? [])).toEqual(['tb-in', 'tb-out']);
+    expect(holders(one).get('el-a')).toEqual(['tb-out']);
+    expect(boxesOf(one)).toEqual(boxesOf(other));
+  });
+
+  it('keeps an element in the boundary named for it while the one between them moves out', () => {
+    const model = modelWith({
+      elements: [
+        boxBoundary('tb-to', 2000, 0, 300, 200),
+        boxBoundary('tb-out', 0, 0, 900, 700),
+        boxBoundary('tb-in', 50, 100, 500, 400),
+        boxAt('el-n', 120, 200),
+        boxAt('el-other', 300, 200),
+      ],
+    });
+    const held = holders(
+      placed(model, containing(['tb-to', ['tb-in']], ['tb-out', ['el-n']])),
+    );
+    expect(held.get('el-n')).toEqual(['tb-out']);
+    expect(held.get('tb-in')).toEqual(['tb-to']);
+    expect(sorted(held.get('el-other') ?? [])).toEqual(['tb-in', 'tb-to']);
+  });
+
+  it('grows a boundary that holds a pinned element in place, and moves only what the call names', () => {
+    const model = modelWith({
+      elements: [
+        boxBoundary('tb-b', 0, 0, 300, 200),
+        boxAt('el-pin', 40, 80),
+        boxAt('el-in', 4000, 3000),
+        boxAt('el-other', 900, 900),
+      ],
+    });
+    const options = {
+      ...containing(['tb-b', ['el-in']]),
+      pinned: new Set([elementId('el-pin')]),
+      elements: new Set([elementId('el-in')]),
+    };
+    const after = placed(model, options);
+    const boxes = boxesOf(after);
+    expect(boxes.get('tb-b')?.position).toEqual({ x: 0, y: 0 });
+    expect(boxes.get('tb-b')?.size.width).toBeLessThan(1000);
+    expect(boxes.get('el-pin')).toEqual(boxesOf(model).get('el-pin'));
+    expect(boxes.get('el-other')).toEqual(boxesOf(model).get('el-other'));
+    expect(holders(after).get('el-in')).toEqual(['tb-b']);
+    expect(overlaps(after)).toEqual([]);
+  });
+
+  it.each<readonly [string, PlacementOptions]>([
+    [
+      'the element is pinned',
+      {
+        ...containing(['tb-new', ['el-n50']]),
+        pinned: new Set([elementId('el-n50')]),
+      },
+    ],
+    [
+      'the boundary is pinned at a size with no room',
+      {
+        ...containing(['tb-new', ['el-n50']]),
+        pinned: new Set([elementId('tb-new')]),
+      },
+    ],
+    ['the element holds the boundary', containing(['tb-inner', ['tb-outer']])],
+    ['the boundary is to hold itself', containing(['tb-new', ['tb-new']])],
+    [
+      'the call turns two boundaries inside out',
+      containing(['tb-inner', ['tb-outer']], ['tb-new', ['tb-inner']]),
+    ],
+  ])('moves nothing in or out where %s', (_name, options) => {
+    const model = withNew(crowd);
+    expect(holders(placed(model, options))).toEqual(holders(model));
+  });
+});

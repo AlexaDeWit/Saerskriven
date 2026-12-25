@@ -13,6 +13,7 @@ import {
   diagramsOf,
   droppedRecords,
   droppedThreats,
+  drawnElements,
   editNote,
   elementDetailsChangeSchema,
   elementIdSchema,
@@ -50,6 +51,7 @@ import {
   unplaceElement,
   waypointsSchema,
   type DiagramId,
+  type ElementId,
   type Model,
   type ParseIssue,
   type RecordReference,
@@ -57,14 +59,17 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { inside } from './canvas-geometry.js';
 import {
   addedElement,
   addedElementSchema,
+  boxesOf,
   consistentPropertyEdit,
   editedProperties,
   placementEditSchema,
   placementFor,
   propertyEditSchema,
+  type AutoPlace,
 } from './element-edits.js';
 import { flowEndSchema } from './element-rows.js';
 import {
@@ -192,6 +197,15 @@ export const modelEditSchema = z.discriminatedUnion('op', [
     op: z.literal('lay_out_diagram'),
     elements: z.array(elementIdSchema).min(1).optional(),
     pinned: z.array(elementIdSchema).min(1).optional(),
+    contain: z
+      .array(
+        z.object({
+          boundary: elementIdSchema,
+          elements: z.array(elementIdSchema).min(1),
+        }),
+      )
+      .min(1)
+      .optional(),
     direction: z.enum(['right', 'down']).optional(),
   }),
   ...registerEditSchemas,
@@ -453,18 +467,16 @@ function applyEdit(
 function edited(
   model: Model,
   edit: ModelEdit,
-): Result.Result<Model, OperationFailure> {
+): Result.Result<Model, OperationFailure | EditFailure> {
   if (isRegisterEdit(edit)) {
     return applyRegisterEdit(model, edit);
   }
   switch (edit.op) {
     case 'add_element':
-      return addElement(
-        model,
-        edit.diagram,
-        addedElement(edit.element, placementIndex(model, edit.diagram)),
-        undefined,
-        'later',
+      return Result.flatMap(
+        addedElement(edit.element, autoPlaceOn(model, edit.diagram)),
+        (element): Result.Result<Model, OperationFailure> =>
+          addElement(model, edit.diagram, element, undefined, 'later'),
       );
     case 'set_element_properties':
       return setElementProperties(
@@ -492,10 +504,16 @@ function edited(
     case 'remove_element':
       return removeElement(model, edit.element);
     case 'place_element':
-      return placeElement(
-        model,
-        edit.diagram,
-        placementFor(edit, placementIndex(model, edit.diagram)),
+      return Result.flatMap(
+        placementFor(
+          edit,
+          autoPlaceOn(model, edit.diagram),
+          model.elements.some(
+            ({ id, kind }) => id === edit.element && kind === 'trust-boundary',
+          ),
+        ),
+        (placement): Result.Result<Model, OperationFailure> =>
+          placeElement(model, edit.diagram, placement),
       );
     case 'unplace_element':
       return unplaceElement(model, edit.diagram, edit.element);
@@ -591,11 +609,12 @@ function onDiagramNamed<
       );
 }
 
-function placementIndex(model: Model, diagramId: string): number {
-  return (
-    model.diagrams.find((diagram) => diagram.id === diagramId)?.placements
-      .length ?? 0
-  );
+function autoPlaceOn(model: Model, diagramId: string): AutoPlace {
+  const diagram = model.diagrams.find(({ id }) => id === diagramId);
+  return {
+    index: diagram?.placements.length ?? 0,
+    drawn: diagram === undefined ? [] : drawnElements(model, diagram),
+  };
 }
 
 function onItsDiagram(
@@ -639,10 +658,14 @@ function routedFlows(
 function laidOutDiagram(
   model: Model,
   edit: Extract<ModelEdit, { op: 'lay_out_diagram' }>,
-): Result.Result<Model, OperationFailure> {
+): Result.Result<Model, OperationFailure | EditFailure> {
   return Result.flatMap(
     elementsToPlace(model, edit.diagram, edit),
-    ({ elements, pinned }): Result.Result<Model, OperationFailure> => {
+    ({
+      elements,
+      pinned,
+      contain,
+    }): Result.Result<Model, OperationFailure | EditFailure> => {
       const diagram = model.diagrams.find(({ id }) => id === edit.diagram);
       if (diagram === undefined) {
         return Result.succeed(model);
@@ -650,10 +673,13 @@ function laidOutDiagram(
       const boxes = placeElements(diagram, model, {
         elements,
         pinned,
+        contain,
         direction: edit.direction,
       });
       return Result.flatMap(
-        setElementBoxes(model, diagram.id, boxes),
+        Result.flatMap(setElementBoxes(model, diagram.id, boxes), (placed) =>
+          holdingAll(placed, diagram.id, contain),
+        ),
         (placed): Result.Result<Model, OperationFailure> =>
           Result.flatMap(
             flowsToRoute(placed, diagram.id, {}),
@@ -671,6 +697,39 @@ function laidOutDiagram(
       );
     },
   );
+}
+
+function holdingAll(
+  model: Model,
+  diagramId: DiagramId,
+  contain: ReadonlyMap<ElementId, ReadonlySet<ElementId>>,
+): Result.Result<Model, EditFailure> {
+  const boxes = new Map(
+    model.diagrams
+      .filter(({ id }) => id === diagramId)
+      .flatMap((diagram) => drawnElements(model, diagram))
+      .flatMap((drawn) =>
+        boxesOf(drawn).map((box) => [drawn.id, box] as const),
+      ),
+  );
+  for (const [boundary, elements] of contain) {
+    const outer = boxes.get(boundary);
+    const left = [...elements].filter((element) => {
+      const inner = boxes.get(element);
+      return (
+        element === boundary ||
+        outer === undefined ||
+        inner === undefined ||
+        !inside(inner, outer)
+      );
+    });
+    if (left.length > 0) {
+      return Result.fail(
+        EditFailure.NotContained({ boundary, elements: left }),
+      );
+    }
+  }
+  return Result.succeed(model);
 }
 
 function accented(

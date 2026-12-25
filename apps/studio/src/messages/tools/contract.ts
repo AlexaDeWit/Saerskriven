@@ -8,6 +8,7 @@ export const toolMessages = {
   'also-on-diagrams': text({ diagrams: 'list' }),
   'existing-detail': text({ what: 'text', diagrams: 'list' }),
   'add-picked': text({ count: 'number' }),
+  'bring-flows': plural('count'),
   'pick-existing-first': text(),
   'merge-into': text({ name: 'text' }),
   merge: text(),

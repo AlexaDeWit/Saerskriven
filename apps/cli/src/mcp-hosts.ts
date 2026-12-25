@@ -271,17 +271,28 @@ export type HostEntry =
   | z.infer<typeof declaredStdioEntrySchema>;
 
 /**
- * The entry a host's file holds for this server. A named model file becomes
- * the server's `--file`, so a tool call that names none reads it. The command
+ * The entry a host's file holds for this server. Each of `roots` becomes a
+ * `--root` of the server, in the order given, and a named model file its
+ * `--file`, so a tool call that names none reads it. The command
  * is the name `saer` rather than a path, which a host resolves on PATH: an
  * absolute path would name this machine's install, and the form to reach for
  * is a file every machine commits.
  */
 export function hostEntry(
   registration: HostRegistration,
-  file: string | undefined,
+  {
+    file,
+    roots = [],
+  }: {
+    readonly file?: string | undefined;
+    readonly roots?: readonly string[];
+  },
 ): HostEntry {
-  const args = file === undefined ? ['mcp'] : ['mcp', '--file', file];
+  const args = [
+    'mcp',
+    ...roots.flatMap((root) => ['--root', root]),
+    ...(file === undefined ? [] : ['--file', file]),
+  ];
   return registration.declaresType
     ? { type: 'stdio', command: registeredCommand, args }
     : { command: registeredCommand, args };

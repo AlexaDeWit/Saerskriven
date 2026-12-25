@@ -50,6 +50,11 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
     many: '{count} d’éléments ajoutés au diagramme {diagram}.',
     other: '{count} éléments ajoutés au diagramme {diagram}.',
   },
+  'flows-added': {
+    one: '{count} flux ajouté.',
+    many: '{count} de flux ajoutés.',
+    other: '{count} flux ajoutés.',
+  },
   'nothing-to-add': 'Tous les éléments sont déjà sur {diagram}.',
   merged: 'Élément fusionné dans {into} : {element}.',
   'merge-dropped': 'Son placement sur {diagrams} a été retiré.',

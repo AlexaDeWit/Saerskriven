@@ -46,6 +46,9 @@ const entryBox = (name: string): HTMLElement =>
 const filterField = (): HTMLInputElement =>
   screen.getByRole<HTMLInputElement>('textbox', { name: 'Filter' });
 
+const flowsBox = () =>
+  screen.queryByRole('button', { name: /connecting flow/u });
+
 const entries = (): HTMLElement =>
   screen.getByRole('group', { name: 'Add existing element' });
 
@@ -150,6 +153,8 @@ describe('the Add existing element picker', () => {
     expect(picker()).not.toBeNull();
     await user.keyboard(' {ArrowDown} ');
     await user.tab();
+    expect(document.activeElement).toBe(flowsBox());
+    await user.tab();
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Add 2' }),
     );
@@ -158,9 +163,39 @@ describe('the Add existing element picker', () => {
     expect(picker()).toBeNull();
     expect(placedOn(cardVault)).toEqual(['overview', 'payments']);
     expect(placedOn(fraudCheck)).toEqual(['overview', 'payments']);
-    expect(placedOn(score)).toEqual(['payments']);
+    expect(placedOn(score)).toEqual(['overview', 'payments']);
     expect(modelStore.getState().past).toHaveLength(1);
-    expect(modelStore.getState().selection).toEqual([cardVault, fraudCheck]);
+    expect(modelStore.getState().selection).toEqual([
+      cardVault,
+      fraudCheck,
+      score,
+    ]);
+  });
+
+  it('says how many flows connect what is picked, brings them unless told not to, and says nothing while there are none', async () => {
+    const user = userEvent.setup();
+    mounted();
+    act(openAddExisting);
+    expect(flowsBox()).toBeNull();
+    await user.click(entryBox('Card vault'));
+    expect(flowsBox()).toBeNull();
+    await user.click(entryBox('Fraud check'));
+    expect(flowsBox()?.textContent).toContain('1');
+    expect(flowsBox()?.getAttribute('aria-pressed')).toBe('true');
+
+    await user.click(entryBox('Bring 1 connecting flow'));
+    expect(flowsBox()?.getAttribute('aria-pressed')).toBe('false');
+    await user.click(screen.getByRole('button', { name: 'Add 2' }));
+    expect(placedOn(fraudCheck)).toContain('overview');
+    expect(placedOn(score)).toEqual(['payments']);
+
+    act(() => {
+      dispatch(Action.Undo());
+    });
+    act(openAddExisting);
+    await user.click(entryBox('Fraud check'));
+    await user.click(screen.getByRole('button', { name: 'Add 1' }));
+    expect(placedOn(score)).toEqual(['overview', 'payments']);
   });
 
   it('is one Tab stop between the filter and Add, on the box the arrow keys, Home and End left it on', async () => {
@@ -224,7 +259,11 @@ describe('the Add existing element picker', () => {
     await user.click(entryBox('Fraud check'));
     await user.click(screen.getByRole('button', { name: 'Add 2' }));
 
-    expect(modelStore.getState().selection).toEqual([cardVault, fraudCheck]);
+    expect(modelStore.getState().selection).toEqual([
+      cardVault,
+      fraudCheck,
+      score,
+    ]);
   });
 
   it('says so where nothing matches, and leaves the filter to be corrected', async () => {

@@ -164,20 +164,21 @@ a boundary, a block with a flow from outside joins a point before the first
 layer and one with a flow to outside a point after the last, so flows enter
 at the start and leave at the end. A box boundary is then sized to fit its
 blocks with 50 units around them and its wrapped name above them, and every
-position is rounded to the studio's grid of 25.
+position is rounded to the studio's grid of 25. An element `contain` names for
+a box boundary is nested in it before any of this.
 
-What a boundary holds never changes. An element inside a box boundary is laid
-out with the other blocks of that boundary, and the block of what one boundary
-or the drawing holds is put where its elements were, or at the nearest place 50
-units clear of what stays in place, a box that reaches into the boundary across
-its edge included, tried at the edges of those boxes, 40 places along each axis,
-and then past them all along the direction. An element that is pinned, left out
-of `elements`, or held by a box boundary that overlaps another box boundary
-without holding it stays where it is. A flow end that is free, or drawn away
-from an element the diagram does not place, keeps its point, so every box
-boundary keeps exactly the ends of that kind it held: the moved blocks keep 50
-units clear of those points, and a box boundary holding one does not move. A box
-boundary that holds such an element or such an end, or that a curve boundary
+Only `contain` changes what a boundary holds. An element inside a box boundary
+is laid out with the other blocks of that boundary, and the block of what one
+boundary or the drawing holds is put where its elements were, or at the nearest
+place 50 units clear of what stays in place, a box that reaches into the
+boundary across its edge included, tried at the edges of those boxes, 40 places
+along each axis, and then past them all along the direction. An element that is
+pinned, left out of `elements`, or held by a box boundary that overlaps another
+box boundary without holding it stays where it is. A flow end that is free, or
+drawn away from an element the diagram does not place, keeps its point, so every
+box boundary keeps exactly the ends of that kind it held: the moved blocks keep
+50 units clear of those points, and a box boundary holding one does not move. A
+box boundary that holds such an element or such an end, or that a curve boundary
 crosses, keeps its top left corner and grows to the right and down to fit, where
 it may move, and keeps its size where it may not. A curve boundary has no inside
 and does not move: the blocks on each side of it, by where their centres lie,
@@ -195,12 +196,13 @@ stay where they were. Once a boundary's blocks, or the drawing's, are placed,
 each element there that moved or grew is checked against the others and what
 stays, and a boundary that grew over a box that stayed keeps its place and size.
 Last, what each box boundary holds, its elements and its free and away ends, is
-compared with what it held, and the boundary and the elements that changed it go
-back with all that moved with them, until nothing changes, or after four rounds
-everything does, so no case changes what a boundary holds. The work is counted
-in steps against one budget, 1,000,000 and 10,000 for each element drawn as a
-box, at most 10,000,000: no sweep or pull starts past three quarters of it and
-no search for a place past all of it, so the result is the same on every
+compared with what it held and what `contain` puts in it, and the boundary and
+the elements that changed it go back with all that moved with them, until
+nothing changes, or after four rounds everything does, so no case moves an
+element `contain` does not name into a boundary or out of one. The work is
+counted in steps against one budget, 1,000,000 and 10,000 for each element drawn
+as a box, at most 10,000,000: no sweep or pull starts past three quarters of it
+and no search for a place past all of it, so the result is the same on every
 machine. The points of flows that span layers count too, 64 steps each, and a
 flow gets them only while they fit in what is left of the three quarters,
 shorter flows first; a flow without them takes no part in ordering or levelling,

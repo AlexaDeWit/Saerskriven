@@ -16,6 +16,7 @@ import {
 } from '@saerskriven/model';
 import { keeps, notKeptSaid } from '../files/capabilities.js';
 import { diagramTitle } from '../messages/diagram-title.js';
+import { sentences } from '../messages/said.js';
 import { Action } from '../store/actions.js';
 import { activeDiagram } from '../store/selectors.js';
 import type { State } from '../store/state.js';
@@ -40,6 +41,7 @@ export type PickerMode =
   | { readonly kind: 'merge'; readonly into: ElementId };
 
 type Draft = {
+  readonly element: ElementId;
   readonly from: DiagramId;
   readonly points: readonly Point[];
   readonly at: (offset: Point) => Placement;
@@ -185,17 +187,56 @@ export function entriesOf(
 }
 
 /**
+ * The flows that adding `picked` to `diagramId` can bring, in the model's
+ * order: each one the diagram does not place, attached at both ends, whose
+ * ends are both on the diagram once the picks are, one of them a pick. A flow
+ * between two elements the diagram already places is none of them, since
+ * leaving it off was a choice.
+ */
+export function connectingFlows(
+  model: Model,
+  diagramId: DiagramId,
+  picked: readonly ElementId[],
+): readonly ElementId[] {
+  const diagram = model.diagrams.find(({ id }) => id === diagramId);
+  if (diagram === undefined) {
+    return [];
+  }
+  const placed = elementIdsIn(diagram);
+  const arriving = new Set<string>(picked.filter((id) => !placed.has(id)));
+  return model.elements.flatMap((element) => {
+    if (
+      element.kind !== 'flow' ||
+      placed.has(element.id) ||
+      element.source.kind !== 'attached' ||
+      element.target.kind !== 'attached'
+    ) {
+      return [];
+    }
+    const ends = [element.source.element, element.target.element];
+    return ends.some((end) => arriving.has(end)) &&
+      ends.every((end) => arriving.has(end) || placed.has(end))
+      ? [element.id]
+      : [];
+  });
+}
+
+/**
  * The placements that add `picked` to `diagramId` around `centre`, in the
- * model's order, leaving out a flow and what the diagram already places.
- * Each takes the geometry of its first placement, without its accent. The
- * picks one diagram holds keep their layout there, the picks of each diagram
- * stand side by side, and the row is centred on `centre`.
+ * model's order, leaving out a flow and what the diagram already places, and
+ * after them, `withFlows`, those of {@link connectingFlows}. Each element
+ * takes the geometry of its first placement, without its accent. The picks
+ * one diagram holds keep their layout there, the picks of each diagram stand
+ * side by side, and the row is centred on `centre`. A flow between two picks
+ * that keep their layout keeps its route in it, and any other is drawn with
+ * no bends, as a new flow is.
  */
 export function existingPlacements(
   model: Model,
   diagramId: DiagramId,
   picked: readonly ElementId[],
   centre: Point,
+  withFlows: boolean,
 ): readonly Placement[] {
   const diagram = model.diagrams.find(({ id }) => id === diagramId);
   if (diagram === undefined) {
@@ -216,17 +257,24 @@ export function existingPlacements(
       : [draftOf(drawing.diagram, drawing.drawn)];
   });
   const offsets = rowOffsets(drafts, centre);
-  return drafts.map((draft) => draft.at(offsets.get(draft.from) ?? origin));
+  const flows = withFlows ? connectingFlows(model, diagramId, picked) : [];
+  const from = new Map(drafts.map((draft) => [draft.element, draft.from]));
+  return [
+    ...drafts.map((draft) => draft.at(offsets.get(draft.from) ?? origin)),
+    ...flows.map((flow) => routeKept(model, flow, from, offsets)),
+  ];
 }
 
 /**
- * Adds `picked` to the diagram on screen around `centre` as one undo step,
- * stored at `commandDecimals`, then selects what it added, focuses the first
- * of it and says how many it added.
+ * Adds `picked` to the diagram on screen around `centre`, and `withFlows` the
+ * flows of {@link connectingFlows}, as one undo step stored at
+ * `commandDecimals`, then selects what it added, focuses the first of it and
+ * says how many elements and flows it added.
  */
 export function addExisting(
   picked: readonly ElementId[],
   centre: Point,
+  withFlows: boolean,
 ): boolean {
   const state = modelStore.getState();
   const diagram = activeDiagram(state);
@@ -238,6 +286,7 @@ export function addExisting(
     diagram.id,
     picked,
     centre,
+    withFlows,
   );
   const added = placements.map(({ element }) => element);
   const [first] = added;
@@ -255,11 +304,15 @@ export function addExisting(
   }
   dispatch(Action.Select({ elementIds: added }));
   focusElement(first);
+  const flows = placements.filter((placement) => 'source' in placement).length;
   announce((t) =>
-    t('canvas.added-existing', {
-      count: added.length,
-      diagram: diagramTitle(diagram.title, t),
-    }),
+    sentences(
+      t('canvas.added-existing', {
+        count: added.length - flows,
+        diagram: diagramTitle(diagram.title, t),
+      }),
+      flows === 0 ? '' : t('canvas.flows-added', { count: flows }),
+    ),
   );
   return true;
 }
@@ -286,6 +339,7 @@ function draftOf(
   const element = drawn.id;
   if (drawn.kind !== 'trust-boundary') {
     return {
+      element,
       from: from.id,
       points: corners(drawn.position, drawn.size),
       at: (offset) => ({
@@ -298,6 +352,7 @@ function draftOf(
   const { shape } = drawn;
   return shape.kind === 'curve'
     ? {
+        element,
         from: from.id,
         points: shape.waypoints,
         at: (offset) => ({
@@ -309,6 +364,7 @@ function draftOf(
         }),
       }
     : {
+        element,
         from: from.id,
         points: corners(shape.position, shape.size),
         at: (offset) => ({
@@ -316,6 +372,37 @@ function draftOf(
           shape: { ...shape, position: shiftedBy(shape.position, offset) },
         }),
       };
+}
+
+function routeKept(
+  model: Model,
+  flowId: ElementId,
+  from: ReadonlyMap<ElementId, DiagramId>,
+  offsets: ReadonlyMap<DiagramId, Point>,
+): Placement {
+  const flow = model.elements.find(({ id }) => id === flowId);
+  const [source, target] =
+    flow?.kind === 'flow'
+      ? [flow.source, flow.target].map((end) =>
+          end.kind === 'attached' ? from.get(end.element) : undefined,
+        )
+      : [];
+  const drawn =
+    source === undefined || source !== target
+      ? undefined
+      : model.diagrams
+          .find(({ id }) => id === source)
+          ?.placements.find(({ element }) => element === flowId);
+  if (source === undefined || drawn === undefined || !('source' in drawn)) {
+    return { element: flowId, waypoints: [], source: {}, target: {} };
+  }
+  const offset = offsets.get(source) ?? origin;
+  return {
+    element: flowId,
+    waypoints: drawn.waypoints.map((point) => shiftedBy(point, offset)),
+    source: drawn.source,
+    target: drawn.target,
+  };
 }
 
 function rowOffsets(

@@ -62,6 +62,7 @@ export const canvasMessages = {
   'unplaced-elements': plural('count', { diagram: 'text' }),
   'still-on': text({ diagrams: 'text' }),
   'added-existing': plural('count', { diagram: 'text' }),
+  'flows-added': plural('count'),
   'nothing-to-add': text({ diagram: 'text' }),
   merged: text({ element: 'text', into: 'text' }),
   'merge-dropped': text({ diagrams: 'list' }),

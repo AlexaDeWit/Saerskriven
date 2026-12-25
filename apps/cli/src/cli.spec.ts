@@ -1,3 +1,4 @@
+import { maxDirectories } from '@saerskriven/mcp';
 import { testDataPath } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { runCli, writeOutcome, type CliStreams } from './cli.js';
@@ -249,20 +250,63 @@ describe('the arguments as the outcome they ask for', () => {
     expect(outcome.out).toContain('"threat-model.yaml"');
   });
 
-  it('refuses a server flag given after install rather than dropping it', async () => {
+  it('writes every --root of an install into the entry, in order', async () => {
     const outcome = await runCli([
       'mcp',
       'install',
       '--host',
-      'claude-code',
+      'codex',
+      '--project',
       '--root',
-      'elsewhere',
+      '.',
+      '--root',
+      '../infra',
       '--print',
     ]);
-    expect({ code: outcome.code, out: outcome.out }).toEqual({
-      code: 2,
-      out: '',
-    });
+    expect(outcome.code).toEqual(0);
+    expect(outcome.out).toContain(
+      '[ "mcp", "--root", ".", "--root", "../infra" ]',
+    );
+  });
+
+  it('keeps an option of the server given before install', async () => {
+    const outcome = await runCli([
+      'mcp',
+      '--file',
+      'threat-model.yaml',
+      '--root',
+      '.',
+      'install',
+      '--host',
+      'codex',
+      '--project',
+      '--root',
+      '../infra',
+      '--print',
+    ]);
+    expect(outcome.out).toContain('"--root", ".", "--root", "../infra"');
+    expect(outcome.out).toContain('"threat-model.yaml"');
+  });
+
+  it.each([
+    ['a directory with no name', ['--root', '']],
+    ['a blank directory', ['--root', ' ']],
+    [
+      'more directories than a server reads',
+      Array.from({ length: maxDirectories + 2 }, () => ['--root', '.']).flat(),
+    ],
+  ])('refuses an install naming %s', async (_what, roots) => {
+    const outcome = await runCli([
+      'mcp',
+      'install',
+      '--host',
+      'codex',
+      '--project',
+      '--print',
+      ...roots,
+    ]);
+    expect(outcome.code).toEqual(2);
+    expect(outcome.err).toMatch(/^error: --root /u);
   });
 
   it("refuses an install naming both of a host's files", async () => {

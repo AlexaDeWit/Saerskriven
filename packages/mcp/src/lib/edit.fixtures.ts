@@ -473,6 +473,12 @@ export const changeVariants: readonly {
   },
   {
     change: 'lay_out_diagram',
-    changes: [{ op: 'lay_out_diagram', diagram: 'diagram-main' }],
+    changes: [
+      {
+        op: 'lay_out_diagram',
+        diagram: 'diagram-main',
+        contain: [{ boundary: 'element-perimeter', elements: ['element-api'] }],
+      },
+    ],
   },
 ];

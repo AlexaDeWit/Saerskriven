@@ -1,7 +1,10 @@
 import {
   addDiagram,
   diagramsOf,
+  placeElement,
   setBoundaryShape,
+  setFlowWaypoints,
+  unplaceElement,
   type ElementId,
   type Model,
   type Placement,
@@ -19,6 +22,7 @@ import { mainDiagram, sampleModel } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
   addExisting,
+  connectingFlows,
   existingEntries,
   existingPlacements,
   offersExisting,
@@ -32,6 +36,7 @@ const third = diagramId('third');
 const customer = elementId('customer');
 const cardVault = elementId('card-vault');
 const fraudCheck = elementId('fraud-check');
+const api = elementId('payments-api');
 const score = elementId('score');
 const zone = elementId('payments-zone');
 
@@ -76,6 +81,7 @@ describe('where Add existing element places what is picked', () => {
       overview,
       [fraudCheck, cardVault],
       centre,
+      false,
     );
     expect(placed.map(({ element }) => element)).toEqual([
       cardVault,
@@ -97,6 +103,7 @@ describe('where Add existing element places what is picked', () => {
       third,
       [fraudCheck, customer],
       centre,
+      false,
     );
     expect(placementOf(placed, customer)).toMatchObject({
       position: { x: 345, y: 470 },
@@ -109,7 +116,10 @@ describe('where Add existing element places what is picked', () => {
 
   it('takes a trust boundary at the shape of its first placement', () => {
     expect(
-      placementOf(existingPlacements(withThird, third, [zone], centre), zone),
+      placementOf(
+        existingPlacements(withThird, third, [zone], centre, false),
+        zone,
+      ),
     ).toEqual({
       element: zone,
       shape: {
@@ -134,7 +144,10 @@ describe('where Add existing element places what is picked', () => {
     );
 
     expect(
-      placementOf(existingPlacements(curved, third, [zone], centre), zone),
+      placementOf(
+        existingPlacements(curved, third, [zone], centre, false),
+        zone,
+      ),
     ).toEqual({
       element: zone,
       shape: {
@@ -151,14 +164,100 @@ describe('where Add existing element places what is picked', () => {
         overview,
         [score, fraudCheck],
         centre,
+        false,
       ).map(({ element }) => element),
     ).toEqual([fraudCheck]);
   });
 
   it('leaves out a pick the diagram already places', () => {
     expect(
-      existingPlacements(sharedModel, overview, [customer], centre),
+      existingPlacements(sharedModel, overview, [customer], centre, false),
     ).toEqual([]);
+  });
+});
+
+describe('the flows Add existing element can bring', () => {
+  const centre = { x: 500, y: 500 };
+  const routed: Model = Result.getOrThrow(
+    setFlowWaypoints(withThird, payments, score, [{ x: 200, y: 60 }]),
+  );
+
+  it('are those whose two ends are on the diagram once the picks are, one of them picked', () => {
+    expect(connectingFlows(sharedModel, overview, [fraudCheck])).toEqual([
+      score,
+    ]);
+    expect(connectingFlows(sharedModel, overview, [cardVault])).toEqual([]);
+    expect(connectingFlows(withThird, third, [fraudCheck])).toEqual([]);
+    expect(connectingFlows(withThird, third, [fraudCheck, api])).toEqual([
+      score,
+    ]);
+  });
+
+  it('are none between two elements the diagram already places, since leaving one off was a choice', () => {
+    const left = Result.getOrThrow(
+      placeElement(
+        sharedModel,
+        overview,
+        existingPlacements(
+          sharedModel,
+          overview,
+          [fraudCheck],
+          centre,
+          false,
+        )[0],
+      ),
+    );
+    expect(connectingFlows(left, overview, [cardVault])).toEqual([]);
+  });
+
+  it('keep their route between two picks that keep their layout, and otherwise run without bends', () => {
+    const together = existingPlacements(
+      routed,
+      overview,
+      [fraudCheck],
+      centre,
+      true,
+    );
+    expect(placementOf(together, score)).toEqual({
+      element: score,
+      waypoints: [],
+      source: {},
+      target: {},
+    });
+    const moved = existingPlacements(
+      Result.getOrThrow(unplaceElement(routed, overview, api)),
+      third,
+      [fraudCheck, api],
+      centre,
+      true,
+    );
+    const at = placementOf(moved, fraudCheck);
+    const bend = placementOf(moved, score);
+    assert(at !== undefined && 'position' in at);
+    assert(bend !== undefined && 'source' in bend);
+    expect(moved.at(-1)).toBe(bend);
+    expect(bend.waypoints).toEqual([
+      { x: at.position.x + 160, y: at.position.y - 40 },
+    ]);
+  });
+
+  it('come in the one undo step, are selected and counted apart from the elements', () => {
+    show(sharedModel);
+
+    addExisting([fraudCheck], { x: 0, y: 0 }, true);
+    expect(modelStore.getState().past).toHaveLength(1);
+    expect(modelStore.getState().selection).toEqual([fraudCheck, score]);
+    expect(currentAnnouncement().message).toContain('1 element');
+    expect(currentAnnouncement().message).toContain('1 flow');
+    expect(
+      drawnAt(modelStore.getState().present, 0).find(({ id }) => id === score),
+    ).toMatchObject({
+      source: { kind: 'attached', element: fraudCheck },
+      target: { kind: 'attached', element: api },
+    });
+
+    dispatch(Action.Undo());
+    expect(modelStore.getState().present).toBe(sharedModel);
   });
 });
 
@@ -166,7 +265,9 @@ describe('Add existing element', () => {
   it('places the picks as one undo step and selects them', () => {
     show(sharedModel);
 
-    expect(addExisting([cardVault, fraudCheck], { x: 0, y: 0 })).toBe(true);
+    expect(addExisting([cardVault, fraudCheck], { x: 0, y: 0 }, false)).toBe(
+      true,
+    );
     const present = modelStore.getState().present;
     expect(diagramsOf(present, cardVault).map(({ id }) => id)).toEqual([
       overview,
@@ -185,7 +286,7 @@ describe('Add existing element', () => {
   it('attaches a flow on the diagram whose end was drawn away from an added element, and places no flow nobody picked', () => {
     show(sharedModel);
 
-    addExisting([cardVault], { x: 0, y: 0 });
+    addExisting([cardVault], { x: 0, y: 0 }, false);
     const present = modelStore.getState().present;
     expect(drawnAt(present, 0).find(({ id }) => id === 'charge')).toMatchObject(
       { target: { kind: 'attached', element: cardVault } },
@@ -204,7 +305,7 @@ describe('Add existing element', () => {
 
   it('opens nothing and says so where the diagram leaves only a flow off', () => {
     show(sharedModel);
-    addExisting([cardVault, fraudCheck], { x: 0, y: 0 });
+    addExisting([cardVault, fraudCheck], { x: 0, y: 0 }, false);
     resetAnnouncements();
 
     openAddExisting();

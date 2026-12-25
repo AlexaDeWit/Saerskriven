@@ -27,6 +27,7 @@ import {
   addExisting,
   cancelAddExisting,
   closeAddExisting,
+  connectingFlows,
   existingEntries,
   focusAddExisting,
   usePickerMode,
@@ -45,7 +46,9 @@ import styles from './add-existing-picker.module.css';
  * box carries a check beside the element's name. For Add
  * existing element each box is a toggle button for an element the diagram on
  * screen does not place, which the same again puts back, and Add places the
- * ones picked at the centre of the view. For Merge an element into this one
+ * ones picked at the centre of the view. While flows connect what is picked,
+ * one more box under the list, picked from the start, says how many and
+ * whether they come too. For Merge an element into this one
  * each box is filled by a native radio button, for every other element of the
  * kind of the one kept, so the arrow keys choose as they move, and Merge
  * merges the one picked into it, focus going to the element kept even where
@@ -80,6 +83,7 @@ function AddPicker() {
   const { viewportStore } = useReactFlowStoreApi();
   const [picked, setPicked] = useState<ReadonlySet<ElementId>>(() => new Set());
   const [reached, setReached] = useState<ElementId | undefined>(undefined);
+  const [withFlows, setWithFlows] = useState(true);
   const headingId = useId();
   const { t } = useTranslator();
 
@@ -89,6 +93,10 @@ function AddPicker() {
     t,
   );
   const chosen = entries.map(({ id }) => id).filter((id) => picked.has(id));
+  const flows =
+    diagram === undefined
+      ? 0
+      : connectingFlows(model, diagram.id, chosen).length;
   const { shown, field } = useEntryFilter(entries, picked);
   const tabStop = shown.some(({ id }) => id === reached)
     ? reached
@@ -111,10 +119,14 @@ function AddPicker() {
     const { x, y, zoom } = flow.getViewport();
     const { width, height } = viewportStore.getState();
     closeAddExisting();
-    addExisting(chosen, {
-      x: (width / 2 - x) / zoom,
-      y: (height / 2 - y) / zoom,
-    });
+    addExisting(
+      chosen,
+      {
+        x: (width / 2 - x) / zoom,
+        y: (height / 2 - y) / zoom,
+      },
+      withFlows,
+    );
   };
 
   return (
@@ -149,6 +161,23 @@ function AddPicker() {
             />
           ))}
         </EntryGroup>
+      )}
+      {flows > 0 && (
+        <button
+          aria-pressed={withFlows}
+          className={styles.entry}
+          onClick={() => {
+            setWithFlows((held) => !held);
+          }}
+          type="button"
+        >
+          <span className={styles.title}>
+            {t('tools.bring-flows', { count: flows })}
+            {withFlows && (
+              <CheckIcon aria-hidden="true" className={styles.check} />
+            )}
+          </span>
+        </button>
       )}
     </PickerFrame>
   );

@@ -20,12 +20,15 @@ export type LayoutDirection = 'right' | 'down';
  * What a layout of one diagram may change: the elements it moves, every
  * actor, process, store, note and box boundary the diagram draws where
  * `elements` is not given, a box boundary taking everything it holds with
- * it; the elements it keeps where they are whatever `elements` says; and the
- * way its flows run, `right` unless given.
+ * it; the elements it keeps where they are whatever `elements` says; the
+ * elements each box boundary is to hold, by the boundary's id, which move
+ * with that boundary whatever `elements` says; and the way its flows run,
+ * `right` unless given.
  */
 export type PlacementOptions = {
   readonly elements?: ReadonlySet<ElementId> | undefined;
   readonly pinned?: ReadonlySet<ElementId> | undefined;
+  readonly contain?: ReadonlyMap<ElementId, ReadonlySet<ElementId>> | undefined;
   readonly direction?: LayoutDirection | undefined;
 };
 
@@ -61,38 +64,43 @@ export const placementBudget: PlacementBudget = {
  * is drawn toward its start and one with a flow to outside toward its end.
  * Every position falls on the studio's grid.
  *
- * Nothing changes which boundary holds what: an element wholly inside a box
- * boundary stays inside it and one outside stays outside, and an element no
- * layout may move, pinned, left out of `elements`, or held by a box boundary
- * that overlaps another box boundary without holding it or being held by it,
- * stays where it is, a box the moved elements keep clear of, also where it
- * reaches into their boundary across its edge. A flow end that is free, or
- * drawn away from an element the diagram does not place, keeps its point, so
- * each box boundary keeps exactly the ends of that kind it held: the moved
- * blocks keep clear of those points, and a box boundary holding one does not
- * move. A box boundary that holds such an element or such an end, or that a
- * curve boundary crosses, keeps its top left corner and grows to the right and
- * down where what it holds needs more room, if it may move, and keeps its size
- * if it may not. A curve boundary has no inside and does not move: the elements
- * on each side of it are laid out apart, each block kept on its own side. The
- * block of moved elements in each boundary, and on the drawing, is put where
- * its elements were, or at the nearest place clear of everything that stays,
- * and where no such place is found within the budget, or a boundary that cannot
- * grow is too small, or growing it would cover something outside it, a box
- * reaching into it across its edge or a free or away end included, or reach a
- * curve boundary it did not, or a boundary would need a size or place within
- * 1,000 units of the model's geometry limits or past them, the elements of that
- * boundary and everything they hold keep their places, so every box it gives is
- * one a file can store. Once a boundary's blocks, or the drawing's, are placed,
- * each element there that moved or grew is checked against the others and
- * against what stays: a boundary that grew over a box that then stayed where
- * it was keeps its place and size, and where a moved block meets a box that
- * stays, the elements of that boundary keep their places. Last, what each box
- * boundary holds, the elements wholly inside it and the free and away ends, is
- * compared with what it held, and the boundary and the elements that changed
- * it are put back with all that moved with them, until nothing changes, or,
- * after four rounds, every element is; so no case changes what a boundary
- * holds.
+ * Only `contain` changes which boundary holds what: an element it names, a box
+ * boundary with everything it holds, goes inside the boundary named for it,
+ * out of every box boundary that does not hold that one, unless it is inside
+ * already. A caller checks the boxes for each it named, since one that may not
+ * move, or that finds no clear place there, stays where it was. Otherwise an
+ * element wholly inside a box boundary stays inside it and one outside stays
+ * outside. An element no layout may move, pinned, left out of `elements`, or
+ * held by a box boundary that overlaps another box boundary without holding it
+ * or being held by it, stays where it is, a box the moved elements keep clear
+ * of, also where it reaches into their boundary across its edge. A flow end
+ * that is free, or drawn away from an element the diagram does not place,
+ * keeps its point, so each box boundary keeps exactly the ends of that kind it
+ * held: the moved blocks keep clear of those points, and a box boundary
+ * holding one does not move. A box boundary that holds such an element or such
+ * an end, or that a curve boundary crosses, keeps its top left corner and
+ * grows to the right and down where what it holds needs more room, if it may
+ * move, and keeps its size if it may not. A curve boundary has no inside and
+ * does not move: the elements on each side of it are laid out apart, each
+ * block kept on its own side. The block of moved elements in each boundary,
+ * and on the drawing, is put where its elements were, or at the nearest place
+ * clear of everything that stays, and where no such place is found within the
+ * budget, or a boundary that cannot grow is too small, or growing it would
+ * cover something outside it, a box reaching into it across its edge or a free
+ * or away end included, or reach a curve boundary it did not, or a boundary
+ * would need a size or place within 1,000 units of the model's geometry limits
+ * or past them, the elements of that boundary and everything they hold keep
+ * their places, so every box it gives is one a file can store. Once a
+ * boundary's blocks, or the drawing's, are placed, each element there that
+ * moved or grew is checked against the others and against what stays: a
+ * boundary that grew over a box that then stayed where it was keeps its place
+ * and size, and where a moved block meets a box that stays, the elements of
+ * that boundary keep their places. Last, what each box boundary holds, the
+ * elements wholly inside it and the free and away ends, is compared with what
+ * it held and what `contain` puts in it, and the boundary and the elements
+ * that differ are put back with all that moved with them, until nothing does,
+ * or, after four rounds, every element is; so no case moves an element
+ * `contain` does not name into or out of a boundary.
  *
  * Flows are not routed here: their bends stay as they are, for a caller to
  * route the drawing with `routeFlows` after storing the boxes. The same
@@ -193,6 +201,8 @@ type Piece = {
   readonly children: number[];
   parent: number;
   depth: number;
+  arriving: boolean;
+  regrouped: boolean;
   movable: boolean;
   free: boolean;
   growable: boolean;
@@ -306,6 +316,8 @@ function sceneOf(
       children: [],
       parent: root,
       depth: 0,
+      arriving: false,
+      regrouped: false,
       movable: false,
       free: false,
       growable: false,
@@ -316,6 +328,7 @@ function sceneOf(
   }
   const fixed = fixedEnds(drawn);
   let setup = drawn.length + nest(pieces);
+  setup += regroup(pieces, options.contain, indexOf);
   const tangled = tangledBoxes(pieces);
   setup += tangled.steps;
   const top: number[] = [];
@@ -328,8 +341,9 @@ function sceneOf(
   });
   pieces.forEach((piece, index) => {
     piece.depth = depthOf(pieces, index);
+    piece.regrouped = chainOf(pieces, index).some((at) => pieces[at].arriving);
   });
-  const selected = selectedPieces(pieces, top, options.elements, indexOf);
+  const selected = selectedPieces(pieces, top, options, indexOf);
   pieces.forEach((piece, index) => {
     piece.movable =
       selected.has(index) &&
@@ -463,6 +477,114 @@ function nest(pieces: Piece[]): number {
   return pieces.length * boxes.length;
 }
 
+function regroup(
+  pieces: Piece[],
+  contain: PlacementOptions['contain'],
+  indexOf: ReadonlyMap<ElementId, number>,
+): number {
+  const before = pieces.map(({ parent }) => parent);
+  const intoOf = new Map<number, number[]>();
+  for (const [boundary, elements] of contain ?? []) {
+    const into = indexOf.get(boundary);
+    for (const element of elements) {
+      const index = indexOf.get(element);
+      if (into !== undefined && index !== undefined) {
+        intoOf.set(index, [...(intoOf.get(index) ?? []), into]);
+      }
+    }
+  }
+  const named = sortedBy(
+    [...intoOf].map(([index, into]) => ({
+      index,
+      into: sortedBy(into, (one, other) => one - other),
+      depth: chainOf(pieces, index).length,
+    })),
+    (one, other) => one.depth - other.depth || one.index - other.index,
+  );
+  let steps = 0;
+  let settled = named.length === 0;
+  for (let pass = 0; !settled && pass <= intoOf.size; pass += 1) {
+    settled = true;
+    for (const { index, into, depth } of named) {
+      const held = pieces[index].parent;
+      const parent = parentFor(pieces, index, into, before[index]);
+      pieces[index].parent = parent;
+      pieces[index].arriving = parent !== before[index];
+      settled &&= parent === held;
+      steps += depth + into.length;
+    }
+  }
+  if (turnedInsideOut(pieces, before)) {
+    pieces.forEach((piece, index) => {
+      piece.parent = before[index];
+      piece.arriving = false;
+    });
+  }
+  return steps;
+}
+
+function parentFor(
+  pieces: Piece[],
+  index: number,
+  into: readonly number[],
+  before: number,
+): number {
+  const { held } = pieces[index];
+  pieces[index].parent = before;
+  const above = chainOf(pieces, index).slice(1);
+  const unmoved = above.every((at) => !pieces[at].arriving);
+  const inside = into.every(
+    (box) =>
+      above.includes(box) ||
+      (unmoved &&
+        holdsWhole(pieces[box].held, held) &&
+        !sameRect(pieces[box].held, held)),
+  );
+  return inside
+    ? before
+    : (into.find((box) => {
+        const around = new Set(chainOf(pieces, box));
+        return into.every((other) => around.has(other));
+      }) ?? into[0]);
+}
+
+function turnedInsideOut(
+  pieces: readonly Piece[],
+  before: readonly number[],
+): boolean {
+  return pieces.some(
+    ({ arriving }, index) =>
+      arriving &&
+      (insideItself(pieces, index) ||
+        chainOf(pieces, index)
+          .slice(1)
+          .some((box) => {
+            for (let at = before[box]; at !== root; at = before[at]) {
+              if (at === index) {
+                return true;
+              }
+            }
+            return false;
+          })),
+  );
+}
+
+function chainOf(pieces: readonly Piece[], index: number): number[] {
+  const chain: number[] = [];
+  for (
+    let at = index;
+    at !== root && chain.length <= pieces.length;
+    at = pieces[at].parent
+  ) {
+    chain.push(at);
+  }
+  return chain;
+}
+
+function insideItself(pieces: readonly Piece[], index: number): boolean {
+  return chainOf(pieces, index).length > pieces.length;
+}
+
 function tangledBoxes(pieces: readonly Piece[]): {
   readonly boxes: ReadonlySet<number>;
   readonly steps: number;
@@ -522,7 +644,7 @@ function depthOf(pieces: readonly Piece[], index: number): number {
 function selectedPieces(
   pieces: readonly Piece[],
   top: readonly number[],
-  elements: ReadonlySet<ElementId> | undefined,
+  { elements, contain }: PlacementOptions,
   indexOf: ReadonlyMap<ElementId, number>,
 ): ReadonlySet<number> {
   const chosen = new Set<number>();
@@ -536,7 +658,11 @@ function selectedPieces(
     top.forEach(take);
     return chosen;
   }
-  for (const id of elements) {
+  const joined = [...(contain ?? [])].flatMap(([boundary, held]) => [
+    boundary,
+    ...held,
+  ]);
+  for (const id of [...elements, ...joined]) {
     const index = indexOf.get(id);
     if (index !== undefined) {
       take(index);
@@ -932,11 +1058,15 @@ function anchorOf(
   members: readonly number[],
   region: Rect,
 ): Point {
-  const rects = members.map((member) => scene.pieces[member].held);
-  return {
-    x: Math.max(region.x, snapped(Math.min(...rects.map(({ x }) => x)))),
-    y: Math.max(region.y, snapped(Math.min(...rects.map(({ y }) => y)))),
-  };
+  const rects = members
+    .filter((member) => !scene.pieces[member].arriving)
+    .map((member) => scene.pieces[member].held);
+  return rects.length === 0
+    ? { x: region.x, y: region.y }
+    : {
+        x: Math.max(region.x, snapped(Math.min(...rects.map(({ x }) => x)))),
+        y: Math.max(region.y, snapped(Math.min(...rects.map(({ y }) => y)))),
+      };
 }
 
 function placedAt(scene: Scene, index: number, at: Point): void {
@@ -1885,6 +2015,11 @@ function strayUnits(scene: Scene, work: Work): number[] {
   if (movedOnes.length === 0) {
     return [];
   }
+  const regrouped = pieces.some((piece) => piece.regrouped);
+  const above = regrouped
+    ? pieces.map((_, index) => new Set(chainOf(pieces, index)))
+    : [];
+  work.steps += above.reduce((total, { size }) => total + size, 0);
   const units = new Set<number>();
   pieces.forEach((box, index) => {
     if (!box.container) {
@@ -1895,8 +2030,7 @@ function strayUnits(scene: Scene, work: Work): number[] {
     for (const other of others) {
       if (
         other !== index &&
-        !sameRect(box.held, pieces[other].held) &&
-        holdsWhole(box.held, pieces[other].held) !==
+        meantToHold(scene, index, other, rects, above) !==
           holdsWhole(rects[index], rects[other])
       ) {
         units.add(unitOf(scene, index));
@@ -1916,6 +2050,21 @@ function strayUnits(scene: Scene, work: Work): number[] {
     }
   });
   return sortedBy([...units], (one, other) => one - other);
+}
+
+function meantToHold(
+  { pieces }: Scene,
+  box: number,
+  other: number,
+  rects: readonly Rect[],
+  above: readonly ReadonlySet<number>[],
+): boolean {
+  if (pieces[box].regrouped || pieces[other].regrouped) {
+    return above[other].has(box);
+  }
+  return sameRect(pieces[box].held, pieces[other].held)
+    ? holdsWhole(rects[box], rects[other])
+    : holdsWhole(pieces[box].held, pieces[other].held);
 }
 
 function unitOf(scene: Scene, index: number): number {

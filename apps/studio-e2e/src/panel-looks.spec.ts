@@ -165,6 +165,17 @@ test(
     ).toBeVisible();
     await keep('Threat register');
 
+    await openTwoDiagrams(page);
+    await page.keyboard.press(registeredChords['add-existing'][0]);
+    const picker = page.getByRole('region', { name: 'Add existing element' });
+    await picker.getByRole('button', { name: 'Stock' }).click();
+    await picker.getByRole('button', { name: 'Dispatch' }).click();
+    await expect(
+      picker.getByRole('button', { name: 'Bring 1 connecting flow' }),
+    ).toBeVisible();
+    await keep('Adding elements and their flow');
+    await page.keyboard.press('Escape');
+
     await openFile(page, tmbomFile);
     const report = page.getByTestId('loss-report');
     await expect(report.locator('summary').first()).toBeVisible();

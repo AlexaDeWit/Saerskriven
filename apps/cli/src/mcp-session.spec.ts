@@ -37,7 +37,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { readAnyFormat } from '@saerskriven/formats';
 import { Result } from 'effect';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { openSession, type SessionHost } from './mcp-session.fixtures.js';
 import {
   ran,
@@ -590,6 +590,30 @@ for (const runner of runners) {
           }
         });
       }
+
+      it('reads every directory --root names, and asks the host for none', async () => {
+        const { host, tally, file, remove } = hosted();
+        const session = await openSession(
+          runner,
+          ['mcp', '--root', host.cwd, '--root', dirname(file)],
+          'modern',
+          host,
+        );
+        try {
+          const created = await session.client.callTool({
+            name: 'saer_new',
+            arguments: { action: 'create', file, title: 'Configured' },
+          });
+          expect({
+            refused: created.isError ?? false,
+            asked: tally.asked,
+            written: existsSync(file),
+          }).toEqual({ refused: false, asked: 0, written: true });
+        } finally {
+          await session.end();
+          remove();
+        }
+      });
 
       it('never asks the host where --root is given, and reads no answer sent anyway', async () => {
         const { host, answer, tally, file, remove } = hosted();

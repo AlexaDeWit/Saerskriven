@@ -8,6 +8,10 @@ export const toolsSv = catalogue(toolMessages)('sv')({
   'also-on-diagrams': 'även i {diagrams}',
   'existing-detail': '{what}, i {diagrams}',
   'add-picked': 'Lägg till {count}',
+  'bring-flows': {
+    one: 'Ta med {count} anslutande flöde',
+    other: 'Ta med {count} anslutande flöden',
+  },
   'pick-existing-first': 'Välj först ett objekt.',
   'merge-into': 'Slå samman med {name}',
   merge: 'Slå samman',

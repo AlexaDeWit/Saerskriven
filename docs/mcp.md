@@ -11,14 +11,16 @@ The root is the directory the server is started in. `--file` names the model a
 tool call reads when it names none, and a relative path means the root.
 
 A path a tool call names is resolved through every symbolic link, and has to
-land inside the root or inside a directory the host lists
+land inside the root or another directory the server reads, which the host lists
+or `--root` names
 ([which directories the server reads](#which-directories-the-server-reads)).
 One that lands anywhere else is refused as a tool result naming the path it
-resolved to, the root, and the directories the host listed or why it listed
-none.
+resolved to, the root, and those other directories or why there are none.
 
 `--root <dir>` names the root and pins the server to it: the host is never
-asked, and no path outside that directory is read or written.
+asked, and no path outside that directory is read or written. Give it once for
+each directory to read more than one
+([below](#which-directories-the-server-reads)).
 
 Standard output carries the protocol and nothing else, so anything the server
 has to report goes to standard error, where a host shows it.
@@ -63,36 +65,52 @@ inside the root or one listed directory.
 - `--file`, a relative path and the listing `saer_overview` answers with stay
   on the root.
 
-Two servers read their root alone, and each says why when it refuses a path:
+A server started with `--root` never asks the host, and ignores a directory list
+sent to it anyway. It reads the directories the option names, in the order
+given:
 
-- One started with `--root`. It never asks the host, and ignores a directory
-  list sent to it anyway.
-- One whose host declares no roots.
+```sh
+saer mcp --root ../payments --root ../infrastructure
+```
+
+- The first is the root: what a relative path, `--file` and the listing
+  `saer_overview` answers with stay under.
+- Each further one, at most 64, is read and written as a listed directory is.
+  One that does not exist, is no directory or is the file-system root stops the
+  server from starting.
+- The list is fixed until the server restarts, so in Claude Code a directory
+  added with `/add-dir` is not reached.
+
+A server without `--root` whose host declares no roots reads its root alone, and
+says so when it refuses a path.
 
 A host that answers with no usable list is refused after that one round. A
 2025-era host that declares roots has 30 seconds to answer, after which the
 call fails with the SDK's own error.
 
-| Host        | What the server reads beyond its root                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| Claude Code | Every directory added with `/add-dir`, `--add-dir` or `additionalDirectories`                  |
-| Codex       | Nothing. Codex declares no roots, so `--root` is the only way to choose the directory it reads |
+| Host        | What the server reads beyond its root                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| Claude Code | Every directory added with `/add-dir`, `--add-dir` or `additionalDirectories`                    |
+| Codex       | Nothing. Codex declares no roots, so `--root` is the only way to choose the directories it reads |
 
 Any other host is followed where it declares roots. The 2026-07-28 revision
-deprecates roots, and a host that stops declaring them leaves the server on
-its root.
+[deprecates roots](https://modelcontextprotocol.io/specification/2026-07-28/client/roots),
+and a later one may drop them from July 2027. The server follows a host for as
+long as the protocol lets it. A host that stops declaring roots leaves the
+server on its root, and `--root` given once for each directory replaces them.
 
 ### What the host's permissions cover
 
-The server takes its directories from the host and nothing else. It is a
-process of its own, so the host's file permission rules, its sandbox and its
-auto mode classifier do not apply to what the server reads or writes.
+The server takes its directories from the host or from `--root`, and never from
+a tool argument. It is a process of its own, so the host's file permission
+rules, its sandbox and its auto mode classifier do not apply to what the server
+reads or writes.
 
 What the host does decide is each tool call. A permission rule matches a tool
 and not its arguments, so an allow rule on `saer_change`, `saer_new` or
 `saer_draw` covers every directory the server may write in: the root and every
-directory the host lists. Leave the approval prompt on those tools, or start
-the server with `--root`, where that is wider than you mean.
+directory the host lists or `--root` names. Leave the approval prompt on those
+tools, or start the server with `--root`, where that is wider than you mean.
 
 A server that follows its host takes whoever writes its standard input to be
 that host. Behind a bridge or relay that forwards another client's
@@ -527,8 +545,8 @@ exact title, and a model of one diagram need not name it. MCP hosts take PNG
 and not SVG. It rasterizes through the same module and faces
 `saer render --format png` uses, so an install missing either refuses with the
 reason named. Given `out`, it also writes the PNG to a free path ending in
-`.png`, under the root or a directory the host lists, and returns it as a
-resource link. It replaces no file and writes no model. Set
+`.png`, under the root or another directory the server reads, and returns it as
+a resource link. It replaces no file and writes no model. Set
 `showThreatLabels: false` to hide threat badges in the drawing. Labels remain
 visible by default. The model and threat register are unchanged.
 
@@ -724,28 +742,28 @@ last reference of. The metadata cannot be removed.
 #### Elements
 
 A `put` of an element the model does not hold creates it with its first
-placement, at the end of the element list of its `diagram`, which it needs.
-It takes `kind` (`actor`, `process`, `store`, `flow`, `trust-boundary` or
-`text`), `name`, and, by its kind, the geometry it is drawn with. An actor,
-process, store or text note takes a `placement`: a `position` and `size`, or
-`"auto"` for the next place on the shared grid. A trust boundary takes a
-`shape`: a box with a `position` and a `size`, or a curve through at least two
-`waypoints`. A flow takes a `source` and a `target`, each an end attached to
-an element, `{"kind": "attached", "element": "..."}` with an optional `side`,
-or a free end, `{"kind": "free", "position": {...}}`, and optional
-`waypoints` and `bidirectional`.
-Every kind takes `description`, `links`, `tags`, `outOfScope`,
-`reasonOutOfScope` and `accent`, and the security facts and declared boundary
-relationships of its kind: `containedElements` and `crossingFlows` on a trust
-boundary, and `trustBoundaryIds` on a flow. Left out, `description` and
-`reasonOutOfScope` are empty and `outOfScope` is false, and a flow has no
-bends and runs one way. It refuses an empty name, or one of white space
-alone, on every kind but a flow and a text note, which it stores unnamed, and
-a flow end attached to anything but an actor, process or store of the
+placement, at the end of the element list of its `diagram`, which it needs. It
+takes `kind` (`actor`, `process`, `store`, `flow`, `trust-boundary` or `text`),
+`name`, and, by its kind, the geometry it is drawn with. An actor, process,
+store or text note takes a `placement`: a `position` and `size`, or `"auto"` for
+the next place on the shared grid clear of every box drawn. A trust boundary
+takes a `shape`: a box with a `position` and a `size`, a curve through at least
+two `waypoints`, or `"auto"` for an empty box above everything the diagram
+draws, for `lay_out_diagram` to fill. A flow takes a `source` and a `target`,
+each an end attached to an element, `{"kind": "attached", "element": "..."}`
+with an optional `side`, or a free end, `{"kind": "free", "position": {...}}`,
+and optional `waypoints` and `bidirectional`. Every kind takes `description`,
+`links`, `tags`, `outOfScope`, `reasonOutOfScope` and `accent`, and the security
+facts and declared boundary relationships of its kind: `containedElements` and
+`crossingFlows` on a trust boundary, and `trustBoundaryIds` on a flow. Left out,
+`description` and `reasonOutOfScope` are empty and `outOfScope` is false, and a
+flow has no bends and runs one way. It refuses an empty name, or one of white
+space alone, on every kind but a flow and a text note, which it stores unnamed,
+and a flow end attached to anything but an actor, process or store of the
 diagram, or to the element the flow's other end is attached to, as
-`reconnect_flow` does. A file that already holds either, as an imported one
-can, still opens. A new element has nothing to `unset`, and a put giving it
-`unset` is refused.
+`reconnect_flow` does. A file that already holds either, as an imported one can,
+still opens. A new element has nothing to `unset`, and a put giving it `unset`
+is refused.
 
 A `put` of an element the model holds patches it, and its kind decides which
 fields it takes:
@@ -857,11 +875,11 @@ other diagram: `place_element` does that.
 the end of its element list, with an optional `accent` there. Its `placement`
 is the geometry of the element's kind:
 
-| Element kind                     | `placement`                                                       |
-| -------------------------------- | ----------------------------------------------------------------- |
-| Actor, process, store, text note | `position` and `size`, or `"auto"` for the next place on the grid |
-| Trust boundary                   | `shape`, a box or a curve                                         |
-| Flow                             | `source` and `target`, and `waypoints`, which default to none     |
+| Element kind                     | `placement`                                                             |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| Actor, process, store, text note | `position` and `size`, or `"auto"` for the next clear place on the grid |
+| Trust boundary                   | `shape`, a box or a curve, or `"auto"` for an empty box above all       |
+| Flow                             | `source` and `target`, and `waypoints`, which default to none           |
 
 Each end of a flow is `{}` or a pinned `side` where the element it attaches to
 is on that diagram, and otherwise the `position` it is
@@ -1058,42 +1076,59 @@ position falls on the studio's grid. Routing every flow afterwards replaces
 bends the moves left pointing at old places, and the same drawing always gives
 the same layout and routes, so running it again changes nothing.
 
-Nothing moves into or out of a boundary, and no id, name or element changes. An
-element it keeps, by `pinned`, by leaving it out of `elements`, or because a box
-boundary holding it overlaps another box boundary without either holding the
-other, stays where it is, and the moved boxes keep 50 units clear of it, also
-where it reaches into their boundary across its edge. Free flow ends and ends
-drawn away keep their points, and the moved boxes keep 50 units clear of them
-too, so each box boundary holds the same ends as before. A box boundary holding
-such an element or such an end, or crossed by a curve boundary, keeps its top
-left corner and grows right and down to fit, or keeps its size where it may not
-move. A curve boundary does not move, and the elements on each side of it stay
-on that side. Where no clear place is found within the change's work budget, a
-boundary cannot fit what it holds, or it would need a size or place within 1,000
-units of the file's coordinate limits or past them, that boundary's elements
-keep their places, so moved boxes never overlap and every box stays within those
-limits. A last check compares what each box boundary holds with what it held and
-puts back whatever changed it, so no case moves an element into or out of a
-boundary. It refuses an empty `elements` or `pinned` list, an id the diagram does
-not draw, and a flow or a boundary drawn as a curve there, which have no box to
-move. On Saerskriven's own model and on sixteen copies of it, laying out every
-diagram leaves no overlapping boxes, no flow through a box, no slanted segment
-and no covered label, no crossing flows to the right and one in each copy down,
-and changes nothing a second time. On generated diagrams of 50 to 300 boxes with
-80 to 300 flows, some boxes overlapping and some inside nested box boundaries,
-it left no overlapping box and no flow through a box. Crossing flows went from
-488 to 26 with 169 boxes and 80 flows, from 8,504 to 885 with 300 boxes and 300
-flows, and from 9,899 to 6,502 with 300 boxes, a fifth of them in each of four
-box boundaries, and 300 flows, but from 6,592 to 6,851 with 50 boxes and 300
-flows. The change with its routing took up to about 4 to 5 seconds on those on
-one machine, the slowest case varying with the machine's load. The `drawing`
-section of the `coverage` report counts what is left.
+`contain` lists what box boundaries are to hold, each entry a `boundary` and the
+`elements` to draw inside it, a box boundary with everything it holds among
+them. The layout puts each inside that boundary, out of every box boundary that
+does not hold that one and on its side of a curve, and keeps an element already
+inside in the boundary it is in. With `"auto"` for each new element and
+boundary, an agent draws a whole diagram without a coordinate. It changes the
+drawing alone: what the file lists under `containedElements` is an assertion of
+its own, set with `add_relationship`. What `contain` names moves whether or not
+`elements` names it. Where one cannot go inside, such as an element that is
+`pinned`, or a boundary that a pinned element, a curve boundary or a free flow
+end leaves no room to grow, the change is refused, naming it. So is one that
+turns two boundaries inside out, or names an element for two boundaries when
+neither holds the other.
+
+Nothing `contain` does not name moves into or out of a boundary, and no id, name
+or element changes. An element it keeps, by `pinned`, by leaving it out of
+`elements`, or because a box boundary holding it overlaps another box boundary
+without either holding the other, stays where it is, and the moved boxes keep 50
+units clear of it, also where it reaches into their boundary across its edge.
+Free flow ends and ends drawn away keep their points, and the moved boxes keep
+50 units clear of them too, so each box boundary holds the same ends as before.
+A box boundary holding such an element or such an end, or crossed by a curve
+boundary, keeps its top left corner and grows right and down to fit, or keeps
+its size where it may not move. A curve boundary does not move, and the elements
+on each side of it stay on that side. Where no clear place is found within the
+change's work budget, a boundary cannot fit what it holds, or it would need a
+size or place within 1,000 units of the file's coordinate limits or past them,
+that boundary's elements keep their places, so moved boxes never overlap and
+every box stays within those limits. A last check compares what each box
+boundary holds with what it held and puts back whatever changed it, so no case
+moves an element `contain` does not name into or out of a boundary. It refuses
+an empty `elements`, `pinned` or `contain` list, a `boundary` that is no trust
+boundary, an id the diagram does not draw, and a flow or a boundary drawn as a
+curve there, which have no box to move. On Saerskriven's own model and on
+sixteen copies of it, laying out every diagram leaves no overlapping boxes, no
+flow through a box, no slanted segment and no covered label, no crossing flows
+to the right and one in each copy down, and changes nothing a second time. On
+generated diagrams of 50 to 300 boxes with 80 to 300 flows, some boxes
+overlapping and some inside nested box boundaries, it left no overlapping box
+and no flow through a box. Crossing flows went from 488 to 26 with 169 boxes and
+80 flows, from 8,504 to 885 with 300 boxes and 300 flows, and from 9,899 to
+6,502 with 300 boxes, a fifth of them in each of four box boundaries, and 300
+flows, but from 6,592 to 6,851 with 50 boxes and 300 flows. The change with its
+routing took up to about 4 to 5 seconds on those on one machine, the slowest
+case varying with the machine's load. The `drawing` section of the `coverage`
+report counts what is left.
 
 ```json
 {
   "op": "lay_out_diagram",
   "diagram": "diagram-id",
   "pinned": ["element-id"],
+  "contain": [{ "boundary": "boundary-id", "elements": ["other-id"] }],
   "direction": "down"
 }
 ```
@@ -1371,7 +1406,8 @@ saer mcp install --host vscode --print
 `codex`. `--project` writes the file a repository commits and `--user` the
 one that covers every project for this user. Passing neither leaves the
 choice to the host, which is the project file wherever it keeps one. `--file`
-reaches the server as its own `--file`. `--print` writes nothing and shows the
+reaches the server as its own `--file`, and `--root`, given once for each
+directory, as its own `--root`. `--print` writes nothing and shows the
 entry instead, for pasting anywhere this command cannot write.
 
 | Host             | File a project commits | File for this user                                              | Key           |
@@ -1386,13 +1422,20 @@ A committed project file gives everyone working on the repository the same
 server. Claude Code asks once, in an interactive session, before it starts a
 server a project file names.
 
-Without `--root` the root is the directory the host starts the server in, and
-a project entry relies on that: Claude Code and Codex start it in the project
-directory. For a host that may start it anywhere else, or for a user-level
-entry that should reach one repository only, add
-`"--root", "/absolute/path/to/project"` to the arguments by hand, since
-`install` writes no `--root`. An entry carrying `--root` reads that directory
-alone. An entry without it follows the host
+Without `--root` the root is the directory the host starts the server in, and a
+project entry relies on that: Claude Code and Codex start it in the project
+directory. For a host that may start it anywhere else, for a user-level entry
+that should reach some repositories only, or for a server that should reach more
+than the project in Codex, pass `--root`:
+
+```sh
+saer mcp install --host codex --root . --root ../infrastructure
+```
+
+A project's file keeps each directory as given, for the host to read from the
+directory it starts the server in, and a user-level file takes it as an
+absolute path. Name the project itself first, since an entry carrying `--root`
+reads those directories alone. An entry without it follows the host
 ([which directories the server reads](#which-directories-the-server-reads)):
 in Claude Code a directory added with `/add-dir` is reachable on the next
 call, and in Codex, which declares no roots, the server stays on its root.
@@ -1416,7 +1459,7 @@ An entry names the command `saer` rather than a path, so one committed file
 works on every machine where `saer` is on the PATH the host launches with.
 Claude Desktop is the exception: the application does not necessarily see a
 login shell's PATH, so its entry needs the command's absolute path, as
-`command -v saer` prints it, and an absolute `--root`, both filled in by hand.
+`command -v saer` prints it, filled in by hand, and a `--root`.
 That entry has not been verified against the application.
 
 What the command does and does not do to a host's file:

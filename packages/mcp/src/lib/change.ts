@@ -662,6 +662,12 @@ function elementPut(model: Model, change: PutElement): Expanded {
       `element ${quotedForTerminal(held.id)} is a ${held.kind}, and no change changes an element's kind`,
     );
   }
+  if (fields['shape'] === 'auto') {
+    return refused(
+      change,
+      '`shape` "auto" places a new boundary only: give a held one a box or a curve, or move it with lay_out_diagram',
+    );
+  }
   const moved = placingFields.find((name) => fields[name] !== undefined);
   if (moved !== undefined) {
     return refused(

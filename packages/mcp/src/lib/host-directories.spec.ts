@@ -36,7 +36,6 @@ import {
   hostRoundLimits,
   listedDirectories,
   localFileUrl,
-  maxListedRoots,
   rootsRequestKey,
   workspaceForCall,
   type HostTurn,
@@ -46,6 +45,7 @@ import { session } from './server.fixtures.js';
 import {
   HostDirectories,
   WorkspaceFailure,
+  maxDirectories,
   openWorkspace,
   renderWorkspaceFailure,
   type Reach,
@@ -131,13 +131,13 @@ describe('the directories a roots answer names', () => {
     });
 
   it('reads a list of as many entries as it takes, and no entry of a longer one', () => {
-    expect([listing(maxListedRoots), listing(maxListedRoots + 1)]).toEqual([
+    expect([listing(maxDirectories), listing(maxDirectories + 1)]).toEqual([
       HostDirectories.Listed({
-        directories: Array.from({ length: maxListedRoots }, () => tree.listed),
+        directories: Array.from({ length: maxDirectories }, () => tree.listed),
       }),
       HostDirectories.Overlong({
-        entries: maxListedRoots + 1,
-        limit: maxListedRoots,
+        entries: maxDirectories + 1,
+        limit: maxDirectories,
       }),
     ]);
   });
@@ -486,7 +486,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
 
   it('refuses a list past the entries it reads after one round, saying so, and writes nothing', async () => {
     const tree = hostTree();
-    const entries = maxListedRoots + 1;
+    const entries = maxDirectories + 1;
     const host = listingHost(
       ...Array.from({ length: entries }, () => tree.listed),
     );
@@ -507,7 +507,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
       refusal(
         path,
         tree.launch,
-        HostDirectories.Overlong({ entries, limit: maxListedRoots }),
+        HostDirectories.Overlong({ entries, limit: maxDirectories }),
       ),
     );
     expect({ asked: host.asked(), written: existsSync(path) }).toEqual({
@@ -615,7 +615,7 @@ describe.each(eras)('a %s client of a server that follows its host', (era) => {
     await open.end();
     for (const result of results) {
       expect(textOf(result)).toContain(
-        refusal(path, tree.launch, HostDirectories.Pinned()),
+        refusal(path, tree.launch, HostDirectories.Pinned({ directories: [] })),
       );
     }
     expect({ asked: host.asked(), written: existsSync(path) }).toEqual({

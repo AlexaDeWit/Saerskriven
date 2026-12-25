@@ -192,6 +192,52 @@ describe('the elements lay_out_diagram moves', () => {
       },
       'NotBoxElement',
     ],
+    [
+      'a boundary to hold something that is no boundary',
+      {
+        op: 'lay_out_diagram',
+        diagram: 'diagram-main',
+        contain: [{ boundary: 'element-api', elements: ['element-customer'] }],
+      },
+      'NotTrustBoundaryElement',
+    ],
+    [
+      'a boundary to hold something drawn as a curve, which has no inside',
+      {
+        op: 'lay_out_diagram',
+        diagram: 'diagram-main',
+        contain: [
+          {
+            boundary: 'element-billing-zone',
+            elements: ['element-customer'],
+          },
+        ],
+      },
+      'NotBoxElement',
+    ],
+    [
+      'an element to go inside that is pinned where it is',
+      {
+        op: 'lay_out_diagram',
+        diagram: 'diagram-main',
+        pinned: ['element-customer'],
+        contain: [
+          { boundary: 'element-perimeter', elements: ['element-customer'] },
+        ],
+      },
+      'NotContained',
+    ],
+    [
+      'a boundary to hold itself',
+      {
+        op: 'lay_out_diagram',
+        diagram: 'diagram-main',
+        contain: [
+          { boundary: 'element-perimeter', elements: ['element-perimeter'] },
+        ],
+      },
+      'NotContained',
+    ],
   ])('refuses %s', (_case, edit, tag) => {
     const outcome = applyBatch(editableModel, [edit]);
     expect(
@@ -203,6 +249,8 @@ describe('the elements lay_out_diagram moves', () => {
     for (const named of [
       { elements: [] },
       { pinned: [] },
+      { contain: [] },
+      { contain: [{ boundary: 'element-perimeter', elements: [] }] },
       { direction: 'left' },
     ]) {
       expect(
@@ -213,5 +261,180 @@ describe('the elements lay_out_diagram moves', () => {
         }).success,
       ).toBe(false);
     }
+  });
+});
+
+const node = (kind: 'actor' | 'process' | 'store', id: string): EditInput => ({
+  op: 'add_element',
+  diagram: 'drawn',
+  element: { kind, id, name: id, placement: 'auto' },
+});
+const boundary = (id: string): EditInput => ({
+  op: 'add_element',
+  diagram: 'drawn',
+  element: { kind: 'trust-boundary', id, name: id, shape: 'auto' },
+});
+const flow = (id: string, source: string, target: string): EditInput => ({
+  op: 'add_element',
+  diagram: 'drawn',
+  element: {
+    kind: 'flow',
+    id,
+    name: id,
+    source: { kind: 'attached', element: source },
+    target: { kind: 'attached', element: target },
+  },
+});
+const heldOn = (model: Model): Map<string, string[]> =>
+  new Map(
+    model.diagrams
+      .filter(({ id }) => id === 'drawn')
+      .flatMap((diagram) => boundaryReachOn(diagram, model))
+      .map(({ boundary: id, holds }) => [
+        id,
+        holds.filter((held) =>
+          ['customer', 'api', 'worker', 'orders'].includes(held),
+        ),
+      ]),
+  );
+
+const drawn = (contain: readonly EditInput[]): Model =>
+  edited(editableModel, [
+    { op: 'add_diagram', diagram: 'drawn', title: 'Drawn' },
+    node('actor', 'customer'),
+    boundary('network'),
+    node('process', 'api'),
+    node('process', 'worker'),
+    boundary('data'),
+    node('store', 'orders'),
+    flow('places', 'customer', 'api'),
+    flow('queues', 'api', 'worker'),
+    flow('stores', 'worker', 'orders'),
+    ...contain,
+  ]);
+
+describe('lay_out_diagram told what each boundary is to hold', () => {
+  const layOut: EditInput = {
+    op: 'lay_out_diagram',
+    diagram: 'drawn',
+    contain: [
+      { boundary: 'network', elements: ['api', 'worker', 'data'] },
+      { boundary: 'data', elements: ['orders'] },
+    ],
+  };
+  it('draws a diagram with nested boundaries from no coordinate at all', () => {
+    const before = drawn([]);
+    expect(heldOn(before)).toEqual(
+      new Map([
+        ['network', []],
+        ['data', []],
+      ]),
+    );
+    const after = drawn([layOut]);
+    expect(heldOn(after)).toEqual(
+      new Map([
+        ['network', ['api', 'worker', 'orders']],
+        ['data', ['orders']],
+      ]),
+    );
+    expect(drawingChecks(after).overlapping).toEqual([]);
+    expect(edited(after, [layOut])).toBe(after);
+  });
+
+  it('leaves an element added later out of every boundary the call names it for none of', () => {
+    const after = edited(drawn([layOut]), [
+      node('process', 'visitor'),
+      node('store', 'log'),
+      { op: 'lay_out_diagram', diagram: 'drawn' },
+    ]);
+    const held = [...after.diagrams]
+      .filter(({ id }) => id === 'drawn')
+      .flatMap((diagram) => boundaryReachOn(diagram, after))
+      .flatMap(({ holds }) => holds);
+    expect(held).toContain('api');
+    expect(held).not.toContain('visitor');
+    expect(held).not.toContain('log');
+  });
+
+  it('gives each "auto" node a place of its own, past a boundary drawn over the grid', () => {
+    const after = edited(drawn([]), [
+      {
+        op: 'set_boundary_shape',
+        element: 'network',
+        diagram: 'drawn',
+        shape: {
+          kind: 'box',
+          position: { x: 25, y: 25 },
+          size: { width: 1100, height: 900 },
+        },
+      },
+      node('process', 'n1'),
+      node('process', 'n2'),
+      node('process', 'n3'),
+    ]);
+    const added = new Set(['n1', 'n2', 'n3']);
+    expect(
+      drawingChecks(after).overlapping.filter(
+        ({ first, second }) => added.has(first) || added.has(second),
+      ),
+    ).toEqual([]);
+    expect(
+      after.diagrams
+        .flatMap((diagram) => boundaryReachOn(diagram, after))
+        .flatMap(({ holds }) => holds)
+        .filter((id) => added.has(id)),
+    ).toEqual([]);
+  });
+
+  it.each<readonly [string, EditInput, EditInput]>([
+    [
+      'a node where a boundary covers the grid',
+      {
+        op: 'set_boundary_shape',
+        element: 'network',
+        diagram: 'drawn',
+        shape: {
+          kind: 'box',
+          position: { x: 0, y: 0 },
+          size: { width: 1_000_000, height: 1_000_000 },
+        },
+      },
+      node('process', 'late'),
+    ],
+    [
+      'a boundary where an element is drawn at the top limit',
+      {
+        op: 'move_element',
+        element: 'api',
+        diagram: 'drawn',
+        offset: { x: 0, y: -1_000_000 },
+      },
+      boundary('late'),
+    ],
+  ])(
+    'refuses an "auto" place past the limits of a file for %s',
+    (_what, first, second) => {
+      const outcome = applyBatch(edited(drawn([]), [first]), [second]);
+      expect(
+        Result.isFailure(outcome) ? outcome.failure.failure._tag : 'accepted',
+      ).toBe('RefusedChange');
+    },
+  );
+
+  it('changes the drawing alone, and records no containment the call did not', () => {
+    const after = drawn([layOut]);
+    expect(after.elements).toEqual(drawn([]).elements);
+  });
+
+  it('draws an existing boundary placed "auto" on another diagram as an empty box above it', () => {
+    const after = edited(drawn([layOut]), [
+      {
+        op: 'place_element',
+        element: 'element-perimeter',
+        diagram: 'drawn',
+        placement: 'auto',
+      },
+    ]);
+    expect(heldOn(after).get('element-perimeter')).toEqual([]);
   });
 });

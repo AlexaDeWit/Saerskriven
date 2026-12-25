@@ -434,8 +434,13 @@ diagram stand side by side. Escape or Cancel adds nothing and puts focus back
 where it was. The menu item is unavailable while the list would be empty, and E
 then says so.
 
-The list holds no flows. A flow already on the diagram whose end was drawn
-away from an added element attaches to it.
+The list holds no flows. Where flows connect what is picked, to each other or to
+an element already on the diagram, a box under the list says how many, such as
+**Bring 2 connecting flows**. It is picked from the start, so they come in the
+same undo step, with their threats. Press it to leave them off. A flow between
+two picks that keep their layout keeps its route, and any other is drawn
+without bends. A flow already on the diagram whose end was drawn away from an
+added element attaches to it.
 
 While a Threat Dragon file is open, Add existing element is unavailable and E
 says why: Threat Dragon draws an element on one diagram ([Files](#files)).
@@ -883,9 +888,8 @@ above. **Delete from model**, in the actions menu of the panel or of the
 selection's toolbar, or Shift+Delete, removes the selection from every diagram
 it is on. Cut takes a shared element off the diagram on screen too, so pasting
 it makes a copy. To move an element other than a flow to another diagram, add it
-there with [Add existing element](#adding-an-existing-element), then delete it
-here. A flow cannot be added there in the studio ([Current
-limitations](#current-limitations)).
+there with [Add existing element](#adding-an-existing-element), which brings
+the flows that connect it there, then delete it here.
 
 Every edit is one undo step: a placement, a drag, a resize, a committed field,
 a paste. Selecting, panning, zooming and switching diagrams add no undo step
@@ -1406,8 +1410,10 @@ navigation keys do not.
 - In Safari, record rows in view move when another tab adds a record above them.
 - The panel's threat list has no filter or search, and neither it nor the
   threat register has an order but the one above.
-- A flow cannot be added to another diagram in the studio. The MCP server's
-  `place_element` places one ([shared elements](mcp.md#shared-elements)).
+- A flow is added to another diagram only along with an element at one of its
+  ends. One left off between two elements the diagram already draws is placed
+  by the MCP server's `place_element` ([shared
+  elements](mcp.md#shared-elements)).
 - A threat's id and number cannot be edited.
 - A custom methodology cannot be created in the studio. A threat that arrived
   with one shows it and can be moved to a listed category.
