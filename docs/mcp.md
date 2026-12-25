@@ -1076,19 +1076,19 @@ position falls on the studio's grid. Routing every flow afterwards replaces
 bends the moves left pointing at old places, and the same drawing always gives
 the same layout and routes, so running it again changes nothing.
 
-`contain` lists what box boundaries are to hold, each entry a `boundary` and
-the `elements` to draw inside it, a box boundary with everything it holds among
+`contain` lists what box boundaries are to hold, each entry a `boundary` and the
+`elements` to draw inside it, a box boundary with everything it holds among
 them. The layout puts each inside that boundary, out of every box boundary that
-does not hold that one and on its side of a curve, and leaves an element already
-inside where it is. With `"auto"` for each new element and boundary, an agent
-draws a whole diagram without a coordinate. It changes the drawing alone: what
-the file lists under `containedElements` is an assertion of its own, set with
-`add_relationship`. What `contain` names moves whether or not `elements` names
-it. Where one cannot go inside, such as an element that is `pinned`, or a
-boundary that a pinned element, a curve boundary or a free flow end leaves no
-room to grow, the change is refused, naming it. So is one that turns two
-boundaries inside out, or names an element for two boundaries when neither holds
-the other.
+does not hold that one and on its side of a curve, and keeps an element already
+inside in the boundary it is in. With `"auto"` for each new element and
+boundary, an agent draws a whole diagram without a coordinate. It changes the
+drawing alone: what the file lists under `containedElements` is an assertion of
+its own, set with `add_relationship`. What `contain` names moves whether or not
+`elements` names it. Where one cannot go inside, such as an element that is
+`pinned`, or a boundary that a pinned element, a curve boundary or a free flow
+end leaves no room to grow, the change is refused, naming it. So is one that
+turns two boundaries inside out, or names an element for two boundaries when
+neither holds the other.
 
 Nothing `contain` does not name moves into or out of a boundary, and no id, name
 or element changes. An element it keeps, by `pinned`, by leaving it out of

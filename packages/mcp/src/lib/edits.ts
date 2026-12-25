@@ -59,10 +59,11 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { inside, type Box } from './canvas-geometry.js';
+import { inside } from './canvas-geometry.js';
 import {
   addedElement,
   addedElementSchema,
+  boxesOf,
   consistentPropertyEdit,
   editedProperties,
   placementEditSchema,
@@ -707,14 +708,8 @@ function holdingAll(
     model.diagrams
       .filter(({ id }) => id === diagramId)
       .flatMap((diagram) => drawnElements(model, diagram))
-      .flatMap((drawn): (readonly [ElementId, Box])[] =>
-        drawn.kind === 'flow'
-          ? []
-          : drawn.kind === 'trust-boundary'
-            ? drawn.shape.kind === 'box'
-              ? [[drawn.id, drawn.shape]]
-              : []
-            : [[drawn.id, drawn]],
+      .flatMap((drawn) =>
+        boxesOf(drawn).map((box) => [drawn.id, box] as const),
       ),
   );
   for (const [boundary, elements] of contain) {

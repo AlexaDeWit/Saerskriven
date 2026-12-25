@@ -226,7 +226,9 @@ function nodeGeometry(
   if (choice !== 'auto') {
     return Result.succeed(choice);
   }
-  const taken = drawn.flatMap(boxesOf);
+  const taken = drawn
+    .flatMap(boxesOf)
+    .sort((one, other) => other.size.height - one.size.height);
   for (let at = index; ; at += 1) {
     const place = placeAt(at);
     if (place.position.y > geometryLimits.bound) {
@@ -246,7 +248,8 @@ function noPlace(instead: string): Result.Result<never, EditFailure> {
   );
 }
 
-function boxesOf(element: DrawnElement): readonly Box[] {
+/** The box an element is drawn as, or none for a flow or a curve boundary. */
+export function boxesOf(element: DrawnElement): readonly Box[] {
   if (element.kind === 'flow') {
     return [];
   }

@@ -72,34 +72,35 @@ export const placementBudget: PlacementBudget = {
  * element wholly inside a box boundary stays inside it and one outside stays
  * outside. An element no layout may move, pinned, left out of `elements`, or
  * held by a box boundary that overlaps another box boundary without holding it
- * or being held by it, stays where it is, a box the moved elements keep clear of, also where it
- * reaches into their boundary across its edge. A flow end that is free, or
- * drawn away from an element the diagram does not place, keeps its point, so
- * each box boundary keeps exactly the ends of that kind it held: the moved
- * blocks keep clear of those points, and a box boundary holding one does not
- * move. A box boundary that holds such an element or such an end, or that a
- * curve boundary crosses, keeps its top left corner and grows to the right and
- * down where what it holds needs more room, if it may move, and keeps its size
- * if it may not. A curve boundary has no inside and does not move: the elements
- * on each side of it are laid out apart, each block kept on its own side. The
- * block of moved elements in each boundary, and on the drawing, is put where
- * its elements were, or at the nearest place clear of everything that stays,
- * and where no such place is found within the budget, or a boundary that cannot
- * grow is too small, or growing it would cover something outside it, a box
- * reaching into it across its edge or a free or away end included, or reach a
- * curve boundary it did not, or a boundary would need a size or place within
- * 1,000 units of the model's geometry limits or past them, the elements of that
- * boundary and everything they hold keep their places, so every box it gives is
- * one a file can store. Once a boundary's blocks, or the drawing's, are placed,
- * each element there that moved or grew is checked against the others and
- * against what stays: a boundary that grew over a box that then stayed where
- * it was keeps its place and size, and where a moved block meets a box that
- * stays, the elements of that boundary keep their places. Last, what each box
- * boundary holds, the elements wholly inside it and the free and away ends, is
- * compared with what it held and what `contain` puts in it, and the boundary
- * and the elements that differ are put back with all that moved with them,
- * until nothing does, or, after four rounds, every element is; so no case
- * moves an element `contain` does not name into or out of a boundary.
+ * or being held by it, stays where it is, a box the moved elements keep clear
+ * of, also where it reaches into their boundary across its edge. A flow end
+ * that is free, or drawn away from an element the diagram does not place,
+ * keeps its point, so each box boundary keeps exactly the ends of that kind it
+ * held: the moved blocks keep clear of those points, and a box boundary
+ * holding one does not move. A box boundary that holds such an element or such
+ * an end, or that a curve boundary crosses, keeps its top left corner and
+ * grows to the right and down where what it holds needs more room, if it may
+ * move, and keeps its size if it may not. A curve boundary has no inside and
+ * does not move: the elements on each side of it are laid out apart, each
+ * block kept on its own side. The block of moved elements in each boundary,
+ * and on the drawing, is put where its elements were, or at the nearest place
+ * clear of everything that stays, and where no such place is found within the
+ * budget, or a boundary that cannot grow is too small, or growing it would
+ * cover something outside it, a box reaching into it across its edge or a free
+ * or away end included, or reach a curve boundary it did not, or a boundary
+ * would need a size or place within 1,000 units of the model's geometry limits
+ * or past them, the elements of that boundary and everything they hold keep
+ * their places, so every box it gives is one a file can store. Once a
+ * boundary's blocks, or the drawing's, are placed, each element there that
+ * moved or grew is checked against the others and against what stays: a
+ * boundary that grew over a box that then stayed where it was keeps its place
+ * and size, and where a moved block meets a box that stays, the elements of
+ * that boundary keep their places. Last, what each box boundary holds, the
+ * elements wholly inside it and the free and away ends, is compared with what
+ * it held and what `contain` puts in it, and the boundary and the elements
+ * that differ are put back with all that moved with them, until nothing does,
+ * or, after four rounds, every element is; so no case moves an element
+ * `contain` does not name into or out of a boundary.
  *
  * Flows are not routed here: their bends stay as they are, for a caller to
  * route the drawing with `routeFlows` after storing the boxes. The same
@@ -542,8 +543,8 @@ function parentFor(
   return inside
     ? before
     : (into.find((box) => {
-        const around = chainOf(pieces, box);
-        return into.every((other) => around.includes(other));
+        const around = new Set(chainOf(pieces, box));
+        return into.every((other) => around.has(other));
       }) ?? into[0]);
 }
 
