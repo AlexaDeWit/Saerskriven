@@ -9,7 +9,10 @@ import { mcpOptionsSchema, rasterizerIn, serveMcp } from './mcp.js';
 const served = (root: string) => {
   const input = new PassThrough();
   const output = new PassThrough();
-  const outcome = serveMcp(mcpOptionsSchema.parse({ root }), { input, output });
+  const outcome = serveMcp(mcpOptionsSchema.parse({ root: [root] }), {
+    input,
+    output,
+  });
   return { input, output, outcome };
 };
 
@@ -17,14 +20,16 @@ describe('what the mcp subcommand is given', () => {
   it('reads the working directory as the root where none is named, and follows the host from it', () => {
     expect(mcpOptionsSchema.parse({})).toEqual({
       root: process.cwd(),
+      directories: [],
       reach: 'host',
       file: undefined,
     });
   });
 
-  it('pins the server to a root it is given', () => {
-    expect(mcpOptionsSchema.parse({ root: 'elsewhere' })).toEqual({
+  it('pins the server to the directories it is given, the first being the root', () => {
+    expect(mcpOptionsSchema.parse({ root: ['elsewhere', 'other'] })).toEqual({
       root: 'elsewhere',
+      directories: ['other'],
       reach: 'pinned',
       file: undefined,
     });
@@ -60,7 +65,7 @@ describe.each(loaders)('the %s one server reads', (_what, readIn) => {
 describe('the mcp subcommand as it runs', () => {
   it('refuses a root that is not there, saying so on standard error', async () => {
     const missing = join(repositoryRoot, 'nowhere-at-all');
-    const outcome = await serveMcp(mcpOptionsSchema.parse({ root: missing }));
+    const outcome = await serveMcp(mcpOptionsSchema.parse({ root: [missing] }));
     expect(outcome.code).toEqual(2);
     expect(outcome.out).toEqual('');
     expect(outcome.err).toContain(`The root "${missing}" cannot be used`);

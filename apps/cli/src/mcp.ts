@@ -27,17 +27,18 @@ import { cliVersion } from './version.js';
  * What `mcp` needs, and the one gate on the option bag the parser hands over.
  * Without `--root` the root is the working directory, which is where a host
  * launches the server, and `reach` is `host`: the server follows the
- * directories its host lists. `--root` pins the server to that directory, so
- * it never asks the host.
+ * directories its host lists. `--root` pins the server to the directories it
+ * is given, the first of them the root, so it never asks the host.
  */
 export const mcpOptionsSchema = z
   .object({
-    root: z.string().optional(),
+    root: z.array(z.string()).optional(),
     file: z.string().optional(),
   })
-  .transform(({ root, file }) => ({
+  .transform(({ root: [root, ...directories] = [], file }) => ({
     file,
     root: root ?? process.cwd(),
+    directories,
     reach: reachOf(root),
   }));
 

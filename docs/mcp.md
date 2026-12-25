@@ -18,7 +18,9 @@ resolved to, the root, and the directories the host listed or why it listed
 none.
 
 `--root <dir>` names the root and pins the server to it: the host is never
-asked, and no path outside that directory is read or written.
+asked, and no path outside that directory is read or written. Give it once for
+each directory to read more than one
+([below](#which-directories-the-server-reads)).
 
 Standard output carries the protocol and nothing else, so anything the server
 has to report goes to standard error, where a host shows it.
@@ -63,24 +65,39 @@ inside the root or one listed directory.
 - `--file`, a relative path and the listing `saer_overview` answers with stay
   on the root.
 
-Two servers read their root alone, and each says why when it refuses a path:
+A server started with `--root` never asks the host, and ignores a directory list
+sent to it anyway. It reads the directories the option names, in the order
+given:
 
-- One started with `--root`. It never asks the host, and ignores a directory
-  list sent to it anyway.
-- One whose host declares no roots.
+```sh
+saer mcp --root ../payments --root ../infrastructure
+```
+
+- The first is the root: what a relative path, `--file` and the listing
+  `saer_overview` answers with stay under.
+- Each further one, at most 64, is read and written as a listed directory is.
+  One that does not exist, is no directory or is the file-system root stops the
+  server from starting.
+- The list is fixed until the server restarts, so in Claude Code a directory
+  added with `/add-dir` is not reached.
+
+A server without `--root` whose host declares no roots reads its root alone, and
+says so when it refuses a path.
 
 A host that answers with no usable list is refused after that one round. A
 2025-era host that declares roots has 30 seconds to answer, after which the
 call fails with the SDK's own error.
 
-| Host        | What the server reads beyond its root                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| Claude Code | Every directory added with `/add-dir`, `--add-dir` or `additionalDirectories`                  |
-| Codex       | Nothing. Codex declares no roots, so `--root` is the only way to choose the directory it reads |
+| Host        | What the server reads beyond its root                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| Claude Code | Every directory added with `/add-dir`, `--add-dir` or `additionalDirectories`                    |
+| Codex       | Nothing. Codex declares no roots, so `--root` is the only way to choose the directories it reads |
 
 Any other host is followed where it declares roots. The 2026-07-28 revision
-deprecates roots, and a host that stops declaring them leaves the server on
-its root.
+[deprecates roots](https://modelcontextprotocol.io/specification/2026-07-28/client/roots),
+and a later one may drop them from July 2027. The server follows a host for as
+long as the protocol lets it. A host that stops declaring roots leaves the
+server on its root, and `--root` given once for each directory replaces them.
 
 ### What the host's permissions cover
 
@@ -91,7 +108,7 @@ auto mode classifier do not apply to what the server reads or writes.
 What the host does decide is each tool call. A permission rule matches a tool
 and not its arguments, so an allow rule on `saer_change`, `saer_new` or
 `saer_draw` covers every directory the server may write in: the root and every
-directory the host lists. Leave the approval prompt on those tools, or start
+directory the host lists or `--root` names. Leave the approval prompt on those tools, or start
 the server with `--root`, where that is wider than you mean.
 
 A server that follows its host takes whoever writes its standard input to be
@@ -1386,7 +1403,8 @@ saer mcp install --host vscode --print
 `codex`. `--project` writes the file a repository commits and `--user` the
 one that covers every project for this user. Passing neither leaves the
 choice to the host, which is the project file wherever it keeps one. `--file`
-reaches the server as its own `--file`. `--print` writes nothing and shows the
+reaches the server as its own `--file`, and `--root`, given once for each
+directory, as its own `--root`. `--print` writes nothing and shows the
 entry instead, for pasting anywhere this command cannot write.
 
 | Host             | File a project commits | File for this user                                              | Key           |
@@ -1403,11 +1421,18 @@ server a project file names.
 
 Without `--root` the root is the directory the host starts the server in, and
 a project entry relies on that: Claude Code and Codex start it in the project
-directory. For a host that may start it anywhere else, or for a user-level
-entry that should reach one repository only, add
-`"--root", "/absolute/path/to/project"` to the arguments by hand, since
-`install` writes no `--root`. An entry carrying `--root` reads that directory
-alone. An entry without it follows the host
+directory. For a host that may start it anywhere else, for a user-level entry
+that should reach some repositories only, or for a server that should reach
+more than the project in Codex, pass `--root`:
+
+```sh
+saer mcp install --host codex --root . --root ../infrastructure
+```
+
+A project's file keeps each directory as given, for the host to read from the
+directory it starts the server in, and a user-level file takes it as an
+absolute path. Name the project itself first, since an entry carrying `--root`
+reads those directories alone. An entry without it follows the host
 ([which directories the server reads](#which-directories-the-server-reads)):
 in Claude Code a directory added with `/add-dir` is reachable on the next
 call, and in Codex, which declares no roots, the server stays on its root.
@@ -1431,7 +1456,7 @@ An entry names the command `saer` rather than a path, so one committed file
 works on every machine where `saer` is on the PATH the host launches with.
 Claude Desktop is the exception: the application does not necessarily see a
 login shell's PATH, so its entry needs the command's absolute path, as
-`command -v saer` prints it, and an absolute `--root`, both filled in by hand.
+`command -v saer` prints it, filled in by hand, and a `--root`.
 That entry has not been verified against the application.
 
 What the command does and does not do to a host's file:

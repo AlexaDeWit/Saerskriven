@@ -403,7 +403,7 @@ function promptOrThrow(
         ProtocolErrorCode.InvalidParams,
         PromptFailure.$match(failure, {
           NoModel: () =>
-            'There is no model to read. Name a readable model file in `file`, under the server root or a directory the host lists, or start the server with --file.',
+            'There is no model to read. Name a readable model file in `file`, under the server root or another directory the server may read, or start the server with --file.',
           NoSuchDiagram: () =>
             'The model holds no diagram with that id or title. Call saer_overview for the id and the title of every diagram it holds.',
           NoSuchElement: () =>

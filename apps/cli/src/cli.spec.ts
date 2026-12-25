@@ -249,20 +249,23 @@ describe('the arguments as the outcome they ask for', () => {
     expect(outcome.out).toContain('"threat-model.yaml"');
   });
 
-  it('refuses a server flag given after install rather than dropping it', async () => {
+  it('writes every --root of an install into the entry, in order', async () => {
     const outcome = await runCli([
       'mcp',
       'install',
       '--host',
-      'claude-code',
+      'codex',
+      '--project',
       '--root',
-      'elsewhere',
+      '.',
+      '--root',
+      '../infra',
       '--print',
     ]);
-    expect({ code: outcome.code, out: outcome.out }).toEqual({
-      code: 2,
-      out: '',
-    });
+    expect(outcome.code).toEqual(0);
+    expect(outcome.out).toContain(
+      '[ "mcp", "--root", ".", "--root", "../infra" ]',
+    );
   });
 
   it("refuses an install naming both of a host's files", async () => {

@@ -8,7 +8,7 @@ import {
 } from '@saerskriven/mcp';
 import { Result } from 'effect';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { z } from 'zod';
 import { danglingLink, resolved, withinReadBound } from './files.js';
 import {
@@ -43,13 +43,16 @@ import {
  * hands over. `--project` and `--user` name one file each, so naming both is
  * refused here rather than resolved to one of them. Naming neither leaves
  * the choice to the host: the file a project commits where it keeps one, and
- * the user-level file where it does not.
+ * the user-level file where it does not. A `--root` is written as given in a
+ * file a project commits, for the host to read from the project, and as an
+ * absolute path in the user-level one, which every project reads.
  */
 export const installOptionsSchema = z
   .object({
     host: hostNameSchema,
     project: z.boolean().optional(),
     user: z.boolean().optional(),
+    root: z.array(z.string()).optional(),
     file: z.string().optional(),
     print: z.boolean().optional(),
   })
@@ -121,7 +124,10 @@ function reported(
 ): Result.Result<InstallReport, InstallFailure> {
   const registration = hostRegistrations[options.host];
   const scope = scopeOf(registration, options);
-  const entry = hostEntry(registration, options.file);
+  const entry = hostEntry(registration, {
+    file: options.file,
+    roots: rootsFor(scope, options.root ?? [], environment),
+  });
   return Result.flatMap(hostFile(options.host, scope, environment), (file) =>
     Result.flatMap(entryText(registration, named(file), entry), (snippet) =>
       installed({ options, registration, scope, file, entry, snippet }),
@@ -156,6 +162,16 @@ function installed(
           ),
           reporting,
         );
+}
+
+function rootsFor(
+  scope: HostScope,
+  roots: readonly string[],
+  { directory }: InstallEnvironment,
+): readonly string[] {
+  return scope === 'user'
+    ? roots.map((root) => resolve(directory, root))
+    : roots;
 }
 
 function named(file: HostFile): string {

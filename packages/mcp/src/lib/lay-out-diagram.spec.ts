@@ -298,21 +298,22 @@ const heldOn = (model: Model): Map<string, string[]> =>
       ]),
   );
 
+const drawn = (contain: readonly EditInput[]): Model =>
+  edited(editableModel, [
+    { op: 'add_diagram', diagram: 'drawn', title: 'Drawn' },
+    node('actor', 'customer'),
+    boundary('network'),
+    node('process', 'api'),
+    node('process', 'worker'),
+    boundary('data'),
+    node('store', 'orders'),
+    flow('places', 'customer', 'api'),
+    flow('queues', 'api', 'worker'),
+    flow('stores', 'worker', 'orders'),
+    ...contain,
+  ]);
+
 describe('lay_out_diagram told what each boundary is to hold', () => {
-  const drawn = (contain: readonly EditInput[]): Model =>
-    edited(editableModel, [
-      { op: 'add_diagram', diagram: 'drawn', title: 'Drawn' },
-      node('actor', 'customer'),
-      boundary('network'),
-      node('process', 'api'),
-      node('process', 'worker'),
-      boundary('data'),
-      node('store', 'orders'),
-      flow('places', 'customer', 'api'),
-      flow('queues', 'api', 'worker'),
-      flow('stores', 'worker', 'orders'),
-      ...contain,
-    ]);
   const layOut: EditInput = {
     op: 'lay_out_diagram',
     diagram: 'drawn',

@@ -6,11 +6,16 @@ import {
   type ServerContext,
 } from '@modelcontextprotocol/server';
 import { Result } from 'effect';
-import { realpathSync, statSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { HostDirectories, confined, type ModelWorkspace } from './workspace.js';
+import {
+  HostDirectories,
+  confined,
+  isUsableDirectory,
+  maxDirectories,
+  type ModelWorkspace,
+} from './workspace.js';
 
 /**
  * What one request says for the host: whether it declares roots, and the
@@ -24,13 +29,6 @@ export type HostTurn = {
 
 /** The key the one `roots/list` request of a round is sent and answered under. */
 export const rootsRequestKey = 'roots';
-
-/**
- * The most entries of a roots answer the server reads, well above the
- * directories a session grants. Each entry costs a path resolution, so a
- * longer list is read not at all rather than in part.
- */
-export const maxListedRoots = 64;
 
 /**
  * The bounds on the round a 2025-era host is asked in, which the SDK holds
@@ -97,7 +95,8 @@ export function workspaceForCall(
  * {@link localFileUrl} resolving, through every symbolic link, to a directory
  * that exists and is not the file-system root, and any other entry is passed
  * over. An answer that is no list of entries is `Unanswered`, and one past
- * {@link maxListedRoots} entries is `Overlong` with no entry read.
+ * {@link maxDirectories} entries is `Overlong` with no entry read, since each
+ * costs a path resolution.
  */
 export function listedDirectories(answer: unknown): HostDirectories {
   const listed = rootsAnswerSchema.safeParse(answer);
@@ -105,10 +104,10 @@ export function listedDirectories(answer: unknown): HostDirectories {
     return HostDirectories.Unanswered();
   }
   const entries = listed.data.roots;
-  return entries.length > maxListedRoots
+  return entries.length > maxDirectories
     ? HostDirectories.Overlong({
         entries: entries.length,
-        limit: maxListedRoots,
+        limit: maxDirectories,
       })
     : HostDirectories.Listed({ directories: entries.flatMap(directoryOf) });
 }
@@ -151,5 +150,5 @@ function directoryOf(entry: unknown): readonly string[] {
 
 function existingDirectory(url: URL): readonly string[] {
   const path = realpathSync(fileURLToPath(url));
-  return statSync(path).isDirectory() && dirname(path) !== path ? [path] : [];
+  return isUsableDirectory(path) ? [path] : [];
 }

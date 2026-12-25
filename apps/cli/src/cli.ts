@@ -264,6 +264,13 @@ function convertCommand(program: Command, state: ParseState): void {
     });
 }
 
+function everyValue(
+  value: string,
+  held: readonly string[] | undefined,
+): readonly string[] {
+  return [...(held ?? []), value];
+}
+
 function mcpCommand(program: Command, state: ParseState): void {
   const mcp = program
     .command('mcp')
@@ -272,7 +279,8 @@ function mcpCommand(program: Command, state: ParseState): void {
     )
     .option(
       '--root <dir>',
-      'the one directory the server reads, default the working directory and those the host lists',
+      'a directory the server reads, given once for each, relative paths and --file being under the first; default the working directory and those the host lists',
+      everyValue,
     )
     .option('--file <path>', 'the model a tool call reads when it names none')
     .action((options: unknown) => {
@@ -290,6 +298,11 @@ function mcpCommand(program: Command, state: ParseState): void {
     )
     .option('--project', "write the file the host's project commits")
     .option('--user', "write the host's user-level file")
+    .option(
+      '--root <dir>',
+      'a directory the server reads, given once for each, the first being its root',
+      everyValue,
+    )
     .option('--file <path>', 'the model a tool call reads when it names none')
     .option('--print', 'print the entry rather than writing it')
     .action((options: unknown) => {

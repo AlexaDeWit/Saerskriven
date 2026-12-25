@@ -15,14 +15,14 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { revisionOf } from './revision.js';
 
 /**
- * What the host adds to the root for one call. `Pinned` is a server that
- * never asks, and `Unasked` one that follows the host on a call that stayed
- * under the root. The rest are a call that left it: the host declares no
+ * What is read beside the root for one call. `Pinned` is a server that never
+ * asks the host and reads the real paths its own configuration names, and
+ * `Unasked` one that follows the host on a call that stayed under the root. The rest are a call that left it: the host declares no
  * roots, its answer carried no list, its list held more entries than the
  * server reads, so none of them was read, or it listed these real paths.
  */
 export type HostDirectories = Data.TaggedEnum<{
-  Pinned: {};
+  Pinned: { readonly directories: readonly string[] };
   Unasked: {};
   Undeclared: {};
   Unanswered: {};
@@ -55,6 +55,7 @@ export type ModelWorkspace = {
  */
 export type WorkspaceFailure = Data.TaggedEnum<{
   NoRoot: { readonly root: string; readonly reason: string };
+  TooManyRoots: { readonly roots: number; readonly limit: number };
   OutsideRoot: {
     readonly requested: string;
     readonly resolved: string;
@@ -102,38 +103,48 @@ export type Reach = 'host' | 'pinned';
 
 /**
  * What the `mcp` invocation asked the server to work over. A request naming
- * no `reach` is pinned to its root.
+ * no `reach` is pinned to its root and to the further `directories` it names,
+ * which a server that follows its host does not read.
  */
 export type WorkspaceRequest = {
   readonly root: string;
+  readonly directories?: readonly string[];
   readonly file?: string;
   readonly reach?: Reach;
 };
 
 /**
+ * The most directories the server reads beside its root, whether the host
+ * lists them or its own configuration does: well above what a session grants.
+ */
+export const maxDirectories = 64;
+
+/**
  * The workspace an invocation describes, or why it cannot be opened. A root
- * that does not resolve, and a default file outside the root, are refused
- * here rather than at the first tool call. The default file is held to the
- * root whether or not the server follows the host.
+ * that does not resolve, a further directory that is not one or is the
+ * file-system root, more than {@link maxDirectories} of them, and a default
+ * file outside the root are refused here rather than at the first tool call.
+ * The default file is held to the root whatever else the server reads.
  */
 export function openWorkspace(
   request: WorkspaceRequest,
 ): Result.Result<ModelWorkspace, WorkspaceFailure> {
   return Result.flatMap(rootOf(request.root), (root) =>
-    defaulting(
-      {
-        root,
-        defaultFile: undefined,
-        host: hostAsOpened[request.reach ?? 'pinned'],
-      },
-      request.file,
+    Result.flatMap(hostAsOpened(request), (host) =>
+      Result.map(
+        defaulting(
+          heldToRoot({ root, defaultFile: undefined, host }),
+          request.file,
+        ),
+        (workspace) => ({ ...workspace, host }),
+      ),
     ),
   );
 }
 
 /**
- * A requested path as the absolute path it resolves to, inside the root or a
- * directory the host listed for this call, or the refusal naming where it
+ * A requested path as the absolute path it resolves to, inside the root, a
+ * directory the server was started with or one the host listed for this call, or the refusal naming where it
  * landed. Every path this server reads or writes passes through here. A
  * relative path is resolved against the root. Symbolic links are followed on
  * the deepest ancestor that exists, so a path whose last segments do not
@@ -163,7 +174,7 @@ export function confined(
  * The model a call reads, as the path to resolve and the workspace to hold it
  * to: the file the call names under what the call permits, or the default
  * file under the root alone. `--file` means the root on every call, so a
- * default file since replaced by a link into a listed directory is refused.
+ * default file since replaced by a link into another directory is refused.
  * Nothing where the call names no file and the server carries no default.
  */
 export function namedModel(
@@ -240,7 +251,7 @@ export type ModelParse<Read = DetectedRead> = (
 
 /**
  * The path a result names a file by: relative to the root for a file under
- * it, and absolute for one in a directory the host listed. A later call
+ * it, and absolute for one in any other directory. A later call
  * passing either spelling back reaches the same file.
  */
 export function resultPath(workspace: ModelWorkspace, path: string): string {
@@ -255,8 +266,11 @@ export function renderWorkspaceFailure(
     NoRoot: ({ root, reason }) => [
       `The root ${quotedForTerminal(root)} cannot be used: ${escapedForTerminal(reason)}.`,
     ],
+    TooManyRoots: ({ roots, limit }) => [
+      `The server was given ${String(roots)} directories beside its root, past the ${String(limit)} it reads.`,
+    ],
     OutsideRoot: ({ requested, resolved, root, host }) => [
-      HostDirectories.$is('Listed')(host)
+      directoriesBeside(host).length > 0 || HostDirectories.$is('Listed')(host)
         ? `The file ${quotedForTerminal(requested)} is outside every directory this server may read.`
         : `The file ${quotedForTerminal(requested)} is outside the root this server may read.`,
       `It resolves to ${quotedForTerminal(resolved)}, and the root is ${quotedForTerminal(root)}.`,
@@ -358,19 +372,71 @@ function defaulting(
       }));
 }
 
-const hostAsOpened: Readonly<Record<Reach, HostDirectories>> = {
-  host: HostDirectories.Unasked(),
-  pinned: HostDirectories.Pinned(),
-};
+function hostAsOpened({
+  reach = 'pinned',
+  directories = [],
+}: WorkspaceRequest): Result.Result<HostDirectories, WorkspaceFailure> {
+  if (reach === 'host') {
+    return Result.succeed(HostDirectories.Unasked());
+  }
+  if (directories.length > maxDirectories) {
+    return Result.fail(
+      WorkspaceFailure.TooManyRoots({
+        roots: directories.length,
+        limit: maxDirectories,
+      }),
+    );
+  }
+  return Result.map(Result.all(directories.map(directoryBeside)), (resolved) =>
+    HostDirectories.Pinned({ directories: resolved }),
+  );
+}
+
+function directoryBeside(
+  root: string,
+): Result.Result<string, WorkspaceFailure> {
+  return Result.flatMap(rootOf(root), (path) =>
+    isUsableDirectory(path)
+      ? Result.succeed(path)
+      : Result.fail(
+          WorkspaceFailure.NoRoot({
+            root,
+            reason:
+              dirname(path) === path
+                ? 'it is the whole file system'
+                : 'it is not a folder',
+          }),
+        ),
+  );
+}
+
+/**
+ * Whether a real path is a directory the server may read beside its root: one
+ * that exists and is not the file-system root.
+ */
+export function isUsableDirectory(path: string): boolean {
+  return (
+    dirname(path) !== path &&
+    Result.getOrElse(
+      Result.try(() => statSync(path).isDirectory()),
+      () => false,
+    )
+  );
+}
+
+function directoriesBeside(host: HostDirectories): readonly string[] {
+  return HostDirectories.$is('Listed')(host) ||
+    HostDirectories.$is('Pinned')(host)
+    ? host.directories
+    : [];
+}
 
 function permittedDirectories(workspace: ModelWorkspace): readonly string[] {
-  return HostDirectories.$is('Listed')(workspace.host)
-    ? [workspace.root, ...workspace.host.directories]
-    : [workspace.root];
+  return [workspace.root, ...directoriesBeside(workspace.host)];
 }
 
 function heldToRoot(workspace: ModelWorkspace): ModelWorkspace {
-  return HostDirectories.$is('Listed')(workspace.host)
+  return directoriesBeside(workspace.host).length > 0
     ? { ...workspace, host: HostDirectories.Unasked() }
     : workspace;
 }
@@ -381,8 +447,10 @@ function holds(directory: string, path: string): boolean {
 
 function hostLines(host: HostDirectories): readonly string[] {
   return HostDirectories.$match(host, {
-    Pinned: () => [
-      'The server was started with --root, so it reads that directory alone.',
+    Pinned: ({ directories }) => [
+      directories.length === 0
+        ? 'The server was started with --root, so it reads that directory alone.'
+        : `The server was started with --root, and beside that directory it reads only ${directories.map(quotedForTerminal).join(', ')}.`,
     ],
     Unasked: () => [],
     Undeclared: () => [

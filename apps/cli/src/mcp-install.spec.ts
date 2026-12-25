@@ -8,7 +8,7 @@ import {
   statSync,
   symlinkSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fixtureFile, scratchDirectory } from './cli.fixtures.js';
 import type { HostPlatform, HostSyntax } from './mcp-hosts.js';
 import {
@@ -121,6 +121,25 @@ const hostCases: readonly HostCase[] = [
     },
   },
 ];
+
+const rootsIn = (options: InstallOptions, at: string): string =>
+  String(
+    installMcp(
+      { ...options, print: true, root: ['.', '../infra'] },
+      installedIn(at),
+    ).out,
+  );
+
+describe('the directories an entry gives the server', () => {
+  it('are written as given in a project file, and from the root of the file system in the one every project reads', () => {
+    const at = directory();
+    expect(rootsIn({ host: 'claude-code' }, at)).toContain('"../infra"');
+    const user = rootsIn({ host: 'claude-code', user: true }, at);
+    expect(user).not.toContain('"../infra"');
+    expect(user).toContain(JSON.stringify(at));
+    expect(user).toContain(JSON.stringify(resolve(at, '../infra')));
+  });
+});
 
 describe('an entry the command only shows', () => {
   it('prints the project form, and writes nothing at all', () => {
