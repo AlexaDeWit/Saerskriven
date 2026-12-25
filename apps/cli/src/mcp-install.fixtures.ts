@@ -14,7 +14,14 @@ export function installedIn(
   directory: string,
   platform: HostPlatform = 'other',
 ): InstallEnvironment {
-  return { directory, home: directory, platform, appData: undefined };
+  return {
+    directory,
+    home: directory,
+    platform,
+    appData: undefined,
+    configHome: undefined,
+    copilotHome: undefined,
+  };
 }
 
 /**
@@ -22,7 +29,14 @@ export function installedIn(
  * directory, so no user-level file can be placed.
  */
 export function homelessIn(directory: string): InstallEnvironment {
-  return { directory, home: undefined, platform: 'other', appData: undefined };
+  return {
+    directory,
+    home: undefined,
+    platform: 'other',
+    appData: undefined,
+    configHome: undefined,
+    copilotHome: undefined,
+  };
 }
 
 /** A host file's text read back in the syntax the host keeps it in. */
@@ -34,6 +48,9 @@ export const stdio = { command: 'saer', args: ['mcp'] };
 
 /** The entry a host that asks for the transport holds for the server. */
 export const declared = { type: 'stdio', command: 'saer', args: ['mcp'] };
+
+/** The entry a host that also asks which tools to offer holds. */
+export const declaredWithTools = { ...declared, tools: ['*'] };
 
 /**
  * A host file already holding another server under the key given, beside a

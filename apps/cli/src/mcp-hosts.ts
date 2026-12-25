@@ -32,28 +32,23 @@ export type HostScope = 'project' | 'user';
 
 /**
  * Which documented layout a host's user-level file follows. `other` is every
- * platform that is neither, which for a host documenting the macOS and
- * Windows paths alone is a file this command will not name.
+ * platform that is neither, and follows the one documented for Linux.
  */
 export type HostPlatform = 'macos' | 'windows' | 'other';
 
 /**
  * What resolving a host's file needs: the directory a project file is
- * written under, and where this user's own configuration lives. Only a
- * user-level scope reads `home`.
+ * written under, and the directories this user's own configuration may live
+ * in. Each host's user-level file reads the ones its documentation names.
  */
 export type InstallEnvironment = {
   readonly directory: string;
   readonly home: string | undefined;
   readonly platform: HostPlatform;
   readonly appData: string | undefined;
+  readonly configHome: string | undefined;
+  readonly copilotHome: string | undefined;
 };
-
-/**
- * An environment whose home directory the process could name, which is what
- * a user-level file resolves against.
- */
-export type UserEnvironment = InstallEnvironment & { readonly home: string };
 
 /**
  * The environment this process runs in. The home directory is read off the
@@ -67,43 +62,39 @@ export function installEnvironment(): InstallEnvironment {
     home: nonEmpty(process.env['HOME']) ?? nonEmpty(process.env['USERPROFILE']),
     platform: platformOf(process.platform),
     appData: nonEmpty(process.env['APPDATA']),
+    configHome: nonEmpty(process.env['XDG_CONFIG_HOME']),
+    copilotHome: nonEmpty(process.env['COPILOT_HOME']),
   };
 }
 
-/** A host file this command can name, and so can write. */
-export type NamedHostFile = {
-  readonly kind: 'file';
+/** A host's file, as it is named to a reader and where it sits. */
+export type HostFile = {
   readonly file: string;
   readonly path: string;
 };
-
-/**
- * Where a host reads a registration: a file, or the sentence naming where a
- * host keeps one whose path its documentation does not give.
- */
-export type HostFile =
-  | NamedHostFile
-  | { readonly kind: 'undocumented'; readonly where: string };
 
 /** Which syntax a host's configuration file is written in. */
 export type HostSyntax = 'json' | 'toml';
 
 /**
  * One host's registration interface: the syntax of its file, the key its
- * table of servers hangs off, whether an entry declares its transport, the
- * project file it commits, and the user-level file it reads.
+ * table of servers hangs off, whether an entry declares its transport and the
+ * tools it makes available, the project file it commits, and the user-level
+ * file it reads, which is undefined where the environment names no directory
+ * for it.
  */
 export type HostRegistration = {
   readonly syntax: HostSyntax;
   readonly serversKey: string;
   readonly declaresType: boolean;
+  readonly declaresTools: boolean;
   readonly project: string | undefined;
-  readonly user: (environment: UserEnvironment) => HostFile;
+  readonly user: (environment: InstallEnvironment) => string | undefined;
 };
 
 /**
  * Where each host keeps a registration and under which key, read off each
- * host's own published documentation on 2026-09-12. `docs/mcp.md` tabulates
+ * host's own published documentation on 2026-12-25. `docs/mcp.md` tabulates
  * the same files for a reader.
  */
 export const hostRegistrations: Record<HostName, HostRegistration> = {
@@ -111,52 +102,47 @@ export const hostRegistrations: Record<HostName, HostRegistration> = {
     syntax: 'json',
     serversKey: 'mcpServers',
     declaresType: false,
+    declaresTools: false,
     project: '.mcp.json',
-    user: (environment) => fileAt(join(environment.home, '.claude.json')),
+    user: ({ home }) => within(home, '.claude.json'),
   },
   'claude-desktop': {
     syntax: 'json',
     serversKey: 'mcpServers',
     declaresType: false,
+    declaresTools: false,
     project: undefined,
     user: (environment) =>
-      environment.platform === 'other'
-        ? {
-            kind: 'undocumented',
-            where: 'the file its Settings, Developer, Edit Config button opens',
-          }
-        : fileAt(
-            join(
-              applicationDirectory(environment, 'Claude'),
-              'claude_desktop_config.json',
-            ),
-          ),
+      within(
+        applicationsDirectory(environment),
+        'Claude',
+        'claude_desktop_config.json',
+      ),
   },
   cursor: {
     syntax: 'json',
     serversKey: 'mcpServers',
     declaresType: true,
+    declaresTools: false,
     project: join('.cursor', 'mcp.json'),
-    user: (environment) =>
-      fileAt(join(environment.home, '.cursor', 'mcp.json')),
+    user: ({ home }) => within(home, '.cursor', 'mcp.json'),
   },
   vscode: {
     syntax: 'json',
-    serversKey: 'servers',
+    serversKey: 'mcpServers',
     declaresType: true,
-    project: join('.vscode', 'mcp.json'),
-    user: (environment) =>
-      fileAt(
-        join(applicationDirectory(environment, 'Code'), 'User', 'mcp.json'),
-      ),
+    declaresTools: true,
+    project: '.mcp.json',
+    user: ({ home, copilotHome }) =>
+      within(copilotHome ?? within(home, '.copilot'), 'mcp-config.json'),
   },
   codex: {
     syntax: 'toml',
     serversKey: 'mcp_servers',
     declaresType: false,
+    declaresTools: false,
     project: join('.codex', 'config.toml'),
-    user: (environment) =>
-      fileAt(join(environment.home, '.codex', 'config.toml')),
+    user: ({ home }) => within(home, '.codex', 'config.toml'),
   },
 };
 
@@ -168,7 +154,6 @@ export const hostRegistrations: Record<HostName, HostRegistration> = {
 export type InstallFailure = Data.TaggedEnum<{
   NoProjectForm: { readonly host: HostName };
   NoHome: { readonly host: HostName };
-  Undocumented: { readonly host: HostName; readonly where: string };
   TooLarge: { readonly path: string; readonly observed: number };
   Unreadable: { readonly path: string; readonly reason: string };
   Malformed: { readonly path: string; readonly reason: string };
@@ -195,11 +180,7 @@ export function renderInstallFailure(
     ],
     NoHome: ({ host }) => [
       `The user-level file for ${host} sits under a home directory, and this environment names none.`,
-      'Set HOME, or USERPROFILE on Windows, or pass --print to read the entry.',
-    ],
-    Undocumented: ({ host, where }) => [
-      `The user-level file for ${host} is ${where}, and its documentation does not name that path on this platform.`,
-      'Pass --print and paste the entry into the file the host opens.',
+      'Set HOME, or USERPROFILE on Windows, and run this again.',
     ],
     TooLarge: ({ path, observed }) => [
       `The file ${quotedForTerminal(path)} is ${String(observed)} bytes, past the ${String(readLimits.maxTextBytes)} a read is bounded to, so nothing was written.`,
@@ -232,7 +213,7 @@ export function renderInstallFailure(
 
 /**
  * The file a host reads at this scope, refused where the host commits
- * nothing and where a user-level file has no home directory to sit under. A
+ * nothing and where the environment names no directory for a user-level one. A
  * project file is named as the relative path a repository holds and written
  * under the invocation's own directory.
  */
@@ -242,33 +223,33 @@ export function hostFile(
   environment: InstallEnvironment,
 ): Result.Result<HostFile, InstallFailure> {
   const registration = hostRegistrations[host];
-  return scope === 'user'
-    ? Result.map(locatedHome(host, environment), registration.user)
-    : registration.project === undefined
+  if (scope === 'project') {
+    return registration.project === undefined
       ? Result.fail(InstallFailure.NoProjectForm({ host }))
       : Result.succeed({
-          kind: 'file',
           file: registration.project,
           path: resolve(environment.directory, registration.project),
         });
+  }
+  const user = registration.user(environment);
+  if (user === undefined) {
+    return Result.fail(InstallFailure.NoHome({ host }));
+  }
+  const path = resolve(environment.directory, user);
+  return Result.succeed({ file: path, path });
 }
-
-const stdioEntrySchema = z.object({
-  command: z.string(),
-  args: z.array(z.string()),
-});
-
-const declaredStdioEntrySchema = stdioEntrySchema.extend({
-  type: z.literal('stdio'),
-});
 
 /**
  * What a host launches for this server, with `type` where the host's
- * interface declares the transport.
+ * interface declares the transport and `tools` where it asks which of the
+ * server's tools to make available.
  */
-export type HostEntry =
-  | z.infer<typeof stdioEntrySchema>
-  | z.infer<typeof declaredStdioEntrySchema>;
+export type HostEntry = {
+  readonly type?: 'stdio';
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly tools?: readonly ['*'];
+};
 
 /**
  * The entry a host's file holds for this server. Each of `roots` becomes a
@@ -293,9 +274,12 @@ export function hostEntry(
     ...roots.flatMap((root) => ['--root', root]),
     ...(file === undefined ? [] : ['--file', file]),
   ];
-  return registration.declaresType
-    ? { type: 'stdio', command: registeredCommand, args }
-    : { command: registeredCommand, args };
+  return {
+    ...(registration.declaresType ? { type: 'stdio' } : {}),
+    command: registeredCommand,
+    args,
+    ...(registration.declaresTools ? { tools: ['*'] } : {}),
+  };
 }
 
 /** A host's configuration file as parsed, holding every key it held. */
@@ -402,16 +386,6 @@ export function entryText(
 
 const registeredCommand = 'saer';
 
-function locatedHome(
-  host: HostName,
-  environment: InstallEnvironment,
-): Result.Result<UserEnvironment, InstallFailure> {
-  const home = environment.home;
-  return home === undefined
-    ? Result.fail(InstallFailure.NoHome({ host }))
-    : Result.succeed({ ...environment, home });
-}
-
 function tableOf(
   value: unknown,
   path: string,
@@ -431,22 +405,24 @@ function platformOf(platform: typeof process.platform): HostPlatform {
       : 'other';
 }
 
-function applicationDirectory(
-  environment: UserEnvironment,
-  application: string,
-): string {
-  return environment.platform === 'macos'
-    ? join(environment.home, 'Library', 'Application Support', application)
-    : environment.platform === 'windows'
-      ? join(
-          environment.appData ?? join(environment.home, 'AppData', 'Roaming'),
-          application,
-        )
-      : join(environment.home, '.config', application);
+function applicationsDirectory({
+  platform,
+  home,
+  appData,
+  configHome,
+}: InstallEnvironment): string | undefined {
+  return platform === 'macos'
+    ? within(home, 'Library', 'Application Support')
+    : platform === 'windows'
+      ? (appData ?? within(home, 'AppData', 'Roaming'))
+      : (configHome ?? within(home, '.config'));
 }
 
-function fileAt(path: string): NamedHostFile {
-  return { kind: 'file', file: path, path };
+function within(
+  directory: string | undefined,
+  ...segments: readonly string[]
+): string | undefined {
+  return directory === undefined ? undefined : join(directory, ...segments);
 }
 
 function nonEmpty(value: string | undefined): string | undefined {

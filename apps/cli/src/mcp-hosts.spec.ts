@@ -2,6 +2,7 @@ import { Result } from 'effect';
 import { join } from 'node:path';
 import {
   declared,
+  declaredWithTools,
   homelessIn,
   installedIn,
   parsedAs,
@@ -41,7 +42,7 @@ const documented: Record<HostName, { key: string; entry: unknown }> = {
   'claude-code': { key: 'mcpServers', entry: stdio },
   'claude-desktop': { key: 'mcpServers', entry: stdio },
   cursor: { key: 'mcpServers', entry: declared },
-  vscode: { key: 'servers', entry: declared },
+  vscode: { key: 'mcpServers', entry: declaredWithTools },
   codex: { key: 'mcp_servers', entry: stdio },
 };
 
@@ -120,32 +121,62 @@ describe('where a host reads its registration', () => {
       ),
     ],
     [
-      'vscode',
+      'claude-desktop',
       'other',
-      join('/home/alexa', '.config', 'Code', 'User', 'mcp.json'),
+      join('/home/alexa', '.config', 'Claude', 'claude_desktop_config.json'),
     ],
+    ['vscode', 'other', join('/home/alexa', '.copilot', 'mcp-config.json')],
   ] as readonly [HostName, HostPlatform, string][])(
     'puts the %s user-level file on %s where its documentation says',
     (host, platform, path) => {
-      expect(fileOf(host, platform)).toEqual({
-        kind: 'file',
-        file: path,
-        path,
-      });
+      expect(fileOf(host, platform)).toEqual({ file: path, path });
     },
   );
 
-  it('names no user-level path for claude-desktop off its two platforms', () => {
-    expect(fileOf('claude-desktop')).toEqual({
-      kind: 'undocumented',
-      where: 'the file its Settings, Developer, Edit Config button opens',
-    });
+  it.each([
+    [
+      'vscode',
+      { copilotHome: '/etc/copilot' },
+      join('/etc/copilot', 'mcp-config.json'),
+    ],
+    [
+      'vscode',
+      { copilotHome: 'copilot' },
+      join('/work', 'copilot', 'mcp-config.json'),
+    ],
+    [
+      'claude-desktop',
+      { configHome: '/etc/xdg' },
+      join('/etc/xdg', 'Claude', 'claude_desktop_config.json'),
+    ],
+    [
+      'claude-desktop',
+      { platform: 'windows', appData: '/roaming' },
+      join('/roaming', 'Claude', 'claude_desktop_config.json'),
+    ],
+  ] as const)(
+    'follows the directory a variable names for %s, home or no home',
+    (host, named, path) => {
+      const expected = Result.succeed({ file: path, path });
+      expect(
+        hostFile(host, 'user', { ...installedIn('/work'), ...named }),
+      ).toEqual(expected);
+      expect(
+        hostFile(host, 'user', { ...homelessIn('/work'), ...named }),
+      ).toEqual(expected);
+    },
+  );
+
+  it('reads the Linux configuration variable on no other platform', () => {
+    const macos = installedIn('/home/alexa', 'macos');
+    expect(
+      hostFile('claude-desktop', 'user', { ...macos, configHome: '/etc/xdg' }),
+    ).toEqual(hostFile('claude-desktop', 'user', macos));
   });
 
   it('resolves a project file under the directory the invocation ran in', () => {
     expect(hostFile('cursor', 'project', installedIn('/work'))).toEqual(
       Result.succeed({
-        kind: 'file',
         file: join('.cursor', 'mcp.json'),
         path: join('/work', '.cursor', 'mcp.json'),
       }),
@@ -160,7 +191,7 @@ describe('where a host reads its registration', () => {
       renderInstallFailure(InstallFailure.NoHome({ host: 'cursor' })),
     ).toEqual([
       'The user-level file for cursor sits under a home directory, and this environment names none.',
-      'Set HOME, or USERPROFILE on Windows, or pass --print to read the entry.',
+      'Set HOME, or USERPROFILE on Windows, and run this again.',
     ]);
   });
 
@@ -222,8 +253,12 @@ describe('the environment the process runs in', () => {
     vi.stubEnv('HOME', '');
     vi.stubEnv('USERPROFILE', '');
     vi.stubEnv('APPDATA', '');
+    vi.stubEnv('XDG_CONFIG_HOME', '');
+    vi.stubEnv('COPILOT_HOME', '');
     const environment = installEnvironment();
     expect(environment.home).toBeUndefined();
     expect(environment.appData).toBeUndefined();
+    expect(environment.configHome).toBeUndefined();
+    expect(environment.copilotHome).toBeUndefined();
   });
 });
