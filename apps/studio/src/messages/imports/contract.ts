@@ -10,7 +10,6 @@ const identified = { id: 'text' } as const;
  * passed through.
  */
 export const importMessages = {
-  'import-format-unnamed': text({ otm: 'list', tmbom: 'list' }),
   'otm-parent-not-single': text(),
   'duplicate-identifier': text(identified),
   'source-component-unknown': text(identified),

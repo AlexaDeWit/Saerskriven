@@ -3,7 +3,6 @@ export {
   featuresNotKept,
   featureText,
   keepingSchema,
-  keepsAsDesigned,
   losesFeature,
   modelFeatureSchema,
   saerskrivenYamlCapabilities,
@@ -68,7 +67,7 @@ export {
   importedId,
   type SourceNamedKind,
 } from './lib/import-budget.js';
-export { importModel, readOrImport, type ImportResult } from './lib/import.js';
+export { readOrImport, type ImportResult } from './lib/import.js';
 export { importFormatSchema, type ImportFormat } from './lib/import-format.js';
 export { importCapabilities } from './lib/import-capabilities.js';
 export { inferredMitigationStatus } from './lib/mitigation-text.js';
@@ -90,7 +89,6 @@ export {
 } from './lib/saerskriven-yaml-migration.js';
 export { readSaerskrivenYamlDocument } from './lib/saerskriven-yaml-read.js';
 export {
-  movesToSaerskrivenYamlVersion3,
   writtenSaerskrivenYamlVersion,
   writtenSaerskrivenYamlVersionSchema,
   type WrittenSaerskrivenYamlVersion,

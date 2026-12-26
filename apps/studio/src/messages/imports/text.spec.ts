@@ -2,24 +2,17 @@ import {
   importIssueDetailSchema,
   type ImportIssueDetail,
 } from '@saerskriven/formats';
-import { catalogueTemplates, locales, templateParts } from '@saerskriven/i18n';
+import { catalogueTemplates, templateParts } from '@saerskriven/i18n';
 import { codesOf } from '@saerskriven/model';
 import { studioCatalogues } from '../catalogues.js';
 import { parseIssueLine } from '../issues/text.js';
-import { activeTranslator, chooseLanguage } from '../locale.js';
+import { activeTranslator } from '../locale.js';
 import { importIssueDetail } from './text.js';
 
 const samples: readonly {
   readonly detail: ImportIssueDetail;
   readonly id: string;
 }[] = [
-  {
-    detail: {
-      code: 'import-format-unnamed',
-      parameters: { otm: ['0.2.0'], tmbom: ['1.0.1', '1.0.2'] },
-    },
-    id: 'imports.import-format-unnamed',
-  },
   {
     detail: { code: 'otm-parent-not-single' },
     id: 'imports.otm-parent-not-single',
@@ -71,11 +64,6 @@ const readsFrom = (id: string, text: string): boolean =>
       literalsOf(template).every((part) => text.includes(part)),
     );
 
-afterEach(() => {
-  chooseLanguage('en-CA');
-  globalThis.localStorage.clear();
-});
-
 describe('the import issue mapping', () => {
   it('describes every code the schema declares', () => {
     expect(new Set(samples.map(({ detail }) => detail.code))).toEqual(
@@ -102,21 +90,6 @@ describe('the import issue mapping', () => {
   ] as const)('carries the id $code names', (detail) => {
     expect(described(detail)).toContain(detail.parameters.id);
   });
-
-  it.each(locales)(
-    'names OTM, TM-BOM and every release it reads, untranslated, in %s',
-    (locale) => {
-      chooseLanguage(locale);
-      const text = described({
-        code: 'import-format-unnamed',
-        parameters: { otm: ['0.2.0'], tmbom: ['1.0.1', '1.0.2'] },
-      });
-
-      for (const part of ['OTM', 'TM-BOM', '0.2.0', '1.0.1', '1.0.2']) {
-        expect(text).toContain(part);
-      }
-    },
-  );
 
   it('places an import detail at its path as a parse issue line does', () => {
     const detail: ImportIssueDetail = { code: 'otm-parent-not-single' };

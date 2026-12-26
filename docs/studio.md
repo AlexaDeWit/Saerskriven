@@ -1214,7 +1214,7 @@ part that is set:
   does, but keeps the rows in the register's order, so loose matches show only
   where nothing closer does. The words a row does not show are looked for in
   the threat's mitigations and assumptions, and one record has to hold them all:
-  in its title, or the first line of its text where it has none, or in its kind
+  in its title, or the first line of its text that is not blank where it has none, or in its kind
   and status by the start of a word. The row then names that record in a line of
   its own, with a count of any others that match, so `proposed` lists every
   threat with a proposed mitigation, `unconfirmed` every threat resting on an
@@ -1414,7 +1414,7 @@ navigation keys do not.
 - Records have no list of their own: a mitigation is reached through its
   threats, which the register's Find reads, and an assumption through its
   threats, its elements or the model panel. Find does not reach a record
-  on no threat, nor the text of a record past its first line.
+  on no threat, nor the text of a record past the line that names it.
   The model's explicit record removal has no control.
 - In Safari, record rows in view move when another tab adds a record above them.
 - The panel's threat list has no filter or search, and neither it nor the

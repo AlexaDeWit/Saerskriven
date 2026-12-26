@@ -4,10 +4,7 @@ import {
   placedOnto,
   placementIn,
 } from '@saerskriven/model/fixtures';
-import {
-  movesToSaerskrivenYamlVersion3,
-  writtenSaerskrivenYamlVersion,
-} from './saerskriven-yaml-version.js';
+import { writtenSaerskrivenYamlVersion } from './saerskriven-yaml-version.js';
 import {
   featureCompleteYaml,
   readOrThrow,
@@ -93,31 +90,5 @@ describe('the version a Saerskriven YAML save writes', () => {
     },
   ])('is 3 for a $list naming an element of another diagram', ({ model }) => {
     expect(writtenSaerskrivenYamlVersion(model)).toBe(3);
-  });
-});
-
-describe('a move from version 2 to version 3', () => {
-  it.each([
-    {
-      edit: 'shares an element',
-      before: featureComplete,
-      after: shared,
-      moves: true,
-    },
-    {
-      edit: 'unshares one',
-      before: shared,
-      after: featureComplete,
-      moves: false,
-    },
-    {
-      edit: 'keeps version 2',
-      before: featureComplete,
-      after: featureComplete,
-      moves: false,
-    },
-    { edit: 'keeps version 3', before: shared, after: drawnAway, moves: false },
-  ])('is made by an edit that $edit: $moves', ({ before, after, moves }) => {
-    expect(movesToSaerskrivenYamlVersion3(before, after)).toBe(moves);
   });
 });

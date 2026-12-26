@@ -8,7 +8,7 @@ import { categoryLabel } from '../ui/category-field.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
 import { FlagMarks, SeverityChip, StatusMark } from './threat-marks.js';
 import styles from './threat-panel.module.css';
-import { threatSummaryElements } from './threats.js';
+import { threatSummaryElements, threatTitle } from './threats.js';
 
 /** The accordion trigger names every element on the model panel and only other elements on an element panel. */
 export function ThreatSummary({
@@ -30,7 +30,7 @@ export function ThreatSummary({
     <>
       <span className={styles.number}>{threat.number}</span>{' '}
       <span className={styles.summary}>
-        <span className={styles.title}>{threat.title}</span>{' '}
+        <span className={styles.title}>{threatTitle(threat, t)}</span>{' '}
         <span className={styles.metadata}>
           <SeverityChip severity={threat.severity} />{' '}
           <StatusMark status={threat.status} />{' '}

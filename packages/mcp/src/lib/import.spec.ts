@@ -1,6 +1,6 @@
 import {
   divergenceKinds,
-  importModel,
+  readOrImport,
   readAnyFormat,
   type Divergence,
 } from '@saerskriven/formats';
@@ -76,7 +76,7 @@ describe('converting a foreign model', () => {
       join(tree.root, 'bom.json'),
     );
     const every = Result.getOrThrow(
-      importModel(readFileSync(testDataPath('tmbom/example.json'), 'utf8')),
+      readOrImport(readFileSync(testDataPath('tmbom/example.json'), 'utf8')),
     ).divergences;
     const answer = converted(tree.root, 'bom.json');
     const kinds = divergenceKinds(every, 'kinds');

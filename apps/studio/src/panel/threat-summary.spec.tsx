@@ -133,6 +133,12 @@ describe('ThreatSummary', () => {
     chooseLanguage('en-CA');
   });
 
+  it('calls a threat with no title by its number', () => {
+    const threat = recordedThreat(firstThreat);
+    showSummary({ ...threat, title: ' ' });
+    expect(named(`Threat ${threat.number}`)).not.toBeNull();
+  });
+
   it.each(locales)(
     'names an unlabelled flow as a phrase on both panels in %s',
     (locale) => {

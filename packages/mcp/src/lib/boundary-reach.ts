@@ -100,64 +100,37 @@ export function boundaryReachAcross(
   return reach;
 }
 
-/**
- * What the trust boundary `boundary` holds and what crosses it, drawn on
- * any of `diagrams` that draws it, with what the file lists for it: every
- * listed id where `listed` is `'everywhere'`, and only the ids those
- * diagrams draw where it is `'drawn'`. Undefined where no trust boundary of
- * the model carries that id.
- */
-export function reachOfBoundary(
-  model: Model,
-  boundary: ElementId,
-  diagrams: readonly Diagram[],
-  listed: 'everywhere' | 'drawn',
-): Pick<BoundaryReach, 'holds' | 'crosses'> | undefined {
-  if (
-    !model.elements.some(
-      ({ id, kind }) => id === boundary && kind === 'trust-boundary',
-    )
-  ) {
-    return undefined;
-  }
-  const drawn = boundaryReachAcross(
-    model,
-    diagrams.filter((diagram) => placementOn(diagram, boundary) !== undefined),
-  ).get(boundary);
-  const declared =
-    listed === 'everywhere' ? declaredReach(model).get(boundary) : undefined;
-  return {
-    holds: unique([...(drawn?.holds ?? []), ...(declared?.holds ?? [])]),
-    crosses: unique([...(drawn?.crosses ?? []), ...(declared?.crosses ?? [])]),
-  };
-}
+/** What a trust boundary holds and what crosses it, for an answer that does not say where. */
+export type Reach = Pick<BoundaryReach, 'holds' | 'crosses'>;
 
 /**
- * What every trust boundary of the model holds and what crosses it, drawn on
- * any of `diagrams` or listed in the file, keyed by the boundary's id.
+ * What the trust boundaries hold and what crosses them, for a call that reads
+ * `diagrams` and names `named` or no diagram at all, keyed by the boundary's
+ * id. A named diagram answers for what it draws alone. Otherwise every
+ * boundary of the model answers, with every id the file lists for it.
  */
-export function everyBoundaryReach(
+export function boundaryReachRead(
   model: Model,
   diagrams: readonly Diagram[],
-): ReadonlyMap<ElementId, Pick<BoundaryReach, 'holds' | 'crosses'>> {
+  named: string | undefined,
+): ReadonlyMap<ElementId, Reach> {
   const drawn = boundaryReachAcross(model, diagrams);
+  if (named !== undefined) {
+    return drawn;
+  }
   const listed = declaredReach(model);
   return new Map(
-    model.elements.flatMap((element) => {
-      if (element.kind !== 'trust-boundary') {
+    model.elements.flatMap(({ id, kind }) => {
+      if (kind !== 'trust-boundary') {
         return [];
       }
-      const seen = drawn.get(element.id);
-      const declared = listed.get(element.id);
+      const reaches = [drawn.get(id), listed.get(id)];
       return [
         [
-          element.id,
+          id,
           {
-            holds: unique([...(seen?.holds ?? []), ...(declared?.holds ?? [])]),
-            crosses: unique([
-              ...(seen?.crosses ?? []),
-              ...(declared?.crosses ?? []),
-            ]),
+            holds: unique(reaches.flatMap((reach) => reach?.holds ?? [])),
+            crosses: unique(reaches.flatMap((reach) => reach?.crosses ?? [])),
           },
         ] as const,
       ];
@@ -165,13 +138,22 @@ export function everyBoundaryReach(
   );
 }
 
-type Listed = {
-  readonly holds: readonly ElementId[];
-  readonly crosses: readonly ElementId[];
-};
+/** {@link boundaryReachRead} for one trust boundary, laying out only the diagrams that draw it. */
+export function reachOfBoundary(
+  model: Model,
+  boundary: ElementId,
+  diagrams: readonly Diagram[],
+  named: string | undefined,
+): Reach | undefined {
+  return boundaryReachRead(
+    model,
+    diagrams.filter((diagram) => placementOn(diagram, boundary) !== undefined),
+    named,
+  ).get(boundary);
+}
 
-function declaredReach(model: Model): ReadonlyMap<ElementId, Listed> {
-  const reach = new Map<ElementId, Listed>();
+function declaredReach(model: Model): ReadonlyMap<ElementId, Reach> {
+  const reach = new Map<ElementId, Reach>();
   for (const element of model.elements) {
     if (element.kind === 'trust-boundary') {
       const held = reach.get(element.id);

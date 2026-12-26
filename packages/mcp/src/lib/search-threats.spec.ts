@@ -1,3 +1,4 @@
+import { editableModel } from './edit.fixtures.js';
 import { elementId } from '@saerskriven/model/fixtures';
 import { smallYaml } from '../fixtures.js';
 import { largeModelWorkspace } from './large-model.fixtures.js';
@@ -220,6 +221,22 @@ describe('a Threat Dragon threat found by the text of its mitigation', () => {
     expect(
       content?.type === 'text' ? content.text.split('\n')[0] : undefined,
     ).toBe(dataNotInstructions);
+  });
+});
+
+describe('a threat found by its id or the text of an assumption it rests on', () => {
+  const [threat] = editableModel.threats;
+  const [assumption] = editableModel.assumptions;
+
+  it.each([
+    ['its id', threat.id.toUpperCase()],
+    ['the text of a linked assumption', assumption.prose],
+  ])('matches through %s', (_, query) => {
+    expect(
+      answerOf(
+        searchThreats(everyRecordTree(), { query, response_format: 'concise' }),
+      ).threats.map(({ id }) => id),
+    ).toEqual([threat.id]);
   });
 });
 

@@ -157,6 +157,22 @@ describe('registerDocument', () => {
     });
   });
 
+  it('calls a threat with no title by its number, in the overview and in its heading', () => {
+    const { children } = registerDocument(
+      modelFrom({ threats: [threatOf({ number: 3, title: ' ' })] }),
+      'en-CA',
+    );
+    const [, row] = children.flatMap((node) =>
+      node.type === 'table' ? node.children : [],
+    );
+    expect(textOf(row.children[1].children)).toBe('Threat 3');
+    expect(
+      children.flatMap((node) =>
+        node.type === 'heading' ? [textOf(node.children)] : [],
+      ),
+    ).toContain('Threat 3');
+  });
+
   describe("a threat's flags", () => {
     it('carries a badge for each flag the model derives, and none where there is none', () => {
       const model = modelFrom({

@@ -13,6 +13,7 @@ import {
   type Model,
 } from '@saerskriven/model';
 import { exportText, type ExportText } from '../messages/catalogues.js';
+import { nameOfElement } from './element-names.js';
 import { headingText } from './markdown-nodes.js';
 import { mermaidGroups } from './mermaid-groups.js';
 
@@ -32,10 +33,6 @@ type Drawing = {
 };
 
 type NodeElement = Exclude<DrawnElement, { kind: 'flow' | 'trust-boundary' }>;
-
-type Named = Pick<Element, 'id' | 'kind' | 'name' | 'outOfScope'> & {
-  readonly text?: string;
-};
 
 /**
  * One diagram's Mermaid source and structural notes, without Markdown
@@ -69,7 +66,7 @@ export function mermaidDiagram(
     const caption =
       isEmptyName(element.name) && !element.outOfScope
         ? ''
-        : `|"${label(element, drawing.messages)}"|`;
+        : `|"${label(element, drawing)}"|`;
     drawing.lines.push(`${source} ${arrow}${caption} ${target}`);
   }
   return {
@@ -82,7 +79,7 @@ export function mermaidDiagram(
               (element) =>
                 element.kind === 'trust-boundary' && !groups.has(element.id),
             )
-            .map(name),
+            .map(({ id }) => name(id, drawing)),
         ),
       ],
       references: [...new Set(drawing.references.values())],
@@ -108,7 +105,7 @@ function writeNodes(
       const members = groups.get(item.id);
       if (members !== undefined) {
         drawing.lines.push(
-          `subgraph ${identifier(item.id, drawing)}["${label(item, drawing.messages)}"]`,
+          `subgraph ${identifier(item.id, drawing)}["${label(item, drawing)}"]`,
         );
         stack.push('end');
         for (const member of reversed(members)) {
@@ -130,8 +127,8 @@ function identifier(id: ElementId, { identifiers }: Drawing): string {
   return generated;
 }
 
-function name(element: Named): string {
-  return isEmptyName(element.name) ? element.id : headingText(element.name);
+function name(id: ElementId, { everywhere, messages }: Drawing): string {
+  return headingText(nameOfElement(id, everywhere, messages));
 }
 
 function escaped(value: string): string {
@@ -142,14 +139,12 @@ function escaped(value: string): string {
   ).join('');
 }
 
-function label(element: Named, messages: ExportText): string {
-  const value =
-    element.kind === 'text'
-      ? `${name(element)}: ${element.text ?? ''}`
-      : name(element);
+function label(element: DrawnElement, drawing: Drawing): string {
+  const called = name(element.id, drawing);
+  const value = element.kind === 'text' ? `${called}: ${element.text}` : called;
   return escaped(
     element.outOfScope
-      ? messages.t('register.diagram-out-of-scope', { label: value })
+      ? drawing.messages.t('register.diagram-out-of-scope', { label: value })
       : value,
   );
 }
@@ -163,7 +158,7 @@ const shapes = {
 
 function node(element: NodeElement, drawing: Drawing): string {
   const id = identifier(element.id, drawing);
-  const value = label(element, drawing.messages);
+  const value = label(element, drawing);
   const prefix =
     element.kind === 'text'
       ? `${escaped(drawing.messages.t('register.diagram-note'))}: `
@@ -193,10 +188,9 @@ function endpoint(
     drawn.kind !== 'trust-boundary'
   )
     return identifier(end.element, drawing);
-  const element = drawing.everywhere.get(end.element);
   const id = `ref_${identifier(end.element, drawing)}`;
   if (!drawing.references.has(end.element)) {
-    const value = element === undefined ? end.element : name(element);
+    const value = name(end.element, drawing);
     drawing.references.set(end.element, value);
     drawing.lines.push(
       `${id}["${escaped(drawing.messages.t('register.diagram-reference', { label: value }))}"]`,

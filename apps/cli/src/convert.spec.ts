@@ -1,7 +1,7 @@
 import {
   divergenceKinds,
   divergenceLines,
-  importModel,
+  readOrImport,
   readAnyFormat,
   readLimits,
   saerskrivenYamlCodec,
@@ -214,7 +214,7 @@ describe('convert', () => {
   it('reports a conversion by kind, and one line per entry where the full report is asked for', () => {
     const file = testDataPath('tmbom/example.json');
     const every = Result.getOrThrow(
-      importModel(readFileSync(file, 'utf8')),
+      readOrImport(readFileSync(file, 'utf8')),
     ).divergences;
     const heading =
       'warning: the file and the model do not correspond exactly.';

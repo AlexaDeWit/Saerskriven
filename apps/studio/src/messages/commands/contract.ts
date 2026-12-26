@@ -177,6 +177,5 @@ export const commandMessages = {
   'either-chord': text({ first: 'text', second: 'text' }),
   'shortcut-named': text({ label: 'text', keys: 'text' }),
   'shortcut-summary': text({ label: 'text', keys: 'text', when: 'text' }),
-  'button-shortcut': text({ chord: 'text' }),
   'icon-description': text({ description: 'text', chord: 'text' }),
 } as const;

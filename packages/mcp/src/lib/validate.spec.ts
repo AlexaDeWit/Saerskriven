@@ -1,4 +1,4 @@
-import { importModel, renderReadFailure } from '@saerskriven/formats';
+import { readOrImport, renderReadFailure } from '@saerskriven/formats';
 import { testDataPath } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { readFileSync } from 'node:fs';
@@ -39,7 +39,7 @@ describe('what the divergences report gives', () => {
   it('lists what an import of an OTM file would report, and says only the import reads it', () => {
     const file = 'test-data/otm/example.json';
     const every = Result.getOrThrow(
-      importModel(readFileSync(testDataPath('otm/example.json'), 'utf8')),
+      readOrImport(readFileSync(testDataPath('otm/example.json'), 'utf8')),
     ).divergences;
     const checked = answerOf(validate(rootWorkspace(), { file }));
 
@@ -53,7 +53,7 @@ describe('what the divergences report gives', () => {
   it('refuses a TM-BOM file its import refuses, with the reason the import gives', () => {
     const file = 'test-data/tmbom/vault-invalid-zones.json';
     const reason = Result.match(
-      importModel(
+      readOrImport(
         readFileSync(testDataPath('tmbom/vault-invalid-zones.json'), 'utf8'),
       ),
       { onFailure: renderReadFailure, onSuccess: () => [] },

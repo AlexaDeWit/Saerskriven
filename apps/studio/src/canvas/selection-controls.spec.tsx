@@ -479,10 +479,10 @@ describe('SelectionControls', () => {
 
   describe('on an end drawn away from an element of another diagram', () => {
     const charge = parsedElementId('charge');
-    const onOverview = (): void => {
+    const onOverview = (model = sharedModel): void => {
       modelStore.setState(
         {
-          ...initialState(sharedModel),
+          ...initialState(model),
           activeDiagram: diagramId('overview'),
           selection: [charge],
         },
@@ -509,6 +509,21 @@ describe('SelectionControls', () => {
       ).toMatchObject({
         target: { kind: 'away', element: 'card-vault', position: { x: 700 } },
       });
+    });
+
+    it('names that element by its kind beside its id where it has no name', () => {
+      onOverview({
+        ...sharedModel,
+        elements: sharedModel.elements.map((element) =>
+          element.id === 'card-vault' ? { ...element, name: '' } : element,
+        ),
+      });
+      opened('reconnect-target');
+      expect(
+        screen.getByRole('option', {
+          name: 'the store (card-vault) on another diagram',
+        }),
+      ).toBeDefined();
     });
 
     it('frees the end on Free point', () => {
@@ -660,6 +675,29 @@ describe('FlowEndpointCommands', () => {
     runRegistered('reconnect-target');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(modelStore.getState().past).toEqual([base]);
+  });
+
+  it('offers an element with no name by its kind beside its id, not by its id alone', () => {
+    const unnamed = redrawn(canvasModel, (element) =>
+      element.id === actorElement ? { ...element, name: '' } : element,
+    );
+    modelStore.setState(
+      { ...initialState(unnamed), selection: [requestFlow] },
+      true,
+    );
+    render(
+      <>
+        <SelectionControls panelCover={0} />
+        <FlowEndpointCommands />
+      </>,
+      { wrapper: ReactFlowProvider },
+    );
+    runRegistered('reconnect-source');
+    expect(
+      screen.getByRole<HTMLOptionElement>('option', {
+        name: `the actor (${actorElement})`,
+      }).value,
+    ).toBe(actorElement);
   });
 
   it('draws its four commands as icons named by their full labels', () => {

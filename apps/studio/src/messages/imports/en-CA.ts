@@ -2,8 +2,6 @@ import { catalogue } from '@saerskriven/i18n';
 import { importMessages } from './contract.js';
 
 export const importsEnCA = catalogue(importMessages)('en-CA')({
-  'import-format-unnamed':
-    'an import needs an OTM version stamp or a TM-BOM schema URI (supported versions: OTM {otm}, TM-BOM {tmbom})',
   'otm-parent-not-single': 'a parent names exactly one trust zone or component',
   'duplicate-identifier': 'the identifier "{id}" is used twice',
   'source-component-unknown':

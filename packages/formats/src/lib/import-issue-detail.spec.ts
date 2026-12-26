@@ -9,13 +9,6 @@ import {
 
 const samples: readonly (readonly [ImportIssueDetail, string])[] = [
   [
-    {
-      code: 'import-format-unnamed',
-      parameters: { otm: ['0.2.0'], tmbom: ['1.0.1', '1.0.2'] },
-    },
-    'import requires an OTM 0.2.0 version stamp or a TM-BOM 1.0.1 or 1.0.2 schema URI',
-  ],
-  [
     { code: 'otm-parent-not-single' },
     'a parent names exactly one trust zone or component',
   ],

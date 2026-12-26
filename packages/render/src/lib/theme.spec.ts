@@ -185,6 +185,29 @@ describe('consumer themes', () => {
 });
 
 describe('themed PDF compilation', () => {
+  it.each([0, 1, 3])(
+    "keeps an outlined badge's border of %d points clear of its words",
+    (borderWidth) => {
+      const { typst } = renderTypst(
+        badgedModel,
+        'en-CA',
+        readThemeOverrides({ badges: { style: 'outline', borderWidth } }).theme,
+      );
+      const inside = /saer-badge\(label, tone\) = .*y: 0\.3em \+ ([\d.]+)pt/u;
+      expect(Number(inside.exec(typst)?.[1])).toBe(borderWidth / 2);
+      const reach = `(0.3em + ${String(borderWidth)}pt)`;
+      for (const room of [
+        `saer-lead(lead) = block(sticky: true, below: 0.5em + ${reach}`,
+        `set par(leading: 0.4em + ${reach})`,
+        `set par(leading: 0.1em + 2 * ${reach})`,
+        `#set table(inset: (x: 5pt, y: 3pt + ${reach})`,
+        `#set par(spacing: 1.2em + ${String(borderWidth / 2)}pt)`,
+      ]) {
+        expect(typst).toContain(room);
+      }
+    },
+  );
+
   it.each(['filled', 'outline'] as const)(
     'typesets %s badges and embedded drawings',
     async (style) => {

@@ -21,6 +21,7 @@ export const registerMessages = {
   untitled: text(),
   titled: text({ title: 'text' }),
   threat: text({ number: 'text', title: 'text' }),
+  'untitled-threat': text({ number: 'text' }),
   number: text(),
   title: text(),
   elements: text(),

@@ -1,18 +1,15 @@
-import { ReadFailure } from './codec.js';
+import type { ReadFailure } from './codec.js';
+import type { DetectionFailure } from './detect.js';
 import type { WireIssue } from './import-issue-detail.js';
 
 /**
- * The issues a failure carries, none for a bound, a syntax error or a later
- * format version.
+ * The issues a failure carries, none for a bound, a syntax error, a later
+ * format version or a text no format claims.
  */
-export function readFailureIssues(failure: ReadFailure): readonly WireIssue[] {
-  return ReadFailure.$match(failure, {
-    ExceededReadLimit: () => [],
-    MalformedText: () => [],
-    LaterFormatVersion: () => [],
-    InvalidWireDocument: ({ issues }) => issues,
-    InvalidModel: ({ issues }) => issues,
-  });
+export function readFailureIssues(
+  failure: ReadFailure | DetectionFailure,
+): readonly WireIssue[] {
+  return 'issues' in failure ? failure.issues : [];
 }
 
 /**

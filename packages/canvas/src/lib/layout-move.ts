@@ -12,7 +12,7 @@ import {
   flowLabelPlacementsDuringMove,
   movedFlowLabel,
 } from './flow-labels.js';
-import { sameCoordinate, shiftedBy } from './geometry.js';
+import { sameCoordinate, samePoint, shiftedBy } from './geometry.js';
 import type { SideSpread } from './flow-spread.js';
 import {
   nodeBoxesOf,
@@ -316,10 +316,6 @@ function sameFlowLabel(
       samePoint({ x: box.minX, y: box.minY }, { x: held.minX, y: held.minY }),
     )
   );
-}
-
-function samePoint(one: Point, other: Point): boolean {
-  return sameCoordinate(one.x, other.x) && sameCoordinate(one.y, other.y);
 }
 
 function sameWhereHeld<T>(

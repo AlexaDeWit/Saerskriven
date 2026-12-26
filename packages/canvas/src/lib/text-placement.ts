@@ -2,7 +2,7 @@ import type { Point, Size } from '@saerskriven/model';
 import { boxOfPoints, segmentsOfPolyline, shiftedBy } from './geometry.js';
 import type { TextAnchor } from './labels.js';
 import type { CanvasNode } from './layout.js';
-import { boxCollisions, elementSolids, type Solids } from './obstacles.js';
+import { boxMeetsAny, elementSolids, type Solids } from './obstacles.js';
 import { sampledCurve } from './paths.js';
 import { wrappedTextStyles, type WrappedTextStyle } from './stylesheet.js';
 import {
@@ -283,7 +283,7 @@ function nameMeetsAny(
   obstacles: Solids,
 ): boolean {
   const box = boxOfPoints(placedTextCorners({ ...node, nameSide: side }));
-  return box !== undefined && boxCollisions(box, obstacles) > 0;
+  return box !== undefined && boxMeetsAny(box, obstacles);
 }
 
 function withOwnCurve(node: BoundaryCurve, solids: Solids): Solids {

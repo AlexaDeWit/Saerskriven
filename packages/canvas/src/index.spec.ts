@@ -10,7 +10,6 @@ describe('the package barrel', () => {
       'isBoundary',
       'drawnBounds',
       'selectedBadgeAnchor',
-      'resizeFrameReach',
       'CoarsePointer',
       'flowLabelFollows',
       'flowWithFollowedLabel',

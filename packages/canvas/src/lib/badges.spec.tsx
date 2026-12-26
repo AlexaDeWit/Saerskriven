@@ -30,7 +30,7 @@ import {
   nodeNamed,
   specMarks,
 } from './canvas.fixtures.js';
-import { resizeFrameReach, zoomedOutScale } from './resize-frame.js';
+import { frameReachAt, zoomedOutScale } from './resize-frame.js';
 import { canvasClassNames, severityToneClass } from './stylesheet.js';
 import {
   badgeRadius,
@@ -93,6 +93,12 @@ const countOffsets = [
     ),
   ),
 ].map((found) => Number(found[1] ?? '0'));
+
+const markOffset = Number(
+  new RegExp(`class="${canvasClassNames.badgeMark}" y="(-?[\\d.]+)"`, 'u').exec(
+    stacked,
+  )?.[1],
+);
 
 const clearanceInsideRing = (
   radius: number,
@@ -333,7 +339,7 @@ describe('selectedBadgeAnchor', () => {
         const ring = strokeWidths.badgeRing / 2;
         const drawn = badgeBox(at, node.badge);
         const clearance =
-          drawn.minX - ring - (node.size.width + resizeFrameReach(view));
+          drawn.minX - ring - (node.size.width + frameReachAt(1, coarse));
 
         expect(badgeStepsOut(node)).toBe(true);
         expect(at.x - node.size.width).toBe(-at.y);
@@ -350,7 +356,7 @@ describe('selectedBadgeAnchor', () => {
       const onScreen = (zoom: number): number =>
         (selectedBadgeAnchor(node, { zoom, coarse }).x -
           node.size.width -
-          resizeFrameReach({ zoom, coarse })) *
+          frameReachAt(zoomedOutScale(zoom), coarse)) *
         Math.min(zoom, 1);
 
       expect(onScreen(0.5)).toBeCloseTo(onScreen(1));
@@ -427,6 +433,15 @@ describe('the ring a badge cuts itself out with', () => {
         '12',
       ),
     ).toBeGreaterThan(0);
+  });
+
+  it('leaves the widest and tallest severity letter a unit clear of the ring, as the studio letters it', () => {
+    const capHeight = 0.73 * canvasType.badgeMark;
+    const widest = 0.9 * canvasType.badgeMark;
+    const corner = Math.hypot(widest / 2, markOffset + capHeight / 2);
+    expect(
+      badgeRadius.primary - strokeWidths.badgeRing / 2 - corner,
+    ).toBeGreaterThanOrEqual(1);
   });
 });
 

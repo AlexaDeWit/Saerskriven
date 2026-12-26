@@ -235,7 +235,7 @@ describe('record field names', () => {
 });
 
 describe('recordLabel', () => {
-  it('is the title, else the first line of text, else the id', () => {
+  it('is the title, else the first line of text that is not blank, else the id', () => {
     expect(recordLabel(mitigation)).toBe(mitigation.title);
     expect(recordLabel({ ...mitigation, title: '', prose: 'One\nTwo' })).toBe(
       'One',
@@ -243,6 +243,9 @@ describe('recordLabel', () => {
     expect(
       recordLabel({ ...mitigation, title: '   ', prose: 'One\nTwo' }),
     ).toBe('One');
+    expect(
+      recordLabel({ ...mitigation, title: '', prose: '\n \nTwo\nThree' }),
+    ).toBe('Two');
     expect(recordLabel({ ...mitigation, title: '', prose: '' })).toBe(
       mitigation.id,
     );

@@ -1,5 +1,5 @@
 import {
-  isEmptyName,
+  elementsById,
   pointSchema,
   sides,
   storedNumber,
@@ -7,6 +7,8 @@ import {
   type Side,
 } from '@saerskriven/model';
 import { useState, type FormEvent } from 'react';
+import { distinctTexts } from '../panel/distinct-labels.js';
+import { labelledElement } from '../panel/threats.js';
 import { Action } from '../store/actions.js';
 import { activeDiagramId, selectedElementRecord } from '../store/selectors.js';
 import type { State } from '../store/state.js';
@@ -19,6 +21,7 @@ import { currentLayout } from './layout.js';
 import { sideMessages } from '../messages/enum-labels.js';
 import { commandDecimals, mostTypedDecimals } from './stored-decimals.js';
 import { useTranslator } from '../messages/locale.js';
+import { optionName } from '../ui/option-text.js';
 import styles from './selection-controls.module.css';
 
 const freePoint = '';
@@ -45,6 +48,7 @@ export function EndpointEditor({
   const flow = element?.kind === 'flow' ? element : undefined;
   const other = side === 'source' ? flow?.target : flow?.source;
   const layout = currentLayout(state);
+  const elements = elementsById(state.present.elements);
   const options = flowEnds(layout).filter(
     (node) => other?.kind !== 'attached' || node.id !== other.element,
   );
@@ -64,8 +68,6 @@ export function EndpointEditor({
   );
   const edge = layout.edges.find((candidate) => candidate.id === flow?.id);
   const drawn = side === 'source' ? edge?.source : edge?.target;
-  const awayName = (side === 'source' ? edge?.sourceAway : edge?.targetAway)
-    ?.name;
   const positioned = target === freePoint || target === away;
   const drawnAt =
     previous === undefined || previous.kind === 'attached'
@@ -78,6 +80,13 @@ export function EndpointEditor({
   const [refused, setRefused] = useState(false);
   const { t } = useTranslator();
   const end = t(side === 'source' ? 'tools.source' : 'tools.target');
+  const offered = (ids: readonly ElementId[]) =>
+    distinctTexts(
+      ids.flatMap((id) => {
+        const known = elements.get(id);
+        return known === undefined ? [] : [labelledElement(known, elements, t)];
+      }),
+    ).map(([{ id }, text]) => ({ id, name: optionName(text) }));
   const commit = (event: FormEvent) => {
     event.preventDefault();
     const diagramId = activeDiagramId(state);
@@ -155,14 +164,14 @@ export function EndpointEditor({
               }}
             >
               <option value={freePoint}>{t('tools.free-position')}</option>
-              {away === undefined ? null : (
-                <option value={away}>
-                  {t('tools.away-end', { name: awayName ?? away })}
+              {offered(away === undefined ? [] : [away]).map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {t('tools.away-end', { name })}
                 </option>
-              )}
-              {options.map((node) => (
-                <option key={node.id} value={node.id}>
-                  {isEmptyName(node.name) ? node.id : node.name}
+              ))}
+              {offered(options.map(({ id }) => id)).map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>

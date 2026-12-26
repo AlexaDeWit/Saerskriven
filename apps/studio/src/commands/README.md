@@ -19,7 +19,7 @@ the in-app shortcut reference this directory renders.
 | `binding.tsx`             | The document-level key listener, who owns a key press, and the `CommandSurface` context                          |
 | `situations.ts`           | The situations the reference lists keys by, the one a selection puts a person in, and what to select for another |
 | `contextual-shortcuts.ts` | Keys that act only inside one control, such as bend and resize keys, with their matchers and descriptions        |
-| `command-button.tsx`      | `CommandButton` and `IconCommandButton`                                                                          |
+| `command-button.tsx`      | `IconCommandButton`, a control that is a glyph                                                                   |
 | `shortcut-reference.tsx`  | The non-modal shortcut reference panel                                                                           |
 
 ## What a command is
@@ -28,8 +28,8 @@ the in-app shortcut reference this directory renders.
 and `commandFor` finds the one command whose chord matches a key event. Each
 entry carries:
 
-- **The label**, a message id of the `commands` section, which is what a menu,
-  a toolbox tooltip or a bare `CommandButton` says once a renderer resolves it
+- **The label**, a message id of the `commands` section, which is what a menu
+  or a toolbox tooltip says once a renderer resolves it
   ([the messages](../messages/README.md)). The table stores no text, so a
   label is never fixed in the language of module load. A label that names a
   distance or a diagram carries that value beside its id.
@@ -80,10 +80,7 @@ binding from it, and stays in those key values in every language. The spelling
 a person reads is in the active locale: a named key and a modifier word come
 from the `commands` catalogue section (fr-CA `Ctrl+Maj+S`, sv `Ctrl+Skift+S`),
 following the [key names in the glossary](../../../../packages/render/src/messages/GLOSSARY.md#key-names),
-and one name serves the eye and the screen reader alike. That spelling is the
-tooltip and the control's accessible description, which `CommandButton`
-renders beside the button rather than inside it: inside, the accessible name
-of Save would read "Save Ctrl+S".
+and one name serves the eye and the screen reader alike.
 A menu item draws the chord beside its label, where a native menu draws it,
 and hides it from assistive technology, which reads `aria-keyshortcuts`
 instead.
@@ -98,11 +95,10 @@ such a chord today. `+` for Add bend accepts
 either Shift state, because layouts differ in how they produce it, while Ctrl
 or Command with it keeps its zoom binding.
 
-`IconCommandButton` is the same control drawn as a glyph. The registry's label
-becomes the accessible name, and the label with its chord is a Radix tooltip
-rather than the `title` attribute its worded sibling holds, because `title` is
-shown to a pointer alone and an icon has to say what it is to a keyboard as
-well. The tooltip renders in place rather than through a portal, so it stays in
+`IconCommandButton` draws a command as a glyph. The registry's label becomes
+the accessible name, and the label with its chord is a Radix tooltip rather
+than a `title`, because `title` is shown to a pointer alone and an icon has to
+say what it is to a keyboard as well. The tooltip renders in place rather than through a portal, so it stays in
 whichever landmark the control sits in. The zoom cluster, the toolbox, the
 accent bar and the selection cards draw their commands this way. A command
 with no chord, as each accent command is, shows its label alone. The burger menu's button is a
@@ -156,9 +152,9 @@ list those keys.
 
 ## Rules for changes
 
-- Render a command through `CommandButton`, or `IconCommandButton` where the
-  control is a glyph, or read `commandById` for a surface that draws its own
-  control, as `../files/menu.tsx` does. Never hold a label or a chord beside a
+- Render a command through `IconCommandButton` where the control is a glyph, or
+  read `commandById` for a surface that draws its own control, as
+  `../files/menu.tsx` does. Never hold a label or a chord beside a
   control: the menu, the toolbox, the panel and the zoom cluster read both from
   here.
 - Add a command's words to the `commands` catalogue section in all three

@@ -178,12 +178,7 @@ function structureOf(
   const reached = (boundary: ElementId | undefined) =>
     boundary === undefined
       ? undefined
-      : reachOfBoundary(
-          model,
-          boundary,
-          diagrams,
-          args.diagram === undefined ? 'everywhere' : 'drawn',
-        );
+      : reachOfBoundary(model, boundary, diagrams, args.diagram);
   const within = reached(args.within);
   const crosses = reached(args.crosses);
   return {

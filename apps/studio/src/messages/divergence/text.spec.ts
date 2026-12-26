@@ -1,6 +1,6 @@
 import {
   divergenceDetailSchema,
-  importModel,
+  readOrImport,
   importedId,
   threatDragonCodec,
   type Divergence,
@@ -842,7 +842,7 @@ const twoOccurrences = JSON.stringify({
 });
 
 describe('the lines a real OTM import reports', () => {
-  const read = Result.getOrThrow(importModel(twoOccurrences));
+  const read = Result.getOrThrow(readOrImport(twoOccurrences));
   const lines = shownLines(read.divergences, read.model);
   const threatNamed = (title: string, state: string) => {
     const threat = read.model.threats.find(

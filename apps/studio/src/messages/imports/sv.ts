@@ -2,8 +2,6 @@ import { catalogue } from '@saerskriven/i18n';
 import { importMessages } from './contract.js';
 
 export const importsSv = catalogue(importMessages)('sv')({
-  'import-format-unnamed':
-    'en import kräver en OTM-version eller en TM-BOM-schemaadress (versioner som stöds: OTM {otm}, TM-BOM {tmbom})',
   'otm-parent-not-single':
     'ett överordnat element namnger exakt en förtroendezon eller en komponent',
   'duplicate-identifier': 'identifieraren ”{id}” används två gånger',
