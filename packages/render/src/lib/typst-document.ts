@@ -20,13 +20,9 @@ const softBreaks = /\r?\n/gu;
 
 const badgeReach = 1;
 
+const outlineReach = '0.3em';
+
 const longestDestination = 8000;
-
-const leadDefinition =
-  '#let saer-lead(lead) = block(sticky: true, below: 0.8em, lead)';
-
-const factsDefinition =
-  '#let saer-facts(facts) = layout(area => block(breakable: measure(facts, width: area.width).height > area.height, facts))';
 
 const textLanguage = {
   'en-CA': [],
@@ -80,13 +76,16 @@ function preamble(model: Model, locale: Locale, theme: RenderTheme): string {
     `#set text(font: ${literal(theme.fonts.body)}, size: 10pt, fill: rgb(${literal(theme.colours.text)}))`,
     ...textLanguage[locale],
     `#show raw: set text(font: ${literal(theme.fonts.code)}, size: 9pt)`,
-    `#set table(inset: 5pt, stroke: ${hairline(theme)})`,
+    `#set table(inset: ${tableInset(theme)}, stroke: ${hairline(theme)})`,
     `#set line(stroke: ${hairline(theme)})`,
     '#set list(marker: ([•], [–]))',
     '#show link: underline',
+    ...(theme.badges.style === 'outline'
+      ? [`#set par(spacing: 1.2em + ${String(theme.badges.borderWidth / 2)}pt)`]
+      : []),
     badgeDefinition(theme),
-    leadDefinition,
-    factsDefinition,
+    leadDefinition(theme),
+    factsDefinition(theme),
     '#show table: set text(size: 8pt)',
   ].join('\n');
 }
@@ -261,13 +260,44 @@ function escapeOf(character: string): string {
 }
 
 function badgeDefinition(theme: RenderTheme): string {
-  const fill = theme.badges.style === 'outline' ? 'none' : 'tone';
+  const beyond = badgeBeyond(theme);
   const lettering =
-    theme.badges.text === 'auto' && theme.badges.style === 'outline'
+    theme.badges.text === 'auto' && beyond !== undefined
       ? 'tone'
       : `rgb(${literal(badgeTextColour(theme, theme.colours.text))})`;
   const ring = theme.badges.borderWidth / 2;
-  return `#let saer-badge(label, tone) = box(inset: (x: ${String(3 + ring)}pt), outset: (x: ${String(-ring)}pt, y: ${String(badgeReach)}pt), radius: 2pt, fill: ${fill}, stroke: (paint: tone, thickness: ${String(theme.badges.borderWidth)}pt), text(fill: ${lettering}, label))`;
+  const reach =
+    beyond === undefined
+      ? `${String(badgeReach)}pt`
+      : `${outlineReach} + ${String(ring)}pt`;
+  return `#let saer-badge(label, tone) = box(inset: (x: ${String(3 + ring)}pt), outset: (x: ${String(-ring)}pt, y: ${reach}), radius: 2pt, fill: ${beyond === undefined ? 'tone' : 'none'}, stroke: (paint: tone, thickness: ${String(theme.badges.borderWidth)}pt), text(fill: ${lettering}, label))`;
+}
+
+function badgeBeyond(theme: RenderTheme): string | undefined {
+  return theme.badges.style === 'outline'
+    ? `(${outlineReach} + ${String(theme.badges.borderWidth)}pt)`
+    : undefined;
+}
+
+function leadDefinition(theme: RenderTheme): string {
+  const beyond = badgeBeyond(theme);
+  return beyond === undefined
+    ? '#let saer-lead(lead) = block(sticky: true, below: 0.8em, lead)'
+    : `#let saer-lead(lead) = block(sticky: true, below: 0.5em + ${beyond}, { set par(leading: 0.4em + ${beyond}); lead })`;
+}
+
+function factsDefinition(theme: RenderTheme): string {
+  const beyond = badgeBeyond(theme);
+  const facts =
+    beyond === undefined
+      ? 'facts'
+      : `{ set par(leading: 0.1em + 2 * ${beyond}); facts }`;
+  return `#let saer-facts(facts) = layout(area => block(breakable: measure(${facts}, width: area.width).height > area.height, ${facts}))`;
+}
+
+function tableInset(theme: RenderTheme): string {
+  const beyond = badgeBeyond(theme);
+  return beyond === undefined ? '5pt' : `(x: 5pt, y: 3pt + ${beyond})`;
 }
 
 function hairline(theme: RenderTheme): string {
