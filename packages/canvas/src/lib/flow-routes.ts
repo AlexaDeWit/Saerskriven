@@ -1,6 +1,6 @@
 import {
   geometryLimits,
-  storedNumber,
+  storedPoint,
   type Diagram,
   type ElementId,
   type FlowRoute,
@@ -8,7 +8,22 @@ import {
   type Point,
   type Side,
 } from '@saerskriven/model';
+import {
+  boxesCrossed,
+  boxIndexOf,
+  nearby,
+  nearestFirst,
+  type BoxIndex,
+  type IndexedBox,
+} from './box-index.js';
+import { routeClearance, spreadCorridors } from './corridor-spread.js';
 import { flowEndSpacing, pointOnSide, sideSlots } from './flow-spread.js';
+import {
+  coordinateTolerance,
+  samePoint,
+  turningPoints,
+  type Box,
+} from './geometry.js';
 import { centreOf, nodeBoxesOf, type NodeBox } from './handles.js';
 import {
   laidOutFlows,
@@ -198,8 +213,6 @@ const sidesShare = 1 / 4;
 
 const searchSpread = 4;
 
-const routeClearance = flowEndSpacing;
-
 const guideReach = flowEndSpacing * 10;
 
 const bendCost = 24;
@@ -213,18 +226,6 @@ const clearanceWeight = 4;
 const boxWeight = 60;
 
 const fullSideCost = 400;
-
-const nudgeMargin = flowEndSpacing / 2;
-
-const nudgeRounds = 4;
-
-type Rect = {
-  readonly id: ElementId;
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-};
 
 type BoxEnd = {
   readonly kind: 'box';
@@ -250,254 +251,13 @@ type HeldEnd = {
 };
 
 type Scene = {
-  readonly rects: readonly Rect[];
+  readonly rects: readonly IndexedBox[];
   readonly jobs: readonly Job[];
   readonly held: ReadonlyMap<string, readonly HeldEnd[]>;
   readonly xSeeds: readonly Seed[];
   readonly ySeeds: readonly Seed[];
-  readonly index: RectIndex;
+  readonly index: BoxIndex;
 };
-
-type RectIndex<Kept extends Rect = Rect> = {
-  readonly rects: readonly Kept[];
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly cellWidth: number;
-  readonly cellHeight: number;
-  readonly columns: number;
-  readonly rows: number;
-  readonly starts: Int32Array;
-  readonly members: Int32Array;
-  readonly seen: Uint32Array;
-  visit: number;
-};
-
-const cellShare = 8;
-
-function indexOf<Kept extends Rect>(rects: readonly Kept[]): RectIndex<Kept> {
-  let left = Number.POSITIVE_INFINITY;
-  let top = Number.POSITIVE_INFINITY;
-  let right = Number.NEGATIVE_INFINITY;
-  let bottom = Number.NEGATIVE_INFINITY;
-  for (const rect of rects) {
-    left = Math.min(left, rect.minX);
-    top = Math.min(top, rect.minY);
-    right = Math.max(right, rect.maxX);
-    bottom = Math.max(bottom, rect.maxY);
-  }
-  if (rects.length === 0) {
-    left = 0;
-    top = 0;
-    right = 0;
-    bottom = 0;
-  }
-  const width = Math.max(right - left, 1);
-  const height = Math.max(bottom - top, 1);
-  const count = Math.max(rects.length, 1);
-  let columns = Math.min(
-    Math.max(Math.round(Math.sqrt((count * width) / height)), 1),
-    count,
-  );
-  let rows = Math.min(Math.max(Math.round(count / columns), 1), count);
-  for (;;) {
-    let total = 0;
-    let across = 0;
-    let down = 0;
-    for (const rect of rects) {
-      const spanned =
-        cellOf(rect.maxX, left, width / columns, columns) -
-        cellOf(rect.minX, left, width / columns, columns) +
-        1;
-      const stacked =
-        cellOf(rect.maxY, top, height / rows, rows) -
-        cellOf(rect.minY, top, height / rows, rows) +
-        1;
-      total += spanned * stacked;
-      across += spanned;
-      down += stacked;
-    }
-    if (total <= cellShare * count || (columns === 1 && rows === 1)) {
-      break;
-    }
-    if ((across >= down && columns > 1) || rows === 1) {
-      columns = Math.ceil(columns / 2);
-    } else {
-      rows = Math.ceil(rows / 2);
-    }
-  }
-  const cellWidth = width / columns;
-  const cellHeight = height / rows;
-  const starts = new Int32Array(columns * rows + 1);
-  const ranges = rects.map((rect) => [
-    cellOf(rect.minX, left, cellWidth, columns),
-    cellOf(rect.maxX, left, cellWidth, columns),
-    cellOf(rect.minY, top, cellHeight, rows),
-    cellOf(rect.maxY, top, cellHeight, rows),
-  ]);
-  for (const [fromColumn, toColumn, fromRow, toRow] of ranges) {
-    for (let row = fromRow; row <= toRow; row += 1) {
-      for (let column = fromColumn; column <= toColumn; column += 1) {
-        starts[row * columns + column + 1] += 1;
-      }
-    }
-  }
-  for (let cell = 0; cell < columns * rows; cell += 1) {
-    starts[cell + 1] += starts[cell];
-  }
-  const cursor = starts.slice(0, -1);
-  const members = new Int32Array(starts[columns * rows]);
-  ranges.forEach(([fromColumn, toColumn, fromRow, toRow], member) => {
-    for (let row = fromRow; row <= toRow; row += 1) {
-      for (let column = fromColumn; column <= toColumn; column += 1) {
-        members[cursor[row * columns + column]] = member;
-        cursor[row * columns + column] += 1;
-      }
-    }
-  });
-  return {
-    rects,
-    left,
-    top,
-    right,
-    bottom,
-    cellWidth,
-    cellHeight,
-    columns,
-    rows,
-    starts,
-    members,
-    seen: new Uint32Array(rects.length),
-    visit: 0,
-  };
-}
-
-function cellOf(
-  value: number,
-  from: number,
-  size: number,
-  count: number,
-): number {
-  return Math.min(Math.max(Math.floor((value - from) / size), 0), count - 1);
-}
-
-function nearby<Kept extends Rect>(
-  index: RectIndex<Kept>,
-  minX: number,
-  minY: number,
-  maxX: number,
-  maxY: number,
-): Kept[] {
-  const found: Kept[] = [];
-  if (outside(index, minX, minY, maxX, maxY)) {
-    return found;
-  }
-  index.visit += 1;
-  const { columns, rows, cellWidth, cellHeight, left, top } = index;
-  const toColumn = cellOf(maxX, left, cellWidth, columns);
-  const toRow = cellOf(maxY, top, cellHeight, rows);
-  for (let row = cellOf(minY, top, cellHeight, rows); row <= toRow; row += 1) {
-    for (
-      let column = cellOf(minX, left, cellWidth, columns);
-      column <= toColumn;
-      column += 1
-    ) {
-      collected(index, row * columns + column, minX, minY, maxX, maxY, found);
-    }
-  }
-  return found;
-}
-
-function outside(
-  index: RectIndex,
-  minX: number,
-  minY: number,
-  maxX: number,
-  maxY: number,
-): boolean {
-  return (
-    maxX < index.left ||
-    maxY < index.top ||
-    minX > index.right ||
-    minY > index.bottom
-  );
-}
-
-function collected<Kept extends Rect>(
-  index: RectIndex<Kept>,
-  cell: number,
-  minX: number,
-  minY: number,
-  maxX: number,
-  maxY: number,
-  found: Kept[],
-): void {
-  for (let at = index.starts[cell]; at < index.starts[cell + 1]; at += 1) {
-    const member = index.members[at];
-    if (index.seen[member] === index.visit) {
-      continue;
-    }
-    index.seen[member] = index.visit;
-    const rect = index.rects[member];
-    if (
-      rect.minX <= maxX &&
-      minX <= rect.maxX &&
-      rect.minY <= maxY &&
-      minY <= rect.maxY
-    ) {
-      found.push(rect);
-    }
-  }
-}
-
-function nearestFirst<Kept extends Rect>(
-  index: RectIndex<Kept>,
-  across: boolean,
-  from: number,
-  to: number,
-  low: number,
-  high: number,
-  take: (band: Kept[]) => boolean,
-): void {
-  const [minX, minY, maxX, maxY] = across
-    ? [from, low, to, high]
-    : [low, from, high, to];
-  if (outside(index, minX, minY, maxX, maxY)) {
-    return;
-  }
-  index.visit += 1;
-  const { columns, rows, cellWidth, cellHeight, left, top } = index;
-  const [bandFrom, bandTo] = across
-    ? [
-        cellOf(from, left, cellWidth, columns),
-        cellOf(to, left, cellWidth, columns),
-      ]
-    : [cellOf(from, top, cellHeight, rows), cellOf(to, top, cellHeight, rows)];
-  const [crossFrom, crossTo] = across
-    ? [cellOf(low, top, cellHeight, rows), cellOf(high, top, cellHeight, rows)]
-    : [
-        cellOf(low, left, cellWidth, columns),
-        cellOf(high, left, cellWidth, columns),
-      ];
-  for (let band = bandFrom; band <= bandTo; band += 1) {
-    const found: Kept[] = [];
-    for (let cross = crossFrom; cross <= crossTo; cross += 1) {
-      collected(
-        index,
-        across ? cross * columns + band : band * columns + cross,
-        minX,
-        minY,
-        maxX,
-        maxY,
-        found,
-      );
-    }
-    if (found.length > 0 && take(found)) {
-      return;
-    }
-  }
-}
 
 type FlowEnd = 'source' | 'target';
 
@@ -528,7 +288,7 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
       ? { kind: 'point', point: end === 'source' ? edge.source : edge.target }
       : { kind: 'box', element, box, ellipse: ellipses.has(element) };
   };
-  const index = indexOf(rects);
+  const index = boxIndexOf(rects);
   const jobs = layout.edges
     .filter((edge) => flows.has(edge.id))
     .map((edge) => {
@@ -539,8 +299,7 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
         source,
         target,
         held: [source, target].filter((end) => {
-          const { minX, minY, maxX, maxY } = extentOf(end);
-          return nearby(index, minX, minY, maxX, maxY).some((rect) =>
+          return nearby(index, extentOf(end)).some((rect) =>
             holding(rect, end),
           );
         }),
@@ -592,7 +351,7 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
   };
 }
 
-function holding(rect: Rect, end: RouteEnd): boolean {
+function holding(rect: IndexedBox, end: RouteEnd): boolean {
   if (end.kind === 'point') {
     const { x, y } = end.point;
     return rect.minX < x && x < rect.maxX && rect.minY < y && y < rect.maxY;
@@ -607,7 +366,7 @@ function holding(rect: Rect, end: RouteEnd): boolean {
   );
 }
 
-function extentOf(end: RouteEnd): Omit<Rect, 'id'> {
+function extentOf(end: RouteEnd): Box {
   if (end.kind === 'point') {
     const { x, y } = end.point;
     return { minX: x, minY: y, maxX: x, maxY: y };
@@ -710,8 +469,6 @@ function movedEnds(
   return moved;
 }
 
-const pointTolerance = 1e-6;
-
 type RoutedJob = FlowRoute & { readonly from: Point; readonly to: Point };
 
 type Anchor = {
@@ -740,7 +497,7 @@ function routedScene(
       plainPath(from, to, scene.index);
     return [{ job, from, to, raw: [from.point, ...path, to.point] }];
   });
-  const lines = nudged(
+  const lines = spreadCorridors(
     routes.map(({ raw }) => raw),
     scene.index,
   );
@@ -773,8 +530,14 @@ function storedBends(
   from: Point,
   to: Point,
 ): Point[] | undefined {
-  const bends = squared(points).slice(1, -1).map(storedPointer).map(limited);
-  const kept = endsKept(squared([from, ...bends, to]).slice(1, -1), from, to);
+  const bends = turningPoints(points)
+    .slice(1, -1)
+    .map((point) => limited(storedPoint(point, pointerDecimals)));
+  const kept = endsKept(
+    turningPoints([from, ...bends, to]).slice(1, -1),
+    from,
+    to,
+  );
   return rightAngled([from, ...kept, to]) ? kept : undefined;
 }
 
@@ -795,40 +558,6 @@ function rightAngled(points: readonly Point[]): boolean {
     );
 }
 
-function squared(points: readonly Point[]): Point[] {
-  const kept: Point[] = [];
-  for (const point of points) {
-    let last = kept.at(-1);
-    let before = kept.at(-2);
-    while (
-      last !== undefined &&
-      before !== undefined &&
-      !samePoint(last, point) &&
-      ((sameValue(before.x, last.x) && sameValue(last.x, point.x)) ||
-        (sameValue(before.y, last.y) && sameValue(last.y, point.y)))
-    ) {
-      kept.pop();
-      last = before;
-      before = kept.at(-2);
-    }
-    if (last === undefined || !samePoint(last, point)) {
-      kept.push(point);
-    }
-  }
-  return kept;
-}
-
-function samePoint(one: Point, other: Point): boolean {
-  return sameValue(one.x, other.x) && sameValue(one.y, other.y);
-}
-
-function storedPointer(point: Point): Point {
-  return {
-    x: storedNumber(point.x, pointerDecimals),
-    y: storedNumber(point.y, pointerDecimals),
-  };
-}
-
 function endsKept(bends: Point[], from: Point, to: Point): Point[] {
   const last = bends.length - 1;
   if (last >= 0) {
@@ -846,10 +575,6 @@ function keptBeside(bend: Point, end: Point): Point {
 }
 
 const roundingReach = 10 ** -pointerDecimals;
-
-function sameValue(one: number, other: number): boolean {
-  return Math.abs(one - other) <= pointTolerance;
-}
 
 const outward: Record<Side, number> = { right: 0, bottom: 1, left: 2, top: 3 };
 
@@ -886,7 +611,7 @@ function chosenSides(scene: Scene, work: Work): Choice {
       commit(grid, found.nodes);
       guides.set(
         job.id,
-        squared(found.nodes.map((node) => pointOf(grid, node))),
+        turningPoints(found.nodes.map((node) => pointOf(grid, node))),
       );
     } else if (grid.scratch.over) {
       guides.set(job.id, []);
@@ -918,7 +643,7 @@ const sidesOf: readonly Side[] = ['top', 'right', 'bottom', 'left'];
 function openFacing(
   end: RouteEnd,
   other: RouteEnd,
-  rects: RectIndex,
+  rects: BoxIndex,
 ): Side | undefined {
   if (end.kind === 'point') {
     return undefined;
@@ -942,12 +667,12 @@ const opposite: Record<Side, Side> = {
   left: 'right',
 };
 
-function walledOff(end: BoxEnd, side: Side, rects: RectIndex): boolean {
+function walledOff(end: BoxEnd, side: Side, rects: BoxIndex): boolean {
   const middle = pointOnSide(end.box, side, undefined);
   const x = middle.x + stepX[outward[side]] * routeClearance;
   const y = middle.y + stepY[outward[side]] * routeClearance;
   const own = extentOf(end);
-  return nearby(rects, x, y, x, y).some(
+  return nearby(rects, { minX: x, minY: y, maxX: x, maxY: y }).some(
     (rect) =>
       rect.id !== end.element &&
       !(
@@ -972,7 +697,7 @@ type Candidate = {
 
 function candidatesOf(
   end: RouteEnd,
-  rects: RectIndex,
+  rects: BoxIndex,
   counts: ReadonlyMap<string, number>,
 ): Candidate[] {
   if (end.kind === 'point') {
@@ -992,17 +717,12 @@ function candidatesOf(
   });
 }
 
-function middleAnchor(end: BoxEnd, side: Side, rects: RectIndex): Anchor {
+function middleAnchor(end: BoxEnd, side: Side, rects: BoxIndex): Anchor {
   const point = pointOnSide(end.box, side, undefined);
   return { point, port: portOf(end, side, point, rects), side };
 }
 
-function portOf(
-  end: BoxEnd,
-  side: Side,
-  point: Point,
-  index: RectIndex,
-): Point {
+function portOf(end: BoxEnd, side: Side, point: Point, index: BoxIndex): Point {
   const { position, size } = end.box;
   const dx = stepX[outward[side]];
   const dy = stepY[outward[side]];
@@ -1019,20 +739,18 @@ function portOf(
   let stub = routeClearance;
   const outer = edge + (dx + dy) * routeClearance * 2;
   const near = level
-    ? nearby(
-        index,
-        across,
-        Math.min(edge, outer),
-        across,
-        Math.max(edge, outer),
-      )
-    : nearby(
-        index,
-        Math.min(edge, outer),
-        across,
-        Math.max(edge, outer),
-        across,
-      );
+    ? nearby(index, {
+        minX: across,
+        minY: Math.min(edge, outer),
+        maxX: across,
+        maxY: Math.max(edge, outer),
+      })
+    : nearby(index, {
+        minX: Math.min(edge, outer),
+        minY: across,
+        maxX: Math.max(edge, outer),
+        maxY: across,
+      });
   for (const rect of near) {
     if (
       rect.id === end.element ||
@@ -1136,7 +854,7 @@ function orderOf(end: BoxEnd, side: Side, toward: Point): number[] {
       ? middle[away] - toward[away]
       : toward[away] - middle[away];
   const offset = toward[along] - middle[along];
-  if (Math.abs(offset) <= pointTolerance) {
+  if (Math.abs(offset) <= coordinateTolerance) {
     return [1, 0];
   }
   return offset < 0 ? [0, Math.max(out, 0)] : [2, -Math.max(out, 0)];
@@ -1148,7 +866,7 @@ function compareOrders(
 ): number {
   for (let index = 0; index < one.length; index += 1) {
     const difference = one[index] - other[index];
-    if (Math.abs(difference) > pointTolerance) {
+    if (Math.abs(difference) > coordinateTolerance) {
       return difference;
     }
   }
@@ -1312,7 +1030,7 @@ function weightOf(boxes: number, clear: number): number {
 function opened(
   grid: Grid,
   seeds: readonly Seed[],
-  rects: readonly Rect[],
+  rects: readonly IndexedBox[],
   vertical: boolean,
 ): void {
   const lines = vertical ? grid.xs : grid.ys;
@@ -1332,14 +1050,15 @@ function opened(
   sorted.sort((one, other) =>
     vertical ? one.minX - other.minX : one.minY - other.minY,
   );
-  const lowOf = (rect: Rect): number => (vertical ? rect.minY : rect.minX);
-  const past = (rect: Rect, at: number): boolean =>
+  const lowOf = (rect: IndexedBox): number =>
+    vertical ? rect.minY : rect.minX;
+  const past = (rect: IndexedBox, at: number): boolean =>
     (vertical ? rect.maxX : rect.maxY) > at;
   let added = 0;
-  let active: Rect[] = [];
+  let active: IndexedBox[] = [];
   for (const line of order) {
     const at = lines[line];
-    const fresh: Rect[] = [];
+    const fresh: IndexedBox[] = [];
     while (
       added < sorted.length &&
       (vertical ? sorted[added].minX : sorted[added].minY) < at
@@ -1364,12 +1083,9 @@ function opened(
       blocked,
       lineSeeds.filter((seed) => !heldOnLine(blocked, seed)),
     );
-    const held = lineSeeds.filter((seed) => heldOnLine(blocked, seed));
-    if (held.length > fewSeeds * Math.log2(blocked.lows.length + 2)) {
-      openedAround(grid, vertical, line, blocked, held);
-    } else {
-      for (const seed of held) {
-        walkedAround(grid, vertical, line, blocked, seed);
+    for (const seed of lineSeeds) {
+      if (heldOnLine(blocked, seed)) {
+        openAround(grid, vertical, line, blocked, seed);
       }
     }
   }
@@ -1382,14 +1098,14 @@ type Blocked = {
 };
 
 function mergedBy(
-  one: readonly Rect[],
-  other: readonly Rect[],
-  key: (rect: Rect) => number,
-): Rect[] {
+  one: readonly IndexedBox[],
+  other: readonly IndexedBox[],
+  key: (rect: IndexedBox) => number,
+): IndexedBox[] {
   if (other.length === 0) {
     return [...one];
   }
-  const both: Rect[] = [];
+  const both: IndexedBox[] = [];
   let left = 0;
   let right = 0;
   while (left < one.length || right < other.length) {
@@ -1407,7 +1123,7 @@ function mergedBy(
   return both;
 }
 
-function blockedOf(active: readonly Rect[], vertical: boolean): Blocked {
+function blockedOf(active: readonly IndexedBox[], vertical: boolean): Blocked {
   const count = active.length;
   const lows = new Float64Array(count);
   const highs = new Float64Array(count);
@@ -1464,79 +1180,7 @@ function openStretches(
   }
 }
 
-function openedAround(
-  grid: Grid,
-  vertical: boolean,
-  line: number,
-  blocked: Blocked,
-  seeds: readonly Seed[],
-): void {
-  const along = vertical ? grid.ys : grid.xs;
-  const { lows, highs } = blocked;
-  const count = lows.length;
-  const next = new Int32Array(count);
-  const extent = new Float64Array(count);
-  const stack: number[] = [];
-  for (let stretch = count - 1; stretch >= 0; stretch -= 1) {
-    let furthest = highs[stretch];
-    while (stack.length > 0 && lows[stack[stack.length - 1]] <= furthest) {
-      furthest = Math.max(furthest, extent[stack.pop() ?? 0]);
-    }
-    next[stretch] = stack.length > 0 ? stack[stack.length - 1] : count;
-    extent[stretch] = furthest;
-    stack.push(stretch);
-  }
-  const ranked = Float64Array.from(highs);
-  ranked.sort();
-  const present = new Int32Array(ranked.length + 1);
-  const ordered = seeds.map((seed) => ({
-    seed,
-    before: firstFrom(lows, seed.from),
-  }));
-  ordered.sort((one, other) => one.before - other.before);
-  const done = new Map<number, Set<number>>();
-  const open = (from: number, to: number): void => {
-    const ends = done.get(from) ?? new Set<number>();
-    if (!ends.has(to)) {
-      ends.add(to);
-      done.set(from, ends);
-      openSpan(grid, vertical, line, along, from, to);
-    }
-  };
-  let counted = 0;
-  for (const { seed, before } of ordered) {
-    for (; counted < before; counted += 1) {
-      for (
-        let rank = firstFrom(ranked, highs[counted]) + 1;
-        rank <= ranked.length;
-        rank += rank & -rank
-      ) {
-        present[rank] += 1;
-      }
-    }
-    let start = largestUpTo(ranked, present, seed.to);
-    for (let stretch = before; ; stretch = next[stretch]) {
-      if (stretch >= count) {
-        if (seed.to >= start) {
-          open(start, Number.POSITIVE_INFINITY);
-        }
-        break;
-      }
-      const low = lows[stretch];
-      if (low > start && seed.to >= start) {
-        open(start, low);
-      }
-      start = Math.max(start, extent[stretch]);
-      if (low > seed.to || start > seed.to) {
-        break;
-      }
-    }
-  }
-}
-
-const fewSeeds = 4;
-
-function walkedAround(
+function openAround(
   grid: Grid,
   vertical: boolean,
   line: number,
@@ -1564,36 +1208,6 @@ function walkedAround(
   }
 }
 
-function largestUpTo(
-  ranked: Float64Array,
-  present: Int32Array,
-  value: number,
-): number {
-  let wanted = 0;
-  for (let rank = firstAbove(ranked, value); rank > 0; rank -= rank & -rank) {
-    wanted += present[rank];
-  }
-  if (wanted === 0) {
-    return Number.NEGATIVE_INFINITY;
-  }
-  let rank = 0;
-  for (let step = highestBit(ranked.length); step > 0; step >>= 1) {
-    if (rank + step <= ranked.length && present[rank + step] < wanted) {
-      rank += step;
-      wanted -= present[rank];
-    }
-  }
-  return ranked[rank];
-}
-
-function highestBit(value: number): number {
-  let bit = 1;
-  while (bit * 2 <= value) {
-    bit *= 2;
-  }
-  return bit;
-}
-
 function openSpan(
   grid: Grid,
   vertical: boolean,
@@ -1605,8 +1219,8 @@ function openSpan(
   const width = grid.xs.length;
   const height = grid.ys.length;
   for (
-    let step = firstAbove(along, from - pointTolerance);
-    step + 1 < along.length && along[step + 1] <= to + pointTolerance;
+    let step = firstAbove(along, from - coordinateTolerance);
+    step + 1 < along.length && along[step + 1] <= to + coordinateTolerance;
     step += 1
   ) {
     if (vertical) {
@@ -1700,15 +1314,15 @@ function clustered1d(
   return picked;
 }
 
-type Facing = Rect & { readonly of: Rect };
+type Facing = IndexedBox & { readonly of: IndexedBox };
 
 const nearestChannels = 8;
 
 function channelsFromLowerBoxes(
-  rects: readonly Rect[],
+  rects: readonly IndexedBox[],
   across: boolean,
 ): Seed[] {
-  const nearEdges = indexOf<Facing>(
+  const nearEdges = boxIndexOf<Facing>(
     rects.map((rect) =>
       across
         ? { ...rect, maxX: rect.minX, of: rect }
@@ -1792,7 +1406,7 @@ function cover(covered: number[][], from: number, to: number): void {
   covered.push(...kept, [low, high]);
 }
 
-function grown(rect: Rect, by: number): Rect {
+function grown(rect: IndexedBox, by: number): IndexedBox {
   return {
     id: rect.id,
     minX: rect.minX - by,
@@ -1813,7 +1427,7 @@ type Span = {
   readonly downRowTo: number;
 };
 
-function spanOf(grid: Grid, rect: Rect): Span {
+function spanOf(grid: Grid, rect: IndexedBox): Span {
   const { xs, ys } = grid;
   return {
     rowFrom: firstAbove(ys, rect.minY),
@@ -1834,7 +1448,7 @@ type Stretch = {
   readonly stepTo: number;
 };
 
-function coverage(grid: Grid, rects: readonly Rect[]): void {
+function coverage(grid: Grid, rects: readonly IndexedBox[]): void {
   const width = grid.xs.length;
   const height = grid.ys.length;
   for (const box of [true, false]) {
@@ -1898,16 +1512,16 @@ function summed(
 }
 
 const hullSides = [
-  { at: 0, larger: true, of: (rect: Rect): number => rect.minX },
-  { at: 1, larger: true, of: (rect: Rect): number => rect.minY },
-  { at: 2, larger: false, of: (rect: Rect): number => rect.maxX },
-  { at: 3, larger: false, of: (rect: Rect): number => rect.maxY },
+  { at: 0, larger: true, of: (rect: IndexedBox): number => rect.minX },
+  { at: 1, larger: true, of: (rect: IndexedBox): number => rect.minY },
+  { at: 2, larger: false, of: (rect: IndexedBox): number => rect.maxX },
+  { at: 3, larger: false, of: (rect: IndexedBox): number => rect.maxY },
 ] as const;
 
 function hulled(
   bounds: Float64Array,
   stretches: readonly Stretch[],
-  rects: readonly Rect[],
+  rects: readonly IndexedBox[],
   lanes: number,
   steps: number,
 ): void {
@@ -2071,7 +1685,7 @@ function joined(
   return arriving ? [corner, port] : [port, corner];
 }
 
-function plainPath(from: Anchor, to: Anchor, index: RectIndex): Point[] {
+function plainPath(from: Anchor, to: Anchor, index: BoxIndex): Point[] {
   const start = from.port;
   const end = to.port;
   const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
@@ -2084,7 +1698,7 @@ function plainPath(from: Anchor, to: Anchor, index: RectIndex): Point[] {
   let best = shapes[0];
   let fewest = Number.POSITIVE_INFINITY;
   for (const shape of shapes) {
-    const through = rectsCrossed(
+    const through = boxesCrossed(
       [from.point, ...shape, to.point],
       index,
       fewest,
@@ -2095,35 +1709,6 @@ function plainPath(from: Anchor, to: Anchor, index: RectIndex): Point[] {
     }
   }
   return best;
-}
-
-function rectsCrossed(
-  points: readonly Point[],
-  index: RectIndex,
-  enough = Number.POSITIVE_INFINITY,
-): Set<ElementId> {
-  const through = new Set<ElementId>();
-  points.slice(1).forEach((end, at) => {
-    if (through.size >= enough) {
-      return;
-    }
-    const start = points[at];
-    const minX = Math.min(start.x, end.x);
-    const maxX = Math.max(start.x, end.x);
-    const minY = Math.min(start.y, end.y);
-    const maxY = Math.max(start.y, end.y);
-    for (const rect of nearby(index, minX, minY, maxX, maxY)) {
-      if (
-        minX < rect.maxX &&
-        maxX > rect.minX &&
-        minY < rect.maxY &&
-        maxY > rect.minY
-      ) {
-        through.add(rect.id);
-      }
-    }
-  });
-  return through;
 }
 
 function pointOf(grid: Grid, node: number): Point {
@@ -2340,7 +1925,7 @@ function searched(
     const state = heap.pop();
     work.states += 1;
     const spent = cost[state];
-    if (pushed > spent + pointTolerance) {
+    if (pushed > spent + coordinateTolerance) {
       continue;
     }
     const node = state >> 2;
@@ -2431,7 +2016,7 @@ function searched(
       const nextState = at * 4 + turn;
       if (
         stamp[nextState] !== search ||
-        total < cost[nextState] - pointTolerance
+        total < cost[nextState] - coordinateTolerance
       ) {
         stamp[nextState] = search;
         cost[nextState] = total;
@@ -2482,23 +2067,24 @@ function turnsLeft(
 ): number {
   const ahead = dx * stepX[direction] + dy * stepY[direction];
   const aside = stepX[direction] === 0 ? dx : dy;
-  const forward = ahead >= -pointTolerance;
+  const forward = ahead >= -coordinateTolerance;
   if (arrival < 0) {
     if (!forward) {
       return 2;
     }
-    return Math.abs(aside) <= pointTolerance ? 0 : 1;
+    return Math.abs(aside) <= coordinateTolerance ? 0 : 1;
   }
   if (arrival === direction) {
     if (!forward) {
       return 4;
     }
-    return Math.abs(aside) <= pointTolerance ? 0 : 2;
+    return Math.abs(aside) <= coordinateTolerance ? 0 : 2;
   }
   if (arrival === (direction + 2) % 4) {
     return 2;
   }
-  return forward && dx * stepX[arrival] + dy * stepY[arrival] >= -pointTolerance
+  return forward &&
+    dx * stepX[arrival] + dy * stepY[arrival] >= -coordinateTolerance
     ? 1
     : 3;
 }
@@ -2637,305 +2223,4 @@ class Heap {
     this.spents = spents;
     this.states = states;
   }
-}
-
-type Run = {
-  readonly line: number;
-  readonly first: number;
-  readonly last: number;
-  readonly across: boolean;
-  readonly at: number;
-  readonly low: number;
-  readonly high: number;
-  readonly fixed: boolean;
-};
-
-function nudged(
-  lines: readonly (readonly Point[])[],
-  rects: RectIndex,
-): Point[][] {
-  const simple = lines.map(squared);
-  const through = new Map<number, Set<ElementId>>();
-  const runs = simple.flatMap((line, index) => runsOf(line, index));
-  const strays = (line: readonly Point[], index: number): boolean => {
-    const points = squared(line);
-    if (
-      !points
-        .slice(1)
-        .every(
-          (point, at) =>
-            sameValue(point.x, points[at].x) ||
-            sameValue(point.y, points[at].y),
-        )
-    ) {
-      return true;
-    }
-    if (
-      line.length === simple[index].length &&
-      line.every(
-        (point, at) =>
-          point.x === simple[index][at].x && point.y === simple[index][at].y,
-      )
-    ) {
-      return false;
-    }
-    const before = through.get(index) ?? rectsCrossed(simple[index], rects);
-    through.set(index, before);
-    return [...rectsCrossed(points, rects)].some((id) => !before.has(id));
-  };
-  const kept = new Set<number>();
-  let moved = simple;
-  for (let round = 0; round < nudgeRounds; round += 1) {
-    moved = spread(simple, runs, rects, kept);
-    const strayed = moved.flatMap((line, index) =>
-      !kept.has(index) && strays(line, index) ? [index] : [],
-    );
-    if (strayed.length === 0) {
-      return moved;
-    }
-    for (const index of strayed) {
-      kept.add(index);
-    }
-  }
-  return moved.map((line, index) =>
-    strays(line, index) ? simple[index] : line,
-  );
-}
-
-function spread(
-  simple: readonly (readonly Point[])[],
-  allRuns: readonly Run[],
-  rects: RectIndex,
-  kept: ReadonlySet<number>,
-): Point[][] {
-  const runs = allRuns.map((run) =>
-    kept.has(run.line) && !run.fixed ? { ...run, fixed: true } : run,
-  );
-  const placed = new Map<Run, number>();
-  for (const across of [true, false]) {
-    for (const group of clustered(
-      runs.filter((run) => run.across === across),
-    )) {
-      if (group.length > 1 && group.some((run) => !run.fixed)) {
-        spaced(group, simple, rects, placed);
-      }
-    }
-  }
-  const byLine = new Map<number, Run[]>();
-  for (const run of runs) {
-    if (placed.has(run)) {
-      const onLine = byLine.get(run.line);
-      if (onLine === undefined) {
-        byLine.set(run.line, [run]);
-      } else {
-        onLine.push(run);
-      }
-    }
-  }
-  return simple.map((line, index) => {
-    const moved = line.map((point) => ({ ...point }));
-    for (const run of byLine.get(index) ?? []) {
-      const at = placed.get(run);
-      if (at === undefined) {
-        continue;
-      }
-      for (let point = run.first; point <= run.last; point += 1) {
-        moved[point] = run.across
-          ? { x: moved[point].x, y: at }
-          : { x: at, y: moved[point].y };
-      }
-    }
-    return moved;
-  });
-}
-
-function runsOf(line: readonly Point[], index: number): Run[] {
-  return line.slice(1).flatMap((end, at): Run[] => {
-    const start = line[at];
-    const across = sameValue(start.y, end.y);
-    if (!across && !sameValue(start.x, end.x)) {
-      return [];
-    }
-    return [
-      {
-        line: index,
-        first: at,
-        last: at + 1,
-        across,
-        at: across ? start.y : start.x,
-        low: across ? Math.min(start.x, end.x) : Math.min(start.y, end.y),
-        high: across ? Math.max(start.x, end.x) : Math.max(start.y, end.y),
-        fixed: at === 0 || at + 1 === line.length - 1,
-      },
-    ];
-  });
-}
-
-function clustered(runs: readonly Run[]): Run[][] {
-  const sorted = [...runs];
-  sorted.sort((one, other) => one.at - other.at || one.low - other.low);
-  const leader = sorted.map((_, index) => index);
-  const find = (index: number): number => {
-    let at = index;
-    while (leader[at] !== at) {
-      leader[at] = leader[leader[at]];
-      at = leader[at];
-    }
-    return at;
-  };
-  const kept: number[] = [];
-  sorted.forEach((run, index) => {
-    const before = sorted[index - 1];
-    if (
-      before !== undefined &&
-      before.at === run.at &&
-      before.low === run.low &&
-      before.high === run.high &&
-      run.high - run.low > pointTolerance
-    ) {
-      leader[find(index)] = find(index - 1);
-    } else {
-      kept.push(index);
-    }
-  });
-  kept.forEach((index, rank) => {
-    const run = sorted[index];
-    for (
-      let next = rank + 1;
-      next < kept.length && sorted[kept[next]].at - run.at < routeClearance;
-      next += 1
-    ) {
-      const other = kept[next];
-      const shared =
-        Math.min(run.high, sorted[other].high) -
-        Math.max(run.low, sorted[other].low);
-      if (shared > pointTolerance) {
-        leader[find(other)] = find(index);
-      }
-    }
-  });
-  const groups = new Map<number, Run[]>();
-  sorted.forEach((run, index) => {
-    const root = find(index);
-    const group = groups.get(root);
-    if (group === undefined) {
-      groups.set(root, [run]);
-    } else {
-      group.push(run);
-    }
-  });
-  return [...groups.values()];
-}
-
-function spaced(
-  group: readonly Run[],
-  lines: readonly (readonly Point[])[],
-  rects: RectIndex,
-  placed: Map<Run, number>,
-): void {
-  const beyond = routeClearance * 2 * group.length + nudgeMargin + 1;
-  const rooms = new Map(group.map((run) => [run, roomOf(run, rects, beyond)]));
-  let lowest = Number.NEGATIVE_INFINITY;
-  let highest = Number.POSITIVE_INFINITY;
-  for (const [low, high] of rooms.values()) {
-    lowest = Math.max(lowest, low);
-    highest = Math.min(highest, high);
-  }
-  const ordered = [...group];
-  ordered.sort(
-    (one, other) =>
-      turnOrder(one, other, lines) ||
-      one.line - other.line ||
-      one.first - other.first,
-  );
-  const anchor = Math.max(
-    ordered.findIndex((run) => run.fixed),
-    0,
-  );
-  const fixedAnchor = ordered[anchor].fixed;
-  const centre = fixedAnchor ? anchor : (ordered.length - 1) / 2;
-  const at = fixedAnchor
-    ? ordered[anchor].at
-    : group.reduce((sum, run) => sum + run.at, 0) / group.length;
-  const below = centre;
-  const above = ordered.length - 1 - centre;
-  let spacing = routeClearance;
-  if (below > 0) {
-    spacing = Math.min(spacing, Math.max(at - lowest, 0) / below);
-  }
-  if (above > 0) {
-    spacing = Math.min(spacing, Math.max(highest - at, 0) / above);
-  }
-  ordered.forEach((run, rank) => {
-    const [low, high] = rooms.get(run) ?? [run.at, run.at];
-    if (!run.fixed) {
-      placed.set(
-        run,
-        Math.min(Math.max(at + (rank - centre) * spacing, low), high),
-      );
-    }
-  });
-}
-
-function roomOf(
-  run: Run,
-  index: RectIndex,
-  beyond: number,
-): readonly [number, number] {
-  let low = Number.NEGATIVE_INFINITY;
-  let high = Number.POSITIVE_INFINITY;
-  const near = run.across
-    ? nearby(index, run.low, run.at - beyond, run.high, run.at + beyond)
-    : nearby(index, run.at - beyond, run.low, run.at + beyond, run.high);
-  for (const rect of near) {
-    const from = run.across ? rect.minX : rect.minY;
-    const to = run.across ? rect.maxX : rect.maxY;
-    if (from >= run.high || to <= run.low) {
-      continue;
-    }
-    const nearSide = run.across ? rect.minY : rect.minX;
-    const far = run.across ? rect.maxY : rect.maxX;
-    if (far <= run.at) {
-      low = Math.max(low, far + nudgeMargin);
-    } else if (nearSide >= run.at) {
-      high = Math.min(high, nearSide - nudgeMargin);
-    }
-  }
-  return [Math.min(low, run.at), Math.max(high, run.at)];
-}
-
-function turnOrder(
-  one: Run,
-  other: Run,
-  lines: readonly (readonly Point[])[],
-): number {
-  if (Math.abs(one.low - other.low) > pointTolerance) {
-    const inner = one.low > other.low ? one : other;
-    const sign = turnAt(inner, inner.low, lines);
-    return inner === one ? sign : -sign;
-  }
-  if (Math.abs(one.high - other.high) > pointTolerance) {
-    const inner = one.high < other.high ? one : other;
-    const sign = turnAt(inner, inner.high, lines);
-    return inner === one ? sign : -sign;
-  }
-  return turnAt(one, one.low, lines) - turnAt(other, other.low, lines);
-}
-
-function turnAt(
-  run: Run,
-  along: number,
-  lines: readonly (readonly Point[])[],
-): number {
-  const line = lines[run.line];
-  const start = line[run.first];
-  const coordinate = run.across ? start.x : start.y;
-  const corner = sameValue(coordinate, along) ? run.first : run.last;
-  const neighbour =
-    corner === run.first ? line[run.first - 1] : line[run.last + 1];
-  if (neighbour === undefined) {
-    return 0;
-  }
-  const value = run.across ? neighbour.y : neighbour.x;
-  return value < run.at ? -1 : 1;
 }

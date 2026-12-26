@@ -98,7 +98,40 @@ export function sameCoordinate(one: number, other: number): boolean {
   return Math.abs(one - other) <= coordinateTolerance;
 }
 
-const coordinateTolerance = 1e-6;
+/** How far apart two canvas coordinates may be and still be one. */
+export const coordinateTolerance = 1e-6;
+
+/** Whether two points are one, by {@link sameCoordinate} on each axis. */
+export function samePoint(one: Point, other: Point): boolean {
+  return sameCoordinate(one.x, other.x) && sameCoordinate(one.y, other.y);
+}
+
+/**
+ * The points a line of horizontal and vertical runs turns at, with its two
+ * ends, each once.
+ */
+export function turningPoints(points: readonly Point[]): Point[] {
+  const kept: Point[] = [];
+  for (const point of points) {
+    let last = kept.at(-1);
+    let before = kept.at(-2);
+    while (
+      last !== undefined &&
+      before !== undefined &&
+      !samePoint(last, point) &&
+      ((sameCoordinate(before.x, last.x) && sameCoordinate(last.x, point.x)) ||
+        (sameCoordinate(before.y, last.y) && sameCoordinate(last.y, point.y)))
+    ) {
+      kept.pop();
+      last = before;
+      before = kept.at(-2);
+    }
+    if (last === undefined || !samePoint(last, point)) {
+      kept.push(point);
+    }
+  }
+  return kept;
+}
 
 /** Whether two boxes share any area, an edge or a corner. */
 export function boxesOverlap(one: Box, other: Box): boolean {

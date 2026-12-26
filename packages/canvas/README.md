@@ -81,71 +81,42 @@ rest; a search that finds no way there runs again on the whole grid, boxes
 included at their cost. A line that starts inside a box, such as a port where
 two boxes overlap or a box on a note behind the drawing, runs on through it,
 and a box that holds a whole end of a flow costs that flow nothing to cross
-where every box over the stretch holds that end, which the grid tells in one
-step by keeping, for each stretch, the area all the boxes over it share.
-Searches count the states they take up, against one budget for the whole call:
-2,000,000 and 60,000 per flow, never more than 20,000,000. A quarter may go to
-picking the sides, three quarters of the rest to routing, and three quarters of
-what then remains to each round that routes again; one search takes at most
-four times an even split of its share among the flows left. Picking the sides
-would take most of the states if it could: with no bound, 300 flows among 300
-boxes took 10 to 21 million states, 9 to 19 million of them picking sides and
-1.4 to 2 million routing. Its searches buy fewer crossings between flows, while
-routing's keep flows out of boxes, and a flow whose sides it did not pick still
-routes clear of boxes, from the side facing its other end or, where a box
-stands against that side, the next clear one, as long as routing has states
-left; so picking gets the smaller share. The states a call needs grow with the
-number of flows and the size of the drawing. On boxes that do not overlap and
-cover about an eighth of the drawing, 250 flows among 250 boxes on 6,000 by
-3,600 (11 seeds), 300 among 300 on 6,000 by 3,600 and on 8,000 by 4,800 (14
-seeds each), and 400 among 400 on 8,000 by 4,800 (4 seeds) routed with no flow
-through a box, in 3 to 16 million states. Past the budget some searches run out
-and some routes go through boxes: 400 flows among 400 boxes packed on a grid
-4,800 by 3,600 left 299 crossings of a box, and 500 among 500 on 9,000 by 5,400
-left 9 and 426. A flow whose search runs out keeps the cheapest route found or
-takes a plain one of one or two bends, so the searches are bounded and the same
-on every machine. A grid holds at most 360,000 points, its lines merged, nearby
-ones first, past that, so a grid takes at most about 50 MB, or 100 MB where a
-box holds a whole end; a port off the merged lines joins its nearest line with
-one more bend. The rest of the work, laying out, building the grid and moving
-routes apart, is outside the budget and grows with the boxes and flows, but
-compares no box with every other: boxes are found through cells of a grid over
-the drawing, a channel runs from a box to the nearest eight boxes facing it and
-past those only to a box no nearer one hides, and each line is opened by a
-sweep that keeps the boxes it crosses in order. On one machine, with the test
-runner's 140 MB in the peak memory, 169 boxes placed off any grid with 80 flows
-took 0.7 s and 180 MB; 300 flows among 300 boxes that do not overlap 2.9 to 3.8
-s and about 205 MB; 400 among 400 on 8,000 by 4,800 4.1 s; 400 among 400 packed
-on a grid, which reach the ceiling, 5.0 s; 1,000 scattered boxes with 1,000
-flows 5.3 s and 290 MB; 6,000 boxes piled into 500 by 300 with 300 flows 7.8 s
-and 325 MB; two overlapping columns of 3,000 boxes, 1 to 21 apart, with 100
-flows 3.2 s and 275 MB; 300 piled boxes with 5,000 flows 7.9 s and 335 MB; a
-column of 10,000 boxes with 2,000 flows 6.3 s; and 20,000 flows between two
-boxes 2.1 s and 390 MB. Nothing bounds the time of a larger drawing. The
-estimate counts the bends a route still needs, so a search looks along its
-likely course first. A first search
-per flow picks the sides; the second, from the places the spread gives the
-ends, keeps within `flowEndSpacing` times ten of the first route, and searches
-the rest only where that finds no way. Each end on an element is pinned to a
-side, ends that share a side are given the places the spread draws them at, in
-the order their routes leave, and the first bend stands straight out from the
-end, so the spread keeps it there. Routes sharing a corridor are then moved
-apart as far as the boxes beside it allow, and a route the move would take into
-a box it kept clear of stays where it was. Every bend stays within the model's
-geometry limits, so a route around a box that reaches past them runs along the
-limit, and the file that stores it reads back. The router lays the result out
-again, without placing labels, and routes again, up to four more times, from
-any end the spread drew elsewhere, which only an end sharing a side with a flow
-it did not route can be. It depends on the diagram alone, not on the bends the
-flows held, so a second run gives the same routes.
+where every box over the stretch holds that end.
+
+A first search per flow picks the sides; the second, from the places the spread
+gives the ends, keeps within `flowEndSpacing` times ten of the first route, and
+searches the rest only where that finds no way. Each end on an element is
+pinned to a side, ends that share a side are given the places the spread draws
+them at, in the order their routes leave, and the first bend stands straight
+out from the end, so the spread keeps it there. Routes sharing a corridor are
+then moved apart as far as the boxes beside it allow
+([`corridor-spread.ts`](src/lib/corridor-spread.ts)). The router lays the
+result out again, without placing labels, and routes again, up to four more
+times, from any end the spread drew elsewhere, which only an end sharing a side
+with a flow it did not route can be. It depends on the diagram alone, not on
+the bends the flows held, so a second run gives the same routes.
+
+Searches count the states they take up against one budget for the whole call,
+`routingBudget`, so they are bounded and the same on every machine. Picking the
+sides would take most of the states if it could, and its searches buy fewer
+crossings between flows, while routing's keep flows out of boxes, so picking
+gets the smaller share. The TSDoc of `routeFlows` says how the budget is shared,
+what sizes of drawing fit in it, and what a call does past it. The rest of the
+work, laying out, building the grid and moving routes apart, is outside the
+budget and grows with the boxes and flows, but compares no box with every
+other: [`box-index.ts`](src/lib/box-index.ts) finds boxes through cells of a
+grid over the drawing, a channel runs from a box to the nearest eight boxes
+facing it and past those only to a box no nearer one hides, and each line is
+opened by a sweep that keeps the boxes it crosses in order.
 
 [`element-placement.ts`](src/lib/element-placement.ts):
 `placeElements(diagram, model, options)` computes new boxes for the actors,
 processes, stores, notes and box boundaries of one diagram, for a caller to
 store with the model's `setElementBoxes` and then route with `routeFlows`, as
 the MCP server's `lay_out_diagram` edit does and a studio command could. It
-is a layered layout run once per box boundary, from the innermost out, and
-once for what lies outside them all, where each box boundary is one block.
+is a layered layout ([`layered-layout.ts`](src/lib/layered-layout.ts)) run once
+per box boundary, from the innermost out, and once for what lies outside them
+all, where each box boundary is one block.
 Flows give the edges between the blocks at each level: a cycle is broken by a
 depth-first walk in diagram order, each block takes the layer after the
 latest block a flow reaches it from, a block with flows only out of it moves
