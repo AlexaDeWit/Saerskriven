@@ -51,7 +51,7 @@ catalog:
   # Development only: verify the Markdown export against Mermaid 12 grammar,
   # which GitHub's viewer rendered with on 2026-10-09. The checks do not cover
   # Mermaid 11, which GitLab still defaulted to on that date.
-  mermaid: 12.4.1
+  mermaid: 13.0.0
   # axe-core driven through Playwright: the runtime half of the studio's
   # accessibility gate, catching contrast, focus order and computed roles
   # that static analysis cannot see.
