@@ -71,11 +71,11 @@ export function mermaidDiagram(
     ),
   };
   const references = referencesOf(flows, drawing);
-  const drawn: readonly (Group | Line)[] = [
-    ...elements.flatMap((element) => {
-      if (element.kind === 'trust-boundary') return [group(element, drawing)];
-      return isNode(element) ? [node(element, drawing)] : [];
-    }),
+  const drawn = elements.flatMap((element): (Group | Line)[] => {
+    if (element.kind === 'trust-boundary') return [group(element, drawing)];
+    return isNode(element) ? [node(element, drawing)] : [];
+  });
+  const ends = [
     ...flows.flatMap((flow) => freeEnds(flow, drawing)),
     ...references,
   ];
@@ -83,10 +83,11 @@ export function mermaidDiagram(
   const groups = mermaidGroups(
     boundaries,
     drawn.filter((one) => !isGroup(one)),
+    ends,
   );
   const lines = [
     'flowchart LR',
-    ...nested(drawn, groups),
+    ...nested([...drawn, ...ends], groups),
     ...flows.map((flow) => flowLine(flow, drawing)),
   ];
   return {
@@ -133,7 +134,9 @@ function nested(
     } else {
       lines.push(item.line);
       if (shown.has(item.id)) {
-        stack.push('end', ...reversed(members.get(item.id) ?? []));
+        stack.push('end');
+        for (const member of reversed(members.get(item.id) ?? []))
+          stack.push(member);
       }
     }
   }

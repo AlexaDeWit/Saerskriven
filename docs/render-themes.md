@@ -224,9 +224,10 @@ badges are not preserved. Notes and out-of-scope labels remain visible, and
 the register carries the threat details. Unattached flow ends appear as
 separate free endpoints.
 
-A trust boundary becomes a group around what it holds: everything drawn
-wholly inside its box, and what the file lists in it. Mermaid draws an element
-in one group, so groups nest or stand apart:
+A trust boundary becomes a group around what it holds: every element drawn
+wholly inside its box, every element the file lists in it, and what a boundary
+it holds does. Mermaid draws an element in one group, so groups nest or stand
+apart:
 
 - A boundary goes inside another that holds all of the same elements and more,
   or the same elements and the boundary itself.
@@ -236,9 +237,10 @@ in one group, so groups nest or stand apart:
   the file lists elements in it. A boundary that holds no element is left out.
 
 A group holds only what is on its diagram. A free flow end, and the reference
-placeholder that stands for an element of another diagram, go in the group they
-are drawn in. Brief notes name the boundaries left out and the connections that
-use placeholders. Cosmetic differences do not generate notes.
+placeholder that stands for an element of another diagram, are drawn in the
+group they stand in and change none of the above. Brief notes name the
+boundaries left out and the connections that use placeholders. Cosmetic
+differences do not generate notes.
 
 Omit `--include-diagrams` to keep the existing register output, including when
 your documentation uses separately exported PNG or SVG diagrams. This option

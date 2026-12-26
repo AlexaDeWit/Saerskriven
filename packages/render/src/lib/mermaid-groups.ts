@@ -26,10 +26,16 @@ export type MermaidGroups = {
  * goes inside another that holds all of the same nodes and more, or the same
  * nodes and the boundary itself. Two that share a node and do not nest that
  * way are both left out, as is one that holds no node.
+ *
+ * `ends` are drawn as nodes too, but stand for no element of the diagram, so
+ * they decide none of that. Each goes in the innermost group whose box it is
+ * drawn in, or in the one around the boxes it is drawn in where those do not
+ * nest.
  */
 export function mermaidGroups(
   boundaries: readonly GroupBoundary[],
   nodes: readonly GroupMember[],
+  ends: readonly GroupMember[] = [],
 ): MermaidGroups {
   const reach = reachOf(boundaries, nodes);
   const known = new Set(nodes.map(({ id }) => id));
@@ -64,7 +70,45 @@ export function mermaidGroups(
     }
     shown.add(id);
   }
+  const byId = new Map(boundaries.map((boundary) => [boundary.id, boundary]));
+  const groups = [...shown].flatMap((id) => byId.get(id) ?? []);
+  for (const end of ends) {
+    const around = groupAround(
+      groups.filter((one) => drawnIn(end, one)),
+      within,
+    );
+    if (around !== undefined) {
+      within.set(end.id, around);
+    }
+  }
   return { shown, within };
+}
+
+function groupAround(
+  outermostFirst: readonly GroupBoundary[],
+  within: ReadonlyMap<string, string>,
+): string | undefined {
+  const paths = outermostFirst.map(({ id }) => pathOut(id, within));
+  const innermost = paths.at(-1);
+  return paths.every(([id]) => innermost?.includes(id))
+    ? innermost?.[0]
+    : innermost?.find((id) => paths.every((path) => path.includes(id)));
+}
+
+function pathOut(id: string, within: ReadonlyMap<string, string>): string[] {
+  const path: string[] = [];
+  for (let at: string | undefined = id; at !== undefined; at = within.get(at)) {
+    path.push(at);
+  }
+  return path;
+}
+
+function drawnIn({ points }: GroupMember, { box }: GroupBoundary): boolean {
+  return (
+    box !== undefined &&
+    points.length > 0 &&
+    points.every((point) => holdsPoint(box, point))
+  );
 }
 
 type Reached = {
@@ -80,18 +124,13 @@ function reachOf(
   const members = [...boundaries, ...nodes];
   const known = new Set(members.map(({ id }) => id));
   const direct = new Map(
-    boundaries.map(({ id, box, listed }) => [
-      id,
+    boundaries.map((boundary) => [
+      boundary.id,
       [
-        ...listed.filter((one) => known.has(one)),
+        ...boundary.listed.filter((one) => known.has(one)),
         ...members
-          .filter(
-            ({ points }) =>
-              box !== undefined &&
-              points.length > 0 &&
-              points.every((point) => holdsPoint(box, point)),
-          )
-          .map((member) => member.id),
+          .filter((member) => drawnIn(member, boundary))
+          .map(({ id }) => id),
       ],
     ]),
   );
@@ -122,7 +161,8 @@ function overlaps(outermostFirst: readonly Reached[]): ReadonlySet<string> {
       for (const outer of around) {
         shared.set(outer, (shared.get(outer) ?? 0) + 1);
       }
-      holders.set(node, [...around, inner]);
+      around.push(inner);
+      holders.set(node, around);
     }
     for (const [outer, count] of shared) {
       const holdsMore = outer.held.length > inner.held.length;

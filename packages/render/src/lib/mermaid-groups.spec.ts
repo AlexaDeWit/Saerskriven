@@ -36,11 +36,17 @@ const node = (id: string, x: number, y = 100): GroupMember => ({
   }),
 });
 
+const end = (...xs: readonly number[]): GroupMember => ({
+  id: 'end',
+  points: xs.map((x) => ({ x, y: 120 })),
+});
+
 const nesting = (
   boundaries: readonly GroupBoundary[],
   nodes: readonly GroupMember[],
+  ends: readonly GroupMember[] = [],
 ) => {
-  const { shown, within } = mermaidGroups(boundaries, nodes);
+  const { shown, within } = mermaidGroups(boundaries, nodes, ends);
   return {
     shown: boundaries.map(({ id }) => id).filter((id) => shown.has(id)),
     within: Object.fromEntries(within),
@@ -185,9 +191,59 @@ describe('mermaidGroups', () => {
     ).toEqual({ shown: ['around'], within: { a: 'around' } });
   });
 
-  it('puts nothing with no place on the diagram in a box', () => {
+  it('leaves out two boxes drawn in one place', () => {
+    const place = [0, 0, 300, 300] as const;
     expect(
-      nesting([box('zone', [0, 0, 300, 300])], [{ id: 'nowhere', points: [] }]),
+      nesting([box('one', place), box('two', place)], [node('a', 50)]),
     ).toEqual({ shown: [], within: {} });
+  });
+
+  describe('a flow end', () => {
+    const left = box('left', [0, 0, 300, 300]);
+    const right = box('right', [200, 0, 300, 300]);
+    const around = box('around', [-50, -50, 900, 600]);
+
+    it('goes in the innermost box it is drawn in', () => {
+      expect(
+        nesting([around, left], [node('a', 50), node('b', 600)], [end(280)])
+          .within,
+      ).toMatchObject({ end: 'left', left: 'around' });
+    });
+
+    it('leaves both of two boxes shown where it is drawn in each, and goes in the box around them', () => {
+      const nodes = [node('a', 50), node('b', 400)];
+      expect(nesting([left, right], nodes, [end(250)])).toEqual({
+        shown: ['left', 'right'],
+        within: { a: 'left', b: 'right' },
+      });
+      expect(nesting([left, right, around], nodes, [end(250)])).toEqual({
+        shown: ['left', 'right', 'around'],
+        within: {
+          a: 'left',
+          b: 'right',
+          left: 'around',
+          right: 'around',
+          end: 'around',
+        },
+      });
+    });
+
+    it('nests no box in another that holds the same nodes, and shows no box that holds no node', () => {
+      expect(
+        nesting([left, right], [node('shared', 220)], [end(20)]).shown,
+      ).toEqual([]);
+      expect(nesting([left], [node('a', 700)], [end(20)])).toEqual({
+        shown: [],
+        within: {},
+      });
+    });
+
+    it('goes in a box only where every place it is drawn at is inside, and there is one', () => {
+      const nodes = [node('a', 50), node('b', 400)];
+      expect(
+        nesting([left, right, around], nodes, [end(20, 480)]).within,
+      ).toMatchObject({ end: 'around' });
+      expect(nesting([left], nodes, [end()]).within).toEqual({ a: 'left' });
+    });
   });
 });

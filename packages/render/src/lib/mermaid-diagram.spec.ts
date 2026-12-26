@@ -110,6 +110,20 @@ it.each([
   },
 );
 
+it('groups the elements a boundary lists beside a flow, which no group can hold', () => {
+  const model = modelWith({
+    elements: [
+      boundary('zone', ['api', 'request']),
+      boxAt('api', 0, 0),
+      boxAt('user', 0, 0),
+      flowFrom('request', 'user', 'api'),
+    ],
+  });
+  const result = mermaidDiagram(model, model.diagrams[0], 'en-CA');
+  expect(result.source).toContain('subgraph n0["zone"]\nn1["api"]\nend');
+  expect(result.notes.boundaries).toEqual([]);
+});
+
 it('names the boundaries left out where two drawn boxes share an element', () => {
   const model = modelWith({
     elements: [
