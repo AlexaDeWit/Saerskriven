@@ -246,6 +246,40 @@ describe('placeElements', () => {
     expect(middle).toBeLessThan(bottom);
   });
 
+  it.each([
+    ['right', 'x'],
+    ['down', 'y'],
+  ] as const)(
+    'puts what a flow from outside a boundary reaches at its start and what one leaves at its end, laying out %s',
+    (direction, along) => {
+      const model = modelWith({
+        elements: [
+          boxBoundary('tb-zone', 0, 0, 900, 500),
+          ...['el-in', 'el-a', 'el-b', 'el-c', 'el-out', 'el-idle'].map(
+            (id, index) =>
+              boxAt(id, 40 + (index % 3) * 200, 80 + index * 60, 'process', {
+                width: 100,
+                height: 50,
+              }),
+          ),
+          boxAt('el-user', 1200, 100),
+          flowFrom('fl-in', 'el-user', 'el-in'),
+          flowFrom('fl-a', 'el-a', 'el-b'),
+          flowFrom('fl-b', 'el-b', 'el-c'),
+          flowFrom('fl-out', 'el-out', 'el-user'),
+        ],
+      });
+      const boxes = boxesOf(placed(model, { direction }));
+      const at = (id: string): number =>
+        Result.getOrThrow(Result.fromNullishOr(boxes.get(id), () => id))
+          .position[along];
+      expect(at('el-in')).toBe(at('el-a'));
+      expect(at('el-out')).toBe(at('el-c'));
+      expect(at('el-idle')).toBeGreaterThanOrEqual(at('el-a'));
+      expect(at('el-a')).toBeLessThan(at('el-c'));
+    },
+  );
+
   it('keeps each element its size and puts it on the studio grid, where the elements were', () => {
     const boxes = placeElements(chain.diagrams[0], chain);
     for (const [id, box] of boxes) {

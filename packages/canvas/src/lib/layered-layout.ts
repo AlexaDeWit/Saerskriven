@@ -1,4 +1,4 @@
-import type { Point } from '@saerskriven/model';
+import { reversed, type Point } from '@saerskriven/model';
 import { snapped, snappedUp } from './snapping.js';
 import { sortedBy } from './sorted.js';
 import { gridSpacing } from './tokens.js';
@@ -71,7 +71,9 @@ type Segment = {
  * The boxes in layers along `direction`: each link runs from one layer to a
  * later one where the links allow, the order within each layer is chosen to
  * cross few links, and each box is drawn level with those it is linked to
- * where room allows. The rounds that choose the order and draw boxes level
+ * where room allows. A box linked from {@link outside} and from no other box
+ * is in the first layer, and one linked to it and to no other box in the last,
+ * unless it is linked from outside alone. The rounds that choose the order and draw boxes level
  * stop once three quarters of the work's total are spent.
  */
 export function layeredLayout(
@@ -108,7 +110,7 @@ export function layeredLayout(
     count,
   );
   const edges = acyclic(pairs, count);
-  assignLayers(nodes, edges, count);
+  assignLayers(nodes, edges, source, sink);
   const { segments, gaps } = withDummies(nodes, edges, direction, work);
   const layers = layerLists(nodes);
   work.steps += nodes.length + segments.length;
@@ -231,63 +233,57 @@ function acyclic(pairs: readonly Pair[], count: number): Pair[] {
 function assignLayers(
   nodes: LayerNode[],
   edges: readonly Pair[],
-  count: number,
+  source: number,
+  sink: number,
 ): void {
-  const incoming = Array.from({ length: count }, () => 0);
-  const out = Array.from({ length: count }, () => [] as number[]);
-  const into = Array.from({ length: count }, () => [] as number[]);
-  for (const edge of edges) {
-    incoming[edge.to] += 1;
-    out[edge.from].push(edge.to);
-    into[edge.to].push(edge.from);
+  const entered = new Set(
+    edges.flatMap(({ from, to }) => (from === source ? [to] : [])),
+  );
+  const left = new Set(
+    edges.flatMap(({ from, to }) => (to === sink ? [from] : [])),
+  );
+  const incoming = Array.from({ length: source }, () => 0);
+  const out = Array.from({ length: source }, () => [] as number[]);
+  const into = Array.from({ length: source }, () => [] as number[]);
+  for (const { from, to } of edges) {
+    if (from !== source && to !== sink) {
+      incoming[to] += 1;
+      out[from].push(to);
+      into[to].push(from);
+    }
   }
-  const ready = nodes
-    .map((_, index) => index)
-    .filter((index) => incoming[index] === 0);
-  const sorted: number[] = [];
-  for (let at = 0; at < ready.length; at += 1) {
-    const node = ready[at];
-    sorted.push(node);
+  const boxes = Array.from({ length: source }, (_, index) => index);
+  const sorted = boxes.filter((index) => incoming[index] === 0);
+  const layer = boxes.map(() => 0);
+  for (let at = 0; at < sorted.length; at += 1) {
+    const node = sorted[at];
     for (const to of out[node]) {
+      layer[to] = Math.max(layer[to], layer[node] + 1);
       incoming[to] -= 1;
       if (incoming[to] === 0) {
-        ready.push(to);
+        sorted.push(to);
       }
     }
   }
-  const layer = Array.from({ length: count }, () => 0);
-  for (const node of sorted) {
-    for (const to of out[node]) {
-      layer[to] = Math.max(layer[to], layer[node] + 1);
-    }
-  }
-  for (let at = sorted.length - 1; at >= 0; at -= 1) {
-    const node = sorted[at];
-    if (into[node].length === 0 && out[node].length > 0) {
+  for (const node of reversed(sorted)) {
+    if (into[node].length === 0 && out[node].length > 0 && !entered.has(node)) {
       layer[node] = Math.min(...out[node].map((to) => layer[to])) - 1;
     }
   }
-  const joined = (index: number): boolean =>
-    out[index].length > 0 || into[index].length > 0;
+  const linked = (index: number): boolean =>
+    out[index].length > 0 ||
+    into[index].length > 0 ||
+    entered.has(index) ||
+    left.has(index);
   const sizes: number[] = [];
-  nodes.forEach((_, index) => {
-    if (joined(index)) {
-      sizes[layer[index]] = (sizes[layer[index]] ?? 0) + 1;
-    }
-  });
+  for (const index of boxes.filter(linked)) {
+    sizes[layer[index]] = (sizes[layer[index]] ?? 0) + 1;
+  }
   for (let at = 0; at < sizes.length; at += 1) {
     sizes[at] = sizes[at] ?? 0;
   }
-  const cap = Math.max(Math.ceil(Math.sqrt(count)), ...sizes);
-  nodes.forEach((node, index) => {
-    if (joined(index)) {
-      node.layer = layer[index];
-      return;
-    }
-    if (node.dummy) {
-      node.layer = unlayered;
-      return;
-    }
+  const cap = Math.max(Math.ceil(Math.sqrt(nodes.length)), ...sizes);
+  for (const index of boxes.filter((box) => !linked(box))) {
     let least = -1;
     sizes.forEach((size, at) => {
       if (size < cap && (least === -1 || size < sizes[least])) {
@@ -299,8 +295,18 @@ function assignLayers(
       sizes.push(0);
     }
     sizes[least] += 1;
-    node.layer = least;
-  });
+    layer[index] = least;
+  }
+  const before = entered.size > 0 ? 1 : 0;
+  for (const index of boxes) {
+    const last =
+      left.has(index) &&
+      out[index].length === 0 &&
+      (into[index].length > 0 || !entered.has(index));
+    nodes[index].layer = before + (last ? sizes.length - 1 : layer[index]);
+  }
+  nodes[source].layer = entered.size > 0 ? 0 : unlayered;
+  nodes[sink].layer = left.size > 0 ? before + sizes.length : unlayered;
 }
 
 function withDummies(
