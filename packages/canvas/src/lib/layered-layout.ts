@@ -73,8 +73,8 @@ type Segment = {
  * cross few links, and each box is drawn level with those it is linked to
  * where room allows. A box linked from {@link outside} and from no other box
  * is in the first layer, and one linked to it and to no other box in the last,
- * unless it is linked from outside alone. The rounds that choose the order and draw boxes level
- * stop once three quarters of the work's total are spent.
+ * unless it is linked from outside alone. The rounds that choose the order and
+ * draw boxes level stop once three quarters of the work's total are spent.
  */
 export function layeredLayout(
   boxes: readonly Extent[],
@@ -275,6 +275,15 @@ function assignLayers(
     into[index].length > 0 ||
     entered.has(index) ||
     left.has(index);
+  const deepest = Math.max(...layer);
+  for (const index of left) {
+    if (
+      out[index].length === 0 &&
+      (into[index].length > 0 || !entered.has(index))
+    ) {
+      layer[index] = deepest;
+    }
+  }
   const sizes: number[] = [];
   for (const index of boxes.filter(linked)) {
     sizes[layer[index]] = (sizes[layer[index]] ?? 0) + 1;
@@ -298,12 +307,12 @@ function assignLayers(
     layer[index] = least;
   }
   const before = entered.size > 0 ? 1 : 0;
+  const opened = left.size > 0 ? sizes.length - 1 - deepest : 0;
   for (const index of boxes) {
-    const last =
-      left.has(index) &&
-      out[index].length === 0 &&
-      (into[index].length > 0 || !entered.has(index));
-    nodes[index].layer = before + (last ? sizes.length - 1 : layer[index]);
+    const at = layer[index];
+    nodes[index].layer =
+      before +
+      (at === deepest ? at + opened : at > deepest && opened > 0 ? at - 1 : at);
   }
   nodes[source].layer = entered.size > 0 ? 0 : unlayered;
   nodes[sink].layer = left.size > 0 ? before + sizes.length : unlayered;

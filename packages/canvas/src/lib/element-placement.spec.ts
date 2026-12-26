@@ -280,6 +280,40 @@ describe('placeElements', () => {
     },
   );
 
+  it('keeps what leaves a boundary last, with no empty layer before it, where elements with no flow open a layer', () => {
+    const leaving = ['el-b1', 'el-b2', 'el-b3', 'el-b4', 'el-b5'];
+    const idle = ['el-i1', 'el-i2', 'el-i3', 'el-i4', 'el-i5'];
+    const model = modelWith({
+      elements: [
+        boxBoundary('tb-zone', 0, 0, 1200, 900),
+        ...['el-a', ...leaving, ...idle].map((id, index) =>
+          boxAt(id, 40 + (index % 4) * 200, 80 + index * 60, 'process', {
+            width: 100,
+            height: 50,
+          }),
+        ),
+        boxAt('el-user', 1500, 100),
+        ...leaving.flatMap((id) => [
+          flowFrom(`fl-to-${id}`, 'el-a', id, ''),
+          flowFrom(`fl-from-${id}`, id, 'el-user', ''),
+        ]),
+      ],
+    });
+    const boxes = boxesOf(placed(model));
+    const columnOf = (id: string): number =>
+      Result.getOrThrow(Result.fromNullishOr(boxes.get(id), () => id)).position
+        .x;
+    const columns = [
+      ...new Set(['el-a', ...leaving, ...idle].map(columnOf)),
+    ].toSorted((one, other) => one - other);
+    expect(new Set(leaving.map(columnOf))).toEqual(
+      new Set([columns[columns.length - 1]]),
+    );
+    expect(
+      columns.slice(1).map((column, index) => column - columns[index]),
+    ).toEqual(columns.slice(1).map(() => 200));
+  });
+
   it('keeps each element its size and puts it on the studio grid, where the elements were', () => {
     const boxes = placeElements(chain.diagrams[0], chain);
     for (const [id, box] of boxes) {

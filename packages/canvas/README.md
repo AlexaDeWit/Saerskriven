@@ -132,7 +132,8 @@ block with no flow at either end of a layer closes up to its neighbour. The
 gap between two layers is 100 units, or the widest label of the flows across
 it with 50 either side, up to 300, and blocks in a layer stand 50 apart. Inside
 a boundary, a block that only a flow from outside reaches is in the first layer
-and one that only a flow to outside leaves is in the last, and those flows join
+and one that only a flow to outside leaves is in the last, a block with those
+two alone counting as the first, and those flows join
 a point before the first layer and one after the last, so flows enter at the
 start and leave at the end. A box boundary is then sized to fit its
 blocks with 50 units around them and its wrapped name above them, and every
