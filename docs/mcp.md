@@ -298,8 +298,10 @@ relationships, or a threat's prose, its `links` and the mitigation and
 assumption records linked to it. A page of detailed threats gives each record
 in full once, on the first threat that carries it, and a later threat names it
 by id under `mitigationsAbove` or `assumptionsAbove`. Use `element` for an
-exact element-id lookup. Element queries also search ids, protocol, privilege
-level and declared relationship ids.
+exact element-id lookup. An element's `query` looks in its id, name and
+description, a note's text, and its protocol, privilege level and declared
+relationship ids, and a threat's in its id, title and description and the text
+of the mitigations and assumptions linked to it.
 
 The structural filters match exact ids, where `query` matches a substring and
 so finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several
@@ -327,7 +329,7 @@ linking no threat and no element that does not apply to the model, and
 element id, and an id no element carries matches nothing. `threat` names a
 threat by id or number, as `saer_get` takes it, and a threat the model does
 not hold is refused. A `status` belongs to one kind, so it keeps records of
-that kind alone. `query` looks in the title and the prose. The matches come
+that kind alone. `query` looks in the id, the title and the prose. The matches come
 mitigations first, then assumptions, each in register order. `concise` carries
 no mitigation prose, gives the first words of it as `opening` where the
 mitigation has no title, as one read from a Threat Dragon file never has, and

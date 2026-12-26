@@ -210,10 +210,14 @@ function keeps(
     (within === undefined ||
       threat.elements.some((element) => within.has(element))) &&
     matchesQuery(args.query, [
+      threat.id,
       threat.title,
       threat.description,
       ...recordsLinkedTo(model.mitigations, threat.id).flatMap(
         ({ title, prose }) => [title, prose],
+      ),
+      ...recordsLinkedTo(model.assumptions, threat.id).map(
+        ({ prose }) => prose,
       ),
     ])
   );

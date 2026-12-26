@@ -115,7 +115,10 @@ describe('what saer_find finds among records', () => {
     }).toEqual({ concise: linkedToNothing, detailed: linkedToNothing });
   });
 
-  it('looks for its query in the title and the prose of each record', () => {
+  it('looks for its query in the id, the title and the prose of each record', () => {
+    expect(
+      idsOf({ query: 'STAGING-WIPED', response_format: 'concise' }),
+    ).toEqual(['assumption assumption-staging-wiped']);
     expect(idsOf({ query: 'SIGNING', response_format: 'concise' })).toEqual([
       'mitigation mitigation-rotate-keys',
     ]);

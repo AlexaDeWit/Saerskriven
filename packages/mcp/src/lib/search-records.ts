@@ -191,6 +191,7 @@ function keeps(record: KindedRecord, args: SearchRecordsArguments): boolean {
     (args.unlinked === undefined ||
       linkedToNothing(record) === args.unlinked) &&
     matchesQuery(args.query, [
+      record.id,
       record.kind === 'mitigation' ? record.title : '',
       record.prose,
     ])
