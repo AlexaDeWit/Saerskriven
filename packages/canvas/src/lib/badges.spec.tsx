@@ -94,6 +94,12 @@ const countOffsets = [
   ),
 ].map((found) => Number(found[1] ?? '0'));
 
+const markOffset = Number(
+  new RegExp(`class="${canvasClassNames.badgeMark}" y="(-?[\\d.]+)"`, 'u').exec(
+    stacked,
+  )?.[1],
+);
+
 const clearanceInsideRing = (
   radius: number,
   fontSize: number,
@@ -427,6 +433,15 @@ describe('the ring a badge cuts itself out with', () => {
         '12',
       ),
     ).toBeGreaterThan(0);
+  });
+
+  it('leaves the widest and tallest severity letter a unit clear of the ring, as the studio letters it', () => {
+    const capHeight = 0.73 * canvasType.badgeMark;
+    const widest = 0.9 * canvasType.badgeMark;
+    const corner = Math.hypot(widest / 2, markOffset + capHeight / 2);
+    expect(
+      badgeRadius.primary - strokeWidths.badgeRing / 2 - corner,
+    ).toBeGreaterThanOrEqual(1);
   });
 });
 
