@@ -6,6 +6,7 @@ import {
   flowBetween,
   flowFrom,
   modelWith,
+  sharedModel,
 } from '@saerskriven/model/fixtures';
 import { mermaidDiagram } from './mermaid-diagram.js';
 import { everyGlyphModel, twoDiagramsModel } from '../render.fixtures.js';
@@ -22,6 +23,16 @@ const boundary = (id: string, containedElements?: string[]) => ({
   ...(containedElements === undefined ? {} : { containedElements }),
 });
 
+const box = (id: string, x: number, y: number, outOfScope = false) => ({
+  ...boundary(id),
+  outOfScope,
+  shape: {
+    kind: 'box',
+    position: { x, y },
+    size: { width: 400, height: 300 },
+  },
+});
+
 beforeAll(() => {
   mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
 });
@@ -36,7 +47,85 @@ it('parses the committed diagrams with all glyphs and structural placeholders', 
   }
 });
 
-it('retains nested declared groups and links across them without geometry notes', async () => {
+it('groups what a boundary is drawn around, with a flow end drawn free inside it', async () => {
+  const model = modelWith({
+    elements: [
+      boxAt('user', 500, 100),
+      box('zone', 0, 0, true),
+      boxAt('api', 20, 20, 'process'),
+      { ...boxAt('note', 20, 150, 'text'), text: 'Inside' },
+      {
+        ...flowBetween(
+          { kind: 'free', position: { x: 300, y: 50 } },
+          { kind: 'free', position: { x: 600, y: 50 } },
+          [],
+        ),
+        name: 'callback',
+      },
+      flowFrom('request', 'user', 'api'),
+    ],
+  });
+  const result = mermaidDiagram(model, model.diagrams[0], 'en-CA');
+  expect(result.source.split('\n')).toEqual([
+    'flowchart LR',
+    'n0["user"]',
+    'subgraph n1["zone #40;out of scope#41;"]',
+    'n2(("api"))',
+    'n3["Note: note#58; Inside"]',
+    'free_n4_source["Free endpoint"]',
+    'end',
+    'free_n4_target["Free endpoint"]',
+    'free_n4_source -->|"callback"| free_n4_target',
+    'n0 -->|"request"| n2',
+    '',
+  ]);
+  expect(result.notes).toEqual({ boundaries: [], references: [] });
+  expect(await mermaid.parse(result.source)).toBeTruthy();
+});
+
+it.each([
+  ['inside', 600, true],
+  ['outside', 680, false],
+])(
+  'draws the reference to an element of another diagram %s the boundary, as its flow end is',
+  (_, x, inside) => {
+    const [overview] = sharedModel.diagrams;
+    const { source, notes } = mermaidDiagram(
+      sharedModel,
+      {
+        ...overview,
+        placements: overview.placements.map((placement) =>
+          placement.element === 'charge'
+            ? { ...placement, target: { position: { x, y: 210 } } }
+            : placement,
+        ),
+      },
+      'en-CA',
+    );
+    const lines = source.split('\n');
+    const reference = lines.findIndex((line) => line.startsWith('ref_'));
+    expect(reference).toBeGreaterThan(0);
+    expect(reference < lines.indexOf('end')).toBe(inside);
+    expect(notes).toEqual({ boundaries: [], references: ['Card vault'] });
+  },
+);
+
+it('names the boundaries left out where two drawn boxes share an element', () => {
+  const model = modelWith({
+    elements: [
+      box('zone-a', 0, 0),
+      box('zone-b', 300, 0),
+      boxAt('left', 20, 20),
+      boxAt('api', 320, 20, 'process', { width: 60, height: 60 }),
+      boxAt('right', 500, 20),
+    ],
+  });
+  const result = mermaidDiagram(model, model.diagrams[0], 'en-CA');
+  expect(result.source).not.toContain('subgraph');
+  expect(result.notes.boundaries).toEqual(['zone-a', 'zone-b']);
+});
+
+it('retains nested listed groups and links across them without geometry notes', async () => {
   const model = modelWith({
     elements: [
       boundary('outer', ['inner']),

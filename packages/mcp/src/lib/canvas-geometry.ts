@@ -1,4 +1,8 @@
-import type { CanvasEdge, CanvasNode } from '@saerskriven/canvas';
+import {
+  holdsPoint,
+  type CanvasEdge,
+  type CanvasNode,
+} from '@saerskriven/canvas';
 import type { Point } from '@saerskriven/model';
 
 /** An axis-aligned box, as a laid-out node gives its position and size. */
@@ -25,21 +29,11 @@ export function overlap(first: Box, second: Box): boolean {
 /** Whether `inner` lies wholly inside `outer`, its edges included. */
 export function inside(inner: Box, outer: Box): boolean {
   return (
-    holds(outer, inner.position) &&
-    holds(outer, {
+    holdsPoint(outer, inner.position) &&
+    holdsPoint(outer, {
       x: inner.position.x + inner.size.width,
       y: inner.position.y + inner.size.height,
     })
-  );
-}
-
-/** Whether `point` lies in `box`, its edges included. */
-export function holds(box: Box, point: Point): boolean {
-  return (
-    point.x >= box.position.x &&
-    point.x <= box.position.x + box.size.width &&
-    point.y >= box.position.y &&
-    point.y <= box.position.y + box.size.height
   );
 }
 
