@@ -224,7 +224,7 @@ the name or is contained in it: Unlink, and the Title and Description
 placeholders of a record's fields, which draw no label.
 
 A record's fold toggle draws the headline, the record's title or the first line
-of its text, while folded and the record's name while open. Its accessible name
+of its text that is not blank, while folded and the record's name while open. Its accessible name
 is both in either state ("Mitigation 1, Rate limit logins",
 `fields.record-toggle`), or the record's name alone where it has no headline,
 so opening the record changes the toggle's expanded state and not what it is

@@ -28,7 +28,7 @@ the in-app shortcut reference this directory renders.
 and `commandFor` finds the one command whose chord matches a key event. Each
 entry carries:
 
-- **The label**, a message id of the `commands` section, which is what a menu,
+- **The label**, a message id of the `commands` section, which is what a menu
   or a toolbox tooltip says once a renderer resolves it
   ([the messages](../messages/README.md)). The table stores no text, so a
   label is never fixed in the language of module load. A label that names a
@@ -80,9 +80,7 @@ binding from it, and stays in those key values in every language. The spelling
 a person reads is in the active locale: a named key and a modifier word come
 from the `commands` catalogue section (fr-CA `Ctrl+Maj+S`, sv `Ctrl+Skift+S`),
 following the [key names in the glossary](../../../../packages/render/src/messages/GLOSSARY.md#key-names),
-and one name serves the eye and the screen reader alike. That spelling is the
-tooltip of an `IconCommandButton`, which takes its accessible name from the
-label alone.
+and one name serves the eye and the screen reader alike.
 A menu item draws the chord beside its label, where a native menu draws it,
 and hides it from assistive technology, which reads `aria-keyshortcuts`
 instead.
@@ -97,11 +95,10 @@ such a chord today. `+` for Add bend accepts
 either Shift state, because layouts differ in how they produce it, while Ctrl
 or Command with it keeps its zoom binding.
 
-`IconCommandButton` is the same control drawn as a glyph. The registry's label
-becomes the accessible name, and the label with its chord is a Radix tooltip
-rather than the `title` attribute its worded sibling holds, because `title` is
-shown to a pointer alone and an icon has to say what it is to a keyboard as
-well. The tooltip renders in place rather than through a portal, so it stays in
+`IconCommandButton` draws a command as a glyph. The registry's label becomes
+the accessible name, and the label with its chord is a Radix tooltip rather
+than a `title`, because `title` is shown to a pointer alone and an icon has to
+say what it is to a keyboard as well. The tooltip renders in place rather than through a portal, so it stays in
 whichever landmark the control sits in. The zoom cluster, the toolbox, the
 accent bar and the selection cards draw their commands this way. A command
 with no chord, as each accent command is, shows its label alone. The burger menu's button is a

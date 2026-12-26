@@ -68,8 +68,6 @@ export function EndpointEditor({
   );
   const edge = layout.edges.find((candidate) => candidate.id === flow?.id);
   const drawn = side === 'source' ? edge?.source : edge?.target;
-  const awayName = (side === 'source' ? edge?.sourceAway : edge?.targetAway)
-    ?.name;
   const positioned = target === freePoint || target === away;
   const drawnAt =
     previous === undefined || previous.kind === 'attached'
@@ -82,6 +80,13 @@ export function EndpointEditor({
   const [refused, setRefused] = useState(false);
   const { t } = useTranslator();
   const end = t(side === 'source' ? 'tools.source' : 'tools.target');
+  const offered = (ids: readonly ElementId[]) =>
+    distinctTexts(
+      ids.flatMap((id) => {
+        const known = elements.get(id);
+        return known === undefined ? [] : [labelledElement(known, elements, t)];
+      }),
+    ).map(([{ id }, text]) => ({ id, name: optionName(text) }));
   const commit = (event: FormEvent) => {
     event.preventDefault();
     const diagramId = activeDiagramId(state);
@@ -159,21 +164,14 @@ export function EndpointEditor({
               }}
             >
               <option value={freePoint}>{t('tools.free-position')}</option>
-              {away === undefined ? null : (
-                <option value={away}>
-                  {t('tools.away-end', { name: awayName ?? away })}
-                </option>
-              )}
-              {distinctTexts(
-                options.flatMap(({ id }) => {
-                  const known = elements.get(id);
-                  return known === undefined
-                    ? []
-                    : [labelledElement(known, elements, t)];
-                }),
-              ).map(([{ id }, text]) => (
+              {offered(away === undefined ? [] : [away]).map(({ id, name }) => (
                 <option key={id} value={id}>
-                  {optionName(text)}
+                  {t('tools.away-end', { name })}
+                </option>
+              ))}
+              {offered(options.map(({ id }) => id)).map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>

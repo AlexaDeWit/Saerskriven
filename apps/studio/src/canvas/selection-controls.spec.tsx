@@ -479,10 +479,10 @@ describe('SelectionControls', () => {
 
   describe('on an end drawn away from an element of another diagram', () => {
     const charge = parsedElementId('charge');
-    const onOverview = (): void => {
+    const onOverview = (model = sharedModel): void => {
       modelStore.setState(
         {
-          ...initialState(sharedModel),
+          ...initialState(model),
           activeDiagram: diagramId('overview'),
           selection: [charge],
         },
@@ -509,6 +509,21 @@ describe('SelectionControls', () => {
       ).toMatchObject({
         target: { kind: 'away', element: 'card-vault', position: { x: 700 } },
       });
+    });
+
+    it('names that element by its kind beside its id where it has no name', () => {
+      onOverview({
+        ...sharedModel,
+        elements: sharedModel.elements.map((element) =>
+          element.id === 'card-vault' ? { ...element, name: '' } : element,
+        ),
+      });
+      opened('reconnect-target');
+      expect(
+        screen.getByRole('option', {
+          name: 'the store (card-vault) on another diagram',
+        }),
+      ).toBeDefined();
     });
 
     it('frees the end on Free point', () => {

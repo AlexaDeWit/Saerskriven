@@ -67,7 +67,7 @@ that colour as the border and leave the background visible. `text: auto` uses
 light lettering on filled badges and the semantic colour on outlined badges.
 A text colour overrides that choice. `borderWidth` uses SVG units, CSS pixels,
 or Typst points. In a PDF an outlined badge's border stands clear of its words, so
-its lines are further apart than with filled badges. Diagram badges keep their geometry: circles for the counts and a triangle for the flag mark.
+the register's lines are further apart than with filled badges. Diagram badges keep their geometry: circles for the counts and a triangle for the flag mark.
 Default badge lettering meets a 4.5:1 contrast ratio. Custom colours are the
 consumer's choice and can reduce contrast.
 
