@@ -1,5 +1,10 @@
 import type { Model, Threat } from '@saerskriven/model';
-import { softHyphen, threatId } from '@saerskriven/model/fixtures';
+import {
+  assumptionId,
+  mitigationId,
+  softHyphen,
+  threatId,
+} from '@saerskriven/model/fixtures';
 import {
   act,
   fireEvent,
@@ -130,6 +135,20 @@ const chooser = (id: Threat['id']): HTMLElement =>
 
 const listedRows = (): readonly (string | undefined)[] =>
   listedThreats(register(), 'registerRow');
+
+const foundOn = (id: Threat['id']): string | undefined =>
+  rowOf(id).querySelector('[data-found-record]')?.textContent;
+
+const found = (): readonly (string | undefined)[] =>
+  [...register().querySelectorAll<HTMLElement>('[data-found-record]')].map(
+    (line) => line.dataset['foundRecord'],
+  );
+
+const search = (words: string): void => {
+  fireEvent.change(within(register()).getByRole('textbox', { name: 'Find' }), {
+    target: { value: words },
+  });
+};
 
 const modelSummary = (title: RegExp): HTMLElement =>
   within(modelPanel()).getByRole('button', { name: title });
@@ -1151,6 +1170,111 @@ describe(
       );
       expect(listedRows()).toEqual(reviewed);
       expect(document.activeElement).toBe(find);
+    });
+
+    describe('where Find reaches mitigations and assumptions', () => {
+      const recorded: Model = {
+        ...registerModel,
+        mitigations: [
+          {
+            id: mitigationId('mitigation-pinned'),
+            title: 'Pinned toolchain',
+            prose: 'Nothing else is resolved at install time.',
+            status: 'proposed',
+            threats: [looseThreat, mitigatedThreat],
+          },
+          {
+            id: mitigationId('mitigation-quarantine'),
+            title: '',
+            prose: 'A release waits 7 days.\nThen it is taken.',
+            status: 'proposed',
+            threats: [looseThreat],
+          },
+        ],
+        assumptions: [
+          {
+            id: assumptionId('assumption-trusted'),
+            prose: 'The registry is trusted.',
+            status: 'invalidated',
+            threats: [firstThreat],
+            elements: [],
+            appliesToModel: false,
+          },
+        ],
+      };
+
+      beforeEach(() => {
+        modelStore.setState(initialState(recorded), true);
+        showStudio();
+        openRegister();
+      });
+
+      it('keeps the threats a record is on by its status or its words, in the register order, and names the record on each row', () => {
+        expect(found()).toEqual([]);
+
+        search('proposed');
+        expect(listedRows()).toEqual([looseThreat, mitigatedThreat]);
+        expect(foundOn(looseThreat)).toBe(
+          'Proposed mitigation: Pinned toolchain and 1 more',
+        );
+        expect(foundOn(mitigatedThreat)).toBe(
+          'Proposed mitigation: Pinned toolchain',
+        );
+        expect(currentAnnouncement()?.message).toBe('2 threats shown.');
+
+        search('release waits');
+        expect(listedRows()).toEqual([looseThreat]);
+        expect(foundOn(looseThreat)).toBe(
+          'Proposed mitigation: A release waits 7 days.',
+        );
+
+        search('assumption');
+        expect(listedRows()).toEqual([firstThreat]);
+        expect(foundOn(firstThreat)).toBe(
+          'Invalidated assumption: The registry is trusted.',
+        );
+      });
+
+      it('splits the words between a row and one of its records, never between two records', () => {
+        search('dependency toolchain');
+        expect(listedRows()).toEqual([looseThreat]);
+        expect(found()).toEqual(['mitigation-pinned']);
+
+        search('toolchain release');
+        expect(listedRows()).toEqual([]);
+      });
+
+      it('names no record where the row holds every word itself', () => {
+        search('substituted');
+        expect(listedRows()).toEqual([looseThreat]);
+        expect(found()).toEqual([]);
+      });
+
+      it('reads the rows alone for a number, and records for a number beside a word', () => {
+        search('7');
+        expect(listedRows()).toEqual([]);
+
+        search('waits 7');
+        expect(listedRows()).toEqual([looseThreat]);
+      });
+
+      it('does not take an invalidated assumption for a valid one, nor read past the first line of a record', () => {
+        search('valid');
+        expect(listedRows()).toEqual([]);
+
+        search('taken');
+        expect(listedRows()).toEqual([]);
+      });
+
+      it('opens the threat from a row found through its record', async () => {
+        const user = userEvent.setup();
+        search('pinned');
+        await user.click(chooser(looseThreat));
+
+        expect(
+          modelSummary(/A substituted dependency reaches the build/u),
+        ).toBeDefined();
+      });
     });
 
     it('says the model has no threat, not that none matches, where the last one goes while a filter is set', async () => {

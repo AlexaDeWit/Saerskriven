@@ -1212,7 +1212,14 @@ part that is set:
 - **Find** reads what a row shows: the threat's number, its title and its
   elements. It matches words as [the filter of a list](#finding-an-item-in-a-list)
   does, but keeps the rows in the register's order, so loose matches show only
-  where nothing closer does.
+  where nothing closer does. The words a row does not show are looked for in
+  the threat's mitigations and assumptions, and one record has to hold them all:
+  in its title, or the first line of its text where it has none, or in its kind
+  and status by the start of a word. The row then names that record in a line of
+  its own, with a count of any others that match, so `proposed` lists every
+  threat with a proposed mitigation, `unconfirmed` every threat resting on an
+  unconfirmed assumption, and `mitigation` every threat that has one. A number
+  typed alone reads the rows only.
 - **Severity** and **Status** each keep one value, and **All** lets it go.
 - **Tag** is there where the model's elements or threats carry a
   [tag](#tags). It keeps the threats that carry the tag chosen and those
@@ -1404,8 +1411,9 @@ navigation keys do not.
   leaves outside the viewport, such as a newly drawn flow
   ([Accessibility](#accessibility)).
 - Records have no list of their own: a mitigation is reached through its
-  threats, and an assumption through its threats, its elements or the model
-  panel.
+  threats, which the register's Find reads, and an assumption through its
+  threats, its elements or the model panel. Find does not reach an assumption
+  on no threat, nor the text of a record past its first line.
   The model's explicit record removal has no control.
 - In Safari, record rows in view move when another tab adds a record above them.
 - The panel's threat list has no filter or search, and neither it nor the

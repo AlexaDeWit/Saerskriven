@@ -1,4 +1,10 @@
-import { closestFirst, inGivenOrder, type Searchable } from './fuzzy-search.js';
+import {
+  closestFirst,
+  holding,
+  inGivenOrder,
+  wordsTyped,
+  type Searchable,
+} from './fuzzy-search.js';
 
 const named = (...names: string[]): Searchable[] =>
   names.map((name) => ({ name }));
@@ -92,5 +98,16 @@ describe('inGivenOrder', () => {
       'Tokenizer',
       'Refresh token',
     ]);
+  });
+});
+
+describe('holding', () => {
+  it('finds a typed word as letters anywhere in the text, and only as the start of a word of the label', () => {
+    const holds = holding('Tillgångskontroll', 'Invalidated assumption');
+    const all = (query: string): boolean => wordsTyped(query).every(holds);
+
+    expect(all('KONTROLL')).toBe(true);
+    expect(all('invalid assum')).toBe(true);
+    expect(all('valid')).toBe(false);
   });
 });

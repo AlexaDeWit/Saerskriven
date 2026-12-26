@@ -132,6 +132,8 @@ export const panelEnCA = catalogue(panelMessages)('en-CA')({
   'register-find': 'Find',
   'register-no-match': 'No threat matches the filters.',
   'register-clear-filters': 'Clear the filters',
+  'register-found': '{kind}: {record}',
+  'register-found-more': 'and {count} more',
   'register-filter-shown': {
     one: '{count} threat shown.',
     other: '{count} threats shown.',

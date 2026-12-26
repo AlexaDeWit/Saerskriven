@@ -131,6 +131,8 @@ export const panelSv = catalogue(panelMessages)('sv')({
   'register-find': 'Sök',
   'register-no-match': 'Inget hot matchar filtren.',
   'register-clear-filters': 'Rensa filtren',
+  'register-found': '{kind}: {record}',
+  'register-found-more': 'och {count} till',
   'register-filter-shown': {
     one: '{count} hot visas.',
     other: '{count} hot visas.',

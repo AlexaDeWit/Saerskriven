@@ -8,6 +8,7 @@ import { closingOn } from '../commands/binding.js';
 import { describeContextualShortcuts } from '../commands/contextual-shortcuts.js';
 import { hostPlatform } from '../commands/shortcuts.js';
 import { useTranslator } from '../messages/locale.js';
+import { Message } from '../messages/message.js';
 import { elementsAndDiagrams } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
 import { listed } from '../ui/listed.js';
@@ -21,6 +22,7 @@ import {
   RegisterFilters,
   threatPlaces,
   threatTitle,
+  type FoundRecord,
   type RegisterFilter,
 } from './register-filters.js';
 import { useShownOrder } from './shown-order.js';
@@ -40,7 +42,8 @@ import { usedTags } from './threats.js';
  * The global threat index, with rows opening individual editors and links
  * selecting diagram elements, each under the title of the threat on it. The
  * filters in its header keep the threats that match every one of them, and go
- * when it closes. At phone width a row folds, and its severity, status and
+ * when it closes. A row Find reached through a mitigation or an assumption
+ * names it. At phone width a row folds, and its severity, status and
  * elements follow its title.
  */
 export const ThreatRegister = memo(function ThreatRegister({
@@ -63,7 +66,7 @@ function Register({ cover }: { readonly cover: number }) {
       ? asked
       : { ...asked, tag: undefined };
   const filtering = threats.length > 0 && narrows(filter);
-  const kept = filteredThreats(model, filter, t);
+  const { threats: kept, found } = filteredThreats(model, filter, t);
   const shown = useShownOrder(inReviewOrder(kept));
   const [chosen, setChosen] = useState(carriedChoice);
   const body = useRef<HTMLDivElement>(null);
@@ -101,7 +104,7 @@ function Register({ cover }: { readonly cover: number }) {
 
   const applyFilter = (next: RegisterFilter): void => {
     setAsked(next);
-    const count = filteredThreats(model, next, t).length;
+    const count = filteredThreats(model, next, t).threats.length;
     announce((speak) => speak('panel.register-filter-shown', { count }));
   };
 
@@ -190,6 +193,7 @@ function Register({ cover }: { readonly cover: number }) {
               {shown.map((threat) => (
                 <RegisterRow
                   chosen={threat.id === chosen}
+                  found={found.get(threat.id) ?? []}
                   key={threat.id}
                   onChoose={() => {
                     choose(threat);
@@ -215,11 +219,13 @@ const closeOnEscape = closingOn('close-threat-register', closeThreatRegister);
 
 function RegisterRow({
   threat,
+  found,
   chosen,
   onChoose,
   onFollow,
 }: {
   readonly threat: Threat;
+  readonly found: readonly FoundRecord[];
   readonly chosen: boolean;
   readonly onChoose: () => void;
   readonly onFollow: (elementId: ElementId) => void;
@@ -278,6 +284,7 @@ function RegisterRow({
             })
           )}
         </div>
+        <FoundLine found={found} />
       </td>
       <td className={styles.mark}>
         <SeverityChip headed severity={threat.severity} />
@@ -286,5 +293,36 @@ function RegisterRow({
         <StatusMark headed status={threat.status} />
       </td>
     </tr>
+  );
+}
+
+/** The first record Find matched on a threat, and how many more it did. */
+function FoundLine({ found }: { readonly found: readonly FoundRecord[] }) {
+  const { t } = useTranslator();
+  const first = found.at(0);
+  return first === undefined ? null : (
+    <div className={styles.found} data-found-record={first.id}>
+      <span className={styles.foundRecord}>
+        <Message
+          id="panel.register-found"
+          params={{
+            kind: <span key="kind">{first.kind}</span>,
+            record: (
+              <span className={styles.foundLabel} key="record">
+                {first.label}
+              </span>
+            ),
+          }}
+        />
+      </span>
+      {found.length > 1 && (
+        <>
+          {' '}
+          <span className={styles.foundMore}>
+            {t('panel.register-found-more', { count: found.length - 1 })}
+          </span>
+        </>
+      )}
+    </div>
   );
 }
