@@ -22,6 +22,7 @@ import {
   placementWork,
   type PlacementOptions,
 } from './element-placement.js';
+import { sortedBy } from './sorted.js';
 import { gridSpacing } from './tokens.js';
 
 const kinds = ['actor', 'process', 'store'] as const;
@@ -303,9 +304,10 @@ describe('placeElements', () => {
     const columnOf = (id: string): number =>
       Result.getOrThrow(Result.fromNullishOr(boxes.get(id), () => id)).position
         .x;
-    const columns = [
-      ...new Set(['el-a', ...leaving, ...idle].map(columnOf)),
-    ].toSorted((one, other) => one - other);
+    const columns = sortedBy(
+      [...new Set(['el-a', ...leaving, ...idle].map(columnOf))],
+      (one, other) => one - other,
+    );
     expect(new Set(leaving.map(columnOf))).toEqual(
       new Set([columns[columns.length - 1]]),
     );
