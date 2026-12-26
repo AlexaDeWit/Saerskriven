@@ -1,5 +1,5 @@
 import { CommandSurfaceProvider } from '../commands/binding.js';
-import { CommandButton } from '../commands/command-button.js';
+import { IconCommandButton } from '../commands/command-button.js';
 import { recordingSurface } from '../commands/commands.fixtures.js';
 import { currentSnap, useSnap } from './snap.js';
 import { ReactFlow } from '@xyflow/react';
@@ -52,6 +52,15 @@ const fitted = async (): Promise<string> => {
   return transform();
 };
 
+const viewControls = [
+  'fit-selection',
+  'fit-to-view',
+  'reset-zoom',
+  'zoom-in',
+  'zoom-out',
+  'snap-to-grid',
+] as const;
+
 function ViewControls({
   cover = uncovered,
   cardBottom = 0,
@@ -63,12 +72,11 @@ function ViewControls({
   const view = useViewCommands(cover, cardBottom);
   return (
     <CommandSurfaceProvider surface={{ ...recordingSurface().surface, view }}>
-      <CommandButton command="fit-selection" />
-      <CommandButton command="fit-to-view" />
-      <CommandButton command="reset-zoom" />
-      <CommandButton command="zoom-in" />
-      <CommandButton command="zoom-out" />
-      <CommandButton command="snap-to-grid" />
+      {viewControls.map((command) => (
+        <IconCommandButton command={command} key={command}>
+          <svg aria-hidden="true" />
+        </IconCommandButton>
+      ))}
       <span data-testid="snap-state">{snapping ? 'on' : 'off'}</span>
     </CommandSurfaceProvider>
   );

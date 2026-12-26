@@ -149,12 +149,8 @@ function heldWithin(
   return args.within === undefined
     ? undefined
     : new Set(
-        reachOfBoundary(
-          model,
-          args.within,
-          diagrams,
-          args.diagram === undefined ? 'everywhere' : 'drawn',
-        )?.holds ?? [],
+        reachOfBoundary(model, args.within, diagrams, args.diagram)?.holds ??
+          [],
       );
 }
 

@@ -8,7 +8,6 @@ import {
   minimumNodeExtent,
   resizeBoxByKey,
   resizeBoxFromMeasurement,
-  resizeBoxOnControlAxes,
   resizeControlPositions,
   resizeControlsOf,
   scaledCurvePoints,
@@ -165,31 +164,6 @@ describe('resizeBoxByKey', () => {
   it('does not step an extent grown from below the floor back down', () => {
     const grown = { position: box.position, size: { width: 25, height: 20 } };
     expect(resizeBoxByKey(grown, 'right', 'ArrowLeft')).toBeUndefined();
-  });
-});
-
-describe('resizeBoxOnControlAxes', () => {
-  const measured = {
-    position: { x: 90, y: 190 },
-    size: { width: 140, height: 80 },
-  };
-
-  it('keeps the vertical values of a horizontal side resize', () => {
-    expect(resizeBoxOnControlAxes(box, 'left', measured)).toEqual({
-      position: { x: 90, y: 200 },
-      size: { width: 140, height: 60 },
-    });
-  });
-
-  it('keeps the horizontal values of a vertical side resize', () => {
-    expect(resizeBoxOnControlAxes(box, 'top', measured)).toEqual({
-      position: { x: 100, y: 190 },
-      size: { width: 120, height: 80 },
-    });
-  });
-
-  it('keeps both axes of a corner resize', () => {
-    expect(resizeBoxOnControlAxes(box, 'top-left', measured)).toBe(measured);
   });
 });
 

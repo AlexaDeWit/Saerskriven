@@ -30,7 +30,7 @@ import {
   nodeNamed,
   specMarks,
 } from './canvas.fixtures.js';
-import { resizeFrameReach, zoomedOutScale } from './resize-frame.js';
+import { frameReachAt, zoomedOutScale } from './resize-frame.js';
 import { canvasClassNames, severityToneClass } from './stylesheet.js';
 import {
   badgeRadius,
@@ -339,7 +339,7 @@ describe('selectedBadgeAnchor', () => {
         const ring = strokeWidths.badgeRing / 2;
         const drawn = badgeBox(at, node.badge);
         const clearance =
-          drawn.minX - ring - (node.size.width + resizeFrameReach(view));
+          drawn.minX - ring - (node.size.width + frameReachAt(1, coarse));
 
         expect(badgeStepsOut(node)).toBe(true);
         expect(at.x - node.size.width).toBe(-at.y);
@@ -356,7 +356,7 @@ describe('selectedBadgeAnchor', () => {
       const onScreen = (zoom: number): number =>
         (selectedBadgeAnchor(node, { zoom, coarse }).x -
           node.size.width -
-          resizeFrameReach({ zoom, coarse })) *
+          frameReachAt(zoomedOutScale(zoom), coarse)) *
         Math.min(zoom, 1);
 
       expect(onScreen(0.5)).toBeCloseTo(onScreen(1));

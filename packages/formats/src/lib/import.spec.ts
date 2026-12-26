@@ -9,7 +9,7 @@ import { readFailureIssues } from './codec.fixtures.js';
 import { DetectionFailure, formatNameSchema } from './detect.js';
 import { divergenceDetailText } from './divergence-detail.js';
 import type { Divergence } from './divergence.js';
-import { importModel, readOrImport } from './import.js';
+import { readOrImport } from './import.js';
 import {
   imported,
   importCorpus,
@@ -29,11 +29,11 @@ it.each(['otm', 'tmbom'] as const)(
   'imports the upstream %s graph into a native file in JSON or YAML syntax',
   (format) => {
     const converted = Result.getOrThrowWith(
-      importModel(importTexts[format]),
+      readOrImport(importTexts[format]),
       (failure) => new Error(JSON.stringify(failure)),
     );
     const yaml = stringify(JSON.parse(importTexts[format]) as unknown);
-    expect(Result.getOrThrow(importModel(yaml))).toEqual(converted);
+    expect(Result.getOrThrow(readOrImport(yaml))).toEqual(converted);
     expect(converted.format).toBe(format);
     expect(
       drawnElements(converted.model, converted.model.diagrams[0]).filter(
@@ -57,7 +57,7 @@ it.each(['otm', 'tmbom'] as const)(
 );
 
 it('places an OTM component the diagram representation misses on the shared grid', () => {
-  const read = Result.getOrThrow(importModel(importTexts.otm));
+  const read = Result.getOrThrow(readOrImport(importTexts.otm));
   const placed = drawnElements(read.model, read.model.diagrams[0]).find(
     (element) => element.name === 'Class CustomerDatabase',
   );
@@ -73,7 +73,7 @@ it('places an OTM component the diagram representation misses on the shared grid
 });
 
 it('places TM-BOM nodes on the same grid, offset by their trust-zone band', () => {
-  const read = Result.getOrThrow(importModel(importTexts.tmbom));
+  const read = Result.getOrThrow(readOrImport(importTexts.tmbom));
   const placed = drawnElements(read.model, read.model.diagrams[0]).find(
     (element) => element.name.startsWith('Host Filesystem'),
   );
@@ -158,10 +158,10 @@ it('validates the different TM-BOM 1.0.2 requirements', () => {
     })),
     risks: [],
   };
-  expect(Result.isSuccess(importModel(JSON.stringify(newer)))).toBe(true);
+  expect(Result.isSuccess(readOrImport(JSON.stringify(newer)))).toBe(true);
   expect(
     Result.isFailure(
-      importModel(
+      readOrImport(
         JSON.stringify({
           ...newer,
           actors: newer.actors.map(({ trust_zone: _zone, ...actor }) => actor),
@@ -178,7 +178,7 @@ it.each(['duplicate', 'dangling'] as const)(
     if (kind === 'duplicate') document.components?.push(document.components[0]);
     else if (document.dataflows?.[0] !== undefined)
       document.dataflows[0].source = 'absent';
-    expect(importModel(JSON.stringify(document))).toMatchObject({
+    expect(readOrImport(JSON.stringify(document))).toMatchObject({
       _tag: 'Failure',
       failure: { _tag: 'InvalidWireDocument' },
     });
@@ -193,7 +193,7 @@ it('refuses an OTM component placed past 1,000,000, pathed into the model', () =
   }
   placed.position.x = 1_000_001;
 
-  const result = importModel(JSON.stringify(document));
+  const result = readOrImport(JSON.stringify(document));
 
   expect(result).toMatchObject({
     _tag: 'Failure',
@@ -208,14 +208,14 @@ it('refuses an OTM component placed past 1,000,000, pathed into the model', () =
 it('refuses unknown TM-BOM endpoint types and dangling threat targets', () => {
   const document = tmbomFixture();
   document.data_flows[0].source.type = 'unsupported';
-  expect(importModel(JSON.stringify(document))).toMatchObject({
+  expect(readOrImport(JSON.stringify(document))).toMatchObject({
     _tag: 'Failure',
     failure: { _tag: 'InvalidWireDocument' },
   });
   const dangling = tmbomFixture();
   if (dangling.threats?.[0] !== undefined)
     dangling.threats[0].components_affected = ['absent'];
-  expect(Result.isFailure(importModel(JSON.stringify(dangling)))).toBe(true);
+  expect(Result.isFailure(readOrImport(JSON.stringify(dangling)))).toBe(true);
 });
 
 it.each<
@@ -259,7 +259,7 @@ it.each([
       index === 0 ? { ...component, parent } : component,
     );
 
-    expect(importModel(JSON.stringify(document))).toMatchObject({
+    expect(readOrImport(JSON.stringify(document))).toMatchObject({
       _tag: 'Failure',
       failure: {
         _tag: 'InvalidWireDocument',
@@ -279,7 +279,7 @@ it.each(['0.3.0', '1.0.0'])(
   (otmVersion) => {
     expect(
       Result.isFailure(
-        importModel(JSON.stringify({ ...otmFixture(), otmVersion })),
+        readOrImport(JSON.stringify({ ...otmFixture(), otmVersion })),
       ),
     ).toBe(true);
   },
@@ -291,44 +291,22 @@ it('enforces the existing size, depth, and alias limits on imports', () => {
     '['.repeat(100) + '0' + ']'.repeat(100),
     'a: &a [*a]',
   ]) {
-    expect(importModel(text)).toMatchObject({
+    expect(readOrImport(text)).toMatchObject({
       _tag: 'Failure',
       failure: { _tag: 'ExceededReadLimit' },
     });
   }
-  expect(importModel('otmVersion: [')).toMatchObject({
-    _tag: 'Failure',
-    failure: { _tag: 'MalformedText' },
-  });
 });
 
 it('rejects the upstream Vault example with dangling trust-zone references', () => {
   const text = committedText('tmbom/vault-invalid-zones.json');
-  expect(importModel(text)).toMatchObject({
+  expect(readOrImport(text)).toMatchObject({
     _tag: 'Failure',
     failure: { _tag: 'InvalidWireDocument' },
   });
   expect(refusalDetails(text)).toContainEqual({
     code: 'unknown-source-reference',
     parameters: { id: 'public-internet', kind: 'trust-zone' },
-  });
-});
-
-it('identifies an unsupported import, naming the releases it reads, before reporting schema fields', () => {
-  expect(importModel('An unrelated document')).toMatchObject({
-    _tag: 'Failure',
-    failure: {
-      _tag: 'InvalidWireDocument',
-      issues: [
-        {
-          detail: {
-            code: 'import-format-unnamed',
-            parameters: { otm: ['0.2.0'], tmbom: ['1.0.1', '1.0.2'] },
-          },
-          path: [],
-        },
-      ],
-    },
   });
 });
 
@@ -364,7 +342,7 @@ it.each(['assets', 'threats', 'mitigations'] as const)(
     }
     const text = JSON.stringify(document);
     expect(text.length).toBeLessThan(readLimits.maxTextBytes);
-    expect(importModel(text)).toMatchObject({
+    expect(readOrImport(text)).toMatchObject({
       _tag: 'Failure',
       failure: { _tag: 'ExceededReadLimit', limit: 'maxImportTextUnits' },
     });
@@ -386,7 +364,7 @@ it('bounds TM-BOM data-placement expansion before joining store descriptions', (
   ];
   const text = JSON.stringify(document);
   expect(text.length).toBeLessThan(readLimits.maxTextBytes);
-  expect(importModel(text)).toMatchObject({
+  expect(readOrImport(text)).toMatchObject({
     _tag: 'Failure',
     failure: { _tag: 'ExceededReadLimit', limit: 'maxImportTextUnits' },
   });
@@ -405,7 +383,7 @@ it('budgets generated OTM identifiers before escaping and repeating them', () =>
   }
   const text = JSON.stringify(document);
   expect(text.length).toBeLessThan(readLimits.maxTextBytes);
-  expect(importModel(text)).toMatchObject({
+  expect(readOrImport(text)).toMatchObject({
     _tag: 'Failure',
     failure: { _tag: 'ExceededReadLimit', limit: 'maxImportTextUnits' },
   });
@@ -421,7 +399,7 @@ it('budgets repeated diagnostic paths from aliased assumptions', () => {
   document.assumptions = Array.from({ length: 40 }, () => assumption);
   const text = stringify(document);
   expect(text.length).toBeLessThan(readLimits.maxTextBytes);
-  expect(importModel(text)).toMatchObject({
+  expect(readOrImport(text)).toMatchObject({
     _tag: 'Failure',
     failure: { _tag: 'ExceededReadLimit', limit: 'maxImportTextUnits' },
   });
@@ -436,7 +414,7 @@ it('bounds repeated assumption text from YAML aliases', () => {
   document.assumptions = Array.from({ length: 40 }, () => assumption);
   const text = stringify(document);
   expect(text.length).toBeLessThan(readLimits.maxTextBytes);
-  expect(importModel(text)).toMatchObject({
+  expect(readOrImport(text)).toMatchObject({
     _tag: 'Failure',
     failure: { _tag: 'ExceededReadLimit', limit: 'maxImportTextUnits' },
   });
@@ -446,7 +424,7 @@ it('bounds aliased descriptions on distinct unattached OTM mitigations', () => {
   const description = 'x'.repeat(1_048_576);
   const aliased = `otmVersion: 0.2.0\nproject: {id: p, name: Project}\nmitigations:\n- id: first\n  name: Mitigation\n  riskReduction: 0\n  description: &description ${description}\n${Array.from({ length: 39 }, (_, index) => `- id: m${String(index)}\n  name: Mitigation\n  riskReduction: 0\n  description: *description\n`).join('')}`;
   expect(aliased.length).toBeLessThan(readLimits.maxTextBytes);
-  expect(importModel(aliased)).toMatchObject({
+  expect(readOrImport(aliased)).toMatchObject({
     _tag: 'Failure',
     failure: { _tag: 'ExceededReadLimit', limit: 'maxImportTextUnits' },
   });
@@ -525,7 +503,7 @@ it.each(['asset', 'threat', 'mitigation'] as const)(
     if (kind === 'asset') component.assets = { processed: ['absent'] };
     else if (kind === 'threat') occurrence.threat = 'absent';
     else occurrence.mitigations = [{ mitigation: 'absent', state: 'required' }];
-    expect(importModel(JSON.stringify(document))).toMatchObject({
+    expect(readOrImport(JSON.stringify(document))).toMatchObject({
       _tag: 'Failure',
       failure: { _tag: 'InvalidWireDocument' },
     });
@@ -546,7 +524,7 @@ it('retains an OTM threat definition no occurrence names on no element, without 
 it('builds no mitigation linked to no threat and no assumption with no reference from any committed document', () => {
   const readings = importCorpus.map((file) => ({
     name: file.name,
-    result: importModel(file.text),
+    result: readOrImport(file.text),
   }));
   expect(
     readings
@@ -575,7 +553,7 @@ it('builds no mitigation linked to no threat and no assumption with no reference
 });
 
 const refusalDetails = (text: string) =>
-  Result.match(importModel(text), {
+  Result.match(readOrImport(text), {
     onFailure: (failure) =>
       readFailureIssues(failure).map((issue) => issue.detail),
     onSuccess: () => [],

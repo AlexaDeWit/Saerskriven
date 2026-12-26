@@ -113,36 +113,11 @@ export function elementSolids(nodes: readonly CanvasNode[]): Solids {
   };
 }
 
-/**
- * How many of the solids a box meets, counting up to `stopAt` and no
- * further. No box meets nothing.
- */
-export function boxCollisions(
-  box: Box | undefined,
-  solids: Solids,
-  stopAt = Number.POSITIVE_INFINITY,
-): number {
-  if (box === undefined) {
-    return 0;
-  }
-  let collisions = 0;
-  for (const other of solids.boxes) {
-    collisions += boxesOverlap(box, other) ? 1 : 0;
-    if (collisions >= stopAt) {
-      return collisions;
-    }
-  }
-  for (const ellipse of solids.ellipses) {
-    collisions += boxMeetsEllipse(box, ellipse) ? 1 : 0;
-    if (collisions >= stopAt) {
-      return collisions;
-    }
-  }
-  for (const line of solids.lines) {
-    collisions += segmentMeetsBox(line, box) ? 1 : 0;
-    if (collisions >= stopAt) {
-      return collisions;
-    }
-  }
-  return collisions;
+/** Whether a box meets any of the solids. */
+export function boxMeetsAny(box: Box, solids: Solids): boolean {
+  return (
+    solids.boxes.some((other) => boxesOverlap(box, other)) ||
+    solids.ellipses.some((ellipse) => boxMeetsEllipse(box, ellipse)) ||
+    solids.lines.some((line) => segmentMeetsBox(line, box))
+  );
 }

@@ -14,11 +14,7 @@ import {
 import { Result } from 'effect';
 import { z } from 'zod';
 import { readBudget } from './budget.js';
-import {
-  boundaryReachAcross,
-  everyBoundaryReach,
-  type BoundaryReach,
-} from './boundary-reach.js';
+import { boundaryReachRead, type Reach } from './boundary-reach.js';
 import {
   elementDetail,
   elementDetailSchema,
@@ -270,10 +266,7 @@ function neighbourhood(
   const laid = searched.filter((diagram) =>
     touched.some((one) => placementOn(diagram, one) !== undefined),
   );
-  const reach: Reach =
-    args.diagram === undefined
-      ? everyBoundaryReach(model, laid)
-      : boundaryReachAcross(model, laid);
+  const reach = boundaryReachRead(model, laid, args.diagram);
   const boundaries = [...reach]
     .filter(([, one]) => one.holds.includes(id))
     .map(([boundary]) => nameOf(boundary, byId));
@@ -347,12 +340,10 @@ function neighbourhood(
   );
 }
 
-type Reach = ReadonlyMap<ElementId, Pick<BoundaryReach, 'holds' | 'crosses'>>;
-
 function linksOf(
   chosen: ElementOnDiagram,
   placed: readonly ElementOnDiagram[],
-  reach: Reach,
+  reach: ReadonlyMap<ElementId, Reach>,
   crossing: (flow: ElementId) => readonly ElementId[],
   byId: ReadonlyMap<ElementId, Element>,
 ): readonly Link[] {
@@ -435,7 +426,7 @@ function memberLinks(
 function beyondOf(
   chosen: ElementOnDiagram,
   placed: readonly ElementOnDiagram[],
-  reach: Reach,
+  reach: ReadonlyMap<ElementId, Reach>,
   byId: ReadonlyMap<ElementId, Element>,
 ): readonly z.infer<typeof nameSchema>[] {
   const flows = placed.map(({ element }) => endpointsOf(element));

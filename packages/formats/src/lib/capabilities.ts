@@ -84,14 +84,6 @@ export function featuresNotKept(
   );
 }
 
-/** Whether a write in this format keeps `feature` as designed. */
-export function keepsAsDesigned(
-  capabilities: FormatCapabilities,
-  feature: ModelFeature,
-): boolean {
-  return !notKept(capabilities[feature]);
-}
-
 /**
  * The features `divergences` say a write did not keep as designed, once each
  * and in the table's order. A code two features report names both.

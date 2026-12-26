@@ -7,8 +7,6 @@ export function importIssueDetail(
   detail: ImportIssueDetail,
 ): string {
   switch (detail.code) {
-    case 'import-format-unnamed':
-      return t('imports.import-format-unnamed', detail.parameters);
     case 'otm-parent-not-single':
       return t('imports.otm-parent-not-single');
     case 'duplicate-identifier':

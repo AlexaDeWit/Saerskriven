@@ -79,11 +79,7 @@ export {
   ResizeMouseCancellation,
   type ResizeLabels,
 } from './lib/resize-controls.js';
-export {
-  CoarsePointer,
-  resizeFrameReach,
-  type FrameView,
-} from './lib/resize-frame.js';
+export { CoarsePointer, type FrameView } from './lib/resize-frame.js';
 export {
   isResizeKey,
   keyboardResizeStep,

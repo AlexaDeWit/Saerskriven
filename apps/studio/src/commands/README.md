@@ -19,7 +19,7 @@ the in-app shortcut reference this directory renders.
 | `binding.tsx`             | The document-level key listener, who owns a key press, and the `CommandSurface` context                          |
 | `situations.ts`           | The situations the reference lists keys by, the one a selection puts a person in, and what to select for another |
 | `contextual-shortcuts.ts` | Keys that act only inside one control, such as bend and resize keys, with their matchers and descriptions        |
-| `command-button.tsx`      | `CommandButton` and `IconCommandButton`                                                                          |
+| `command-button.tsx`      | `IconCommandButton`, a control that is a glyph                                                                   |
 | `shortcut-reference.tsx`  | The non-modal shortcut reference panel                                                                           |
 
 ## What a command is
@@ -29,7 +29,7 @@ and `commandFor` finds the one command whose chord matches a key event. Each
 entry carries:
 
 - **The label**, a message id of the `commands` section, which is what a menu,
-  a toolbox tooltip or a bare `CommandButton` says once a renderer resolves it
+  or a toolbox tooltip says once a renderer resolves it
   ([the messages](../messages/README.md)). The table stores no text, so a
   label is never fixed in the language of module load. A label that names a
   distance or a diagram carries that value beside its id.
@@ -81,9 +81,8 @@ a person reads is in the active locale: a named key and a modifier word come
 from the `commands` catalogue section (fr-CA `Ctrl+Maj+S`, sv `Ctrl+Skift+S`),
 following the [key names in the glossary](../../../../packages/render/src/messages/GLOSSARY.md#key-names),
 and one name serves the eye and the screen reader alike. That spelling is the
-tooltip and the control's accessible description, which `CommandButton`
-renders beside the button rather than inside it: inside, the accessible name
-of Save would read "Save Ctrl+S".
+tooltip of an `IconCommandButton`, which takes its accessible name from the
+label alone.
 A menu item draws the chord beside its label, where a native menu draws it,
 and hides it from assistive technology, which reads `aria-keyshortcuts`
 instead.
@@ -156,9 +155,9 @@ list those keys.
 
 ## Rules for changes
 
-- Render a command through `CommandButton`, or `IconCommandButton` where the
-  control is a glyph, or read `commandById` for a surface that draws its own
-  control, as `../files/menu.tsx` does. Never hold a label or a chord beside a
+- Render a command through `IconCommandButton` where the control is a glyph, or
+  read `commandById` for a surface that draws its own control, as
+  `../files/menu.tsx` does. Never hold a label or a chord beside a
   control: the menu, the toolbox, the panel and the zoom cluster read both from
   here.
 - Add a command's words to the `commands` catalogue section in all three

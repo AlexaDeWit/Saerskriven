@@ -38,18 +38,10 @@ export function viewportScale(state: ViewportStore): number {
 }
 
 /**
- * {@link resizeFrameReach} for a frame drawn at `scale`, the view's
- * {@link zoomedOutScale}, on a coarse pointer or a fine one.
+ * How far the frame of resize targets reaches past a selected element, in the
+ * diagram's own units: {@link resizeFrame}'s thickness for a coarse pointer or
+ * a fine one, at `scale`, the view's {@link zoomedOutScale}.
  */
 export function frameReachAt(scale: number, coarse: boolean): number {
   return (coarse ? resizeFrame.coarse : resizeFrame.fine) * scale;
-}
-
-/**
- * How far the frame of resize targets reaches past a selected element in a
- * view, in the diagram's own units: {@link resizeFrame}'s thickness for the
- * view's pointer, kept on screen when zoomed out.
- */
-export function resizeFrameReach({ zoom, coarse }: FrameView): number {
-  return frameReachAt(zoomedOutScale(zoom), coarse);
 }

@@ -24,17 +24,12 @@ export type SourceReferent = z.infer<typeof sourceReferentSchema>;
 
 /**
  * What one issue an import found is about, where no parse issue code of
- * `@saerskriven/model` covers it: a document naming neither import format,
- * with the releases each is read in, an OTM parent that does not name
- * exactly one trust zone or component, an identifier a source list repeats,
- * and a reference a mapping cannot resolve. The OTM wire schema names
+ * `@saerskriven/model` covers it: an OTM parent that does not name exactly
+ * one trust zone or component, an identifier a source list repeats, and a
+ * reference a mapping cannot resolve. The OTM wire schema names
  * `otm-parent-not-single` in its refinement's own parameters.
  */
 export const importIssueDetailSchema = z.discriminatedUnion('code', [
-  carrying('import-format-unnamed', {
-    otm: z.array(z.string()),
-    tmbom: z.array(z.string()),
-  }),
   coded('otm-parent-not-single'),
   carrying('duplicate-identifier', { id: z.string() }),
   carrying('unknown-source-reference', {
@@ -84,8 +79,6 @@ export function wireIssueLine(issue: WireIssue): string {
  */
 export function importIssueText(detail: ImportIssueDetail): string {
   switch (detail.code) {
-    case 'import-format-unnamed':
-      return `import requires an OTM ${detail.parameters.otm.join(' or ')} version stamp or a TM-BOM ${detail.parameters.tmbom.join(' or ')} schema URI`;
     case 'otm-parent-not-single':
       return 'a parent names exactly one trust zone or component';
     case 'duplicate-identifier':

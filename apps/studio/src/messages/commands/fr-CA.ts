@@ -193,6 +193,5 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'either-chord': '{first} ou {second}',
   'shortcut-named': '{label} : {keys}.',
   'shortcut-summary': '{label} : {keys}. {when}.',
-  'button-shortcut': 'Raccourci : {chord}',
   'icon-description': '{description} Raccourci : {chord}',
 });

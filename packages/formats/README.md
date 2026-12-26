@@ -39,9 +39,7 @@ Two codecs are registered:
   stating a later version is refused as `LaterFormatVersion`, naming it and the
   versions this release reads. A write emits version 2 while version 2 holds the model and
   version 3 once it does not, the rule `writtenSaerskrivenYamlVersion`
-  ([`saerskriven-yaml-version.ts`](src/lib/saerskriven-yaml-version.ts)) states,
-  and `movesToSaerskrivenYamlVersion3` says whether an edit moves a file from
-  version 2 to version 3.
+  ([`saerskriven-yaml-version.ts`](src/lib/saerskriven-yaml-version.ts)) states.
   [`docs/saerskriven-yaml.md`](../../docs/saerskriven-yaml.md) describes the
   file.
 
@@ -131,13 +129,11 @@ in [`yaml-alias-cost.ts`](src/lib/yaml-alias-cost.ts).
 
 ## Import
 
-`importModel` ([`import.ts`](src/lib/import.ts)) converts an OTM or TM-BOM
-text into a native model
-([what each becomes](../../docs/studio.md#otm-and-tm-bom)), returning
-`ReadFailure` on refusal. No codec writes those formats.
-`readOrImport` reads a text as `readAnyFormat` does, and converts it where no
+`readOrImport` ([`import.ts`](src/lib/import.ts)) reads a text as
+`readAnyFormat` does, and converts an OTM or TM-BOM text into a native model
+([what each becomes](../../docs/studio.md#otm-and-tm-bom)) where no
 codec claims it and its root names OTM or TM-BOM, which is how the studio's
-Open and `saer convert` read a file. The text a conversion joins, the
+Open and `saer convert` read a file. No codec writes those formats. The text a conversion joins, the
 identifiers it generates, and the escaped paths its report names for
 undeclared fields share one budget, `readLimits.maxImportTextUnits`, charged
 before each string is built, and a conversion over it returns

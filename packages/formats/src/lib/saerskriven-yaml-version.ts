@@ -33,21 +33,6 @@ export function writtenSaerskrivenYamlVersion(
   return fitsVersion2(model) ? 2 : 3;
 }
 
-/**
- * Whether an edit from `before` to `after` moves a Saerskriven YAML file
- * from version 2 to version 3, which a release reading only versions 1 and 2
- * refuses whole. A move back to version 2 is not one.
- */
-export function movesToSaerskrivenYamlVersion3(
-  before: Model,
-  after: Model,
-): boolean {
-  return (
-    writtenSaerskrivenYamlVersion(before) === 2 &&
-    writtenSaerskrivenYamlVersion(after) === 3
-  );
-}
-
 function fitsVersion2(model: Model): boolean {
   const elements = elementsById(model.elements);
   const drawnWith = new Map<ElementId, ReadonlySet<string>>();

@@ -3,7 +3,7 @@ import { otmWireSchema, type OtmDocument } from '@saerskriven/wire-otm';
 import { tmbomWireSchema, type TmbomDocument } from '@saerskriven/wire-tmbom';
 import { Result } from 'effect';
 import { vendoredTexts } from './corpus.fixtures.js';
-import { importModel } from './import.js';
+import { readOrImport } from './import.js';
 
 /**
  * Every OTM and TM-BOM document under `test-data`, vendored or written here,
@@ -24,7 +24,7 @@ export const otmFixture = () =>
 /** `document` imported as JSON text, throwing the failure where it is refused. */
 export const imported = (document: unknown) =>
   Result.getOrThrowWith(
-    importModel(JSON.stringify(document)),
+    readOrImport(JSON.stringify(document)),
     (failure) => new Error(JSON.stringify(failure)),
   );
 

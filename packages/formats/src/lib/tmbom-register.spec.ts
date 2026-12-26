@@ -1,6 +1,6 @@
 import type { TmbomDocument } from '@saerskriven/wire-tmbom';
 import { Result } from 'effect';
-import { importModel } from './import.js';
+import { readOrImport } from './import.js';
 import { imported, importTexts, tmbomFixture } from './import.fixtures.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
 
@@ -17,7 +17,7 @@ const control = (
 
 it('imports every assumption of the example as one that applies to the model, and keeps that through a save', () => {
   const source = tmbomFixture().assumptions ?? [];
-  const read = Result.getOrThrow(importModel(importTexts.tmbom));
+  const read = Result.getOrThrow(readOrImport(importTexts.tmbom));
   expect(
     read.model.assumptions.map(({ status, threats, appliesToModel }) => ({
       status,

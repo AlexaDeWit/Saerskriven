@@ -17,13 +17,6 @@ import {
 } from './shortcuts.js';
 import styles from './command-button.module.css';
 
-type CommandButtonProps = {
-  readonly command: CommandId;
-  readonly className?: string;
-  readonly disabled?: boolean;
-  readonly children?: ReactNode;
-};
-
 type IconCommandButtonProps = {
   readonly description?: string;
   readonly labelPrefix?: string;
@@ -35,37 +28,6 @@ type IconCommandButtonProps = {
   readonly onDoubleClick?: MouseEventHandler<HTMLButtonElement>;
   readonly children: ReactNode;
 };
-
-/** Runs a command with its shortcut as the tooltip and accessible description. */
-export function CommandButton({
-  command,
-  className,
-  disabled,
-  children,
-}: CommandButtonProps) {
-  const description = useId();
-  const { t } = useTranslator();
-  const { label, chord, keyShortcuts, press } = usePressed(command);
-
-  return (
-    <>
-      <button
-        aria-describedby={description}
-        aria-keyshortcuts={keyShortcuts}
-        className={className}
-        disabled={disabled}
-        onClick={press}
-        title={chord}
-        type="button"
-      >
-        {children ?? label}
-      </button>
-      <VisuallyHidden id={description}>
-        {t('commands.button-shortcut', { chord })}
-      </VisuallyHidden>
-    </>
-  );
-}
 
 /** Names an icon control with its visible prefix and command, and describes its shortcut. */
 export function IconCommandButton({

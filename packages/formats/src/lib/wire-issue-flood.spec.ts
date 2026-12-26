@@ -8,7 +8,7 @@ import { Result } from 'effect';
 import { parse } from 'yaml';
 import { floodTimeout } from './codec.fixtures.js';
 import { readAnyFormat } from './detect.js';
-import { importModel } from './import.js';
+import { readOrImport } from './import.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
 import { featureCompleteYaml } from './saerskriven-yaml.fixtures.js';
 import { threatDragonCodec } from './threat-dragon.js';
@@ -29,12 +29,12 @@ const floodedReads: readonly {
 }[] = [
   {
     format: 'OTM',
-    read: importModel,
+    read: readOrImport,
     text: `{"otmVersion":"0.2.0","components":[{"threats":[{"mitigations":[${entries('1', 1)}]}]}]}`,
   },
   {
     format: 'TM-BOM',
-    read: importModel,
+    read: readOrImport,
     text: `{"$schema":"https://github.com/OWASP/www-project-threat-model-library/blob/v1.0.2/threat-model.schema.json","threats":[{"components_affected":[${entries('1', 1)}]}]}`,
   },
   {

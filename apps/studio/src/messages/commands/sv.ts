@@ -187,6 +187,5 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'either-chord': '{first} eller {second}',
   'shortcut-named': '{label}: {keys}.',
   'shortcut-summary': '{label}: {keys}. {when}.',
-  'button-shortcut': 'Genväg: {chord}',
   'icon-description': '{description} Genväg: {chord}',
 });

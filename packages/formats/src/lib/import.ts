@@ -10,9 +10,8 @@ import {
   type DetectionFailure,
 } from './detect.js';
 import type { Divergence } from './divergence.js';
-import { importFormatNamed, type ImportFormat } from './import-format.js';
+import type { ImportFormat } from './import-format.js';
 import { mapOtm } from './otm-import.js';
-import { parseYaml } from './parse-yaml.js';
 import { mapTmbom } from './tmbom-import.js';
 import { undeclaredDivergences } from './undeclared.js';
 
@@ -24,22 +23,11 @@ export type ImportResult = {
 };
 
 /**
- * A complete OTM or TM-BOM document as a native model, told apart by the
- * `otmVersion` or the `$schema` at the root.
- */
-export function importModel(
-  text: string,
-): Result.Result<ImportResult, ReadFailure> {
-  return Result.flatMap(parseYaml(text), (given) =>
-    Result.flatMap(importFormatOf(given), (format) => convert(format, given)),
-  );
-}
-
-/**
  * A text read by whichever codec claims it, as `readAnyFormat` reads
- * it, or converted as {@link importModel} converts it where no codec claims
- * it and its root names OTM or TM-BOM. Any other text no codec claims keeps
- * the detection failure, which names the codec formats tried.
+ * it, or converted as a complete OTM or TM-BOM document where no codec claims
+ * it and its root names one of them by its `otmVersion` or its `$schema`. Any
+ * other text no codec claims keeps the detection failure, which names the codec
+ * formats tried.
  */
 export function readOrImport(
   text: string,
@@ -51,39 +39,6 @@ export function readOrImport(
       ? noFormatClaimed()
       : convert(importable.format, importable.given),
   );
-}
-
-function importFormatOf(
-  given: unknown,
-): Result.Result<ImportFormat, ReadFailure> {
-  const format = importFormatNamed(given);
-  if (format !== undefined) {
-    return Result.succeed(format);
-  }
-  return Result.fail(
-    ReadFailure.InvalidWireDocument({
-      issues: [
-        {
-          path: [],
-          detail: { code: 'import-format-unnamed', parameters: releasesRead },
-        },
-      ],
-    }),
-  );
-}
-
-const schemaReleaseMark = '/blob/v';
-
-const releasesRead = {
-  otm: [otmWireSchema.shape.otmVersion.value],
-  tmbom: tmbomWireSchema.options.map((option) =>
-    releaseNamedBy(option.shape.$schema.value),
-  ),
-};
-
-function releaseNamedBy(schemaUri: string): string {
-  const start = schemaUri.indexOf(schemaReleaseMark) + schemaReleaseMark.length;
-  return schemaUri.slice(start, schemaUri.indexOf('/', start));
 }
 
 function convert(

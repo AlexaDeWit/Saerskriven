@@ -8,7 +8,6 @@ import {
   featuresLostBy,
   featuresNotKept,
   keepingSchema,
-  keepsAsDesigned,
   modelFeatureSchema,
   type FormatCapabilities,
   type Keeping,
@@ -600,8 +599,6 @@ describe('what each format declares it keeps', () => {
       'links',
       'tags',
     ]);
-    expect(keepsAsDesigned(capabilities, 'positions')).toBe(true);
-    expect(keepsAsDesigned(capabilities, 'undeclared-keys')).toBe(true);
   });
 });
 

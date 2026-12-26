@@ -13,7 +13,7 @@ import { handleSides, type HandleSide, type NodeBox } from './handles.js';
 import type { CanvasNode } from './layout.js';
 import type { CanvasNodeData } from './react-flow.js';
 import { ResizeControls, sideStripEnds } from './resize-controls.js';
-import { resizeFrameReach } from './resize-frame.js';
+import { frameReachAt } from './resize-frame.js';
 import {
   keyboardResizeStep,
   minimumNodeExtent,
@@ -702,12 +702,7 @@ describe('sideStripEnds', () => {
 
     expect(nameFrom.y).toBeGreaterThan(-out + resizeFrame.overLine);
     expect(
-      sideStripEnds(
-        arch,
-        'top',
-        scale,
-        resizeFrameReach({ zoom: 1 / scale, coarse: false }),
-      ),
+      sideStripEnds(arch, 'top', scale, frameReachAt(scale, false)),
     ).toEqual(wholeStrip('top'));
   });
 

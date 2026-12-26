@@ -16,7 +16,7 @@ import {
   type Divergence,
   type DivergenceReason,
 } from './divergence.js';
-import { importModel } from './import.js';
+import { readOrImport } from './import.js';
 import { readThreatDragon } from './threat-dragon-read.js';
 import { writeThreatDragon } from './threat-dragon-write.js';
 
@@ -198,7 +198,7 @@ describe('a kind recorded several times for one record', () => {
       threats: [occurrence],
     });
     const imported = Result.getOrThrow(
-      importModel(
+      readOrImport(
         JSON.stringify({
           otmVersion: '0.2.0',
           project: { id: 'p', name: 'P' },

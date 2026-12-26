@@ -318,7 +318,7 @@ outside its points, and a side strip there stops short of the curve's name,
 though never shorter than the frame is deep.
 `CanvasNodeBody` draws a selected node's badge at `selectedBadgeAnchor`,
 stepped out past its top-right corner and clear of that corner's target by
-the frame's reach, which `resizeFrameReach` gives for a zoom and a pointer.
+the frame's reach for the zoom and the pointer.
 The mounting canvas says whether the pointer is coarse through the
 `CoarsePointer` context, from the query the token sheet reads. That is drawing
 only: the layout, flow name placement and every export keep the badge on the

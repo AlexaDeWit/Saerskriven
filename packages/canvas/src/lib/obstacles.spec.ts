@@ -3,7 +3,7 @@ import { boxAt, modelWith } from '@saerskriven/model/fixtures';
 import { layoutOf, nodeNamed } from './canvas.fixtures.js';
 import { boxesOverlap, type Box } from './geometry.js';
 import { handlePositions, handleSides, nodeBox } from './handles.js';
-import { boxCollisions, nodeOutline, processEllipse } from './obstacles.js';
+import { boxMeetsAny, nodeOutline, processEllipse } from './obstacles.js';
 import { noteFrameOffset } from './tokens.js';
 
 const [process] = layoutOf(
@@ -42,22 +42,22 @@ describe("a process's outline", () => {
   });
 
   it('charges a label for a point just inside the ellipse toward a corner', () => {
-    expect(boxCollisions(towardCorner(0.98), nodeOutline(process))).toBe(1);
+    expect(boxMeetsAny(towardCorner(0.98), nodeOutline(process))).toBe(true);
   });
 
   it('leaves a point just outside the ellipse, in the corner of its box, clear', () => {
     const corner = towardCorner(1.02);
     expect(boxesOverlap(corner, nodeBox(process))).toBe(true);
-    expect(boxCollisions(corner, nodeOutline(process))).toBe(0);
+    expect(boxMeetsAny(corner, nodeOutline(process))).toBe(false);
   });
 
   it.each(handleSides)('meets the flow end on its %s side', (side) => {
     expect(
-      boxCollisions(
+      boxMeetsAny(
         pointBox(handlePositions(process)[side]),
         nodeOutline(process),
       ),
-    ).toBe(1);
+    ).toBe(true);
   });
 });
 
@@ -70,12 +70,12 @@ describe("a note's outline", () => {
   });
 
   it('charges a label for the frame drawn outside its box while it is out of scope', () => {
-    expect(boxCollisions(besideItsBox, nodeOutline(note))).toBe(1);
+    expect(boxMeetsAny(besideItsBox, nodeOutline(note))).toBe(true);
   });
 
   it('leaves a label beside its box clear once it is in scope', () => {
     expect(
-      boxCollisions(besideItsBox, nodeOutline({ ...note, outOfScope: false })),
-    ).toBe(0);
+      boxMeetsAny(besideItsBox, nodeOutline({ ...note, outOfScope: false })),
+    ).toBe(false);
   });
 });

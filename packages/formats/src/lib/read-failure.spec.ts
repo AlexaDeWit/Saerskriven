@@ -105,10 +105,10 @@ describe('why a read produced nothing', () => {
         ReadFailure.InvalidWireDocument({
           issues: [
             {
-              path: [],
+              path: ['components'],
               detail: {
-                code: 'import-format-unnamed',
-                parameters: { otm: ['0.2.0'], tmbom: ['1.0.1', '1.0.2'] },
+                code: 'type-mismatch',
+                parameters: { expected: 'object', received: 'string' },
               },
             },
             {
@@ -120,7 +120,7 @@ describe('why a read produced nothing', () => {
       ),
     ).toEqual([
       'The file is not a valid document of its format:',
-      '(root): import requires an OTM 0.2.0 version stamp or a TM-BOM 1.0.1 or 1.0.2 schema URI',
+      'components: expected an object, received a string',
       'components.0.parent: a parent names exactly one trust zone or component',
     ]);
   });
