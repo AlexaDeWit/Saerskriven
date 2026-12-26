@@ -19,7 +19,7 @@ import { useTranslator } from '../messages/locale.js';
 import { severitiesByRank, statusesByLiveRisk } from '../ui/review-order.js';
 import { holding, inGivenOrder, wordsTyped } from '../ui/fuzzy-search.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
-import { recordLabel } from './records.js';
+import { recordHeadline } from './records.js';
 import styles from './register-filters.module.css';
 import { threatAttachments } from './threats.js';
 
@@ -72,11 +72,11 @@ export function threatPlaces(
   ];
 }
 
-/** A mitigation or an assumption Find matched: its kind with its status, and what a person calls it. */
+/** A mitigation or an assumption Find matched: its kind with its status, and its title or first line where it has either. */
 export type FoundRecord = {
   readonly id: string;
   readonly kind: string;
-  readonly label: string;
+  readonly headline: string | undefined;
 };
 
 /** The threats a filter keeps, and the records Find reached each one through, none where its row matched. */
@@ -154,30 +154,31 @@ type SearchedRecord = {
   readonly holds: (word: string) => boolean;
 };
 
-/** The records that hold any word of `typed`, mitigations first, under each threat they are on. */
 function searchedRecords(
   { mitigations, assumptions }: Pick<Model, 'mitigations' | 'assumptions'>,
   typed: readonly string[],
   t: StudioTranslator['t'],
 ): ReadonlyMap<ThreatId, readonly SearchedRecord[]> {
   const byThreat = new Map<ThreatId, SearchedRecord[]>();
-  for (const { record, message } of [
+  for (const { record, message, plural } of [
     ...mitigations.map((mitigation) => ({
       record: mitigation,
       message: recordKindMessages.mitigation[mitigation.status],
+      plural: t('terms.mitigations'),
     })),
     ...assumptions.map((assumption) => ({
       record: assumption,
       message: recordKindMessages.assumption[assumption.status],
+      plural: t('terms.assumptions'),
     })),
   ]) {
     const kind = t(message);
-    const label = recordLabel(record);
-    const holds = holding(label, kind);
+    const headline = recordHeadline(record);
+    const holds = holding(headline ?? '', `${kind} ${plural}`);
     if (typed.some(holds)) {
       for (const threat of record.threats) {
         const listed = byThreat.get(threat) ?? [];
-        listed.push({ record: { id: record.id, kind, label }, holds });
+        listed.push({ record: { id: record.id, kind, headline }, holds });
         byThreat.set(threat, listed);
       }
     }

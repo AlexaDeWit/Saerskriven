@@ -1218,8 +1218,9 @@ part that is set:
   and status by the start of a word. The row then names that record in a line of
   its own, with a count of any others that match, so `proposed` lists every
   threat with a proposed mitigation, `unconfirmed` every threat resting on an
-  unconfirmed assumption, and `mitigation` every threat that has one. A number
-  typed alone reads the rows only.
+  unconfirmed assumption, and `mitigations` every threat that has one. A number
+  typed alone reads the rows only. In a Threat Dragon file a mitigation's status
+  is the one its threat's status gives.
 - **Severity** and **Status** each keep one value, and **All** lets it go.
 - **Tag** is there where the model's elements or threats carry a
   [tag](#tags). It keeps the threats that carry the tag chosen and those
@@ -1412,7 +1413,7 @@ navigation keys do not.
   ([Accessibility](#accessibility)).
 - Records have no list of their own: a mitigation is reached through its
   threats, which the register's Find reads, and an assumption through its
-  threats, its elements or the model panel. Find does not reach an assumption
+  threats, its elements or the model panel. Find does not reach a record
   on no threat, nor the text of a record past its first line.
   The model's explicit record removal has no control.
 - In Safari, record rows in view move when another tab adds a record above them.

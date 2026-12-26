@@ -527,7 +527,7 @@ test(
       await expect(drawn).toBeInViewport({ ratio: 1 });
     }
 
-    await onScreen(line.first());
+    await line.first().scrollIntoViewIfNeeded();
     const box = await line.first().boundingBox();
     expect(box).not.toBeNull();
     await page.mouse.click(

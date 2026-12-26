@@ -61,6 +61,11 @@ describe('closestFirst', () => {
     expect(ranked(items, 'PAIEMENT heberg')).toEqual(['Hébergeur de paiement']);
   });
 
+  it('reads a ligature as its two letters', () => {
+    expect(ranked(named('Mise en œuvre'), 'oeuvre')).toEqual(['Mise en œuvre']);
+    expect(ranked(named('Oeuvre'), 'œuvre')).toEqual(['Oeuvre']);
+  });
+
   it('reads past punctuation, so a straight apostrophe finds a curly one', () => {
     expect(ranked(named('Jeton de l’utilisateur'), "l'utilisateur")).toEqual([
       'Jeton de l’utilisateur',

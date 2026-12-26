@@ -296,24 +296,27 @@ function RegisterRow({
   );
 }
 
-/** The first record Find matched on a threat, and how many more it did. */
 function FoundLine({ found }: { readonly found: readonly FoundRecord[] }) {
   const { t } = useTranslator();
   const first = found.at(0);
   return first === undefined ? null : (
     <div className={styles.found} data-found-record={first.id}>
       <span className={styles.foundRecord}>
-        <Message
-          id="panel.register-found"
-          params={{
-            kind: <span key="kind">{first.kind}</span>,
-            record: (
-              <span className={styles.foundLabel} key="record">
-                {first.label}
-              </span>
-            ),
-          }}
-        />
+        {first.headline === undefined ? (
+          first.kind
+        ) : (
+          <Message
+            id="panel.register-found"
+            params={{
+              kind: first.kind,
+              record: (
+                <span className={styles.foundHeadline} key="record">
+                  {first.headline}
+                </span>
+              ),
+            }}
+          />
+        )}
       </span>
       {found.length > 1 && (
         <>

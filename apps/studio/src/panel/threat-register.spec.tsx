@@ -1217,22 +1217,18 @@ describe(
         expect(foundOn(looseThreat)).toBe(
           'Proposed mitigation: Pinned toolchain and 1 more',
         );
-        expect(foundOn(mitigatedThreat)).toBe(
-          'Proposed mitigation: Pinned toolchain',
-        );
+        expect(found()).toEqual(['mitigation-pinned', 'mitigation-pinned']);
         expect(currentAnnouncement()?.message).toBe('2 threats shown.');
 
         search('release waits');
         expect(listedRows()).toEqual([looseThreat]);
-        expect(foundOn(looseThreat)).toBe(
-          'Proposed mitigation: A release waits 7 days.',
-        );
+        expect(found()).toEqual(['mitigation-quarantine']);
 
-        search('assumption');
-        expect(listedRows()).toEqual([firstThreat]);
-        expect(foundOn(firstThreat)).toBe(
-          'Invalidated assumption: The registry is trusted.',
-        );
+        for (const kind of ['assumption', 'Assumptions', 'invalidated']) {
+          search(kind);
+          expect(listedRows()).toEqual([firstThreat]);
+          expect(found()).toEqual(['assumption-trusted']);
+        }
       });
 
       it('splits the words between a row and one of its records, never between two records', () => {
@@ -1263,6 +1259,26 @@ describe(
         expect(listedRows()).toEqual([]);
 
         search('taken');
+        expect(listedRows()).toEqual([]);
+      });
+
+      it('names a record that holds no text by its kind and status, and never by its id', () => {
+        act(() => {
+          dispatch(
+            Action.ReplaceMitigation({
+              mitigation: {
+                ...recorded.mitigations[0],
+                title: '',
+                prose: '',
+                status: 'verified',
+              },
+            }),
+          );
+        });
+
+        search('verified');
+        expect(foundOn(mitigatedThreat)).toBe('Verified mitigation');
+        search('pinned');
         expect(listedRows()).toEqual([]);
       });
 
