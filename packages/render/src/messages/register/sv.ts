@@ -5,6 +5,7 @@ export const registerSv = catalogue(registerMessages)('sv')({
   untitled: 'Hotregister',
   titled: 'Hotregister för {title}',
   threat: 'Hot {number}: {title}',
+  'untitled-threat': 'Hot {number}',
   number: 'Nummer',
   title: 'Titel',
   elements: 'Objekt',

@@ -44,6 +44,7 @@ import { headingKindMessages } from '../messages/enum-labels.js';
 import { activeTranslator } from '../messages/locale.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import { sentences } from '../messages/said.js';
+import { optionName } from '../ui/option-text.js';
 import {
   offeredThreats,
   attachedThreats,
@@ -604,17 +605,16 @@ describe('offeredThreats', () => {
   it.each([
     ['no title', ''],
     ['a title of only spaces', '   '],
-  ])('offers a threat with %s under its id alone', (_, title) => {
+  ])('offers a threat with %s under its number', (_, title) => {
     const [{ text }] = offeredThreats(
       [{ ...sampleThreat, title }],
       processElement,
       activeTranslator(),
     );
 
-    expect(text).toMatchObject({
-      label: '',
-      suffix: `(${sampleThreat.id})`,
-    });
+    expect(optionName(text)).toBe(
+      t('panel.untitled-threat', { number: sampleThreat.number }),
+    );
   });
 });
 

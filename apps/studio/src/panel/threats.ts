@@ -150,6 +150,14 @@ export function labelledElement(
   };
 }
 
+/** What the studio calls a threat: its title, or its number where it has none. */
+export function threatTitle(
+  { title, number }: Pick<Threat, 'title' | 'number'>,
+  t: StudioTranslator['t'],
+): string {
+  return isEmptyName(title) ? t('panel.untitled-threat', { number }) : title;
+}
+
 /**
  * The threats offered one element, or the model where `elementId` names none:
  * every threat the register holds that is not already on it, the ones
@@ -172,15 +180,12 @@ export function offeredThreats(
     ...offered.filter((threat) => threat.elements.length > 0),
   ];
   return distinctTexts(
-    detachedFirst.map((threat) => {
-      const unnamed = isEmptyName(threat.title);
-      return {
-        id: threat.id,
-        label: unnamed ? '' : threat.title,
-        unnamed,
-        threat,
-      };
-    }),
+    detachedFirst.map((threat) => ({
+      id: threat.id,
+      label: threatTitle(threat, t),
+      unnamed: false,
+      threat,
+    })),
   ).map(([{ threat }, text]) => ({
     id: threat.id,
     text: { ...text, detail: threatDetail(threat, t) },

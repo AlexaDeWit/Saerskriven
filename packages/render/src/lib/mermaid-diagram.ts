@@ -13,6 +13,7 @@ import {
   type Model,
 } from '@saerskriven/model';
 import { exportText, type ExportText } from '../messages/catalogues.js';
+import { nameOfElement } from './element-names.js';
 import { headingText } from './markdown-nodes.js';
 import { mermaidGroups } from './mermaid-groups.js';
 
@@ -69,7 +70,17 @@ export function mermaidDiagram(
     const caption =
       isEmptyName(element.name) && !element.outOfScope
         ? ''
-        : `|"${label(element, drawing.messages)}"|`;
+        : `|"${label(
+            {
+              ...element,
+              name: nameOfElement(
+                element.id,
+                drawing.everywhere,
+                drawing.messages,
+              ),
+            },
+            drawing.messages,
+          )}"|`;
     drawing.lines.push(`${source} ${arrow}${caption} ${target}`);
   }
   return {

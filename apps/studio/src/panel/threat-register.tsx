@@ -21,7 +21,6 @@ import {
   narrows,
   RegisterFilters,
   threatPlaces,
-  threatTitle,
   type FoundRecord,
   type RegisterFilter,
 } from './register-filters.js';
@@ -36,7 +35,7 @@ import {
   useThreatRegisterOpen,
 } from './threat-register-state.js';
 import styles from './threat-register.module.css';
-import { usedTags } from './threats.js';
+import { threatTitle, usedTags } from './threats.js';
 
 /**
  * The global threat index, with rows opening individual editors and links

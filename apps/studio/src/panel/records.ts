@@ -268,15 +268,16 @@ export function textOf(record: ThreatRecord, part: RecordPart): string {
     : record.prose;
 }
 
-/** What a person calls a record: its title or the first line of its text, and its id while both are empty. */
+/** What a person calls a record: its title or the first line of its text that is not blank, and its id while both are empty. */
 export function recordLabel(record: ThreatRecord): string {
   return recordHeadline(record) ?? record.id;
 }
 
-/** A record's title, or the first line of its text where it has no title, and nothing while both are empty. */
+/** A record's title, or the first line of its text that is not blank where it has no title, and nothing while both are empty. */
 export function recordHeadline(record: ThreatRecord): string | undefined {
   return [textOf(record, 'title'), record.prose]
-    .map((text) => text.split('\n')[0].trim())
+    .flatMap((text) => text.split('\n'))
+    .map((line) => line.trim())
     .find((line) => line !== '');
 }
 

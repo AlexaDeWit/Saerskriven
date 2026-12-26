@@ -662,6 +662,29 @@ describe('FlowEndpointCommands', () => {
     expect(modelStore.getState().past).toEqual([base]);
   });
 
+  it('offers an element with no name by its kind beside its id, not by its id alone', () => {
+    const unnamed = redrawn(canvasModel, (element) =>
+      element.id === actorElement ? { ...element, name: '' } : element,
+    );
+    modelStore.setState(
+      { ...initialState(unnamed), selection: [requestFlow] },
+      true,
+    );
+    render(
+      <>
+        <SelectionControls panelCover={0} />
+        <FlowEndpointCommands />
+      </>,
+      { wrapper: ReactFlowProvider },
+    );
+    runRegistered('reconnect-source');
+    expect(
+      screen.getByRole<HTMLOptionElement>('option', {
+        name: `the actor (${actorElement})`,
+      }).value,
+    ).toBe(actorElement);
+  });
+
   it('draws its four commands as icons named by their full labels', () => {
     openCanvas([requestFlow]);
     render(<FlowEndpointCommands />);

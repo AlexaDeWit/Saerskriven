@@ -1,5 +1,4 @@
 import {
-  isEmptyName,
   taggedThreats,
   type Model,
   type Severity,
@@ -21,7 +20,7 @@ import { holding, inGivenOrder, wordsTyped } from '../ui/fuzzy-search.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
 import { recordHeadline } from './records.js';
 import styles from './register-filters.module.css';
-import { threatAttachments } from './threats.js';
+import { threatAttachments, threatTitle } from './threats.js';
 
 /** What the register keeps: the threats that match every part set. */
 export type RegisterFilter = {
@@ -47,14 +46,6 @@ export function narrows({
     severity !== undefined ||
     tag !== undefined
   );
-}
-
-/** What a threat's title cell shows. */
-export function threatTitle(
-  { title, number }: Pick<Threat, 'title' | 'number'>,
-  t: StudioTranslator['t'],
-): string {
-  return isEmptyName(title) ? t('panel.untitled-threat', { number }) : title;
 }
 
 /** What a threat's elements cell lists: the whole model where it applies there, then each element. */

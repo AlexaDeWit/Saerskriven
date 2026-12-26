@@ -5,6 +5,7 @@ export const registerFrCA = catalogue(registerMessages)('fr-CA')({
   untitled: 'Registre des menaces',
   titled: 'Registre des menaces : {title}',
   threat: 'Menace {number} : {title}',
+  'untitled-threat': 'Menace {number}',
   number: 'Numéro',
   title: 'Titre',
   elements: 'Éléments',

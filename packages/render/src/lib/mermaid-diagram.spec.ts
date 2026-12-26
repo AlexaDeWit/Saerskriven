@@ -105,6 +105,20 @@ it('uses distinct free ends and one placeholder per referenced element', async (
   expect(await mermaid.parse(result.source)).toBeTruthy();
 });
 
+it('names an unlabelled flow by its ends where being out of scope gives it a caption', async () => {
+  const model = modelWith({
+    elements: [
+      boxAt('reader', 0, 0, 'actor', undefined, 'Reader'),
+      boxAt('studio', 0, 0, 'process', undefined, 'Studio'),
+      { ...flowFrom('request', 'reader', 'studio', ''), outOfScope: true },
+    ],
+  });
+  const { source } = mermaidDiagram(model, model.diagrams[0], 'en-CA');
+  expect(source).toContain('Flow from Reader to Studio');
+  expect(source).not.toContain('request');
+  expect(await mermaid.parse(source)).toBeTruthy();
+});
+
 it('quotes hostile labels as data without adding graph statements', async () => {
   const hostile =
     'end " ] --> injected [ | ` ``` <script> & #35; %%{init: {}}%%\n新しい Ω';

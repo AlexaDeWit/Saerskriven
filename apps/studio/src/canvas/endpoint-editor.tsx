@@ -1,5 +1,5 @@
 import {
-  isEmptyName,
+  elementsById,
   pointSchema,
   sides,
   storedNumber,
@@ -7,6 +7,8 @@ import {
   type Side,
 } from '@saerskriven/model';
 import { useState, type FormEvent } from 'react';
+import { distinctTexts } from '../panel/distinct-labels.js';
+import { labelledElement } from '../panel/threats.js';
 import { Action } from '../store/actions.js';
 import { activeDiagramId, selectedElementRecord } from '../store/selectors.js';
 import type { State } from '../store/state.js';
@@ -19,6 +21,7 @@ import { currentLayout } from './layout.js';
 import { sideMessages } from '../messages/enum-labels.js';
 import { commandDecimals, mostTypedDecimals } from './stored-decimals.js';
 import { useTranslator } from '../messages/locale.js';
+import { optionName } from '../ui/option-text.js';
 import styles from './selection-controls.module.css';
 
 const freePoint = '';
@@ -45,6 +48,7 @@ export function EndpointEditor({
   const flow = element?.kind === 'flow' ? element : undefined;
   const other = side === 'source' ? flow?.target : flow?.source;
   const layout = currentLayout(state);
+  const elements = elementsById(state.present.elements);
   const options = flowEnds(layout).filter(
     (node) => other?.kind !== 'attached' || node.id !== other.element,
   );
@@ -160,9 +164,16 @@ export function EndpointEditor({
                   {t('tools.away-end', { name: awayName ?? away })}
                 </option>
               )}
-              {options.map((node) => (
-                <option key={node.id} value={node.id}>
-                  {isEmptyName(node.name) ? node.id : node.name}
+              {distinctTexts(
+                options.flatMap(({ id }) => {
+                  const known = elements.get(id);
+                  return known === undefined
+                    ? []
+                    : [labelledElement(known, elements, t)];
+                }),
+              ).map(([{ id }, text]) => (
+                <option key={id} value={id}>
+                  {optionName(text)}
                 </option>
               ))}
             </select>

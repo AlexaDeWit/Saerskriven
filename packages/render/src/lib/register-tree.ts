@@ -2,8 +2,6 @@ import type { Locale } from '@saerskriven/i18n';
 import {
   diagramsOf,
   elementsById,
-  flowEndName,
-  flowEnds,
   inNumberOrder,
   isEmptyName,
   linkHost,
@@ -13,7 +11,6 @@ import {
   taggedThreats,
   tagsOf,
   threatFlags,
-  unlabelledFlow,
   type Assumption,
   type Element,
   type ElementId,
@@ -45,6 +42,7 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { CONTINUE, EXIT, visit } from 'unist-util-visit';
 import { exportText, type ExportText } from '../messages/catalogues.js';
+import { nameOfElement } from './element-names.js';
 import {
   boundedDepth,
   heading,
@@ -312,7 +310,9 @@ function overviewTable(
       ...threats.map((threat) =>
         tableRow([
           numberCell(threat.number),
-          threat.title,
+          isEmptyName(threat.title)
+            ? untitledThreat(threat, context)
+            : threat.title,
           elementNames(threat, context),
           categoryLabel(threat.category, context.terms),
           badgeText({ kind: 'severity', value: threat.severity }, context),
@@ -443,10 +443,12 @@ function threatSection(
   return [
     ...targetHeading(
       place.target,
-      t('register.threat', {
-        number: String(threat.number),
-        title: threat.title,
-      }),
+      isEmptyName(threat.title)
+        ? untitledThreat(threat, context)
+        : t('register.threat', {
+            number: String(threat.number),
+            title: threat.title,
+          }),
       context,
     ),
     fieldList(threat, context),
@@ -812,7 +814,7 @@ function elementNames(threat: Threat, context: SectionContext): string {
 }
 
 function elementName(id: ElementId, context: SectionContext): string {
-  const named = ownName(id, context);
+  const named = nameOfElement(id, context.elements, context.messages);
   const diagrams = diagramsOf(context.model, id);
   return diagrams.length > 1
     ? context.messages.t('register.element-on-diagrams', {
@@ -824,21 +826,11 @@ function elementName(id: ElementId, context: SectionContext): string {
     : named;
 }
 
-function ownName(
-  id: ElementId,
-  { elements, messages }: SectionContext,
+function untitledThreat(
+  { number }: Threat,
+  { messages }: SectionContext,
 ): string {
-  const element = elements.get(id);
-  const flow = element === undefined ? undefined : unlabelledFlow(element);
-  if (flow !== undefined) {
-    const { source, target, bidirectional } = flowEnds(flow, elements);
-    const free = messages.t('register.free-point');
-    return messages.t(
-      bidirectional ? 'register.flow-between' : 'register.flow-from-to',
-      { source: flowEndName(source, free), target: flowEndName(target, free) },
-    );
-  }
-  return element === undefined || isEmptyName(element.name) ? id : element.name;
+  return messages.t('register.untitled-threat', { number: String(number) });
 }
 
 function badgeText(badge: RegisterBadge, { terms }: Wording): Text {
