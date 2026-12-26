@@ -130,7 +130,7 @@ function reported(
     roots: rootsFor(scope, options.root ?? [], environment),
   });
   return Result.flatMap(hostFile(options.host, scope, environment), (file) =>
-    Result.flatMap(entryText(registration, named(file), entry), (snippet) =>
+    Result.flatMap(entryText(registration, file.file, entry), (snippet) =>
       installed({ options, registration, scope, file, entry, snippet }),
     ),
   );
@@ -142,27 +142,20 @@ function installed(
   const reporting = (status: InstallStatus): InstallReport => ({
     host: requested.options.host,
     scope: requested.scope,
-    file: named(requested.file),
+    file: requested.file.file,
     status,
     entry: requested.snippet,
   });
   return requested.options.print === true
     ? Result.succeed(reporting('shown'))
-    : requested.file.kind === 'undocumented'
-      ? Result.fail(
-          InstallFailure.Undocumented({
-            host: requested.options.host,
-            where: requested.file.where,
-          }),
-        )
-      : Result.map(
-          written(
-            requested.registration,
-            resolved(requested.file),
-            requested.entry,
-          ),
-          reporting,
-        );
+    : Result.map(
+        written(
+          requested.registration,
+          resolved(requested.file),
+          requested.entry,
+        ),
+        reporting,
+      );
 }
 
 function rootsFor(
@@ -173,10 +166,6 @@ function rootsFor(
   return scope === 'user'
     ? roots.map((root) => resolve(directory, root))
     : roots;
-}
-
-function named(file: HostFile): string {
-  return file.kind === 'file' ? file.file : file.where;
 }
 
 function scopeOf(

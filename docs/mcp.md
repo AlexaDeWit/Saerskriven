@@ -1410,17 +1410,29 @@ reaches the server as its own `--file`, and `--root`, given once for each
 directory, as its own `--root`. `--print` writes nothing and shows the
 entry instead, for pasting anywhere this command cannot write.
 
-| Host             | File a project commits | File for this user                                              | Key           |
-| ---------------- | ---------------------- | --------------------------------------------------------------- | ------------- |
-| `claude-code`    | `.mcp.json`            | `~/.claude.json`                                                | `mcpServers`  |
-| `claude-desktop` | none                   | `claude_desktop_config.json` in the application's own directory | `mcpServers`  |
-| `cursor`         | `.cursor/mcp.json`     | `~/.cursor/mcp.json`                                            | `mcpServers`  |
-| `vscode`         | `.vscode/mcp.json`     | `mcp.json` in the user profile directory                        | `servers`     |
-| `codex`          | `.codex/config.toml`   | `~/.codex/config.toml`                                          | `mcp_servers` |
+| Host             | File a project commits | File for this user                                                   | Key           |
+| ---------------- | ---------------------- | -------------------------------------------------------------------- | ------------- |
+| `claude-code`    | `.mcp.json`            | `~/.claude.json`                                                     | `mcpServers`  |
+| `claude-desktop` | none                   | `claude_desktop_config.json` in the application's own directory      | `mcpServers`  |
+| `cursor`         | `.cursor/mcp.json`     | `~/.cursor/mcp.json`                                                 | `mcpServers`  |
+| `vscode`         | `.mcp.json`            | `~/.copilot/mcp-config.json`, or `mcp-config.json` in `COPILOT_HOME` | `mcpServers`  |
+| `codex`          | `.codex/config.toml`   | `~/.codex/config.toml`                                               | `mcp_servers` |
 
 A committed project file gives everyone working on the repository the same
 server. Claude Code asks once, in an interactive session, before it starts a
 server a project file names.
+
+Claude Desktop's own directory on Linux is `~/.config/Claude`, or `Claude` in
+`XDG_CONFIG_HOME` where that is set.
+
+`vscode` writes the files VS Code's Copilot harness and Copilot CLI read.
+`.vscode/mcp.json` and the profile's `mcp.json` belong to the Local harness,
+which VS Code [removes by February 2027](https://code.visualstudio.com/docs/agent-customization/migrate-customizations),
+so this command no longer writes them. Delete an entry an earlier release wrote
+there, since VS Code can hand that one to the Copilot harness as well. In a
+repository that both VS Code and Claude Code use, run the command for `vscode`
+last: the two share `.mcp.json`, and Claude Code reads the entry `vscode`
+writes, `tools` field included.
 
 Without `--root` the root is the directory the host starts the server in, and a
 project entry relies on that: Claude Code and Codex start it in the project
@@ -1476,15 +1488,9 @@ What the command does and does not do to a host's file:
   changed while it was working. Running it again adds the entry to what the
   file holds now.
 - It refuses a file it cannot parse, or one past the bound every foreign text
-  here is read within, and leaves it as it is. A `.vscode/mcp.json` carrying
+  here is read within, and leaves it as it is. An `.mcp.json` carrying
   comments is such a file, since what this writes back is JSON.
 - It rewrites a file from what it parsed, so comments elsewhere in a
   `config.toml`, hand formatting, and TOML multi-line or literal strings are
   not kept. `--print` is there for a file worth protecting.
-- It writes the default VS Code profile's file. On another profile, the
-  `MCP: Open User Configuration` command opens the file that profile reads.
-- It names Claude Desktop's file on macOS and Windows only, the two paths the
-  application's documentation gives. On Linux it refuses, and the Settings,
-  Developer, Edit Config button in the application opens the file to paste
-  into.
 - Codex reads `.codex/config.toml` for a trusted project only.

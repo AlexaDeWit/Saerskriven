@@ -394,8 +394,8 @@ describe('the committed two-diagram file', () => {
 describe(
   'any model at all',
   () => {
-    it('survives a write and a read as itself, threats in number order, with nothing diverging', () => {
-      fc.assert(
+    it('survives a write and a read as itself, threats in number order, with nothing diverging', async () => {
+      await fc.assert(
         fc.property(modelInputArbitrary, (input) => {
           const model = Result.getOrThrow(parseDrawnModel(input, 'diagram'));
           const written = saerskrivenYamlCodec.write(model);
@@ -407,8 +407,8 @@ describe(
       );
     });
 
-    it('writes version 2, with no threat text and a model link on every assumption', () => {
-      fc.assert(
+    it('writes version 2, with no threat text and a model link on every assumption', async () => {
+      await fc.assert(
         fc.property(modelInputArbitrary, (input) => {
           const output: unknown = parse(
             saerskrivenYamlCodec.write(
@@ -422,8 +422,8 @@ describe(
       );
     });
 
-    it('writes the same bytes however its records were built', () => {
-      fc.assert(
+    it('writes the same bytes however its records were built', async () => {
+      await fc.assert(
         fc.property(modelInputArbitrary, (input) => {
           const output = saerskrivenYamlCodec.write(
             Result.getOrThrow(parseDrawnModel(input, 'diagram')),

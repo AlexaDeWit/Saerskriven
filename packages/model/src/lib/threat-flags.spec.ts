@@ -142,8 +142,8 @@ describe('threatFlags and an assumption that applies to the model', () => {
 });
 
 describe('threatFlags over generated models', () => {
-  it('flags a mitigated threat exactly when no linked mitigation is implemented or verified', () => {
-    fc.assert(
+  it('flags a mitigated threat exactly when no linked mitigation is implemented or verified', async () => {
+    await fc.assert(
       fc.property(generatedModel, (model) => {
         const backed = threatsLinkedBy(
           model.mitigations.filter(
@@ -161,8 +161,8 @@ describe('threatFlags over generated models', () => {
     );
   });
 
-  it('flags a threat exactly when a linked assumption is invalidated', () => {
-    fc.assert(
+  it('flags a threat exactly when a linked assumption is invalidated', async () => {
+    await fc.assert(
       fc.property(generatedModel, (model) => {
         const invalidated = threatsLinkedBy(
           model.assumptions.filter(({ status }) => status === 'invalidated'),
@@ -178,8 +178,8 @@ describe('threatFlags over generated models', () => {
     );
   });
 
-  it('changes no threat status, nor anything else of the model', () => {
-    fc.assert(
+  it('changes no threat status, nor anything else of the model', async () => {
+    await fc.assert(
       fc.property(generatedModel, (model: Model) => {
         const before = structuredClone(model);
         for (const threat of model.threats) {
@@ -192,8 +192,8 @@ describe('threatFlags over generated models', () => {
 });
 
 describe('flagsByElement', () => {
-  it('holds, per element, each flag a threat naming it raises, once and in schema order', () => {
-    fc.assert(
+  it('holds, per element, each flag a threat naming it raises, once and in schema order', async () => {
+    await fc.assert(
       fc.property(generatedModel, (model) => {
         const expected = new Map(
           [...new Set(model.threats.flatMap(({ elements }) => elements))]

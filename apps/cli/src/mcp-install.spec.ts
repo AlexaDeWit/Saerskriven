@@ -13,6 +13,7 @@ import { fixtureFile, scratchDirectory } from './cli.fixtures.js';
 import type { HostPlatform, HostSyntax } from './mcp-hosts.js';
 import {
   declared,
+  declaredWithTools,
   homelessIn,
   installedIn,
   malformedJson,
@@ -97,15 +98,18 @@ const hostCases: readonly HostCase[] = [
     },
   },
   {
-    name: 'vscode, under the key it keeps servers on',
+    name: 'vscode, offering every tool the server has',
     options: { host: 'vscode' },
     platform: 'other',
     syntax: 'json',
-    file: join('.vscode', 'mcp.json'),
-    held: occupiedJson('servers'),
+    file: '.mcp.json',
+    held: occupiedJson('mcpServers'),
     holds: {
       theme: 'dark',
-      servers: { 'other-server': otherServer, saerskriven: declared },
+      mcpServers: {
+        'other-server': otherServer,
+        saerskriven: declaredWithTools,
+      },
     },
   },
   {
@@ -187,14 +191,15 @@ args = [ "mcp", "--file", "threat-model.yaml" ]
     );
   });
 
-  it('shows the entry for a host whose file it will not name', () => {
+  it('shows the user-level file of a host that commits none', () => {
+    const root = directory();
     const outcome = installMcp(
       { host: 'claude-desktop', print: true },
-      installedIn(directory()),
+      installedIn(root),
     );
     expect(outcome.code).toEqual(0);
     expect(outcome.out).toContain(
-      'file: the file its Settings, Developer, Edit Config button opens\n',
+      `file: ${join(root, '.config', 'Claude', 'claude_desktop_config.json')}\n`,
     );
     expect(outcome.out).toContain('scope: user\n');
   });
@@ -228,16 +233,19 @@ describe('a registration written to a host file', () => {
       code: 0,
       out: `host: vscode
 scope: project
-file: ${join('.vscode', 'mcp.json')}
+file: .mcp.json
 status: written
 entry:
 {
-  "servers": {
+  "mcpServers": {
     "saerskriven": {
       "type": "stdio",
       "command": "saer",
       "args": [
         "mcp"
+      ],
+      "tools": [
+        "*"
       ]
     }
   }
@@ -245,9 +253,9 @@ entry:
 `,
       err: '',
     });
-    expect(
-      JSON.parse(readFileSync(join(root, '.vscode', 'mcp.json'), 'utf8')),
-    ).toEqual({ servers: { saerskriven: declared } });
+    expect(JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf8'))).toEqual({
+      mcpServers: { saerskriven: declaredWithTools },
+    });
   });
 
   it('writes the user-level file where the scope asks for it', () => {
@@ -362,18 +370,6 @@ describe('a host file the command will not write', () => {
     );
     expect(lstatSync(link).isSymbolicLink()).toEqual(true);
     expect(existsSync(join(root, 'gone.json'))).toEqual(false);
-  });
-
-  it('refuses the user-level file of a host whose path it cannot name', () => {
-    const root = directory();
-    const outcome = installMcp(
-      { host: 'claude-desktop', user: true },
-      installedIn(root),
-    );
-    expect(outcome.code).toEqual(2);
-    expect(outcome.err).toEqual(
-      'The user-level file for claude-desktop is the file its Settings, Developer, Edit Config button opens, and its documentation does not name that path on this platform.\nPass --print and paste the entry into the file the host opens.\n',
-    );
   });
 
   it('refuses a user-level file where no home directory is named', () => {

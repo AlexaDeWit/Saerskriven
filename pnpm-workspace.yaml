@@ -34,15 +34,14 @@ peerDependencyRules:
   ignoreMissing:
     - '@nx/jest'
 
-# nx pins undici to an exact 7.29.0, so no range bump reaches the ten
-# advisories fixed in 7.29.1, two of them high (a denial of service through an
-# unrequested WebSocket subprotocol, and BalancedPool dropping the connect
-# options that check a TLS certificate). nx loads undici only to send its own
-# requests, such as `nx release` creating a GitHub release, through a proxy
-# named in HTTP_PROXY, HTTPS_PROXY or ALL_PROXY. Scoped to nx: jsdom resolves
-# its own undici 8 line.
+# nx, @nx/devkit and @nx/playwright pin minimatch to an exact 11.0.8, so no
+# range bump reaches the fix in 11.0.10 for GHSA-3924-r96c-gp9w (options from
+# untrusted JSON can poison the matcher cache that every caller shares). The
+# selector is the advisory's own range. pnpm also applies it to the wider
+# ranges eslint and typescript-eslint declare, where it only raises the floor.
+# Remove it once nx pins a fixed release.
 overrides:
-  'nx>undici': '^7.29.1'
+  'minimatch@>=11.0.6 <=11.0.9': '^11.0.10'
 
 # Seven days, in minutes. A freshly published version does not resolve until
 # it has aged, so a poisoned release is likely caught and pulled first.
@@ -138,7 +137,7 @@ catalog:
   esbuild: ^0.28.0
   eslint: ^10.0.0
   # Property tests import fast-check directly, so the workspace pins it.
-  fast-check: ^4.0.0
+  fast-check: ^5.0.1
   jiti: 2.7.0
   jsdom: ^31.0.0
   nx: 24.1.1
@@ -150,7 +149,7 @@ catalog:
   oxlint: 1.98.0
   # tsgolint bundles its own typescript-go checker, so it does not care about
   # the catalog's typescript version.
-  oxlint-tsgolint: 7.0.2009
+  oxlint-tsgolint: 7.1.2000
   # Radix headless primitives, styled in apps/studio (issue #86). The unified
   # package covers every primitive the panels adopt. Icons remain a separate
   # package because Radix publishes them apart from its primitives.
