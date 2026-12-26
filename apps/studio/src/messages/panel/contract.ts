@@ -7,6 +7,8 @@ import { plural, text } from '@saerskriven/i18n';
  * was not saved, as the `tag-` ones say why a tag was not added.
  * `register-count-filtered` stands for the register's count while a filter is
  * set, and `register-filter-shown` is read out when one changes.
+ * `register-found` names the record Find matched under a threat, and
+ * `register-found-more` counts the others.
  */
 export const panelMessages = {
   threats: text(),
@@ -113,6 +115,8 @@ export const panelMessages = {
   'register-find': text(),
   'register-no-match': text(),
   'register-clear-filters': text(),
+  'register-found': text({ kind: 'node', record: 'node' }),
+  'register-found-more': text({ count: 'number' }),
   'register-filter-shown': plural('count'),
   'not-kept': text({ format: 'text', features: 'list' }),
 } as const;

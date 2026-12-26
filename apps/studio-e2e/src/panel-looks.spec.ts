@@ -164,6 +164,10 @@ test(
       page.getByRole('region', { name: 'Threat register' }),
     ).toBeVisible();
     await keep('Threat register');
+    const register = page.getByRole('region', { name: 'Threat register' });
+    await register.getByRole('textbox', { name: 'Find' }).fill('proposed');
+    await expect(register.locator('[data-found-record]').first()).toBeVisible();
+    await keep('Finding a mitigation in the register');
 
     await openTwoDiagrams(page);
     await page.keyboard.press(registeredChords['add-existing'][0]);

@@ -505,3 +505,37 @@ test(
     await expect(find).toBeFocused();
   },
 );
+
+test(
+  'Find reaches a threat through its mitigation, and names it on a line that a press opens the threat from',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await openTwoDiagrams(page);
+    await runFromMenu(page, 'Threat register');
+    const line = register(page).locator('[data-found-record]');
+    await expect(line).toHaveCount(0);
+
+    await register(page)
+      .getByRole('textbox', { name: 'Find' })
+      .fill('proposed');
+    await expect(rows(page)).toHaveCount(2);
+    await expect(line).toHaveText([
+      'Proposed mitigation: Sign-in throttling',
+      'Proposed mitigation: Write an audit entry with each ledger change.',
+    ]);
+    for (const drawn of await line.all()) {
+      await expect(drawn).toBeInViewport({ ratio: 1 });
+    }
+
+    await line.first().scrollIntoViewIfNeeded();
+    const box = await line.first().boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(
+      (box?.x ?? 0) + (box?.width ?? 0) / 2,
+      (box?.y ?? 0) + (box?.height ?? 0) / 2,
+    );
+    await expect(
+      modelSummary(page, /Account takeover by credential stuffing/u),
+    ).toBeVisible();
+  },
+);

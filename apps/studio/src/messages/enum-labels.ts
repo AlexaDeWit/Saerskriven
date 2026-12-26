@@ -46,6 +46,23 @@ export const assumptionStatusMessages = {
   invalidated: 'terms.assumption-invalidated',
 } as const satisfies Record<AssumptionStatus, LabelMessageId>;
 
+/** A record's kind and status in one label, for a line that names a record away from its group. */
+export const recordKindMessages = {
+  mitigation: {
+    proposed: 'enums.proposed-mitigation',
+    implemented: 'enums.implemented-mitigation',
+    verified: 'enums.verified-mitigation',
+  },
+  assumption: {
+    unconfirmed: 'enums.unconfirmed-assumption',
+    valid: 'enums.valid-assumption',
+    invalidated: 'enums.invalidated-assumption',
+  },
+} as const satisfies {
+  readonly mitigation: Record<MitigationStatus, LabelMessageId>;
+  readonly assumption: Record<AssumptionStatus, LabelMessageId>;
+};
+
 export const flagMessages = {
   'mitigated-without-implemented-work':
     'terms.flag-mitigated-without-implemented-work',

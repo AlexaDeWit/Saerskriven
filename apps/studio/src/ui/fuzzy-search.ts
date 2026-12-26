@@ -59,12 +59,29 @@ export function inGivenOrder<Item>(
   return (sure.length > 0 ? sure : matches).map(({ item }) => item);
 }
 
+/** The words of `query`, folded as every search here compares them. */
+export function wordsTyped(query: string): readonly string[] {
+  return wordsOf(folded(query));
+}
+
+/**
+ * Whether a word of {@link wordsTyped} stands in `text`, as letters anywhere
+ * in it, or starts a word of `label`. A label is for a value whose words hold
+ * one another, as Invalidated holds Valid.
+ */
+export function holding(text: string, label = ''): (word: string) => boolean {
+  const letters = folded(text);
+  const starts = wordsOf(folded(label));
+  return (word) =>
+    letters.includes(word) || starts.some((start) => start.startsWith(word));
+}
+
 function matching<Item>(
   items: readonly Item[],
   query: string,
   read: (item: Item) => Searchable,
 ): Match<Item>[] {
-  const typed = wordsOf(folded(query));
+  const typed = wordsTyped(query);
   return items.flatMap((item) => {
     const { name, detail = '' } = read(item);
     const text = folded(name);
@@ -149,5 +166,10 @@ function wordsOf(text: string): string[] {
 }
 
 function folded(text: string): string {
-  return text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+  return text
+    .toLowerCase()
+    .replaceAll('œ', 'oe')
+    .replaceAll('æ', 'ae')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '');
 }

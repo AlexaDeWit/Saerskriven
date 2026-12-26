@@ -147,6 +147,8 @@ export const panelFrCA = catalogue(panelMessages)('fr-CA')({
   'register-find': 'Rechercher',
   'register-no-match': 'Aucune menace ne correspond aux filtres.',
   'register-clear-filters': 'Effacer les filtres',
+  'register-found': '{kind} : {record}',
+  'register-found-more': 'et {count} de plus',
   'register-filter-shown': {
     one: '{count} menace affichée.',
     many: '{count} de menaces affichées.',

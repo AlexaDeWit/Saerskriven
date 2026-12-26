@@ -1,4 +1,10 @@
-import { closestFirst, inGivenOrder, type Searchable } from './fuzzy-search.js';
+import {
+  closestFirst,
+  holding,
+  inGivenOrder,
+  wordsTyped,
+  type Searchable,
+} from './fuzzy-search.js';
 
 const named = (...names: string[]): Searchable[] =>
   names.map((name) => ({ name }));
@@ -55,6 +61,11 @@ describe('closestFirst', () => {
     expect(ranked(items, 'PAIEMENT heberg')).toEqual(['Hébergeur de paiement']);
   });
 
+  it('reads a ligature as its two letters', () => {
+    expect(ranked(named('Mise en œuvre'), 'oeuvre')).toEqual(['Mise en œuvre']);
+    expect(ranked(named('Oeuvre'), 'œuvre')).toEqual(['Oeuvre']);
+  });
+
   it('reads past punctuation, so a straight apostrophe finds a curly one', () => {
     expect(ranked(named('Jeton de l’utilisateur'), "l'utilisateur")).toEqual([
       'Jeton de l’utilisateur',
@@ -92,5 +103,16 @@ describe('inGivenOrder', () => {
       'Tokenizer',
       'Refresh token',
     ]);
+  });
+});
+
+describe('holding', () => {
+  it('finds a typed word as letters anywhere in the text, and only as the start of a word of the label', () => {
+    const holds = holding('Tillgångskontroll', 'Invalidated assumption');
+    const all = (query: string): boolean => wordsTyped(query).every(holds);
+
+    expect(all('KONTROLL')).toBe(true);
+    expect(all('invalid assum')).toBe(true);
+    expect(all('valid')).toBe(false);
   });
 });
