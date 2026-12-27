@@ -1,13 +1,20 @@
+import { saerskrivenYamlCodec } from '@saerskriven/formats';
+import { elementId, sharedModel } from '@saerskriven/model/fixtures';
 import {
   openThreatsBySeverity,
   threatCountByElement,
+  threatIdSchema,
   threatsOnDiagrams,
+  type Threat,
 } from '@saerskriven/model';
 import { withinBudget } from './budget.js';
-import { coverage, renderCoverage } from './coverage.js';
+import {
+  coverage,
+  coverageArgumentsSchema,
+  renderCoverage,
+} from './coverage.js';
 import { drawingChecks } from './drawing-checks.js';
 import { largeModelWorkspace } from './large-model.fixtures.js';
-import { smallYaml } from './native-yaml.fixtures.js';
 import {
   answerOf,
   featureCompleteFile,
@@ -78,6 +85,13 @@ describe('the summary the coverage report answers with', () => {
 });
 
 describe('a section of the coverage report', () => {
+  it('is per element or of the drawing, and none lists the elements with no threat', () => {
+    expect(coverageArgumentsSchema.shape.section.unwrap().options).toEqual([
+      'perElement',
+      'drawing',
+    ]);
+  });
+
   it('counts the threats of every element across every diagram', () => {
     expect(
       new Map(
@@ -160,27 +174,49 @@ describe('the coverage report of a model of many systems', () => {
   });
 });
 
-describe('an open threat on the whole model', () => {
-  const small = treeHolding(
-    smallYaml.replace(
-      'diagrams: []',
-      'diagrams: [{ id: only, title: Only, elements: [] }]',
-    ),
+describe('open threats that name no element', () => {
+  const [held] = sharedModel.threats;
+  const threat = (id: string, fields: Partial<Threat>): Threat[] =>
+    held === undefined
+      ? []
+      : [
+          {
+            ...held,
+            id: threatIdSchema.parse(id),
+            status: 'open',
+            elements: [],
+            appliesToModel: false,
+            ...fields,
+          },
+        ];
+  const threats = [
+    ...threat('threat-shared', { elements: [elementId('payments-api')] }),
+    ...threat('threat-on-model', { appliesToModel: true }),
+    ...threat('threat-on-nothing', {}),
+    ...threat('threat-settled', { status: 'mitigated' }),
+  ].map((one, index) => ({ ...one, number: index + 1 }));
+  const tree = treeHolding(
+    saerskrivenYamlCodec.write({
+      ...sharedModel,
+      mitigations: [],
+      assumptions: [],
+      threats,
+      lastIssuedThreatNumber: threats.length,
+    }).output,
   );
-  const whole = answerOf(coverage(small, {}));
 
-  it('is said to be in no diagram count, so the counts add up', () => {
-    expect(whole.summary.openOnNoDiagram).toBe(1);
-    expect(whole.diagrams?.map(({ open }) => open)).toEqual([0]);
+  it('are counted apart, applying to the model or not, since no diagram counts them', () => {
+    const whole = answerOf(coverage(tree, {}));
+    expect(whole.diagrams?.map(({ open }) => open)).toEqual([1, 1]);
+    expect(whole.summary.openOnNoDiagram).toBe(2);
     expect(renderCoverage(whole)).toContain(
-      "open threats on the whole model, in no diagram's count: 1",
+      "open threats on no element, in no diagram's count: 2",
     );
   });
 
-  it('goes unsaid where a diagram is named, and in a model with none', () => {
-    const [diagram] = whole.diagrams ?? [];
+  it('go unsaid where a diagram is named, and in a model with none', () => {
     for (const { summary } of [
-      answerOf(coverage(small, { diagram: diagram?.id })),
+      answerOf(coverage(tree, { diagram: 'payments' })),
       answerOf(coverage(sharedTree(), {})),
     ]) {
       expect(summary).not.toHaveProperty('openOnNoDiagram');

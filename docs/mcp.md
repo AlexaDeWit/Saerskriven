@@ -214,20 +214,19 @@ assumptions that apply to the model (including one that also links threats),
 each counting its links in `linkCount`, the totals, every place the file and the
 model do not correspond exactly, the model's outline, and a coverage summary
 (`coverage`): how many elements are drawn, the open threats counted by severity
-(a severity with none is left out), how many of those apply to the whole model
-and so are in no diagram's count (`openOnNoDiagram`, left out where there is
-none or a diagram is named), and the number of drawing problems. The totals
-count the elements on more than one diagram (`sharedElements`), each of which
-the count of every diagram it is on includes. It lists no mitigation, and no
-assumption but those: `saer_find` with `type` `records` finds every record, a
-record linked to nothing included. A list of divergences too long for one result
-stops early, and the `divergences` report of `saer_report` reads on from where
-it stopped. For a file whose format does not keep every feature as designed, as
-Threat Dragon does not, `notKept` lists those features by the keys of the rows
-of [what each format keeps](formats.md), and the text names them in one line
-with the convert step, `saer_new` with `action` `import`. Called with neither a
-`file` argument nor a `--file` default, it lists the model files under the root
-instead.
+(a severity with none is left out), how many of those name no element and so are
+in no diagram's count (`openOnNoDiagram`, left out where there is none or a
+diagram is named), and the number of drawing problems. The totals count the
+elements on more than one diagram (`sharedElements`), each of which the count of
+every diagram it is on includes. It lists no mitigation, and no assumption but
+those: `saer_find` with `type` `records` finds every record, a record linked to
+nothing included. A list of divergences too long for one result stops early, and
+the `divergences` report of `saer_report` reads on from where it stopped. For a
+file whose format does not keep every feature as designed, as Threat Dragon does
+not, `notKept` lists those features by the keys of the rows of [what each format
+keeps](formats.md), and the text names them in one line with the convert step,
+`saer_new` with `action` `import`. Called with neither a `file` argument nor a
+`--file` default, it lists the model files under the root instead.
 
 The outline is one row per diagram: its id and title, its elements by kind
 (`kinds`), its threats and how many of them are open (`openThreats`), and how
@@ -296,27 +295,27 @@ number and id, its title, status, severity, category, attached elements,
 carries any, and its flags where it has any. A `tag` keeps the elements carrying
 it, and the threats carrying it or referencing an element that carries it
 ([tags](#tags)). Its text says "applies to the model" on the row of a threat
-that does. A threat's `category` is one string wherever `saer_find`, `saer_get`
-or `saer_change` takes or gives one, the methodology and the category joined by
-a slash, such as `STRIDE/tampering`, and the filter compares it without case.
-The `register` report writes it for a reader, as `Tampering (STRIDE)`, and the
-`compare` report gives one that differs as the model holds it. The `diagram`
-filter keeps the threats that reference an element drawn on that diagram, so a
-threat that applies to the model and attaches to no element is on no diagram. A
-search of elements or of threats refuses a `diagram` the model does not hold.
-Every type takes `response_format`: for elements and threats, `concise` is those
-fields, with `linkCount` where an element or a threat holds links, and
-`detailed` adds the complete model record, including an element's description,
-links, out-of-scope reason, geometry, flow direction, security facts and
-declared relationships (so a flow's `source` and `target` are whole ends rather
-than ids, and `bidirectional` is given either way), or a threat's prose, its
-`links` and the mitigation and assumption records linked to it. A page of
-detailed threats gives each record in full once, on the first threat that
-carries it, and a later threat names it by id under `mitigationsAbove` or
-`assumptionsAbove`. Use `element` for an exact element-id lookup. An element's
-`query` looks in its id, name and description, a note's text, and its protocol,
-privilege level and declared relationship ids, and a threat's in its id, title
-and description and the text of the mitigations and assumptions linked to it.
+that does. A threat's `category` is one string wherever `saer_find`, `saer_get`,
+`saer_change` or the `compare` report takes or gives one, the methodology and
+the category joined by a slash, such as `STRIDE/tampering`, and the filter
+compares it without case. The `register` report writes it for a reader, as
+`Tampering (STRIDE)`. The `diagram` filter keeps the threats that reference an
+element drawn on that diagram, so a threat that applies to the model and
+attaches to no element is on no diagram. A search of elements or of threats
+refuses a `diagram` the model does not hold. Every type takes `response_format`:
+for elements and threats, `concise` is those fields, with `linkCount` where an
+element or a threat holds links, and `detailed` adds the complete model record,
+including an element's description, links, out-of-scope reason, geometry, flow
+direction, security facts and declared relationships (so a flow's `source` and
+`target` are whole ends rather than ids, and `bidirectional` is given either
+way), or a threat's prose, its `links` and the mitigation and assumption records
+linked to it. A page of detailed threats gives each record in full once, on the
+first threat that carries it, and a later threat names it by id under
+`mitigationsAbove` or `assumptionsAbove`. Use `element` for an exact element-id
+lookup. An element's `query` looks in its id, name and description, a note's
+text, and its protocol, privilege level and declared relationship ids, and a
+threat's in its id, title and description and the text of the mitigations and
+assumptions linked to it.
 
 The structural filters match exact ids, where `query` matches a substring and
 so finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several
@@ -472,23 +471,22 @@ describe one system from two sides and share the ids of the records both hold on
 purpose, such as a device and the service it reports to. It needs `other`, and
 is refused without it. For each element, threat, mitigation and assumption both
 files hold under one id, it lists the fields that differ with the value in each
-file (`inFile` and `inOther`, absent where that file does not record the field,
-a category named as every other result names it), and `differ` says whether any
-record does. Elements are compared on kind, name, description, note text,
-security facts, relationship lists, links and tags, threats on title,
-description, category, severity, status, elements, links and tags, mitigations
-on title, prose, status, threats and links, and assumptions on prose, status,
-threats, elements and links, a record holding no links or tags matching one
-holding an empty list, and tags compared as a set. A list of ids is compared as
-a set, on the ids both files hold, so a list holding no shared id matches one
-that is not recorded. Geometry, accents, threat numbers, a flow's ends and
-direction, scope, whether a record applies to the model, and records only one
-file holds are left out. Two unrelated models can both hold a hand-written id
-such as `api`, so compare only files whose author shares ids deliberately. A
-file in another format comes back as an error result, and the report never
-writes. Its list of differences is paged with `offset`, and `counts.matched`
-counts every record that differs. `saer compare` prints the same report, whole,
-and exits 3 where a record differs.
+file (`inFile` and `inOther`, absent where that file does not record the field),
+and `differ` says whether any record does. Elements are compared on kind, name,
+description, note text, security facts, relationship lists, links and tags,
+threats on title, description, category, severity, status, elements, links and
+tags, mitigations on title, prose, status, threats and links, and assumptions on
+prose, status, threats, elements and links, a record holding no links or tags
+matching one holding an empty list, and tags compared as a set. A list of ids is
+compared as a set, on the ids both files hold, so a list holding no shared id
+matches one that is not recorded. Geometry, accents, threat numbers, a flow's
+ends and direction, scope, whether a record applies to the model, and records
+only one file holds are left out. Two unrelated models can both hold a
+hand-written id such as `api`, so compare only files whose author shares ids
+deliberately. A file in another format comes back as an error result, and the
+report never writes. Its list of differences is paged with `offset`, and
+`counts.matched` counts every record that differs. `saer compare` prints the
+same report, whole, and exits 3 where a record differs.
 
 ### Reading a large model
 

@@ -101,7 +101,7 @@ export const coverageResultSchema = readingSchema.extend({
         .positive()
         .optional()
         .describe(
-          'How many of them apply to the whole model and name no element, so no diagram counts them. Left out where there is none, or a diagram is named.',
+          'How many of them name no element, so no diagram counts them. Left out where there is none, or a diagram is named.',
         ),
       drawingProblems: z.int().nonnegative(),
     })
@@ -174,7 +174,7 @@ export function summaryLines({
     ...(openOnNoDiagram === undefined
       ? []
       : [
-          `open threats on the whole model, in no diagram's count: ${String(openOnNoDiagram)}`,
+          `open threats on no element, in no diagram's count: ${String(openOnNoDiagram)}`,
         ]),
     `drawing problems: ${String(drawingProblems)}`,
   ];

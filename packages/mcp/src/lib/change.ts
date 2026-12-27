@@ -263,11 +263,9 @@ const placeSchema = placementEditSchema
     },
   );
 
-const unplaceSchema = z.object({
-  op: z.literal('unplace_element'),
-  element: oneOrSeveral,
-  diagram: diagramIdSchema,
-});
+const unplaceSchema = placementEditSchema
+  .pick({ diagram: true })
+  .extend({ op: z.literal('unplace_element'), element: oneOrSeveral });
 
 const drawingSchemas: ReadonlyMap<string, z.ZodType> = new Map([
   ...modelEditSchema.options

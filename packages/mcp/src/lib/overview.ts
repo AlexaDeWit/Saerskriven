@@ -17,7 +17,7 @@ export const overviewArgumentsSchema = inspectArgumentsSchema;
 export type OverviewArguments = z.infer<typeof overviewArgumentsSchema>;
 
 const coverageSummarySchema = coverageResultSchema.shape.summary.describe(
-  'Totals of the model, or of the named diagram: the elements drawn, the open threats by severity, and the drawing problems.',
+  'Totals of the model, or of the named diagram: the elements drawn, the open threats by severity and on no diagram, and the drawing problems.',
 );
 
 export const overviewResultSchema = inspectResultSchema.extend({
