@@ -248,6 +248,19 @@ type Job = {
 type HeldEnd = {
   readonly key: string;
   readonly toward: Point;
+  readonly across: Across | undefined;
+};
+
+/**
+ * A flow seen from one of its ends: the element at the far end, the middle of
+ * the side it takes there, and the first point past its first turn on the way
+ * a first search found.
+ */
+type Across = {
+  readonly flow: ElementId;
+  readonly element: ElementId;
+  readonly middle: Point;
+  readonly turned?: Point | undefined;
 };
 
 type Scene = {
@@ -323,6 +336,7 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
         ends.push({
           key: `${edge.id} ${end}`,
           toward: headingOf(edge, end, boxes),
+          across: heldAcross(edge, end, boxes),
         });
         held.set(key, ends);
       }
@@ -401,6 +415,19 @@ function reach(job: Job): number {
   const from = referenceOf(job.source);
   const to = referenceOf(job.target);
   return Math.abs(from.x - to.x) + Math.abs(from.y - to.y);
+}
+
+function heldAcross(
+  edge: CanvasEdgeGeometry,
+  end: FlowEnd,
+  boxes: ReadonlyMap<ElementId, NodeBox>,
+): Across | undefined {
+  const element = end === 'source' ? edge.targetElement : edge.sourceElement;
+  const side = end === 'source' ? edge.targetSide : edge.sourceSide;
+  const box = element === undefined ? undefined : boxes.get(element);
+  return element === undefined || side === undefined || box === undefined
+    ? undefined
+    : { flow: edge.id, element, middle: pointOnSide(box, side, undefined) };
 }
 
 function referenceOf(end: RouteEnd): Point {
@@ -483,7 +510,7 @@ function routedScene(
   overrides: ReadonlyMap<string, Point>,
   work: Work,
 ): Map<ElementId, RoutedJob> {
-  const anchors = anchorsOf(scene, choice.sides, overrides);
+  const anchors = anchorsOf(scene, choice, overrides);
   const grid = gridOf(scene, [...anchors.values()], work);
   const routes = scene.jobs.flatMap((job, index) => {
     const from = anchors.get(`${job.id} source`);
@@ -781,13 +808,13 @@ function portOf(end: BoxEnd, side: Side, point: Point, index: BoxIndex): Point {
 
 function anchorsOf(
   scene: Scene,
-  sides: ReadonlyMap<string, Side>,
+  { sides, guides }: Choice,
   overrides: ReadonlyMap<string, Point>,
 ): Map<string, Anchor> {
   const anchors = new Map<string, Anchor>();
   const groups = new Map<
     string,
-    { end: BoxEnd; side: Side; members: { key: string; order: number[] }[] }
+    { end: BoxEnd; side: Side; members: SideMember[] }
   >();
   for (const job of scene.jobs) {
     for (const end of flowEnds) {
@@ -806,11 +833,23 @@ function anchorsOf(
         continue;
       }
       const other = end === 'source' ? job.target : job.source;
+      const otherSide = sides.get(
+        `${job.id} ${end === 'source' ? 'target' : 'source'}`,
+      );
       const group = sideKey(routeEnd.element, side);
       const held = groups.get(group) ?? { end: routeEnd, side, members: [] };
       held.members.push({
         key,
         order: orderOf(routeEnd, side, referenceOf(other)),
+        across:
+          other.kind === 'box' && otherSide !== undefined
+            ? {
+                flow: job.id,
+                element: other.element,
+                middle: pointOnSide(other.box, otherSide, undefined),
+                turned: firstTurn(guides.get(job.id) ?? [], end, side),
+              }
+            : undefined,
       });
       groups.set(group, held);
     }
@@ -821,11 +860,14 @@ function anchorsOf(
       ...(scene.held.get(group) ?? []).map((held) => ({
         key: held.key,
         order: orderOf(end, side, held.toward),
+        across: held.across,
       })),
     ];
     ordered.sort(
       (one, other) =>
-        compareOrders(one.order, other.order) || byText(one.key, other.key),
+        compareOrders(one.order, other.order) ||
+        compareAcross(end, side, one.across, other.across) ||
+        byText(one.key, other.key),
     );
     const slots = sideSlots(end.box, side, ordered.length, end.ellipse);
     const routing = new Set(members.map((member) => member.key));
@@ -871,6 +913,62 @@ function compareOrders(
     }
   }
   return 0;
+}
+
+function firstTurn(
+  guide: readonly Point[],
+  end: FlowEnd,
+  side: Side,
+): Point | undefined {
+  const along = side === 'top' || side === 'bottom' ? 'x' : 'y';
+  const out = [...guide];
+  if (end === 'target') {
+    out.reverse();
+  }
+  return out.find(
+    (point) => Math.abs(point[along] - out[0][along]) > coordinateTolerance,
+  );
+}
+
+type SideMember = {
+  readonly key: string;
+  readonly order: readonly number[];
+  readonly across: Across | undefined;
+};
+
+/**
+ * Orders two ends on one side that head the same way because they join the
+ * same two elements, such as a request and its reply: by the sides their far
+ * ends take, then by where each route turns first. Two that share both nest
+ * without crossing where their ends run clockwise round one box and
+ * counterclockwise round the other, so the flows' ids decide the order round
+ * the box whose id comes first, and its reverse round the other.
+ */
+function compareAcross(
+  end: BoxEnd,
+  side: Side,
+  one: Across | undefined,
+  other: Across | undefined,
+): number {
+  const first = byText(one?.element ?? '', other?.element ?? '');
+  if (first !== 0 || one === undefined || other === undefined) {
+    return first;
+  }
+  const clockwise = side === 'top' || side === 'right' ? 1 : -1;
+  const round = end.element < one.element ? clockwise : -clockwise;
+  return (
+    compareOrders(
+      orderOf(end, side, one.middle),
+      orderOf(end, side, other.middle),
+    ) ||
+    (one.turned === undefined || other.turned === undefined
+      ? 0
+      : compareOrders(
+          orderOf(end, side, one.turned),
+          orderOf(end, side, other.turned),
+        )) ||
+    round * byText(one.flow, other.flow)
+  );
 }
 
 type Grid = {

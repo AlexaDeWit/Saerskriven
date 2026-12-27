@@ -81,6 +81,17 @@ const throughBox = (
   return low.x < maxX && high.x > minX && low.y < maxY && high.y > minY;
 };
 
+const routesMeet = (one: CanvasEdge, other: CanvasEdge): boolean =>
+  segmentsOf(one).some(([from, to]) =>
+    segmentsOf(other).some(
+      ([start, end]) =>
+        Math.min(from.x, to.x) <= Math.max(start.x, end.x) &&
+        Math.min(start.x, end.x) <= Math.max(from.x, to.x) &&
+        Math.min(from.y, to.y) <= Math.max(start.y, end.y) &&
+        Math.min(start.y, end.y) <= Math.max(from.y, to.y),
+    ),
+  );
+
 const edgeOf = (layout: CanvasLayout, id: string): CanvasEdge => {
   const found = layout.edges.find((edge) => edge.id === id);
   if (found === undefined) {
@@ -286,6 +297,38 @@ describe('a route between two elements', () => {
     expect(edges.every((edge) => segmentsOf(edge).every(axisAligned))).toBe(
       true,
     );
+  });
+
+  it.each([
+    ['a request and its reply', 'el-b', 'el-a'],
+    ['two flows the same way', 'el-a', 'el-b'],
+  ])('runs %s side by side without crossing', (_name, source, target) => {
+    const size = { width: 160, height: 80 };
+    const steps = [-450, -300, -150, 0, 150, 300, 450];
+    const crossed = steps.flatMap((x) =>
+      steps
+        .filter((y) => Math.abs(x) > 200 || Math.abs(y) > 120)
+        .filter((y) => {
+          const layout = laid(
+            routed(
+              modelWith({
+                elements: [
+                  boxAt('el-a', 0, 0, 'process', size),
+                  boxAt('el-b', x, y, 'process', size),
+                  flowFrom('el-other', source, target),
+                  flowFrom('el-request', 'el-a', 'el-b'),
+                ],
+              }),
+            ),
+          );
+          return routesMeet(
+            edgeOf(layout, 'el-request'),
+            edgeOf(layout, 'el-other'),
+          );
+        })
+        .map((y) => `${String(x)}, ${String(y)}`),
+    );
+    expect(crossed).toEqual([]);
   });
 
   it('starts a free end, and an end drawn away, at its own point', () => {
