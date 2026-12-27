@@ -294,20 +294,21 @@ number and id, its title, status, severity, category, attached elements,
 carries any, and its flags where it has any. A `tag` keeps the elements carrying
 it, and the threats carrying it or referencing an element that carries it
 ([tags](#tags)). Its text says "applies to the model" on the row of a threat
-that does. A `category` is one string wherever a tool takes or gives one, the
-methodology and the category joined by a slash, such as `STRIDE/tampering`, and
-the filter compares it without case. Its `diagram` keeps the threats that
-reference an element drawn on that diagram, so a threat that applies to the
-model and attaches to no element is on no diagram. A search of elements or of
-threats refuses a `diagram` the model does not hold. Every type takes
-`response_format`: for elements and threats, `concise` is those fields, with
-`linkCount` where an element or a threat holds links, and `detailed` adds the
-complete model record, including an element's description, links, out-of-scope
-reason, geometry, flow direction, security facts and declared relationships (so
-a flow's `source` and `target` are whole ends rather than ids, and
-`bidirectional` is given either way), or a threat's prose, its `links` and the
-mitigation and assumption records linked to it. A page of detailed threats gives
-each record in full once, on the first threat that carries it, and a later
+that does. A threat's `category` is one string wherever a tool takes or lists a
+threat, the methodology and the category joined by a slash, such as
+`STRIDE/tampering`, and the filter compares it without case. The `compare`
+report alone gives one that differs as the model holds it. Its `diagram` keeps
+the threats that reference an element drawn on that diagram, so a threat that
+applies to the model and attaches to no element is on no diagram. A search of
+elements or of threats refuses a `diagram` the model does not hold. Every type
+takes `response_format`: for elements and threats, `concise` is those fields,
+with `linkCount` where an element or a threat holds links, and `detailed` adds
+the complete model record, including an element's description, links,
+out-of-scope reason, geometry, flow direction, security facts and declared
+relationships (so a flow's `source` and `target` are whole ends rather than ids,
+and `bidirectional` is given either way), or a threat's prose, its `links` and
+the mitigation and assumption records linked to it. A page of detailed threats
+gives each record in full once, on the first threat that carries it, and a later
 threat names it by id under `mitigationsAbove` or `assumptionsAbove`. Use
 `element` for an exact element-id lookup. An element's `query` looks in its id,
 name and description, a note's text, and its protocol, privilege level and
