@@ -93,6 +93,8 @@ export function renderTags(record: {
 const mitigationRowSchema = mitigationSchema
   .extend({
     kind: z.literal('mitigation'),
+    title: mitigationSchema.shape.title.optional(),
+    threats: mitigationSchema.shape.threats.optional(),
     opening: z
       .string()
       .optional()
@@ -122,7 +124,13 @@ export function conciseAssumption(assumption: Assumption): ConciseAssumption {
 }
 
 const assumptionRowSchema = assumptionSchema
-  .extend({ kind: z.literal('assumption'), linkCount: linkCountSchema })
+  .extend({
+    kind: z.literal('assumption'),
+    threats: assumptionSchema.shape.threats.optional(),
+    elements: assumptionSchema.shape.elements.optional(),
+    appliesToModel: assumptionSchema.shape.appliesToModel.optional(),
+    linkCount: linkCountSchema,
+  })
   .extend(recordContextSchema.shape);
 
 /**
@@ -131,7 +139,8 @@ const assumptionRowSchema = assumptionSchema
  * A concise row leaves out a mitigation's `prose`, giving its opening words
  * where the mitigation has no title, and keeps an assumption's,
  * which is the only text an assumption has, and counts a record's links in
- * `linkCount` in place of listing them.
+ * `linkCount` in place of listing them. It leaves out an empty title and an
+ * empty list, and either form leaves out `appliesToModel` where it is false.
  */
 export const recordRowSchema = z.discriminatedUnion('kind', [
   mitigationRowSchema,
@@ -157,20 +166,37 @@ export function recordRow(
 ): RecordRow {
   const unlinked = linkedToNothing(record) ? { unlinked: true as const } : {};
   if (format === 'detailed') {
-    return { ...record, ...unlinked };
+    if (record.kind === 'mitigation') {
+      return { ...record, ...unlinked };
+    }
+    const { appliesToModel, ...held } = record;
+    return {
+      ...held,
+      ...(appliesToModel ? { appliesToModel } : {}),
+      ...unlinked,
+    };
   }
   if (record.kind === 'assumption') {
-    return { kind: record.kind, ...conciseAssumption(record), ...unlinked };
+    const { threats, elements, appliesToModel, ...held } =
+      conciseAssumption(record);
+    return {
+      kind: record.kind,
+      ...held,
+      ...(threats.length === 0 ? {} : { threats }),
+      ...(elements.length === 0 ? {} : { elements }),
+      ...(appliesToModel ? { appliesToModel } : {}),
+      ...unlinked,
+    };
   }
   return {
     kind: record.kind,
     id: record.id,
-    title: record.title,
+    ...(isEmptyName(record.title) ? {} : { title: record.title }),
     ...(isEmptyName(record.title) && !isEmptyName(record.prose)
       ? { opening: openingWords(record.prose, openingLength) }
       : {}),
     status: record.status,
-    threats: record.threats,
+    ...(record.threats.length === 0 ? {} : { threats: record.threats }),
     ...linkCount(record),
     ...unlinked,
   };
@@ -263,24 +289,29 @@ export function threatReadQualifiers(
  */
 export function renderRecord(row: RecordRow): readonly string[] {
   const qualifiers = [
-    ...(row.kind === 'assumption' && row.appliesToModel
+    ...(row.kind === 'assumption' && row.appliesToModel === true
       ? [appliesToModelQualifier]
       : []),
     ...(row.unlinked === true ? ['linked to nothing'] : []),
   ];
-  const threats = `    threats: ${quotedList(row.threats)}`;
+  const threats = `    threats: ${quotedList(row.threats ?? [])}`;
   if (row.kind === 'assumption') {
     return [
       `  assumption ${renderAssumption(row, qualifiers)}`,
       threats,
-      ...(row.elements.length === 0
+      ...(row.elements === undefined || row.elements.length === 0
         ? []
         : [`    elements: ${quotedList(row.elements)}`]),
       ...countedLinks(row),
     ];
   }
   const [heading = '', ...prose] = renderMitigation(
-    { ...row, title: row.opening ?? row.title, prose: row.prose ?? '' },
+    {
+      ...row,
+      title: row.opening ?? row.title ?? '',
+      threats: row.threats ?? [],
+      prose: row.prose ?? '',
+    },
     row.opening === undefined ? qualifiers : ['untitled', ...qualifiers],
   );
   return [

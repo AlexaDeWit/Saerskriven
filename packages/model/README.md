@@ -167,7 +167,8 @@ that draws it.
 names. `placeElement` places an element the model holds on one more diagram,
 refusing one already there (`ElementAlreadyOnDiagram`) and geometry or flow
 ends the diagram cannot draw (`InvalidPlacement`). A flow end that diagram
-drew away from the element attaches to it there. `unplaceElement` takes a
+drew away from the element attaches to it there. `placementAsElsewhere` gives
+it the geometry the first other diagram with the element has. `unplaceElement` takes a
 placement off one diagram, drawing each flow end attached to the element away
 at its anchor there, and refuses the element's last placement with
 `LastPlacement`, since that takes `removeElement`. Neither culls a threat:

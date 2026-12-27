@@ -4,8 +4,9 @@ type JsonSchema = Readonly<Record<string, unknown>>;
  * A JSON Schema written as a TypeScript-like type on one line, which tells an
  * agent the same as the schema in a fraction of its bytes. The fields of an
  * object that share a type are written together, `x, y: number`, a constant
- * comes first, and a bound follows its type in a comment. Descriptions are
- * left out: {@link fieldNotes} lists them.
+ * comes first, and a bound follows its type in a comment, except the shortest
+ * length of a text, which every id has and no sensible text falls short of.
+ * Descriptions are left out: {@link fieldNotes} lists them.
  */
 export function compactType(schema: JsonSchema): string {
   if ('const' in schema) {
@@ -27,7 +28,7 @@ export function compactType(schema: JsonSchema): string {
     case 'number':
       return `number${bounds(schema['minimum'], schema['maximum'])}`;
     case 'string':
-      return `string${bounds(schema['minLength'], schema['maxLength'])}`;
+      return `string${bounds(undefined, schema['maxLength'])}`;
     default:
       return typeof schema['type'] === 'string' ? schema['type'] : 'unknown';
   }

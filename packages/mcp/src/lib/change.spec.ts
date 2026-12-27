@@ -141,6 +141,28 @@ describe('a put', () => {
     });
   });
 
+  it.each([{ position: { x: 0, y: 0 }, offset: { x: 1, y: 0 } }, {}])(
+    'refuses a move that gives both or neither of its ways',
+    (way) => {
+      expect(
+        refusal([{ op: 'move_element', element: 'element-db', ...way }])[1],
+      ).toContain('either `position` or `offset`');
+    },
+  );
+
+  it('refuses a category its methodology does not have, listing those it has', () => {
+    expect(
+      refusal([
+        {
+          op: 'put',
+          record: 'threat',
+          id: 'threat-tamper-order',
+          category: 'CIA/secrecy',
+        },
+      ])[1],
+    ).toContain('It has confidentiality, integrity, availability.');
+  });
+
   it('creates a threat and a mitigation linking it in one batch, in either order', () => {
     const model = modelAfter([
       {

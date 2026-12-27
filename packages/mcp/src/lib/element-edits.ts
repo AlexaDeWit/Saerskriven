@@ -1,3 +1,5 @@
+import { sampledCurve } from '@saerskriven/canvas';
+import { quotedForTerminal } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
   accentField,
@@ -7,7 +9,6 @@ import {
   accentSchema,
   autoExtent,
   autoPlacement,
-  boundaryPlacementSchema,
   boundaryShapeSchema,
   diagramIdSchema,
   drawnActorSchema,
@@ -24,25 +25,28 @@ import {
   waypointsSchema,
   type BoundaryShape,
   type DrawnElement,
+  type ElementId,
   type ElementProperties,
+  type OperationFailure,
   type Placement,
   type Point,
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { placeBeside } from './beside-place.js';
 import { overlap, type Box } from './canvas-geometry.js';
 import { EditFailure } from './operation-failure.js';
 
 /** The `links` an added element, threat, mitigation or assumption takes. */
 export const linksField = linksSchema.describe(
-  'Links to pages outside the model, such as a source file or a ticket: each a one-line `label` and an absolute http or https `url` with no user name or password. Nothing fetches them.',
+  'Links to pages outside the model, such as a source file or a ticket: a one-line `label` and an absolute http or https `url` each. Nothing fetches them.',
 );
 
 /** The `tags` an added element or threat takes. */
 export const tagsField = givenTagsSchema
   .optional()
   .describe(
-    'Tags marking the sets the record belongs to, such as a release, a team or a part of the system: free text, each one line of at most 64 characters, trimmed, matched exactly with case, and kept once where given twice. A tag never changes a status, a severity, a flag or coverage.',
+    'The sets the record belongs to, such as a release or a team: each one line of at most 64 characters, matched exactly with case.',
   );
 
 const creationDefaults = z.object({
@@ -55,14 +59,17 @@ const creationDefaults = z.object({
   tags: tagsField,
 });
 
+const besideSchema = z.object({ beside: elementIdSchema });
+
 const nodeGeometrySchema = z.union([
   z.literal('auto'),
+  besideSchema,
   nodePlacementSchema.pick({ position: true, size: true }),
 ]);
 
 const placedDefaults = creationDefaults.extend({
   placement: nodeGeometrySchema.describe(
-    'A position and size, or "auto" for the next clear place on the shared grid, outside every box boundary.',
+    'A position and size, `{beside}` for the nearest clear place beside an element drawn as a box, or "auto" for the next clear one, both outside every box boundary.',
   ),
 });
 
@@ -82,9 +89,9 @@ export const addedElementSchema = z.discriminatedUnion('kind', [
     .extend(placedDefaults.shape),
   drawnTrustBoundarySchema.extend(creationDefaults.shape).extend({
     shape: z
-      .union([z.literal('auto'), boundaryShapeSchema])
+      .union([z.literal('auto'), besideSchema, boundaryShapeSchema])
       .describe(
-        'A box or a curve, or, on a new boundary, "auto" for an empty box above the drawing, to fill with lay_out_diagram and its `contain`.',
+        'A box or a curve, or, on a new boundary, an empty box: `{beside}` for one near an element, "auto" for one above the drawing.',
       ),
   }),
   drawnFlowSchema.extend(creationDefaults.shape).extend({
@@ -128,31 +135,36 @@ export function consistentPropertyEdit(
  * place it on, and its geometry and accent there. The geometry is a node's
  * as `add_element` takes it, a trust boundary's shape, or a flow's route,
  * whose ends hold what a placement's ends hold, since which element each end
- * attaches to is the flow's.
+ * attaches to is the flow's. Left out, the element is drawn as another diagram
+ * draws it.
  */
 export const placementEditSchema = z.object({
   element: elementIdSchema,
   diagram: diagramIdSchema,
-  placement: z.union([
-    nodeGeometrySchema,
-    boundaryPlacementSchema.pick({ shape: true }),
-    flowPlacementSchema
-      .pick({ source: true, target: true })
-      .extend({ waypoints: waypointsSchema.default([]) }),
-  ]),
+  placement: z
+    .union([
+      nodeGeometrySchema,
+      z.object({ shape: z.union([besideSchema, boundaryShapeSchema]) }),
+      flowPlacementSchema
+        .pick({ source: true, target: true })
+        .extend({ waypoints: waypointsSchema.default([]) }),
+    ])
+    .optional(),
   accent: accentSchema.optional(),
 });
 
 /**
- * What an `"auto"` place is worked out from: how many elements the diagram
- * draws, from which a node takes the first place on the shared grid that
- * touches nothing drawn as a box, and those elements, which a boundary's box
- * is drawn above. So neither puts an element in a boundary nobody named, and
- * either is refused where the file's geometry limits leave it no place.
+ * What an `"auto"` place, or one beside an element, is worked out from: how
+ * many elements the diagram draws, from which a node takes the first place on
+ * the shared grid that touches nothing drawn as a box, those elements, which a
+ * boundary's box is drawn above, and the routes its flows are drawn along. So
+ * none puts an element in a boundary nobody named, and each is refused where
+ * the file's geometry limits leave it no place.
  */
 export type AutoPlace = {
   readonly index: number;
   readonly drawn: readonly DrawnElement[];
+  readonly routes: () => readonly (readonly Point[])[];
 };
 
 /** Resolves placement without discarding optional model properties. */
@@ -166,10 +178,10 @@ export function addedElement(
       : { ...input, tags: normalizedTags(input.tags) };
   if (tagged.kind === 'trust-boundary') {
     const { shape, ...boundary } = tagged;
-    return Result.map(
-      shape === 'auto' ? boxAbove(place) : Result.succeed(shape),
-      (drawn) => ({ ...boundary, shape: drawn }),
-    );
+    return Result.map(boundaryShape(shape, place), (drawn) => ({
+      ...boundary,
+      shape: drawn,
+    }));
   }
   if (!('placement' in tagged)) return Result.succeed(tagged);
   const { placement, ...element } = tagged;
@@ -182,22 +194,44 @@ export function addedElement(
 /**
  * The placement a `place_element` edit asks for, `"auto"` resolved as
  * {@link addedElement} resolves it for a node or, where `boundary` says the
- * element is one, for a trust boundary.
+ * element is one, for a trust boundary. An edit that gives none takes
+ * `elsewhere`, how another diagram draws the element, with the accent the edit
+ * gives where it gives one.
  */
 export function placementFor(
   edit: z.infer<typeof placementEditSchema>,
   place: AutoPlace,
   boundary: boolean,
-): Result.Result<Placement, EditFailure> {
+  elsewhere: () => Result.Result<Placement, OperationFailure | EditFailure>,
+): Result.Result<Placement, OperationFailure | EditFailure> {
   const held = { element: edit.element, ...accentField(edit) };
   const { placement } = edit;
+  if (placement === undefined) {
+    return Result.map(elsewhere(), (copied) => ({
+      ...copied,
+      ...accentField(edit),
+    }));
+  }
   if (placement === 'auto' && boundary) {
     return Result.map(boxAbove(place), (shape) => ({ ...held, shape }));
   }
-  return placement === 'auto' || 'position' in placement
-    ? Result.map(nodeGeometry(placement, place), (geometry) => ({
+  if (placement === 'auto' || 'position' in placement) {
+    return Result.map(nodeGeometry(placement, place), (geometry) => ({
+      ...held,
+      ...geometry,
+    }));
+  }
+  if ('beside' in placement) {
+    return Result.map(besideBox(placement.beside, place), (box) =>
+      boundary
+        ? { ...held, shape: { kind: 'box', ...box } }
+        : { ...held, ...box },
+    );
+  }
+  return 'shape' in placement
+    ? Result.map(boundaryShape(placement.shape, place), (shape) => ({
         ...held,
-        ...geometry,
+        shape,
       }))
     : Result.succeed({ ...held, ...placement });
 }
@@ -216,25 +250,67 @@ function placeAt(index: number): Box {
   return { position: autoPlacement(index), size: autoExtent };
 }
 
+function besideBox(
+  beside: ElementId,
+  { drawn, routes }: AutoPlace,
+): Result.Result<Box, EditFailure> {
+  const [target] = drawn.filter(({ id }) => id === beside).flatMap(boxesOf);
+  if (target === undefined) {
+    return Result.fail(
+      EditFailure.RefusedChange({
+        reason: `the diagram draws no box for ${quotedForTerminal(beside)} to place it beside`,
+      }),
+    );
+  }
+  const curves = drawn.flatMap((element) =>
+    element.kind === 'trust-boundary' && element.shape.kind === 'curve'
+      ? [sampledCurve(element.shape.waypoints)]
+      : [],
+  );
+  const place = placeBeside(
+    target,
+    drawn.filter(({ id }) => id !== beside).flatMap(boxesOf),
+    [...routes(), ...curves],
+  );
+  return place === undefined
+    ? noPlace('"auto", or a `position` and `size`')
+    : Result.succeed(place);
+}
+
+function boundaryShape(
+  shape: 'auto' | z.infer<typeof besideSchema> | BoundaryShape,
+  place: AutoPlace,
+): Result.Result<BoundaryShape, EditFailure> {
+  if (shape === 'auto') {
+    return boxAbove(place);
+  }
+  return 'beside' in shape
+    ? Result.map(besideBox(shape.beside, place), (box) => ({
+        kind: 'box',
+        ...box,
+      }))
+    : Result.succeed(shape);
+}
+
 function nodeGeometry(
   choice: z.infer<typeof nodeGeometrySchema>,
-  { index, drawn }: AutoPlace,
-): Result.Result<
-  Exclude<z.infer<typeof nodeGeometrySchema>, 'auto'>,
-  EditFailure
-> {
+  place: AutoPlace,
+): Result.Result<Box, EditFailure> {
   if (choice !== 'auto') {
-    return Result.succeed(choice);
+    return 'beside' in choice
+      ? besideBox(choice.beside, place)
+      : Result.succeed(choice);
   }
+  const { index, drawn } = place;
   const taken = drawn.flatMap(boxesOf);
   taken.sort((one, other) => other.size.height - one.size.height);
   for (let at = index; ; at += 1) {
-    const place = placeAt(at);
-    if (place.position.y > geometryLimits.bound) {
+    const next = placeAt(at);
+    if (next.position.y > geometryLimits.bound) {
       return noPlace('a `position` and `size`');
     }
-    if (!taken.some((box) => overlap(box, place))) {
-      return Result.succeed(place);
+    if (!taken.some((box) => overlap(box, next))) {
+      return Result.succeed(next);
     }
   }
 }
@@ -242,7 +318,7 @@ function nodeGeometry(
 function noPlace(instead: string): Result.Result<never, EditFailure> {
   return Result.fail(
     EditFailure.RefusedChange({
-      reason: `the drawing leaves no \`"auto"\` place within the limits of a file, so give the element ${instead}`,
+      reason: `the drawing leaves no such place, so give the element ${instead}`,
     }),
   );
 }

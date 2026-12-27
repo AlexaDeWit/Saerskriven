@@ -209,24 +209,23 @@ writes neither, carries neither.
 ### Reading
 
 `saer_overview` is where an agent starts on a model. It reports the format a
-file was read as, its metadata (title, owner, description and contributors),
-the assumptions that apply to the model (including one that also links
-threats), each counting its links in `linkCount`, the totals, every place the
-file and the model do not correspond exactly, the model's outline, and a
-coverage summary (`coverage`): how many elements are drawn and how many of
-them no threat references, the open threats counted by severity, and the
-number of drawing problems. The totals count the elements on more than one
-diagram (`sharedElements`), each of which the count of every diagram it is on
-includes. It lists no mitigation, and no assumption but those: `saer_find`
-with `type` `records` finds every record, a record linked to nothing
-included. A list of divergences too long for one result stops early, and the
-`divergences` report of `saer_report` reads on from where it stopped. For a
-file whose format does not keep every feature as designed, as Threat Dragon
-does not, `notKept` lists those features by the keys of the rows of
-[what each format keeps](formats.md), and the text names them in one line
-with the convert step, `saer_new` with `action` `import`. Called with neither
-a `file` argument nor a `--file` default, it lists the model files under the
-root instead.
+file was read as, its metadata (title, owner, description and contributors), the
+assumptions that apply to the model (including one that also links threats),
+each counting its links in `linkCount`, the totals, every place the file and the
+model do not correspond exactly, the model's outline, and a coverage summary
+(`coverage`): how many elements are drawn and how many of them no threat
+references, the open threats counted by severity (a severity with none is left
+out), and the number of drawing problems. The totals count the elements on more
+than one diagram (`sharedElements`), each of which the count of every diagram it
+is on includes. It lists no mitigation, and no assumption but those: `saer_find`
+with `type` `records` finds every record, a record linked to nothing included. A
+list of divergences too long for one result stops early, and the `divergences`
+report of `saer_report` reads on from where it stopped. For a file whose format
+does not keep every feature as designed, as Threat Dragon does not, `notKept`
+lists those features by the keys of the rows of [what each format
+keeps](formats.md), and the text names them in one line with the convert step,
+`saer_new` with `action` `import`. Called with neither a `file` argument nor a
+`--file` default, it lists the model files under the root instead.
 
 The outline is one row per diagram: its id and title, its elements by kind
 (`kinds`), its threats and how many of them are open (`openThreats`), and how
@@ -258,50 +257,64 @@ and assumptions) of a model, in register order, as its required `type` says:
 filters, and a filter the type does not take is refused, naming it. The
 result carries `type` and the matches under the key of the same name.
 
+Rows leave out what an agent can take as read: `outOfScope` where an element is
+in scope, `appliesToModel` where a threat or an assumption does not apply to the
+model, `flags` where a threat has none, and the empty description of an element
+or a threat or out-of-scope reason of an element. A concise row of a mitigation
+or an assumption also leaves out an empty title and an empty list.
+
 A search of `elements` takes `element`, `elements`, `diagram`, `kind`, `tag`,
 `touches`, `within`, `crosses` and `query`, and carries the element id, the
-diagram the row draws it from (`diagram`), every diagram it is on
-where there are several (`diagrams`), its kind, its name, whether it is out of
-scope (`outOfScope`), its `accent` where it holds one, its `tags` where it
-carries any, and how many threats reference it. An element on more than one
-diagram is one match, drawn as the first diagram the search covers draws it,
-and its text line names the others, as in
-`diagram overview, also on payments`. Pass `diagram` for its accent and
-geometry on another. A flow left unlabelled keeps its stored `name` and adds
-`namedFromEnds`, which names it from its ends:
-`Flow from Shopper to Web shop`, `Flow between Shopper and Web shop` for a
-flow that runs both ways, `a free point` for an end attached to nothing, and
-the element's id for an end whose name is empty or white space alone. Its text
-line shows that name. Every element row carries it the same way: the rows of
-the `coverage` report, the elements `saer_get` lists for a threat, and the
-element the `stride_pass` prompt lays out. Each of those rows names an element
-once and carries the `accent` too, and `diagrams` where the element is on
-several, and its text line names them.
+diagram the row draws it from (`diagram`) where the search covers more than one,
+every diagram it is on where there are several (`diagrams`), its kind, its name,
+`outOfScope` where it is out of scope, its `accent` where it holds one, its
+`tags` where it carries any, and how many threats reference it. The row of a
+flow also says what the flow is: the ids of its two ends (`source` and `target`,
+an end attached to nothing left out), `bidirectional` where it runs both ways,
+its `protocol` and `isEncrypted` where the file records them, and the ids of the
+trust boundaries it crosses there (`crosses`), worked out as `saer_overview`'s
+outline does. An element on more than one diagram is one match, drawn as the
+first diagram the search covers draws it, and its text line names the others, as
+in `diagram overview, also on payments`, or `on overview and payments` where the
+search covers one diagram. Pass `diagram` for its accent and geometry on
+another. A flow left unlabelled keeps its stored `name` and adds
+`namedFromEnds`, which names it from its ends: `Flow from Shopper to Web shop`,
+`Flow between Shopper and Web shop` for a flow that runs both ways, `a free
+point` for an end attached to nothing, and the element's id for an end whose
+name is empty or white space alone. Its text line shows that name. Every element
+row carries it the same way: the rows of the `coverage` report, the elements
+`saer_get` lists for a threat, and the element the `stride_pass` prompt lays
+out. Each of those rows names an element once and carries the `accent` too, and
+`diagrams` where the element is on several, and its text line names them.
 
 A search of `threats` takes `status`, `severity`, `category`, `diagram`,
 `element`, `elements`, `tag`, `within` and `query`, and carries the threat
 number and id, its title, status, severity, category, attached elements,
-whether it applies to the model as a whole (`appliesToModel`), its `tags`
-where it carries any, and its flags. A `tag` keeps the elements carrying it,
-and the threats carrying it or referencing an element that carries it
+`appliesToModel` where it applies to the model as a whole, its `tags` where it
+carries any, and its flags where it has any. A `tag` keeps the elements carrying
+it, and the threats carrying it or referencing an element that carries it
 ([tags](#tags)). Its text says "applies to the model" on the row of a threat
-that does. Its `category` is the pair a result names, such as
-`STRIDE/tampering`, compared without case, and its `diagram` keeps the
-threats that reference an element drawn on that diagram, so a threat that
-applies to the model and attaches to no element is on no diagram. A search of
-elements or of threats refuses a `diagram` the model does not hold. Every type
-takes `response_format`: for elements and threats, `concise` is those fields,
-with `linkCount` where an element or a threat holds links, and `detailed` adds
-the complete model record, including an element's description, links,
-out-of-scope reason, geometry, flow direction, security facts and declared
-relationships, or a threat's prose, its `links` and the mitigation and
-assumption records linked to it. A page of detailed threats gives each record
-in full once, on the first threat that carries it, and a later threat names it
-by id under `mitigationsAbove` or `assumptionsAbove`. Use `element` for an
-exact element-id lookup. An element's `query` looks in its id, name and
-description, a note's text, and its protocol, privilege level and declared
-relationship ids, and a threat's in its id, title and description and the text
-of the mitigations and assumptions linked to it.
+that does. A threat's `category` is one string wherever `saer_find`, `saer_get`
+or `saer_change` takes or gives one, the methodology and the category joined by
+a slash, such as `STRIDE/tampering`, and the filter compares it without case.
+The `register` report writes it for a reader, as `Tampering (STRIDE)`, and the
+`compare` report gives one that differs as the model holds it. The `diagram`
+filter keeps the threats that reference an element drawn on that diagram, so a
+threat that applies to the model and attaches to no element is on no diagram. A
+search of elements or of threats refuses a `diagram` the model does not hold.
+Every type takes `response_format`: for elements and threats, `concise` is those
+fields, with `linkCount` where an element or a threat holds links, and
+`detailed` adds the complete model record, including an element's description,
+links, out-of-scope reason, geometry, flow direction, security facts and
+declared relationships (so a flow's `source` and `target` are whole ends rather
+than ids, and `bidirectional` is given either way), or a threat's prose, its
+`links` and the mitigation and assumption records linked to it. A page of
+detailed threats gives each record in full once, on the first threat that
+carries it, and a later threat names it by id under `mitigationsAbove` or
+`assumptionsAbove`. Use `element` for an exact element-id lookup. An element's
+`query` looks in its id, name and description, a note's text, and its protocol,
+privilege level and declared relationship ids, and a threat's in its id, title
+and description and the text of the mitigations and assumptions linked to it.
 
 The structural filters match exact ids, where `query` matches a substring and
 so finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several
@@ -315,26 +328,26 @@ keeps the threats that reference an element the boundary holds. An id that is
 no trust boundary matches nothing.
 
 A search of `records` finds the mitigations and assumptions of a model,
-including a record linked to nothing, which no other tool shows. It takes
-`kind` (`mitigation` or `assumption`), `id`, `status`, `threat`, `element`,
-`unlinked` and `query`, and carries the record kind and id, its status, the
-ids of the threats it links, the ids of the elements an assumption links, a
-mitigation's title or an assumption's prose, whether an assumption applies to
-the model (`appliesToModel`), and `unlinked`, given as true where the record
-is linked to nothing. A mitigation's links are its threat links, and an
-assumption's are its threat links, its element links and its model link, so
-`unlinked: true` keeps a mitigation linking no threat and an assumption
-linking no threat and no element that does not apply to the model, and
-`unlinked: false` keeps the rest. `element` keeps the assumptions linking that
-element id, and an id no element carries matches nothing. `threat` names a
-threat by id or number, as `saer_get` takes it, and a threat the model does
-not hold is refused. A `status` belongs to one kind, so it keeps records of
-that kind alone. `query` looks in the id, the title and the prose. The matches come
-mitigations first, then assumptions, each in register order. `concise` carries
-no mitigation prose, gives the first words of it as `opening` where the
-mitigation has no title, as one read from a Threat Dragon file never has, and
-counts a record's links in `linkCount`, and `detailed` adds the prose and the
-links themselves, so an assumption row differs only in its links.
+including a record linked to nothing, which no other tool shows. It takes `kind`
+(`mitigation` or `assumption`), `id`, `status`, `threat`, `element`, `unlinked`
+and `query`, and carries the record kind and id, its status, the ids of the
+threats it links, the ids of the elements an assumption links, a mitigation's
+title or an assumption's prose, `appliesToModel` where an assumption applies to
+the model, and `unlinked`, given as true where the record is linked to nothing.
+A mitigation's links are its threat links, and an assumption's are its threat
+links, its element links and its model link, so `unlinked: true` keeps a
+mitigation linking no threat and an assumption linking no threat and no element
+that does not apply to the model, and `unlinked: false` keeps the rest.
+`element` keeps the assumptions linking that element id, and an id no element
+carries matches nothing. `threat` names a threat by id or number, as `saer_get`
+takes it, and a threat the model does not hold is refused. A `status` belongs to
+one kind, so it keeps records of that kind alone. `query` looks in the id, the
+title and the prose. The matches come mitigations first, then assumptions, each
+in register order. `concise` carries no mitigation prose, gives the first words
+of it as `opening` where the mitigation has no title, as one read from a Threat
+Dragon file never has, and counts a record's links in `linkCount`, and
+`detailed` adds the prose and the links themselves, so an assumption row differs
+only in its links and in the empty lists a concise one leaves out.
 
 A search listing is cut at fifty concise matches or twenty detailed ones, or
 sooner where its text would pass the read budget
@@ -353,15 +366,15 @@ element and a threat both hold, `record` (`element`, `threat`, `mitigation` or
 kinds. A `ref` that names nothing is refused. The result carries `record`, the
 kind read, and the record under `element`, `threat` or `records`.
 
-A threat comes back as its whole record, its links and tags included, which
-says whether the threat applies to the model as a whole (`appliesToModel`),
-with its flags, the elements it attaches to as element rows (the same rows a
-search of elements carries, which `saer_get` reads in full one at a time), the
-mitigation records addressing it and the assumption records its analysis
-rests on, each assumption saying whether it also applies to the model and
-which elements it links. The flags are the model's derived threat flags
-([the model package](../packages/model/README.md)): a flag marks where a
-threat and its records disagree, and never changes a status.
+A threat comes back as its whole record, its links and tags included, which says
+whether the threat applies to the model as a whole (`appliesToModel`), with its
+flags, the elements it attaches to as element rows (the same rows a search of
+elements carries, which `saer_get` reads in full one at a time), the mitigation
+records addressing it and the assumption records its analysis rests on, each
+assumption saying whether it also applies to the model and which elements it
+links. The flags are the model's derived threat flags ([the model
+package](../packages/model/README.md)): a flag marks where a threat and its
+records disagree, and never changes a status.
 
 An element comes back with its neighbourhood: its whole record, its own links
 to pages outside the model included, the trust boundaries that hold it, its
@@ -524,18 +537,19 @@ bytes, and the names, descriptions and input schemas within 12,000, about
 
 ### How long a result is
 
-The text of every result that reads a model stays within a read budget of 16
-KB, about 4,000 tokens, its opening data line included. A list that would pass
-it stops early: the result carries `counts`, with `nextOffset`, the `offset` to
+The text of every result that reads a model stays within a read budget of 16 KB,
+about 4,000 tokens, its opening data line included. A list that would pass it
+stops early: the result carries `counts`, with `nextOffset`, the `offset` to
 call again with for the rest, and its text says how much of the list it holds.
+The `counts` of a whole list say how many it `matched` and nothing more.
 `saer_overview` carries `divergenceCounts`, and the `divergences` report reads
 on from its `nextOffset`; its outline carries `diagramCounts` and
-`boundaryCounts`, and `saer_overview` reads on from those with `offset`. A
-page always holds at least one entry, so a single entry larger than the budget
-still comes back. `structuredContent` follows the same cut. A spec builds a
-model of 32 copies of Saerskriven's own threat model, reads it through every
-read tool, every text resource and every prompt with no filter, and holds each
-to the budget.
+`boundaryCounts`, and `saer_overview` reads on from those with `offset`. A page
+always holds at least one entry, so a single entry larger than the budget still
+comes back. `structuredContent` follows the same cut. A spec builds a model of
+32 copies of Saerskriven's own threat model, reads it through every read tool,
+every text resource and every prompt with no filter, and holds each to the
+budget.
 
 ### Drawing
 
@@ -554,42 +568,43 @@ visible by default. The model and threat register are unchanged.
 
 ### Writing
 
-`saer_change` applies a batch of changes to one model and saves the file in
-the format it is already in. Saerskriven YAML alone keeps everything the model
+`saer_change` applies a batch of changes to one model and saves the file in the
+format it is already in. Saerskriven YAML alone keeps everything the model
 holds. A Threat Dragon file refuses a batch that makes the model hold what it
 does not keep as designed, and names what a write of it still rounds in the
-result's [divergences](#what-a-write-reports)
-([what each format keeps](formats.md)). A Saerskriven YAML file is written as
-version 2 while version 2 holds the model, and as version 3 once it does not
-([which version a save writes](saerskriven-yaml.md#which-version-a-save-writes)).
-A batch that moves a file read as version 1 or 2 to version 3 says so in the
-result under `movedToVersion3` and in a line of its text, since a release that
-reads only versions 1 and 2 refuses the file from then on. The batch is all or
-nothing: the changes go onto one parsed model in the order given, and the
-first one the model refuses stops the batch, so nothing is written and the
-result names the index of the change that was refused and what the model said.
-A change that takes a mitigation's last threat link, or an assumption's last
-threat link, element link and model link, away removes the record with it, and
-the result names each record the batch culled under `culled`. A threat's
-references are its element attachments and its model link (`appliesToModel`).
-A change that takes a threat's last reference away (a `put` of the threat
-whose `elements` leave out the last element it attaches to and whose
-`appliesToModel` is false, or the `remove` of the last element it attaches to
-where it does not apply to the model) removes the threat with it and
-everything that removal cascades to, and the result names each such threat
-under `culledThreats`. A threat that applies to the model stays when its last
-attachment goes, and a threat the file already held with no reference stays.
-`culled` and `culledThreats` list, once each, what the file held before the
-batch that the batch culled, and leave out what a `remove` deleted and what
-the batch added.
-A batch that redrew a diagram names it under `drawings` with how many drawing
-problems it has now, which the `coverage` report lists with section `drawing`.
-A diagram counts as redrawn where an element, a line, a label or a text on it
-moved, changed or went, or where a box boundary lists other elements of it
-under `containedElements`. A threat can do this: its badge widens a flow's
-label, and a badge on an element, like the frame of an out-of-scope note, can
-push a label aside. An accent, a mark or a badge that moves nothing does not
-count.
+result's [divergences](#what-a-write-reports) ([what each format
+keeps](formats.md)). A Saerskriven YAML file is written as version 2 while
+version 2 holds the model, and as version 3 once it does not ([which version a
+save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
+moves a file read as version 1 or 2 to version 3 says so in the result under
+`movedToVersion3` and in a line of its text, since a release that reads only
+versions 1 and 2 refuses the file from then on. The batch is all or nothing: the
+changes go onto one parsed model in the order given, and the first one the model
+refuses stops the batch, so nothing is written and the result names the index of
+the change that was refused and what the model said. A change that takes a
+mitigation's last threat link, or an assumption's last threat link, element link
+and model link, away removes the record with it, and the result names each
+record the batch culled under `culled`. A threat's references are its element
+attachments and its model link (`appliesToModel`). A change that takes a
+threat's last reference away (a `put` of the threat whose `elements` leave out
+the last element it attaches to and whose `appliesToModel` is false, or the
+`remove` of the last element it attaches to where it does not apply to the
+model) removes the threat with it and everything that removal cascades to, and
+the result names each such threat under `culledThreats`. A threat that applies
+to the model stays when its last attachment goes, and a threat the file already
+held with no reference stays. `culled` and `culledThreats` list, once each, what
+the file held before the batch that the batch culled, and leave out what a
+`remove` deleted and what the batch added. The threats a batch created come back
+under `newThreats`, each by its id and the number the model gave it, one removed
+and created again included. A batch that redrew a diagram names it under
+`drawings` with how many drawing problems it has now and the first five of them
+in words, such as `flows "push" and "pull" cross`, with a last line saying how
+many more the `coverage` report lists with section `drawing`. A diagram counts
+as redrawn where an element, a line, a label or a text on it moved, changed or
+went, or where a box boundary lists other elements of it under
+`containedElements`. A threat can do this: its badge widens a flow's label, and
+a badge on an element, like the frame of an out-of-scope note, can push a label
+aside. An accent, a mark or a badge that moves nothing does not count.
 
 A reference may name an element or a threat that a later change of the same
 batch adds (a flow's end is not such a reference: it attaches only to an
@@ -747,25 +762,29 @@ A `put` of an element the model does not hold creates it with its first
 placement, at the end of the element list of its `diagram`, which it needs. It
 takes `kind` (`actor`, `process`, `store`, `flow`, `trust-boundary` or `text`),
 `name`, and, by its kind, the geometry it is drawn with. An actor, process,
-store or text note takes a `placement`: a `position` and `size`, or `"auto"` for
-the next place on the shared grid clear of every box drawn. A trust boundary
-takes a `shape`: a box with a `position` and a `size`, a curve through at least
-two `waypoints`, or `"auto"` for an empty box above everything the diagram
-draws, for `lay_out_diagram` to fill. A flow takes a `source` and a `target`,
-each an end attached to an element, `{"kind": "attached", "element": "..."}`
-with an optional `side`, or a free end, `{"kind": "free", "position": {...}}`,
-and optional `waypoints` and `bidirectional`. Every kind takes `description`,
-`links`, `tags`, `outOfScope`, `reasonOutOfScope` and `accent`, and the security
-facts and declared boundary relationships of its kind: `containedElements` and
-`crossingFlows` on a trust boundary, and `trustBoundaryIds` on a flow. Left out,
-`description` and `reasonOutOfScope` are empty and `outOfScope` is false, and a
-flow has no bends and runs one way. It refuses an empty name, or one of white
-space alone, on every kind but a flow and a text note, which it stores unnamed,
-and a flow end attached to anything but an actor, process or store of the
-diagram, or to the element the flow's other end is attached to, as
-`reconnect_flow` does. A file that already holds either, as an imported one can,
-still opens. A new element has nothing to `unset`, and a put giving it `unset`
-is refused.
+store or text note takes a `placement`: a `position` and `size`, `"auto"` for
+the next place on the shared grid clear of every box drawn, or `{"beside":
+"element-id"}` for the nearest place to that element with room for a flow and
+its label between them, clear of every box, flow and curve drawn. A trust
+boundary takes a `shape`: a box with a `position` and a `size`, a curve through
+at least two `waypoints`, or an empty box for `lay_out_diagram` to fill,
+`"auto"` above everything the diagram draws or `{"beside": "element-id"}` near
+an element. Both keep outside every box boundary, and `beside` is refused where
+the diagram draws no box for the element named. A flow takes a `source` and a
+`target`, each an end attached to an element, `{"kind": "attached", "element":
+"..."}` with an optional `side`, or a free end, `{"kind": "free", "position":
+{...}}`, and optional `waypoints` and `bidirectional`. Every kind takes
+`description`, `links`, `tags`, `outOfScope`, `reasonOutOfScope` and `accent`,
+and the security facts and declared boundary relationships of its kind:
+`containedElements` and `crossingFlows` on a trust boundary, and
+`trustBoundaryIds` on a flow. Left out, `description` and `reasonOutOfScope` are
+empty and `outOfScope` is false, and a flow has no bends and runs one way. It
+refuses an empty name, or one of white space alone, on every kind but a flow and
+a text note, which it stores unnamed, and a flow end attached to anything but an
+actor, process or store of the diagram, or to the element the flow's other end
+is attached to, as `reconnect_flow` does. A file that already holds either, as
+an imported one can, still opens. A new element has nothing to `unset`, and a
+put giving it `unset` is refused.
 
 A `put` of an element the model holds patches it, and its kind decides which
 fields it takes:
@@ -873,15 +892,21 @@ text and threats are the element's, so a change of any of them shows on every
 diagram. A `put` of an element the model holds patches it and draws it on no
 other diagram: `place_element` does that.
 
-`place_element` places an element the model holds on one more `diagram`, at
-the end of its element list, with an optional `accent` there. Its `placement`
-is the geometry of the element's kind:
+`place_element` places an element the model holds on one more `diagram`, at the
+end of its element list, with an optional `accent` there. Left without a
+`placement`, the element is drawn as the first diagram that has it draws it: its
+place, size, shape, bends and accent, with each end of a flow attached where
+this diagram draws the element at that end, and drawn away at its old point
+where it does not. So a batch that splits a diagram gives no coordinate: it
+places each element on the new diagram, the flows after their ends, takes each
+that is to leave the first off it, and ends with a `lay_out_diagram` for each. A
+`placement` is the geometry of the element's kind:
 
-| Element kind                     | `placement`                                                             |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| Actor, process, store, text note | `position` and `size`, or `"auto"` for the next clear place on the grid |
-| Trust boundary                   | `shape`, a box or a curve, or `"auto"` for an empty box above all       |
-| Flow                             | `source` and `target`, and `waypoints`, which default to none           |
+| Element kind                     | `placement`                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Actor, process, store, text note | `position` and `size`, `{"beside": id}`, or `"auto"` for the next clear place on the grid          |
+| Trust boundary                   | `shape`, a box, a curve or `{"beside": id}`, or `{"beside": id}` or `"auto"` in place of the whole |
+| Flow                             | `source` and `target`, and `waypoints`, which default to none                                      |
 
 Each end of a flow is `{}` or a pinned `side` where the element it attaches to
 is on that diagram, and otherwise the `position` it is
@@ -961,12 +986,14 @@ change alters one diagram, so a title more than one diagram has is refused,
 naming their ids, where the `diagram` of a read tool selects every diagram it
 names.
 
-`move_element` translates an element by `offset`, relative to where it is: the
-position of an actor, process, store, text note or box boundary, every point
-of a curve boundary, or a flow's bends and free ends. An attached flow end
-names its element rather than a point, so it stays on that element whichever
-of the two moves, and moving an element leaves the bends of its flows where
-they were.
+`move_element` takes one of `position` and `offset`. `position` is where the top
+left corner of an actor, process, store, text note or box boundary goes, and a
+flow or a curve boundary, which has no box, refuses it. `offset` translates any
+element relative to where it is: the position of a box, every point of a curve
+boundary, or a flow's bends and free ends. A boundary moves alone, leaving what
+it holds. An attached flow end names its element rather than a point, so it
+stays on that element whichever of the two moves, and moving an element leaves
+the bends of its flows where they were.
 
 `resize_element` sets the `size` of an actor, process, store, text note or box
 boundary and keeps its position. A flow and a curve boundary have no size, and
@@ -1025,45 +1052,46 @@ entry that is not a flow, and an `elements` entry that is not an actor, process
 or store, the only elements a flow end attaches to. Each end attached to one is
 pinned to the side it leaves from, and the flow's bends are replaced, so the
 studio, the SVG and the PNG draw the same right angles. Ends that share a side
-are spread along it in the order their routes leave, and each first segment runs
-straight out of its side. A route keeps clear of every actor, process, store and
-note that is not one of its ends wherever the drawing leaves a way around,
-prefers few bends, avoids crossing the routes made before it, shorter flows
-first, and is moved apart from a route that shares its corridor as far as the
-boxes beside it allow, never into a box it kept clear of. A box that overlaps an
-end's box, or a note behind the drawing, does not stop a route leaving the end.
-The search is bounded by one count of search steps for the whole change,
-2,000,000 and 60,000 for each flow it routes but at most 20,000,000, and by the
-size of the grid it searches, whose lines are merged past 360,000 points, so the
-answer is the same every time: a flow whose search runs out keeps the cheapest
-route found so far or takes a plain route of one or two bends. The steps a
-change needs grow with the number of flows and the size of the drawing. On boxes
-that do not overlap and cover about an eighth of the drawing, 300 flows among
-300 boxes on a drawing 6,000 by 3,600 or 8,000 by 4,800, and 400 among 400 on
-8,000 by 4,800, routed with no flow through a box; past the bound, as with 400
-flows among 400 boxes packed on a grid 4,800 by 3,600 or 500 among 500 on 9,000
-by 5,400, searches run out and some routes go through boxes. Laying out the
-drawing and building the grid are outside that bound and grow with its boxes and
-flows: on one machine the largest drawings tried, up to 6,000 piled boxes, two
-overlapping columns of 3,000 boxes or 20,000 flows, routed in under 8 seconds.
-Trust boundaries are no obstacle, so a flow crosses one as it did. A free end,
-and an end drawn away from an element the diagram does not place, keep their
-points. The change alters no element, id, name, position or size, and no
-boundary's contents, and the flows it does not route keep their bends. Every
-bend stays within the file's geometry limits, so a route around a box that
-reaches past them runs along the limit instead of past it. The same drawing
-routes the same way every time, so running it again changes nothing. It does not
-move elements, which `lay_out_diagram` does: a drawing whose boxes leave no way
-around keeps the crossings that routing cannot avoid, and the `drawing` section
-of the `coverage` report counts what is left, flows that cross and labels over
-labels or boxes included.
+are spread along it in the order their routes leave, so a flow and its reply run
+side by side rather than cross, and each first segment runs straight out of its
+side. A route keeps clear of every actor, process, store and note that is not
+one of its ends wherever the drawing leaves a way around, prefers few bends,
+avoids crossing the routes made before it, shorter flows first, and is moved
+apart from a route that shares its corridor as far as the boxes beside it allow,
+never into a box it kept clear of. A box that overlaps an end's box, or a note
+behind the drawing, does not stop a route leaving the end. The search is bounded
+by one count of search steps for the whole change, 2,000,000 and 60,000 for each
+flow it routes but at most 20,000,000, and by the size of the grid it searches,
+whose lines are merged past 360,000 points, so the answer is the same every
+time: a flow whose search runs out keeps the cheapest route found so far or
+takes a plain route of one or two bends. The steps a change needs grow with the
+number of flows and the size of the drawing. On boxes that do not overlap and
+cover about an eighth of the drawing, 300 flows among 300 boxes on a drawing
+6,000 by 3,600 or 8,000 by 4,800, and 400 among 400 on 8,000 by 4,800, routed
+with no flow through a box; past the bound, as with 400 flows among 400 boxes
+packed on a grid 4,800 by 3,600 or 500 among 500 on 9,000 by 5,400, searches run
+out and some routes go through boxes. Laying out the drawing and building the
+grid are outside that bound and grow with its boxes and flows: on one machine
+the largest drawings tried, up to 6,000 piled boxes, two overlapping columns of
+3,000 boxes or 20,000 flows, routed in under 8 seconds. Trust boundaries are no
+obstacle, so a flow crosses one as it did. A free end, and an end drawn away
+from an element the diagram does not place, keep their points. The change alters
+no element, id, name, position or size, and no boundary's contents, and the
+flows it does not route keep their bends. Every bend stays within the file's
+geometry limits, so a route around a box that reaches past them runs along the
+limit instead of past it. The same drawing routes the same way every time, so
+running it again changes nothing. It does not move elements, which
+`lay_out_diagram` does: a drawing whose boxes leave no way around keeps the
+crossings that routing cannot avoid, and the `drawing` section of the `coverage`
+report counts what is left, flows that cross and labels over labels or boxes
+included.
 
 ```json
 { "op": "route_flows", "diagram": "diagram-id", "elements": ["element-id"] }
 ```
 
 `lay_out_diagram` moves the boxes of one `diagram` so its flows read in one
-direction, then routes every flow there as `route_flows` does, so an agent need
+direction, then routes the flows there as `route_flows` does, so an agent need
 not pick positions or bends itself. It moves every actor, process, store, note
 and box boundary the diagram draws, or, where `elements` is given, those it
 names, a box boundary with everything it holds, and keeps those `pinned` names
@@ -1074,15 +1102,27 @@ one layer to a later one, orders each layer to cross few flows, draws each
 element level with those it shares flows with where there is room, and leaves
 room between layers for the labels of the flows that cross them. Each box
 boundary it moves is sized to fit what it holds, its name included, and every
-position falls on the studio's grid. Routing every flow afterwards replaces
-bends the moves left pointing at old places, and the same drawing always gives
-the same layout and routes, so running it again changes nothing.
+position falls on the studio's grid. The same drawing always gives the same
+layout and routes, so running it again changes nothing.
+
+Left without `elements`, it routes every flow afterwards, which replaces bends
+the moves left pointing at old places. With `elements`, it routes only the flows
+that concern what it moved: those with an end on a moved element, those a moved
+or named box stands in the way of, those on a named element that do not run at
+right angles yet or run through a box a route can avoid, and those that share a
+side with one of these and would be pushed along it or let back while they are
+routed. Every other flow keeps its sides and bends, and every element it does
+not name its place, so this is how to add parts to a drawing somebody arranged:
+put each new part `beside` what it has a flow with, and name the new parts in
+`elements`.
 
 `contain` lists what box boundaries are to hold, each entry a `boundary` and the
 `elements` to draw inside it, a box boundary with everything it holds among
 them. The layout puts each inside that boundary, out of every box boundary that
 does not hold that one and on its side of a curve, and keeps an element already
-inside in the boundary it is in. With `"auto"` for each new element and
+inside in the boundary it is in. Where the call also moves an inner boundary
+out, an element it names for the outer one is left behind there, so name for the
+outer one only what is not to go along. With `"auto"` for each new element and
 boundary, an agent draws a whole diagram without a coordinate. It changes the
 drawing alone: what the file lists under `containedElements` is an assertion of
 its own, set with `add_relationship`. What `contain` names moves whether or not
@@ -1159,16 +1199,15 @@ no change renumbers a threat, and no two threats hold one number.
 A `put` of a threat the model does not hold creates it, and takes `title`,
 `category`, `severity` (`low`, `medium`, `high`, `critical` or `undecided`),
 `status` (`open`, `mitigated`, `transferred`, `avoided`, `accepted-risk`,
-`eliminated` or `not-applicable`), `description` and `elements`, the ids of
-the elements it attaches to, each an element the model holds or a later
-change of the batch adds, and optionally `appliesToModel`, `links` and `tags`. It starts a
-threat not applying to the model where `appliesToModel` is left out.
-`category` is one string, the methodology and the category joined by a slash
-as a result names them, such as `STRIDE/tampering`. A methodology Saerskriven
-knows is read in any case, so `stride/tampering` is STRIDE, and one it does
-not know is kept as a custom one, as in
-`OWASP LLM Top 10/Prompt injection`. A category the methodology does not have
-is refused.
+`eliminated` or `not-applicable`), `description` and `elements`, the ids of the
+elements it attaches to, each an element the model holds or a later change of
+the batch adds, and optionally `appliesToModel`, `links` and `tags`. It starts a
+threat not applying to the model where `appliesToModel` is left out. `category`
+is one string, the methodology and the category joined by a slash as a result
+names them, such as `STRIDE/tampering`. A methodology Saerskriven knows is read
+in any case, so `stride/tampering` is STRIDE, and one it does not know is kept
+as a custom one, as in `OWASP LLM Top 10/Prompt injection`. A category the
+methodology does not have is refused, and the refusal lists those it has.
 
 A threat's put names it by its id, and an id that is another threat's number
 is refused rather than read as a new threat. A `put` of a threat the model

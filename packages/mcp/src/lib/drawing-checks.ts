@@ -118,39 +118,42 @@ export function drawingChecks(model: Model): DrawingChecks {
 
 /** The checks as the lines a text result carries, after a heading with their count. */
 export function renderDrawingChecks(checks: DrawingChecks): readonly string[] {
-  const total =
-    checks.overlapping.length +
-    checks.crossed.length +
-    checks.outside.length +
-    checks.flowCrossings.length +
-    checks.labelOverlaps.length;
+  const problems = drawingProblems(checks);
   return [
-    `drawing problems: ${String(total)}`,
-    ...checks.overlapping.map(
-      ({ diagram, first, second }) =>
-        `  ${onDiagram(diagram)}: the boxes of ${quotedForTerminal(first)} and ${quotedForTerminal(second)} overlap`,
-    ),
-    ...checks.crossed.map(
-      ({ diagram, flow, element }) =>
-        `  ${onDiagram(diagram)}: flow ${quotedForTerminal(flow)} runs through ${quotedForTerminal(element)}`,
-    ),
-    ...checks.outside.map(
-      ({ diagram, boundary, element }) =>
-        `  ${onDiagram(diagram)}: boundary ${quotedForTerminal(boundary)} contains ${quotedForTerminal(element)}, drawn not wholly inside its box`,
-    ),
-    ...checks.flowCrossings.map(
-      ({ diagram, first, second }) =>
-        `  ${onDiagram(diagram)}: flows ${quotedForTerminal(first)} and ${quotedForTerminal(second)} cross`,
-    ),
-    ...checks.labelOverlaps.map(
-      ({ diagram, flow, over, other }) =>
-        `  ${onDiagram(diagram)}: the label of flow ${quotedForTerminal(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${quotedForTerminal(other)}`,
+    `drawing problems: ${String(problems.length)}`,
+    ...problems.map(
+      ({ diagram, problem }) =>
+        `  diagram ${quotedForTerminal(diagram)}: ${problem}`,
     ),
   ];
 }
 
-function onDiagram(diagram: string): string {
-  return `diagram ${quotedForTerminal(diagram)}`;
+/** Each problem of `checks` in words that name what it is between, with the diagram it is on. */
+export function drawingProblems(
+  checks: DrawingChecks,
+): readonly { readonly diagram: string; readonly problem: string }[] {
+  return [
+    ...checks.overlapping.map(({ diagram, first, second }) => ({
+      diagram,
+      problem: `the boxes of ${quotedForTerminal(first)} and ${quotedForTerminal(second)} overlap`,
+    })),
+    ...checks.crossed.map(({ diagram, flow, element }) => ({
+      diagram,
+      problem: `flow ${quotedForTerminal(flow)} runs through ${quotedForTerminal(element)}`,
+    })),
+    ...checks.outside.map(({ diagram, boundary, element }) => ({
+      diagram,
+      problem: `boundary ${quotedForTerminal(boundary)} contains ${quotedForTerminal(element)}, drawn not wholly inside its box`,
+    })),
+    ...checks.flowCrossings.map(({ diagram, first, second }) => ({
+      diagram,
+      problem: `flows ${quotedForTerminal(first)} and ${quotedForTerminal(second)} cross`,
+    })),
+    ...checks.labelOverlaps.map(({ diagram, flow, over, other }) => ({
+      diagram,
+      problem: `the label of flow ${quotedForTerminal(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${quotedForTerminal(other)}`,
+    })),
+  ];
 }
 
 function boxedNodes(layout: CanvasLayout): readonly CanvasNode[] {

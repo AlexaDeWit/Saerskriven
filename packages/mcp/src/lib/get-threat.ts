@@ -6,7 +6,6 @@ import {
   threatCountByElement,
   threatFlagSchema,
   threatFlags,
-  threatSchema,
   type Threat,
 } from '@saerskriven/model';
 import { Result } from 'effect';
@@ -34,10 +33,11 @@ import {
   threatReadQualifiers,
 } from './record-rows.js';
 import {
-  renderCategory,
   renderFlags,
   threatHeadingLine,
   threatNamed,
+  threatRecord,
+  threatRecordSchema,
 } from './threat-rows.js';
 import type { ModelWorkspace } from './workspace.js';
 
@@ -52,8 +52,11 @@ export const getThreatArgumentsSchema = fileArgumentSchema.extend({
 export type GetThreatArguments = z.infer<typeof getThreatArgumentsSchema>;
 
 export const getThreatResultSchema = readingSchema.extend({
-  threat: threatSchema,
-  flags: z.array(threatFlagSchema),
+  threat: threatRecordSchema,
+  flags: z
+    .array(threatFlagSchema)
+    .optional()
+    .describe('The flags raised on the threat, where any is.'),
   elements: z
     .array(elementRowSchema)
     .describe(
@@ -90,8 +93,8 @@ export function renderThreatRecord(result: GetThreatResult): readonly string[] {
     `threat ${threatHeadingLine(threat)}`,
     `status: ${threat.status}`,
     `severity: ${threat.severity}`,
-    `category: ${renderCategory(threat.category)}`,
-    renderFlags(result.flags),
+    `category: ${escapedForTerminal(threat.category)}`,
+    renderFlags(result.flags ?? []),
     `description: ${escapedForTerminal(threat.description)}`,
     ...renderLinks(threat),
     ...renderTags(threat),
@@ -115,10 +118,11 @@ function recorded(reading: ModelReading, threat: Threat): GetThreatResult {
   const { model } = reading;
   const attached = new Set<string>(threat.elements);
   const counts = threatCountByElement(model);
+  const flags = threatFlags(model, threat);
   return {
     ...reportedReading(reading),
-    threat,
-    flags: threatFlags(model, threat),
+    threat: threatRecord(threat),
+    ...(flags.length === 0 ? {} : { flags: [...flags] }),
     elements: elementsOnDiagrams(model, model.diagrams)
       .filter((placed) => attached.has(placed.element.id))
       .map((placed) => elementRow(placed, counts)),

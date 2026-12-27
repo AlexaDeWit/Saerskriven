@@ -78,7 +78,7 @@ describe('the register of a model of many systems', () => {
   });
 
   it('reads on through the overview from the offset a page carries', () => {
-    expect(first.counts.truncated).toBe(true);
+    expect(first.counts.nextOffset).toBeDefined();
     const next = answerOf(register(large, { offset: first.counts.nextOffset }));
     expect(next.form).toBe('overview');
     expect(next.counts.offset).toBe(first.counts.returned);

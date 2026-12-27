@@ -114,7 +114,7 @@ export function renderValidation(result: ValidateResult): readonly string[] {
       ? `reads: only through saer_new \`import\`, as ${result.format}`
       : `reads: yes, as ${result.format}`,
     'divergences:',
-    ...(result.counts.matched === result.counts.returned
+    ...(result.counts.returned === undefined
       ? [renderDivergences(result.divergences)]
       : divergenceLines(result.divergences)),
     ...readOnLines(

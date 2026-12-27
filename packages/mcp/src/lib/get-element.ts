@@ -301,11 +301,8 @@ function neighbourhood(
           beyondCount: beyond.length,
         }),
   });
-  const noLinks = {
-    rows: [],
-    counts: { matched: 0, offset: 0, returned: 0, truncated: false },
-  };
-  const noRows = { matched: 0, offset: 0, returned: 0, truncated: false };
+  const noRows = { matched: 0 };
+  const noLinks = { rows: [], counts: noRows };
   const assumptions = budgetedPage(
     linking,
     0,

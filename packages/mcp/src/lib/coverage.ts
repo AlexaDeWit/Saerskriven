@@ -98,7 +98,7 @@ export const coverageResultSchema = readingSchema.extend({
       open: z
         .array(openSeveritySchema)
         .describe(
-          'The open threats by severity: on the diagram where one is named, otherwise in the whole model.',
+          'The open threats by severity: on the diagram where one is named, otherwise in the whole model. A severity with none is left out.',
         ),
       drawingProblems: z.int().nonnegative(),
     })
@@ -152,9 +152,7 @@ export function renderCoverage(result: CoverageResult): readonly string[] {
       ? []
       : [`diagram: ${quotedForTerminal(result.diagram)}`]),
     `elements drawn: ${String(result.summary.elements)}, with no threat recorded: ${String(result.summary.unanalyzed)}`,
-    `open threats by severity: ${result.summary.open
-      .map(({ severity, count }) => `${severity} ${String(count)}`)
-      .join(', ')}`,
+    openThreatsLine(result.summary.open),
     `drawing problems: ${String(result.summary.drawingProblems)}`,
     ...sectionLines(result),
     ...readOnLines(
@@ -163,6 +161,19 @@ export function renderCoverage(result: CoverageResult): readonly string[] {
       `Call saer_report \`coverage\` with \`offset\` ${String(result.counts.nextOffset)} for the rest, or name a \`diagram\`.`,
     ),
   ];
+}
+
+/** The open threats counted by severity, as the line a text result carries. */
+export function openThreatsLine(
+  open: CoverageResult['summary']['open'],
+): string {
+  return `open threats by severity: ${
+    open.length === 0
+      ? 'none'
+      : open
+          .map(({ severity, count }) => `${severity} ${String(count)}`)
+          .join(', ')
+  }`;
 }
 
 function sectionLines(result: CoverageResult): readonly string[] {
@@ -391,8 +402,10 @@ function checksOf(problems: readonly DrawingProblem[]): DrawingChecks {
 
 function openGroups(model: Model): z.infer<typeof openSeveritySchema>[] {
   const grouped = openThreatsBySeverity(model);
-  return severitySchema.options.map((severity: Severity) => ({
-    severity,
-    count: grouped[severity].length,
-  }));
+  return severitySchema.options
+    .map((severity: Severity) => ({
+      severity,
+      count: grouped[severity].length,
+    }))
+    .filter(({ count }) => count > 0);
 }

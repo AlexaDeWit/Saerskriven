@@ -1,4 +1,4 @@
-import { placeElements, routeFlows } from '@saerskriven/canvas';
+import { layoutDiagram, placeElements, routeFlows } from '@saerskriven/canvas';
 import {
   OperationFailure,
   acceptedTextSchema,
@@ -25,6 +25,7 @@ import {
   modelMetadataChangeSchema,
   moveElement,
   placeElement,
+  placementAsElsewhere,
   pointSchema,
   reconnectFlow,
   removeDiagram,
@@ -56,10 +57,11 @@ import {
   type ParseIssue,
   type RecordReference,
   type Threat,
+  type Placement,
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { inside } from './canvas-geometry.js';
+import { inside, routeOf } from './canvas-geometry.js';
 import {
   addedElement,
   addedElementSchema,
@@ -78,6 +80,7 @@ import {
   unappliedEdit,
   type ReferenceHolder,
 } from './operation-failure.js';
+import { routedAround } from './partial-routes.js';
 import {
   applyRegisterEdit,
   isRegisterEdit,
@@ -138,10 +141,21 @@ export const modelEditSchema = z.discriminatedUnion('op', [
     element: elementIdSchema,
     into: elementIdSchema,
   }),
-  drawnEditSchema.extend({
-    op: z.literal('move_element'),
-    offset: pointSchema,
-  }),
+  drawnEditSchema
+    .extend({
+      op: z.literal('move_element'),
+      position: pointSchema
+        .optional()
+        .describe('Where its top left corner goes: a box alone.'),
+      offset: pointSchema
+        .optional()
+        .describe('How far to move it from where it is: any element.'),
+    })
+    .refine(
+      ({ position, offset }) =>
+        (position === undefined) !== (offset === undefined),
+      { message: 'Give either `position` or `offset`.' },
+    ),
   drawnEditSchema.extend({
     op: z.literal('resize_element'),
     size: sizeSchema,
@@ -267,12 +281,14 @@ export type MergeReport = z.infer<typeof mergeReportSchema>;
 
 /**
  * A batch applied: the model it produced, the records and threats it culled,
- * and what each merge of it moved and dropped.
+ * the threats it created that the model still holds, and what each merge of it
+ * moved and dropped.
  */
 export type AppliedBatch = {
   readonly model: Model;
   readonly culled: readonly RecordReference[];
   readonly culledThreats: readonly Threat[];
+  readonly newThreats: readonly Threat[];
   readonly merged: readonly MergeReport[];
 };
 
@@ -309,6 +325,7 @@ export function applySteps(
     ...model.assumptions.map(({ id }) => recordKey({ kind: 'assumption', id })),
   ]);
   const heldThreats = new Set<string>(model.threats.map(({ id }) => id));
+  const heldNumbers = new Set(model.threats.map(({ number }) => number));
   return Result.flatMap(
     steps.reduce<Result.Result<RunningBatch, RefusedEdit>>(
       (carried, step, index) =>
@@ -347,6 +364,9 @@ export function applySteps(
               (threat) => threat.id,
               heldThreats,
             ),
+            newThreats: batch.model.threats.filter(
+              ({ number }) => !heldNumbers.has(number),
+            ),
             merged: batch.merged,
           })
         : Result.fail(unresolved);
@@ -382,7 +402,7 @@ function appliedTo(
   });
 }
 
-type RunningBatch = AppliedBatch & {
+type RunningBatch = Omit<AppliedBatch, 'newThreats'> & {
   readonly stored: ReadonlyMap<string, number>;
 };
 
@@ -511,6 +531,7 @@ function edited(
           model.elements.some(
             ({ id, kind }) => id === edit.element && kind === 'trust-boundary',
           ),
+          () => copiedPlacement(model, edit),
         ),
         (placement): Result.Result<Model, OperationFailure> =>
           placeElement(model, edit.diagram, placement),
@@ -521,7 +542,7 @@ function edited(
       return mergeElements(model, edit.element, edit.into);
     case 'move_element':
       return onItsDiagram(model, edit, (diagram) =>
-        moveElement(model, diagram, edit.element, edit.offset),
+        movedElement(model, diagram, edit),
       );
     case 'resize_element':
       return onItsDiagram(model, edit, (diagram) =>
@@ -569,7 +590,7 @@ function edited(
     case 'reverse_flow':
       return reverseFlow(model, edit.element);
     case 'route_flows':
-      return routedFlows(model, edit);
+      return routed(model, edit.diagram, edit);
     case 'lay_out_diagram':
       return laidOutDiagram(model, edit);
     case 'add_diagram':
@@ -614,6 +635,10 @@ function autoPlaceOn(model: Model, diagramId: string): AutoPlace {
   return {
     index: diagram?.placements.length ?? 0,
     drawn: diagram === undefined ? [] : drawnElements(model, diagram),
+    routes: () =>
+      diagram === undefined
+        ? []
+        : layoutDiagram(diagram, model).edges.map(routeOf),
   };
 }
 
@@ -640,14 +665,78 @@ function onItsDiagram(
       );
 }
 
-function routedFlows(
+function copiedPlacement(
   model: Model,
-  edit: Extract<ModelEdit, { op: 'route_flows' }>,
+  { diagram, element }: { diagram: DiagramId; element: ElementId },
+): Result.Result<Placement, OperationFailure | EditFailure> {
+  if (!model.elements.some(({ id }) => id === element)) {
+    return Result.fail(OperationFailure.UnknownElement({ elementId: element }));
+  }
+  const drawn = model.diagrams
+    .find(({ id }) => id === diagram)
+    ?.placements.some((placement) => placement.element === element);
+  if (drawn === true) {
+    return Result.fail(
+      OperationFailure.ElementAlreadyOnDiagram({
+        elementId: element,
+        diagramId: diagram,
+      }),
+    );
+  }
+  const placement = placementAsElsewhere(model, diagram, element);
+  return placement === undefined
+    ? Result.fail(
+        EditFailure.RefusedChange({
+          reason:
+            'no other diagram draws the element, so there is no drawing to copy: give a `placement`',
+        }),
+      )
+    : Result.succeed(placement);
+}
+
+function movedElement(
+  model: Model,
+  diagramId: DiagramId,
+  {
+    element,
+    position,
+    offset,
+  }: Pick<
+    Extract<ModelEdit, { op: 'move_element' }>,
+    'element' | 'position' | 'offset'
+  >,
+): Result.Result<Model, OperationFailure> {
+  if (position === undefined) {
+    return moveElement(model, diagramId, element, offset ?? { x: 0, y: 0 });
+  }
+  const [box] = model.diagrams
+    .filter(({ id }) => id === diagramId)
+    .flatMap((diagram) => drawnElements(model, diagram))
+    .filter(({ id }) => id === element)
+    .flatMap(boxesOf);
+  return box === undefined
+    ? Result.flatMap(
+        moveElement(model, diagramId, element, { x: 0, y: 0 }),
+        (): Result.Result<Model, OperationFailure> =>
+          Result.fail(
+            OperationFailure.NotBoxElement({ elementId: element, diagramId }),
+          ),
+      )
+    : moveElement(model, diagramId, element, {
+        x: position.x - box.position.x,
+        y: position.y - box.position.y,
+      });
+}
+
+function routed(
+  model: Model,
+  diagramId: DiagramId,
+  named: Parameters<typeof flowsToRoute>[2],
 ): Result.Result<Model, OperationFailure> {
   return Result.flatMap(
-    flowsToRoute(model, edit.diagram, edit),
+    flowsToRoute(model, diagramId, named),
     (flows): Result.Result<Model, OperationFailure> => {
-      const diagram = model.diagrams.find(({ id }) => id === edit.diagram);
+      const diagram = model.diagrams.find(({ id }) => id === diagramId);
       return diagram === undefined
         ? Result.succeed(model)
         : setFlowRoutes(model, diagram.id, routeFlows(diagram, model, flows));
@@ -681,19 +770,17 @@ function laidOutDiagram(
           holdingAll(placed, diagram.id, contain),
         ),
         (placed): Result.Result<Model, OperationFailure> =>
-          Result.flatMap(
-            flowsToRoute(placed, diagram.id, {}),
-            (flows): Result.Result<Model, OperationFailure> => {
-              const drawn = placed.diagrams.find(({ id }) => id === diagram.id);
-              return drawn === undefined
-                ? Result.succeed(placed)
-                : setFlowRoutes(
-                    placed,
-                    diagram.id,
-                    routeFlows(drawn, placed, flows),
-                  );
-            },
-          ),
+          elements === undefined
+            ? routed(placed, diagram.id, {})
+            : routedAround(
+                diagram,
+                placed,
+                placed.diagrams.find(({ id }) => id === diagram.id) ?? diagram,
+                new Set([
+                  ...elements,
+                  ...[...contain.values()].flatMap((held) => [...held]),
+                ]),
+              ),
       );
     },
   );

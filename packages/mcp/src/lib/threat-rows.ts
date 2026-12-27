@@ -10,10 +10,10 @@ import {
   mitigationSchema,
   recordsLinkedTo,
   severitySchema,
-  threatCategorySchema,
   threatFlagSchema,
   threatFlags,
   threatIdSchema,
+  threatSchema,
   threatStatusSchema,
   type Model,
   type Threat,
@@ -36,18 +36,29 @@ import {
   threatReadQualifiers,
 } from './record-rows.js';
 
+/** A threat's category as every result names it, which is how a call takes one. */
+export const categoryNameSchema = z
+  .string()
+  .describe(
+    'The methodology and the category joined by a slash, such as `STRIDE/tampering`, as the `category` filter of saer_find and a `put` of a threat take it.',
+  );
+
 const threatRowSchema = z.object({
   number: z.int().positive(),
   id: threatIdSchema,
   title: acceptedTextSchema,
   status: threatStatusSchema,
   severity: severitySchema,
-  category: threatCategorySchema,
+  category: categoryNameSchema,
   elements: z.array(elementIdSchema),
   appliesToModel: z
-    .boolean()
-    .describe('Whether the threat applies to the model as a whole.'),
-  flags: z.array(threatFlagSchema),
+    .literal(true)
+    .optional()
+    .describe('Given where the threat applies to the model as a whole.'),
+  flags: z
+    .array(threatFlagSchema)
+    .optional()
+    .describe('The flags raised on the threat, where any is.'),
   linkCount: linkCountSchema,
   tags: tagsRowSchema,
 });
@@ -79,16 +90,17 @@ export type ThreatDetail = z.infer<typeof threatDetailSchema>;
 
 /** The identifying fields of one threat, and the flags `model` raises on it. */
 export function threatRow(threat: Threat, model: Model): ThreatDetail {
+  const flags = threatFlags(model, threat);
   return {
     number: threat.number,
     id: threat.id,
     title: threat.title,
     status: threat.status,
     severity: threat.severity,
-    category: threat.category,
+    category: categoryName(threat.category),
     elements: threat.elements,
-    appliesToModel: threat.appliesToModel,
-    flags: threatFlags(model, threat),
+    ...(threat.appliesToModel ? { appliesToModel: true } : {}),
+    ...(flags.length === 0 ? {} : { flags: [...flags] }),
     ...linkCount(threat),
     ...tagsField(threat),
   };
@@ -101,7 +113,7 @@ export function threatDetail(threat: Threat, model: Model): ThreatDetail {
   return {
     ...row,
     ...(links.length === 0 ? {} : { links: [...links] }),
-    description: threat.description,
+    ...(threat.description === '' ? {} : { description: threat.description }),
     mitigations: recordsLinkedTo(model.mitigations, threat.id),
     assumptions: recordsLinkedTo(model.assumptions, threat.id),
   };
@@ -156,9 +168,16 @@ export function categoryName(category: ThreatCategory): string {
     : `${category.methodology}/${category.category}`;
 }
 
-/** {@link categoryName} as a text result carries it, escaped for a terminal. */
-export function renderCategory(category: ThreatCategory): string {
-  return escapedForTerminal(categoryName(category));
+/** A whole threat record as a result carries it, its category as {@link categoryName} names it. */
+export const threatRecordSchema = threatSchema.extend({
+  category: categoryNameSchema,
+});
+
+/** {@link threatRecordSchema} of one threat. */
+export function threatRecord(
+  threat: Threat,
+): z.infer<typeof threatRecordSchema> {
+  return { ...threat, category: categoryName(threat.category) };
 }
 
 /**
@@ -217,15 +236,15 @@ function detailLines(row: ThreatDetail): readonly string[] {
     [
       `status ${row.status}`,
       `severity ${row.severity}`,
-      `category ${renderCategory(row.category)}`,
-      ...(row.appliesToModel ? [appliesToModelQualifier] : []),
+      `category ${escapedForTerminal(row.category)}`,
+      ...(row.appliesToModel === true ? [appliesToModelQualifier] : []),
       ...(row.linkCount === undefined
         ? []
         : [`links ${String(row.linkCount)}`]),
     ].join(', '),
     `elements: ${quotedList(row.elements)}`,
     ...renderTags(row),
-    renderFlags(row.flags),
+    renderFlags(row.flags ?? []),
     ...(row.description === undefined || row.description.length === 0
       ? []
       : [`description: ${escapedForTerminal(row.description)}`]),

@@ -438,3 +438,171 @@ describe('lay_out_diagram told what each boundary is to hold', () => {
     expect(heldOn(after).get('element-perimeter')).toEqual([]);
   });
 });
+
+const boxesBut = (model: Model, added: string) =>
+  model.diagrams[0].placements.filter(
+    (placement) => !('waypoints' in placement) && placement.element !== added,
+  );
+
+describe('a layout of the elements just added to a drawing', () => {
+  const [diagram] = ownModel().diagrams;
+  const before = edited(ownModel(), everyDiagram(ownModel()));
+  const added: EditInput[] = [
+    {
+      op: 'add_element',
+      diagram: diagram.id,
+      element: {
+        id: 'new-cache',
+        kind: 'store',
+        name: 'Cache',
+        placement: 'auto',
+      },
+    },
+    {
+      op: 'add_element',
+      diagram: diagram.id,
+      element: {
+        id: 'new-flow',
+        kind: 'flow',
+        name: 'Caches the model',
+        source: { kind: 'attached', element: 'el-read' },
+        target: { kind: 'attached', element: 'new-cache' },
+      },
+    },
+  ];
+  const layout: EditInput = {
+    op: 'lay_out_diagram',
+    diagram: diagram.id,
+    elements: ['new-cache'],
+  };
+  const after = edited(before, [...added, layout]);
+  const flowsChanged = (from: Model): string[] =>
+    after.diagrams[0].placements
+      .filter(
+        (placement) =>
+          'waypoints' in placement &&
+          JSON.stringify(placement) !==
+            JSON.stringify(nodePlacements(from, placement.element)),
+      )
+      .map(({ element }) => element);
+
+  it('routes the new flow and those it pushes aside, and keeps every other flow and box', () => {
+    expect(flowsChanged(before)).toEqual(['fl-open', 'new-flow']);
+    expect(boxesBut(after, 'new-cache')).toEqual(boxesBut(before, 'new-cache'));
+    expect(slantedSegments(after)).toEqual([]);
+  });
+
+  it('changes nothing a second time', () => {
+    expect(edited(after, [layout])).toEqual(after);
+  });
+
+  it('leaves no slant where a flow it routes gives up its place on a shared side', () => {
+    const next = edited(before, [
+      {
+        op: 'move_element',
+        element: 'el-diagram',
+        offset: { x: -300, y: 0 },
+      },
+      { op: 'lay_out_diagram', diagram: diagram.id, elements: ['el-diagram'] },
+    ]);
+    expect(slantedSegments(before)).toEqual([]);
+    expect(slantedSegments(next)).toEqual([]);
+  });
+
+  const size = { width: 120, height: 60 };
+  const crowded = [
+    boxAt('first', 0, 20, 'store', size),
+    boxAt('second', 300, 40, 'store', size),
+    boxAt('third', 40, 180, 'store', size),
+    boxAt('fourth', 360, 220, 'store', size),
+    flowFrom('one', 'second', 'third'),
+    flowFrom('two', 'fourth', 'first'),
+    flowFrom('three', 'third', 'fourth'),
+    flowFrom('four', 'second', 'fourth'),
+  ];
+
+  it.each([
+    [
+      'a note behind the drawing',
+      {
+        ...boxAt('note', -60, -60, 'text', { width: 640, height: 460 }),
+        kind: 'text' as const,
+        text: 'Behind it all',
+      },
+    ],
+    [
+      'a box over one of its ends',
+      boxAt('over', 60, 40, 'store', { width: 120, height: 60 }),
+    ],
+  ])('changes nothing a second time over %s', (_name, extra) => {
+    const routed = edited(modelWith({ elements: [extra, ...crowded] }), [
+      { op: 'route_flows', diagram: 'd' },
+    ]);
+    const again: EditInput = {
+      op: 'lay_out_diagram',
+      diagram: 'd',
+      elements: ['first'],
+    };
+    const once = edited(routed, [again]);
+    expect(edited(once, [again])).toEqual(once);
+  });
+
+  it('routes a flow of a named element that runs through a box', () => {
+    const through = modelWith({
+      elements: [
+        boxAt('here', 0, 0),
+        boxAt('between', 250, 0),
+        boxAt('there', 500, 0),
+        flowFrom('straight', 'here', 'there'),
+      ],
+    });
+    const next = edited(through, [
+      { op: 'lay_out_diagram', diagram: 'd', elements: ['here'] },
+    ]);
+    expect(drawingChecks(through).crossed).toHaveLength(1);
+    expect(drawingChecks(next).crossed).toEqual([]);
+  });
+
+  const byHand = modelWith({
+    elements: [
+      boxAt('one', 0, 60),
+      boxAt('two', 900, 100),
+      {
+        ...boxAt('zone', 360, 0),
+        kind: 'trust-boundary',
+        shape: {
+          kind: 'box',
+          position: { x: 360, y: 0 },
+          size: { width: 300, height: 240 },
+        },
+      },
+      boxAt('three', 0, 600),
+      flowFrom('slanted', 'one', 'two'),
+    ],
+  });
+
+  it('leaves a flow somebody drew at a slant as it was, where nothing it moves is near', () => {
+    const next = edited(byHand, [
+      { op: 'lay_out_diagram', diagram: 'd', elements: ['three'] },
+    ]);
+    expect(nodePlacements(next, 'slanted')).toEqual(
+      nodePlacements(byHand, 'slanted'),
+    );
+  });
+
+  it('routes a flow around a box it moved into the way', () => {
+    const next = edited(byHand, [
+      {
+        op: 'lay_out_diagram',
+        diagram: 'd',
+        elements: ['three'],
+        contain: [{ boundary: 'zone', elements: ['three'] }],
+      },
+    ]);
+    expect(nodePlacements(next, 'slanted')).not.toEqual(
+      nodePlacements(byHand, 'slanted'),
+    );
+    expect(drawingChecks(next).crossed).toEqual([]);
+    expect(slantedSegments(next)).toEqual([]);
+  });
+});

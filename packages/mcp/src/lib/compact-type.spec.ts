@@ -45,7 +45,7 @@ describe('a schema as a compact type', () => {
         }),
       ),
     ).toBe(
-      '{width: number /* min 1 */, label: string /* max 200 */, points: boolean[] /* min 2 */, ids: (string /* min 2 */)[], share: number /* min 0, max 1 */}',
+      '{width: number /* min 1 */, label: string /* max 200 */, points: boolean[] /* min 2 */, ids: string[], share: number /* min 0, max 1 */}',
     );
   });
 

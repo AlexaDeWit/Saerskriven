@@ -8,6 +8,7 @@ import {
   sharedModel,
   validModel,
 } from '../fixtures.js';
+import { addDiagram } from './diagram-operations.js';
 import { firstDrawings, placementOn } from './drawing.js';
 import {
   removeElement,
@@ -21,6 +22,7 @@ import {
   setAwayEndPosition,
   setFlowEndPosition,
 } from './flow-operations.js';
+import type { ElementId } from './ids.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
 import {
@@ -32,6 +34,7 @@ import {
 import {
   elementsToPlace,
   placeElement,
+  placementAsElsewhere,
   setElementBoxes,
   unplaceElement,
 } from './placement-operations.js';
@@ -129,6 +132,48 @@ describe('placeElement', () => {
     expect(
       errorOf(placeElement(sharedModel, diagramId('ghost'), vaultBox)),
     ).toMatchObject({ _tag: 'UnknownDiagram' });
+  });
+});
+
+describe('placementAsElsewhere', () => {
+  const third = diagramId('third');
+  const withThird = modelOf(
+    addDiagram(sharedModel, { id: third, title: 'Third' }),
+  );
+  const copied = (model: Model, id: ElementId): Model => {
+    const placement = placementAsElsewhere(model, third, id);
+    if (placement === undefined) {
+      throw new Error(`no diagram draws ${id}`);
+    }
+    return modelOf(placeElement(model, third, placement));
+  };
+
+  it('draws a node as the first other diagram does', () => {
+    expect(drawnOn(copied(withThird, api), 'third', 'payments-api')).toEqual(
+      drawnOn(sharedModel, 'overview', 'payments-api'),
+    );
+  });
+
+  it('attaches a flow end to an element the diagram draws, and draws the other where it stood', () => {
+    const flow = drawnOn(
+      copied(copied(withThird, api), charge),
+      'third',
+      'charge',
+    );
+    const [source, target] =
+      flow?.kind === 'flow' ? [flow.source, flow.target] : [];
+    const ends = [source, target];
+    expect(ends).toContainEqual(
+      expect.objectContaining({ kind: 'attached', element: api }),
+    );
+    expect(ends).toContainEqual(expect.objectContaining({ kind: 'away' }));
+  });
+
+  it('has nothing to copy where no other diagram draws the element, or none holds it', () => {
+    expect(placementAsElsewhere(sharedModel, payments, vault)).toBeUndefined();
+    expect(
+      placementAsElsewhere(sharedModel, payments, elementId('no-such')),
+    ).toBeUndefined();
   });
 });
 

@@ -32,12 +32,15 @@ export const searchArgumentsSchema = fileArgumentSchema.extend({
 
 export const searchLimits = { concise: 50, detailed: 20 } as const;
 
-/** Pagination counts. `nextOffset` exists only when matches remain. */
+/**
+ * How much of a list a result holds. A list given whole says how many it holds
+ * and nothing more: `offset` and `returned` are there where the result holds a
+ * part of it, and `nextOffset` where more of it remains.
+ */
 export const searchCountsSchema = z.object({
   matched: z.int().nonnegative(),
-  offset: z.int().nonnegative(),
-  returned: z.int().nonnegative(),
-  truncated: z.boolean(),
+  offset: z.int().nonnegative().optional(),
+  returned: z.int().nonnegative().optional(),
   nextOffset: z.int().positive().optional(),
 });
 
@@ -84,9 +87,7 @@ function pageOf<Row>(
     rows,
     counts: {
       matched: matched.length,
-      offset,
-      returned: rows.length,
-      truncated,
+      ...(offset > 0 || truncated ? { offset, returned: rows.length } : {}),
       ...(truncated ? { nextOffset: end } : {}),
     },
   };
@@ -114,11 +115,11 @@ export function readOnLines(
   list: string,
   readOn: string,
 ): readonly string[] {
-  const held = `${list}: ${String(counts.returned)} of ${String(counts.matched)}, from offset ${String(counts.offset)}.`;
-  if (counts.nextOffset !== undefined) {
-    return [`${held} ${readOn}`];
+  if (counts.returned === undefined) {
+    return [];
   }
-  return counts.offset === 0 ? [] : [held];
+  const held = `${list}: ${String(counts.returned)} of ${String(counts.matched)}, from offset ${String(counts.offset ?? 0)}.`;
+  return [counts.nextOffset === undefined ? held : `${held} ${readOn}`];
 }
 
 /** Include the next offset and narrowing filters for truncated pages. */
@@ -128,9 +129,9 @@ export function renderCounts(
   narrowing: readonly string[],
 ): readonly string[] {
   const matches =
-    counts.offset === 0 && counts.nextOffset === undefined
+    counts.returned === undefined
       ? `matches: ${String(counts.matched)}`
-      : `matches: ${String(counts.matched)}, returned: ${String(counts.returned)}, offset: ${String(counts.offset)}`;
+      : `matches: ${String(counts.matched)}, returned: ${String(counts.returned)}, offset: ${String(counts.offset ?? 0)}`;
   return counts.nextOffset === undefined
     ? [matches]
     : [

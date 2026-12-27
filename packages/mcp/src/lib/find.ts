@@ -120,7 +120,7 @@ export type FindResult = z.infer<typeof findResultSchema>;
 
 export const findDescription = [
   'Find the elements, threats or `records` (mitigations and assumptions) of a model, in register order. Filters combine and match ids exactly; `query` matches a substring. Each filter names the types that take it.',
-  'In a large model, narrow by structure with `within`, `crosses`, `touches` or `elements`. A changed `revision` between pages means the file changed.',
+  'In a large model, narrow with `within`, `crosses`, `touches` or `elements`. A changed `revision` between pages means the file changed.',
 ].join(' ');
 
 const takes: Record<FindType, ReadonlySet<string>> = {
