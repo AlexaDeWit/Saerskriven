@@ -257,10 +257,11 @@ and assumptions) of a model, in register order, as its required `type` says:
 filters, and a filter the type does not take is refused, naming it. The
 result carries `type` and the matches under the key of the same name.
 
-Rows leave out what an agent can take as read: `outOfScope` of an element in
-scope, and `appliesToModel` and `flags` of a threat that has neither. A concise
-row of a mitigation or an assumption also leaves out an empty title, an empty
-list, and `appliesToModel` where it is false.
+Rows leave out what an agent can take as read: `outOfScope` where an element is
+in scope, `appliesToModel` where a threat or an assumption does not apply to the
+model, `flags` where a threat has none, and the empty description of an element
+or a threat or out-of-scope reason of an element. A concise row of a mitigation
+or an assumption also leaves out an empty title and an empty list.
 
 A search of `elements` takes `element`, `elements`, `diagram`, `kind`, `tag`,
 `touches`, `within`, `crosses` and `query`, and carries the element id, the
@@ -343,7 +344,7 @@ in register order. `concise` carries no mitigation prose, gives the first words
 of it as `opening` where the mitigation has no title, as one read from a Threat
 Dragon file never has, and counts a record's links in `linkCount`, and
 `detailed` adds the prose and the links themselves, so an assumption row differs
-only in its links.
+only in its links and in the empty lists a concise one leaves out.
 
 A search listing is cut at fifty concise matches or twenty detailed ones, or
 sooner where its text would pass the read budget

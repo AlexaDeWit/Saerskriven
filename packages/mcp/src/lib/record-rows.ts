@@ -139,8 +139,8 @@ const assumptionRowSchema = assumptionSchema
  * A concise row leaves out a mitigation's `prose`, giving its opening words
  * where the mitigation has no title, and keeps an assumption's,
  * which is the only text an assumption has, and counts a record's links in
- * `linkCount` in place of listing them. It leaves out an empty title, an empty
- * list, and `appliesToModel` where it is false.
+ * `linkCount` in place of listing them. It leaves out an empty title and an
+ * empty list, and either form leaves out `appliesToModel` where it is false.
  */
 export const recordRowSchema = z.discriminatedUnion('kind', [
   mitigationRowSchema,
@@ -166,7 +166,15 @@ export function recordRow(
 ): RecordRow {
   const unlinked = linkedToNothing(record) ? { unlinked: true as const } : {};
   if (format === 'detailed') {
-    return { ...record, ...unlinked };
+    if (record.kind === 'mitigation') {
+      return { ...record, ...unlinked };
+    }
+    const { appliesToModel, ...held } = record;
+    return {
+      ...held,
+      ...(appliesToModel ? { appliesToModel } : {}),
+      ...unlinked,
+    };
   }
   if (record.kind === 'assumption') {
     const { threats, elements, appliesToModel, ...held } =

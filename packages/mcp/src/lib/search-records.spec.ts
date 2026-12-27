@@ -108,12 +108,14 @@ describe('what saer_find finds among records', () => {
     ]);
   });
 
-  it('leaves out of a concise row an empty title or list and a model link it lacks', () => {
+  it('leaves out of a concise row an empty list, and of either a model link it lacks', () => {
     const rows = search({ response_format: 'concise' }).records;
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(Object.values(row)).not.toContainEqual([]);
-      expect(Object.values(row)).not.toContain('');
+      expect(Object.values(row)).not.toContain(false);
+    }
+    for (const row of search({ response_format: 'detailed' }).records) {
       expect(Object.values(row)).not.toContain(false);
     }
   });
@@ -180,6 +182,12 @@ describe('the row of a mitigation with no title', () => {
       false,
     ]);
     expect(openings('detailed')).toEqual([false, false, false]);
+  });
+
+  it('has no title in a concise read', () => {
+    expect(
+      found('concise').records.map((row) => 'title' in row && row.title),
+    ).toEqual([held?.title, false, false]);
   });
 
   it('says in its text that the words are no title', () => {

@@ -113,7 +113,7 @@ export function threatDetail(threat: Threat, model: Model): ThreatDetail {
   return {
     ...row,
     ...(links.length === 0 ? {} : { links: [...links] }),
-    description: threat.description,
+    ...(threat.description === '' ? {} : { description: threat.description }),
     mitigations: recordsLinkedTo(model.mitigations, threat.id),
     assumptions: recordsLinkedTo(model.assumptions, threat.id),
   };

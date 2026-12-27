@@ -17,6 +17,7 @@ import { dataNotInstructions } from './preface.js';
 import { readNamed } from './reading.js';
 import { renderThreatSearch, searchThreats } from './search-threats.js';
 import { searchLimits } from './search.js';
+import { threatDetail } from './threat-rows.js';
 import { toolResult } from './tool-result.js';
 
 const workspace = featureCompleteWorkspace();
@@ -266,6 +267,18 @@ describe('a version 1 threat found by the mitigation text its file held', () => 
 
   it('carries no mitigation prose on the threat itself', () => {
     expect(row).not.toHaveProperty('mitigation');
+  });
+});
+
+describe('a detailed row of a threat with no description', () => {
+  it('leaves the description out', () => {
+    const [threat] = editableModel.threats;
+    expect(threat && threatDetail(threat, editableModel).description).toBe(
+      threat?.description,
+    );
+    expect(
+      threat && threatDetail({ ...threat, description: '' }, editableModel),
+    ).not.toHaveProperty('description');
   });
 });
 
