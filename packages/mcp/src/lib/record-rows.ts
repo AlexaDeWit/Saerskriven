@@ -94,6 +94,7 @@ const mitigationRowSchema = mitigationSchema
   .extend({
     kind: z.literal('mitigation'),
     title: mitigationSchema.shape.title.optional(),
+    threats: mitigationSchema.shape.threats.optional(),
     opening: z
       .string()
       .optional()
@@ -187,7 +188,7 @@ export function recordRow(
       ? { opening: openingWords(record.prose, openingLength) }
       : {}),
     status: record.status,
-    threats: record.threats,
+    ...(record.threats.length === 0 ? {} : { threats: record.threats }),
     ...linkCount(record),
     ...unlinked,
   };
@@ -297,7 +298,12 @@ export function renderRecord(row: RecordRow): readonly string[] {
     ];
   }
   const [heading = '', ...prose] = renderMitigation(
-    { ...row, title: row.opening ?? row.title ?? '', prose: row.prose ?? '' },
+    {
+      ...row,
+      title: row.opening ?? row.title ?? '',
+      threats: row.threats ?? [],
+      prose: row.prose ?? '',
+    },
     row.opening === undefined ? qualifiers : ['untitled', ...qualifiers],
   );
   return [
