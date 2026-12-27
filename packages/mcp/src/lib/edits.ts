@@ -325,6 +325,7 @@ export function applySteps(
     ...model.assumptions.map(({ id }) => recordKey({ kind: 'assumption', id })),
   ]);
   const heldThreats = new Set<string>(model.threats.map(({ id }) => id));
+  const heldNumbers = new Set(model.threats.map(({ number }) => number));
   return Result.flatMap(
     steps.reduce<Result.Result<RunningBatch, RefusedEdit>>(
       (carried, step, index) =>
@@ -364,7 +365,7 @@ export function applySteps(
               heldThreats,
             ),
             newThreats: batch.model.threats.filter(
-              ({ id }) => !heldThreats.has(id),
+              ({ number }) => !heldNumbers.has(number),
             ),
             merged: batch.merged,
           })

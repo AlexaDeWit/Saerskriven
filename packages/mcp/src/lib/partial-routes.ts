@@ -1,4 +1,10 @@
-import { layoutDiagram, routeFlows } from '@saerskriven/canvas';
+import {
+  holdsPoint,
+  layoutDiagram,
+  routeFlows,
+  type CanvasEdge,
+  type CanvasNode,
+} from '@saerskriven/canvas';
 import {
   setFlowRoutes,
   type Diagram,
@@ -8,17 +14,19 @@ import {
   type Point,
 } from '@saerskriven/model';
 import { Result } from 'effect';
-import { crosses, routeOf } from './canvas-geometry.js';
+import { crosses, overlap, routeOf } from './canvas-geometry.js';
 
 /**
  * `placed` with the flows of `diagram` routed that a layout of part of it
  * concerns, `before` being the diagram that layout started from. Those are the
  * flows with an end on an element the layout moved, the flows a moved box or
- * one of `named` stands in the way of, and those with an end on an element of `named` that do
- * not run at right angles or run through a box. A flow that shares a side with
- * one of them, and would be drawn with its end pushed along it or let back, is
- * routed with them. Every other flow keeps its sides and bends, so a layout
- * that moves nothing on a drawing already routed changes nothing.
+ * one of `named` stands in the way of, and those with an end on an element of
+ * `named` that do not run at right angles or run through a box. A flow whose
+ * line runs through a box that did not move is left as it was where routing it
+ * finds no way round. A flow that shares a side with one of them, and would be
+ * drawn with its end pushed along it or let back, is routed with them. Every
+ * other flow keeps its sides and bends, so a layout that moves nothing on a
+ * drawing already routed changes nothing.
  */
 export function routedAround(
   before: Diagram,
@@ -28,38 +36,95 @@ export function routedAround(
 ): Result.Result<Model, FlowRouteFailure> {
   const moved = movedBy(before, diagram);
   const { nodes, edges } = layoutDiagram(diagram, placed);
-  const ends = new Map(
-    edges.map(({ id, sourceElement, targetElement }) => [
-      id,
-      [sourceElement, targetElement].filter((end) => end !== undefined),
-    ]),
+  const due = edges.filter((edge) => {
+    const on = endsOf(edge);
+    return (
+      on.some((end) => moved.has(end)) ||
+      (on.some((end) => named.has(end)) && !atRightAngles(routeOf(edge))) ||
+      inTheWay(edge, nodes).some((id) => moved.has(id))
+    );
+  });
+  const blocked = edges.filter(
+    (edge) =>
+      !due.includes(edge) &&
+      inTheWay(edge, nodes).some(
+        (id) => named.has(id) || endsOf(edge).some((end) => named.has(end)),
+      ),
   );
-  const first = edges
-    .filter((edge) => {
-      const on = ends.get(edge.id) ?? [];
-      const route = routeOf(edge);
-      return (
-        on.some((end) => moved.has(end)) ||
-        (on.some((end) => named.has(end)) && !atRightAngles(route)) ||
-        nodes.some(
-          (node) =>
-            standsInTheWay.has(node.kind) &&
-            !on.includes(node.id) &&
-            (moved.has(node.id) ||
-              named.has(node.id) ||
-              on.some((end) => named.has(end))) &&
-            crosses(route, node),
-        )
-      );
-    })
-    .map(({ id }) => id);
-  return routedWithNeighbours(
+  return routedWhereOpen(
     placed,
     diagram,
-    new Set(first),
+    due.map(({ id }) => id),
+    blocked.map(({ id }) => id),
     drawnRoutes(before, placed),
   );
 }
+
+/** The flows `due` routed, with those of `blocked` that a route takes clear of every box. */
+function routedWhereOpen(
+  model: Model,
+  diagram: Diagram,
+  due: readonly ElementId[],
+  blocked: readonly ElementId[],
+  before: ReadonlyMap<ElementId, readonly Point[]>,
+): Result.Result<Model, FlowRouteFailure> {
+  return Result.flatMap(
+    routedWithNeighbours(model, diagram, new Set([...due, ...blocked]), before),
+    (routed): Result.Result<Model, FlowRouteFailure> => {
+      const drawn = routed.diagrams.find(({ id }) => id === diagram.id);
+      const { nodes, edges } = layoutDiagram(drawn ?? diagram, routed);
+      const still = new Set(
+        edges
+          .filter((edge) => inTheWay(edge, nodes).length > 0)
+          .map(({ id }) => id),
+      );
+      const open = blocked.filter((id) => !still.has(id));
+      return open.length === blocked.length
+        ? Result.succeed(routed)
+        : routedWhereOpen(model, diagram, due, open, before);
+    },
+  );
+}
+
+function endsOf({
+  sourceElement,
+  targetElement,
+}: CanvasEdge): readonly ElementId[] {
+  return [sourceElement, targetElement].filter((end) => end !== undefined);
+}
+
+/**
+ * The actors, processes, stores and notes `edge` runs through that a route
+ * keeps clear of: neither one of its ends, nor over one of them, such as a note
+ * behind the drawing.
+ */
+function inTheWay(
+  edge: CanvasEdge,
+  nodes: readonly CanvasNode[],
+): readonly ElementId[] {
+  const route = routeOf(edge);
+  const on = endsOf(edge);
+  const ends = nodes.filter(({ id }) => on.includes(id));
+  return nodes
+    .filter(
+      (node) =>
+        boxed.has(node.kind) &&
+        !on.includes(node.id) &&
+        crosses(route, node) &&
+        !ends.some((end) => overlap(end, node)) &&
+        ![route[0], route[route.length - 1]].some((point) =>
+          holdsPoint(node, point),
+        ),
+    )
+    .map(({ id }) => id);
+}
+
+const boxed: ReadonlySet<CanvasNode['kind']> = new Set([
+  'actor',
+  'process',
+  'store',
+  'text',
+]);
 
 function routedWithNeighbours(
   model: Model,
@@ -146,13 +211,6 @@ const drawnApart = 0.01;
 function near(one: number, other: number): boolean {
   return Math.abs(one - other) < drawnApart;
 }
-
-const standsInTheWay: ReadonlySet<string> = new Set([
-  'actor',
-  'process',
-  'store',
-  'text',
-]);
 
 /** The elements `after` places elsewhere than `before` did. */
 function movedBy(before: Diagram, after: Diagram): ReadonlySet<ElementId> {

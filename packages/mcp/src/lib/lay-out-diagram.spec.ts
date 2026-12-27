@@ -509,6 +509,44 @@ describe('a layout of the elements just added to a drawing', () => {
     expect(slantedSegments(next)).toEqual([]);
   });
 
+  const size = { width: 120, height: 60 };
+  const crowded = [
+    boxAt('first', 0, 20, 'store', size),
+    boxAt('second', 300, 40, 'store', size),
+    boxAt('third', 40, 180, 'store', size),
+    boxAt('fourth', 360, 220, 'store', size),
+    flowFrom('one', 'second', 'third'),
+    flowFrom('two', 'fourth', 'first'),
+    flowFrom('three', 'third', 'fourth'),
+    flowFrom('four', 'second', 'fourth'),
+  ];
+
+  it.each([
+    [
+      'a note behind the drawing',
+      {
+        ...boxAt('note', -60, -60, 'text', { width: 640, height: 460 }),
+        kind: 'text' as const,
+        text: 'Behind it all',
+      },
+    ],
+    [
+      'a box over one of its ends',
+      boxAt('over', 60, 40, 'store', { width: 120, height: 60 }),
+    ],
+  ])('changes nothing a second time over %s', (_name, extra) => {
+    const routed = edited(modelWith({ elements: [extra, ...crowded] }), [
+      { op: 'route_flows', diagram: 'd' },
+    ]);
+    const again: EditInput = {
+      op: 'lay_out_diagram',
+      diagram: 'd',
+      elements: ['first'],
+    };
+    const once = edited(routed, [again]);
+    expect(edited(once, [again])).toEqual(once);
+  });
+
   it('routes a flow of a named element that runs through a box', () => {
     const through = modelWith({
       elements: [

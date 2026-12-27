@@ -27,7 +27,8 @@ export type SidedLine = {
  * between its own two ends, or, where they turn in one corridor and meet there,
  * one of them turns a clearance sooner or later. A pair keeps its lines where
  * neither parts them, either takes one into a box it kept clear of, or they
- * would cross more of the other lines.
+ * would cross more of the other lines, and more than twelve lines between the
+ * same two sides are all left as they are.
  */
 export function uncrossedTwins(
   routes: readonly SidedLine[],

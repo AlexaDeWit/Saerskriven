@@ -151,7 +151,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
   ],
   lay_out_diagram: [
     'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each box boundary to fit, then routes the flows as route_flows does. A boundary named moves with all it holds, and a curve stays. Laying out again changes nothing.',
-    'With `elements`, all else stays as drawn but the flows this moves, blocks or pushes aside.',
+    'With `elements`, all else stays as drawn but the flows this moves, straightens, blocks or pushes aside.',
     '`contain` says which elements each box boundary is to hold: the layout draws them inside it, out of any boundary that does not hold that one, and nothing it does not name moves into or out of a boundary. It changes the drawing alone, never `containedElements`.',
     byIdOrTitle,
   ],

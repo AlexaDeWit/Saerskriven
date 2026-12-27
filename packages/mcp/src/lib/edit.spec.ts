@@ -448,6 +448,23 @@ describe('what an applied edit writes', () => {
       [renaming],
     );
     expect(Result.getOrUndefined(renamed)).not.toHaveProperty('newThreats');
+    const again = attempted.edit(modelFile, revisionIn(attempted, modelFile), [
+      { op: 'remove_threat', threat: 'threat-new' },
+      {
+        op: 'put',
+        record: 'threat',
+        id: 'threat-new',
+        title: 'New',
+        category: 'STRIDE/spoofing',
+        severity: 'low',
+        status: 'open',
+        description: '',
+        elements: ['element-api'],
+      },
+    ]);
+    expect(Result.getOrUndefined(again)?.newThreats).toEqual([
+      { id: 'threat-new', number: Number(number) + 1 },
+    ]);
   });
 
   it('writes the file back as version 2 once unplace_element unshares its last shared element', () => {
