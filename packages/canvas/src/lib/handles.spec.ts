@@ -2,6 +2,7 @@ import {
   centreOf,
   handlePositions,
   handleSides,
+  holdsPoint,
   nearestHandleSide,
   type NodeBox,
 } from './handles.js';
@@ -73,5 +74,14 @@ describe('nearestHandleSide', () => {
       ),
     );
     expect([...answers]).toEqual(['top']);
+  });
+});
+
+describe('holdsPoint', () => {
+  it('counts the edges of the box as inside it', () => {
+    expect(holdsPoint(box, { x: 40, y: 140 })).toBe(true);
+    expect(holdsPoint(box, { x: 120, y: 100 })).toBe(true);
+    expect(holdsPoint(box, { x: 39, y: 100 })).toBe(false);
+    expect(holdsPoint(box, { x: 120, y: 141 })).toBe(false);
   });
 });

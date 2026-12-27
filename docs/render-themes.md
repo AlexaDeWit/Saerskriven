@@ -224,12 +224,22 @@ badges are not preserved. Notes and out-of-scope labels remain visible, and
 the register carries the threat details. Unattached flow ends appear as
 separate free endpoints.
 
-Trust boundaries become groups only where their declared containment forms
-an acyclic hierarchy with one parent per element. A group holds only the
-members placed on its diagram. The export does not infer containment from
-drawn positions. A flow end attached to an element on another diagram is drawn
-as a reference placeholder naming it. Brief notes name boundaries that cannot
-be shown and connections represented by reference placeholders. Cosmetic
+A trust boundary becomes a group around what it holds: every element drawn
+wholly inside its box, every element the file lists in it, and what a boundary
+it holds does. Mermaid draws an element in one group, so groups nest or stand
+apart:
+
+- A boundary goes inside another that holds all of the same elements and more,
+  or the same elements and the boundary itself.
+- Two boundaries that share an element and do not nest that way are both left
+  out. An element they hold stays in any boundary around both.
+- A boundary drawn as a curve has no inside, so it becomes a group only where
+  the file lists elements in it. A boundary that holds no element is left out.
+
+A group holds only what is on its diagram. A free flow end, and the reference
+placeholder that stands for an element of another diagram, are drawn in the
+group they stand in and change none of the above. Brief notes name the
+boundaries left out and the connections that use placeholders. Cosmetic
 differences do not generate notes.
 
 Omit `--include-diagrams` to keep the existing register output, including when

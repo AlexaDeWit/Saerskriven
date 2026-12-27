@@ -6,23 +6,23 @@
 
 ```mermaid
 flowchart LR
-n1["Shopper"]
+subgraph n0["Shop network"]
 n2(("Web shop"))
 n3[("Catalogue")]
 n4[("Order ledger")]
+end
+n1["Shopper"]
 n5(("Payment gateway #40;out of scope#41;"))
 n6["Note: Card note#58; Card numbers never reach the shop#46;"]
+free_n13_source["Free endpoint"]
 n1 -->|"browse the catalogue and fill a basket"| n2
 n2 -->|"return the rendered page"| n1
 n2 -->|"read the product listings"| n3
 n2 -->|"authorise the card payment"| n5
 n5 -->|"confirm the authorisation"| n2
 n2 -->|"record the paid order"| n4
-free_n13_source["Free endpoint"]
 free_n13_source -->|"card network callback"| n5
 ```
-
-Trust boundaries not shown: Shop network.
 
 ### Shipping an order
 

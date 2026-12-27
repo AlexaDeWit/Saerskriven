@@ -70,6 +70,16 @@ export function nodeBox(box: NodeBox): Box {
   };
 }
 
+/** Whether `point` lies in `box`, its edges included. */
+export function holdsPoint(box: NodeBox, point: Point): boolean {
+  return (
+    point.x >= box.position.x &&
+    point.x <= box.position.x + box.size.width &&
+    point.y >= box.position.y &&
+    point.y <= box.position.y + box.size.height
+  );
+}
+
 /** Whether two node boxes share a position and a size. */
 export function sameNodeBox(one: NodeBox, other: NodeBox): boolean {
   return (

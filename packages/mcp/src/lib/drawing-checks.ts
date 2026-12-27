@@ -1,4 +1,5 @@
 import {
+  holdsPoint,
   layoutDiagram,
   type CanvasEdge,
   type CanvasLayout,
@@ -9,7 +10,6 @@ import type { Diagram, ElementId, Model } from '@saerskriven/model';
 import { z } from 'zod';
 import {
   crosses,
-  holds,
   inside,
   overlap,
   routeOf,
@@ -221,7 +221,7 @@ function outsideOn(
           }
           return (
             edge !== undefined &&
-            !routeOf(edge).every((point) => holds(boundary, point))
+            !routeOf(edge).every((point) => holdsPoint(boundary, point))
           );
         })
         .map((element) => ({

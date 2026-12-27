@@ -1,4 +1,5 @@
 import {
+  holdsPoint,
   layoutDiagram,
   sampledCurve,
   type CanvasBoundaryNode,
@@ -12,13 +13,7 @@ import {
   type Model,
   type Point,
 } from '@saerskriven/model';
-import {
-  crosses,
-  holds,
-  inside,
-  polylinesMeet,
-  routeOf,
-} from './canvas-geometry.js';
+import { crosses, inside, polylinesMeet, routeOf } from './canvas-geometry.js';
 
 /**
  * What one trust boundary holds and what crosses it, in the order the
@@ -240,7 +235,7 @@ function endsInside(
   const inBox = (element: ElementId | undefined, point: Point) =>
     element !== undefined && placed.has(element)
       ? held.has(element)
-      : holds(boundary, point);
+      : holdsPoint(boundary, point);
   return [
     inBox(edge.sourceElement, edge.source),
     inBox(edge.targetElement, edge.target),

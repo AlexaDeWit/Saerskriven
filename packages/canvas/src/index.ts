@@ -25,6 +25,7 @@ export {
   type BoxElementKind,
 } from './lib/glyphs.js';
 export {
+  holdsPoint,
   nearestHandleSide,
   sameNodeBox,
   type HandleSide,
