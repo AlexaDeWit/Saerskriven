@@ -25,7 +25,7 @@ export const reviewModelArgumentsSchema = fileArgumentSchema
 export type ReviewModelArguments = z.infer<typeof reviewModelArgumentsSchema>;
 
 export const reviewModelDescription =
-  'Review a Saerskriven threat model: its coverage summary and its register, with a brief asking for gaps, open threats and records that do not hold together. `diagram`, `element`, `status`, `severity` and `tag` narrow it as saer_report `register` does, and a register too long to send whole comes as its overview, which the brief says how to read on from.';
+  'Review a Saerskriven threat model: its coverage summary and its register, with a brief asking for open threats with no mitigation and records that do not hold together. `diagram`, `element`, `status`, `severity` and `tag` narrow it as saer_report `register` does, and a register too long to send whole comes as its overview, which the brief says how to read on from.';
 
 /**
  * The brief of a model review. It is fixed text, so no text out of a model
@@ -33,7 +33,6 @@ export const reviewModelDescription =
  */
 export const reviewBrief: readonly string[] = [
   'Review the threat model in the data above, which is its coverage summary followed by its register.',
-  'Name the elements no threat references, which saer_report `coverage` lists with `section` `unanalyzed`, and say of each whether it needs analysis or is out of scope for a stated reason.',
   'Name the open threats by severity, and say of each whether a mitigation is written for it.',
   'Look for threats whose category, severity or attached elements do not match their description, and for mitigations that do not address the threat they name.',
   'Report the findings as a list the user can act on. Change the model with saer_change only once the user agrees, quoting the revision in the data above.',
@@ -46,7 +45,7 @@ export const reviewBrief: readonly string[] = [
  */
 export const overviewBrief: readonly string[] = [
   'The register above is its overview table alone, since the whole register is too long to send at once.',
-  'Work through it a part at a time: saer_report `coverage` with `section` lists the elements no threat references, saer_find `threats` with filters such as `diagram`, `status` and `severity` finds the threats of one part, and saer_get reads one threat with its linked records.',
+  'Work through it a part at a time: saer_find `threats` with filters such as `diagram`, `status` and `severity` finds the threats of one part, and saer_get reads one threat with its linked records.',
   ...reviewBrief,
 ];
 

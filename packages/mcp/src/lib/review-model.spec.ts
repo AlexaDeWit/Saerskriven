@@ -13,7 +13,12 @@ import {
   twoDiagramsWorkspace,
 } from './read-tools.fixtures.js';
 import { readNamed } from './reading.js';
-import { overviewBrief, reviewBrief, reviewModel } from './review-model.js';
+import {
+  overviewBrief,
+  reviewBrief,
+  reviewModel,
+  reviewModelDescription,
+} from './review-model.js';
 
 const proseOfReview = (
   outcome: ReturnType<typeof reviewModel>,
@@ -39,6 +44,12 @@ describe('what review_model renders', () => {
       expect(brief).toEqual(reviewBrief.join('\n'));
     },
   );
+
+  it('asks for no element to be gone through for having no threat', () => {
+    expect([...overviewBrief, reviewModelDescription].join(' ')).not.toMatch(
+      /no threat|unanaly|gaps/iu,
+    );
+  });
 
   it('narrows the coverage and the register to the threats a filter keeps', () => {
     const workspace = twoDiagramsWorkspace();

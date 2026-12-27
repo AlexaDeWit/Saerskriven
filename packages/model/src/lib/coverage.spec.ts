@@ -1,43 +1,19 @@
 import {
   elementId,
-  emptyRegisterModel,
   drawnFixture,
   registerModel,
   threatIn,
 } from '../fixtures.js';
 import {
-  elementsWithoutThreats,
   openThreatsBySeverity,
   threatCountByElement,
   threatsOnDiagrams,
 } from './coverage.js';
-import type { Element } from './elements.js';
 import { threatRegisterFixture } from './model.fixtures.js';
 import type { Threat } from './threats.js';
 
-const idsOfElements = (elements: Element[]): string[] =>
-  elements.map((element) => element.id);
-
 const idsOfThreats = (threats: Threat[]): string[] =>
   threats.map((threat) => threat.id);
-
-describe('elementsWithoutThreats', () => {
-  it('returns the elements no threat references, across every diagram', () => {
-    expect(idsOfElements(elementsWithoutThreats(registerModel))).toEqual([
-      'element-ledger',
-    ]);
-  });
-
-  it('returns every element when the register is empty', () => {
-    expect(idsOfElements(elementsWithoutThreats(emptyRegisterModel))).toEqual([
-      'element-shopper',
-      'element-checkout',
-      'element-pay-flow',
-      'element-ledger',
-      'element-vault',
-    ]);
-  });
-});
 
 describe('openThreatsBySeverity', () => {
   it('groups the open threats under a key for every severity', () => {

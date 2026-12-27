@@ -1,10 +1,6 @@
 import { Result } from 'effect';
 import { z } from 'zod';
-import {
-  coverageOf,
-  coverageResultSchema,
-  openThreatsLine,
-} from './coverage.js';
+import { coverageOf, coverageResultSchema, summaryLines } from './coverage.js';
 import {
   inspect,
   inspectArgumentsSchema,
@@ -21,7 +17,7 @@ export const overviewArgumentsSchema = inspectArgumentsSchema;
 export type OverviewArguments = z.infer<typeof overviewArgumentsSchema>;
 
 const coverageSummarySchema = coverageResultSchema.shape.summary.describe(
-  'What the model, or the named diagram, has analyzed: the elements drawn, how many no threat references, the open threats by severity, and the drawing problems.',
+  'Totals of the model, or of the named diagram: the elements drawn, the open threats by severity, and the drawing problems.',
 );
 
 export const overviewResultSchema = inspectResultSchema.extend({
@@ -56,7 +52,7 @@ export function overview(
     Result.flatMap(
       coverageOf(reading, { diagram: args.diagram }),
       ({ summary }) => {
-        const lines = coverageLines(summary);
+        const lines = summaryLines(summary);
         return Result.map(
           inspect(
             workspace,
@@ -79,16 +75,6 @@ export function renderOverview(result: OverviewResult): readonly string[] {
   const { coverage, ...inspection } = result;
   return [
     ...renderInspection(inspection),
-    ...(coverage === undefined ? [] : coverageLines(coverage)),
-  ];
-}
-
-function coverageLines(
-  coverage: NonNullable<OverviewResult['coverage']>,
-): readonly string[] {
-  return [
-    `analyzed: elements drawn ${String(coverage.elements)}, with no threat recorded ${String(coverage.unanalyzed)}`,
-    openThreatsLine(coverage.open),
-    `drawing problems: ${String(coverage.drawingProblems)}`,
+    ...(coverage === undefined ? [] : summaryLines(coverage)),
   ];
 }

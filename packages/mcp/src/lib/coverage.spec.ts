@@ -1,6 +1,4 @@
-import { committedText } from '@saerskriven/model/fixtures';
 import {
-  elementsWithoutThreats,
   openThreatsBySeverity,
   threatCountByElement,
   threatsOnDiagrams,
@@ -9,6 +7,7 @@ import { withinBudget } from './budget.js';
 import { coverage, renderCoverage } from './coverage.js';
 import { drawingChecks } from './drawing-checks.js';
 import { largeModelWorkspace } from './large-model.fixtures.js';
+import { smallYaml } from './native-yaml.fixtures.js';
 import {
   answerOf,
   featureCompleteFile,
@@ -27,20 +26,11 @@ const reading = answerOf(readNamed(workspace, undefined));
 
 const { model } = reading;
 
-const placedIds = (section: 'unanalyzed' | 'perElement') =>
-  answerOf(coverage(workspace, { section }))[section]?.map((row) => row.id) ??
-  [];
-
 describe('the summary the coverage report answers with', () => {
-  it('counts the drawn elements no threat references', () => {
-    const unanalyzed = new Set<string>(
-      elementsWithoutThreats(model).map(({ id }) => id),
-    );
-    const drawn = placedIds('perElement');
-    expect(reported.summary.elements).toBe(drawn.length);
-    expect(reported.summary.unanalyzed).toBe(
-      drawn.filter((id) => unanalyzed.has(id)).length,
-    );
+  it('counts the elements drawn, and says nothing of those with no threat', () => {
+    expect(reported.summary.elements).toBe(threatCountByElement(model).size);
+    expect(JSON.stringify(reported)).not.toMatch(/unanaly/iu);
+    expect(renderCoverage(reported).join('\n')).not.toMatch(/no threat/iu);
   });
 
   it('counts the open threats by each severity that has one', () => {
@@ -73,7 +63,7 @@ describe('the summary the coverage report answers with', () => {
     expect(reported.section).toBeUndefined();
     expect(Object.keys(reported)).not.toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^(?:unanalyzed|perElement|drawing)$/u),
+        expect.stringMatching(/^(?:perElement|drawing)$/u),
       ]),
     );
   });
@@ -88,15 +78,6 @@ describe('the summary the coverage report answers with', () => {
 });
 
 describe('a section of the coverage report', () => {
-  it('lists the drawn elements the model coverage query calls unanalyzed', () => {
-    const unanalyzed = new Set<string>(
-      elementsWithoutThreats(model).map(({ id }) => id),
-    );
-    expect(placedIds('unanalyzed')).toEqual(
-      placedIds('perElement').filter((id) => unanalyzed.has(id)),
-    );
-  });
-
   it('counts the threats of every element across every diagram', () => {
     expect(
       new Map(
@@ -115,11 +96,7 @@ describe('a section of the coverage report', () => {
 
   it('carries the section asked for and no other list', () => {
     const only = answerOf(coverage(workspace, { section: 'drawing' }));
-    expect([only.diagrams, only.unanalyzed, only.perElement]).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ]);
+    expect([only.diagrams, only.perElement]).toEqual([undefined, undefined]);
   });
 
   it('lists each element once, with every diagram it is on', () => {
@@ -183,14 +160,30 @@ describe('the coverage report of a model of many systems', () => {
   });
 });
 
-describe('an element only an assumption links', () => {
-  it('is still unanalyzed, since no threat references it', () => {
-    const native = treeHolding(
-      committedText('saerskriven/feature-complete.yaml'),
+describe('an open threat on the whole model', () => {
+  const small = treeHolding(
+    smallYaml.replace(
+      'diagrams: []',
+      'diagrams: [{ id: only, title: Only, elements: [] }]',
+    ),
+  );
+  const whole = answerOf(coverage(small, {}));
+
+  it('is said to be in no diagram count, so the counts add up', () => {
+    expect(whole.summary.openOnNoDiagram).toBe(1);
+    expect(whole.diagrams?.map(({ open }) => open)).toEqual([0]);
+    expect(renderCoverage(whole)).toContain(
+      "open threats on the whole model, in no diagram's count: 1",
     );
-    const listed = answerOf(
-      coverage(native, { section: 'unanalyzed' }),
-    ).unanalyzed?.map(({ id }) => id);
-    expect(listed).toContain('store-archive');
+  });
+
+  it('goes unsaid where a diagram is named, and in a model with none', () => {
+    const [diagram] = whole.diagrams ?? [];
+    for (const { summary } of [
+      answerOf(coverage(small, { diagram: diagram?.id })),
+      answerOf(coverage(sharedTree(), {})),
+    ]) {
+      expect(summary).not.toHaveProperty('openOnNoDiagram');
+    }
   });
 });

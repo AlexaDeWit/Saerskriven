@@ -1,17 +1,8 @@
-import type { Element } from './elements.js';
 import type { ElementId } from './ids.js';
 import type { Diagram } from './model.js';
 import type { Model } from './parse.js';
 import { elementIdsAcross } from './references.js';
 import type { Severity, Threat } from './threats.js';
-
-/** Every element of the model no threat references, in model order. */
-export function elementsWithoutThreats(model: Model): Element[] {
-  const linked = new Set<string>(
-    model.threats.flatMap((threat) => threat.elements),
-  );
-  return model.elements.filter((element) => !linked.has(element.id));
-}
 
 /**
  * The model's open threats grouped by severity, register order kept within
