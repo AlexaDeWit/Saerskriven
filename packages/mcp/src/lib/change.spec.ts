@@ -1,6 +1,7 @@
-import { softHyphen } from '@saerskriven/model/fixtures';
+import { sharedModel, softHyphen } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import type { Model } from '@saerskriven/model';
+import { changeHelp, renderChangeHelp } from './change-help.js';
 import {
   changeSteps,
   helpTopics,
@@ -415,5 +416,81 @@ describe('a remove', () => {
         { op: 'remove', record: 'threat', id: 'threat-nowhere' },
       ]),
     ).toMatchObject({ failure: { index: 1 } });
+  });
+});
+
+const drawn = (model: Model) =>
+  model.diagrams.map(({ id, placements }) => [
+    id,
+    placements.map(({ element }) => element),
+  ]);
+const split = (one: (op: string, elements: string[]) => Raw[]): Model =>
+  Result.getOrThrow(
+    applied(
+      [
+        ...one('place_element', ['customer', 'web-app', 'card-details']),
+        ...one('unplace_element', ['payments-api', 'web-app']),
+      ],
+      sharedModel,
+    ),
+  ).model;
+
+describe('several elements in one change', () => {
+  it('are placed and unplaced as a change for each does, in the order given', () => {
+    const together = split((op, element) => [
+      op === 'place_element'
+        ? { op, element, diagram: 'payments' }
+        : { op: 'unplace_element', element, diagram: 'overview' },
+    ]);
+    const apart = split((op, elements) =>
+      elements.map((element) =>
+        op === 'place_element'
+          ? { op, element, diagram: 'payments' }
+          : { op: 'unplace_element', element, diagram: 'overview' },
+      ),
+    );
+    expect(drawn(together)).not.toEqual(drawn(sharedModel));
+    expect(together).toEqual(apart);
+  });
+
+  it('are refused whole where one is, by the index of the change', () => {
+    expect(
+      applied(
+        [
+          { op: 'put', record: 'metadata', owner: 'Security team' },
+          {
+            op: 'place_element',
+            element: ['customer', 'payments-api'],
+            diagram: 'payments',
+          },
+        ],
+        sharedModel,
+      ),
+    ).toMatchObject({
+      failure: { index: 1, lines: ['ElementAlreadyOnDiagram'] },
+    });
+  });
+
+  it.each([
+    [
+      'a placement, which fits one element',
+      { element: ['customer', 'web-app'], placement: 'auto' },
+      'One placement does not fit a list of elements',
+    ],
+    ['an empty list', { element: [] }, 'element'],
+  ])('refuses %s', (_name, fields, said) => {
+    expect(
+      refusal([{ op: 'place_element', diagram: 'payments', ...fields }]).join(
+        ' ',
+      ),
+    ).toContain(said);
+  });
+
+  it('are offered by the help on both ops', () => {
+    for (const topic of ['place_element', 'unplace_element'] as const) {
+      expect(
+        renderChangeHelp(changeHelp({ topics: [topic] })).join(),
+      ).toContain('element: string|string[]');
+    }
   });
 });

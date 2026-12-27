@@ -81,7 +81,8 @@ const rules: Record<HelpTopic, readonly string[]> = {
   ],
   mitigation: [
     shortestId,
-    "A new mitigation takes `title`, `prose`, `status` and `threats`, at least one threat id. A held one keeps every field left out. A mitigation status never changes a threat's.",
+    'A new mitigation takes `title`, `prose`, `status` and `threats`, at least one threat id. A held one keeps every field left out.',
+    "`proposed` is work on paper, `implemented` is in the system, and `verified` is shown to work. A mitigation status never changes a threat's.",
     lists,
     culling,
   ],
@@ -99,14 +100,14 @@ const rules: Record<HelpTopic, readonly string[]> = {
   ],
   remove: ['Deletes the `record` with that `id`.', elementRemoval, culling],
   place_element: [
-    'Draws an element the model holds on one more diagram, last there, as the first diagram that has it does, or as `placement` says. Refuses an element already there. On two, a Saerskriven YAML file becomes version 3.',
-    'To move elements to another diagram, or split one, in one batch: place each there without a `placement`, flows after their ends, unplace_element each leaving the first, and close the gaps with lay_out_diagram.',
+    'Draws an element the model holds, or a list of them in order, on one more diagram, last there, as the first diagram that has it does, or as `placement` says, which a list does not take. Refuses an element already there. On two, a Saerskriven YAML file becomes version 3.',
+    'To move elements to another diagram, or split one, in one batch: place them there as one list, flows after their ends, unplace_element as one list those leaving the first, and close the gaps with lay_out_diagram.',
     'A `placement` follows the kind: an actor, process, store or text note a `position` and `size`, `{beside}` or `"auto"`; a trust boundary a `shape`, `{beside}` or `"auto"`; a flow a `source`, a `target` and optional `waypoints`, each end `{}` or a pinned `side` where its element is on that diagram, and otherwise the `position` it is drawn at.',
     byIdOrTitle,
     accents,
   ],
   unplace_element: [
-    "Takes an element off one diagram, keeping its threats and other drawings, so nothing is culled; a flow there attached to it stays attached, its end drawn away at the element's anchor. Refuses the last diagram: remove the element instead.",
+    "Takes an element, or a list of them, off one diagram, keeping its threats and other drawings, so nothing is culled; a flow there attached to it stays attached, its end drawn away at the element's anchor. Refuses the last diagram: remove the element instead.",
     byIdOrTitle,
   ],
   merge_elements: [
