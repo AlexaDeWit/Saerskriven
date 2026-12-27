@@ -268,9 +268,6 @@ function drawingLines({
   return [
     `drawing problems on ${quotedForTerminal(diagram)}: ${String(problems)}`,
     ...first.map((problem) => `  ${problem}`),
-    ...(problems > first.length
-      ? ['  saer_report `coverage` with section `drawing` lists them all.']
-      : []),
   ];
 }
 

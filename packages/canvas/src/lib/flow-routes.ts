@@ -33,6 +33,7 @@ import {
   type LaidOutFlows,
 } from './layout.js';
 import { pointerDecimals } from './resizing.js';
+import { uncrossedTwins, type RouteSide } from './twin-routes.js';
 
 /**
  * Right-angled routes for the flows `flows` names that `diagram` draws, keyed
@@ -424,10 +425,23 @@ function heldAcross(
 ): Across | undefined {
   const element = end === 'source' ? edge.targetElement : edge.sourceElement;
   const side = end === 'source' ? edge.targetSide : edge.sourceSide;
+  const own = end === 'source' ? edge.sourceSide : edge.targetSide;
   const box = element === undefined ? undefined : boxes.get(element);
   return element === undefined || side === undefined || box === undefined
     ? undefined
-    : { flow: edge.id, element, middle: pointOnSide(box, side, undefined) };
+    : {
+        flow: edge.id,
+        element,
+        middle: pointOnSide(box, side, undefined),
+        turned:
+          own === undefined
+            ? undefined
+            : firstTurn(
+                [edge.source, ...edge.waypoints, edge.target],
+                end,
+                own,
+              ),
+      };
 }
 
 function referenceOf(end: RouteEnd): Point {
@@ -524,8 +538,16 @@ function routedScene(
       plainPath(from, to, scene.index);
     return [{ job, from, to, raw: [from.point, ...path, to.point] }];
   });
-  const lines = spreadCorridors(
+  const spread = spreadCorridors(
     routes.map(({ raw }) => raw),
+    scene.index,
+  );
+  const lines = uncrossedTwins(
+    routes.map(({ job, from, to }, at) => ({
+      line: spread[at],
+      source: sideOf(job.source, from),
+      target: sideOf(job.target, to),
+    })),
     scene.index,
   );
   return new Map(
@@ -550,6 +572,12 @@ function routedScene(
       ];
     }),
   );
+}
+
+function sideOf(end: RouteEnd, { side }: Anchor): RouteSide | undefined {
+  return end.kind === 'box' && side !== undefined
+    ? { element: end.element, side }
+    : undefined;
 }
 
 function storedBends(
@@ -961,6 +989,7 @@ function compareAcross(
       orderOf(end, side, one.middle),
       orderOf(end, side, other.middle),
     ) ||
+    Number(one.turned === undefined) - Number(other.turned === undefined) ||
     (one.turned === undefined || other.turned === undefined
       ? 0
       : compareOrders(

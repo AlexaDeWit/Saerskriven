@@ -7,7 +7,7 @@ import {
 } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { applyBatch, type EditInput } from './batch.fixtures.js';
-import { overlap } from './canvas-geometry.js';
+import { crosses, overlap } from './canvas-geometry.js';
 import { drawingChecks } from './drawing-checks.js';
 import { boxesOf } from './element-edits.js';
 import { describeEditRefusal } from './operation-failure.js';
@@ -60,8 +60,47 @@ describe('a place beside an element', () => {
             held !== id && box !== undefined && overlap(box, other),
         ),
       ).toEqual([]);
+      expect(
+        box === undefined ||
+          crosses(
+            [
+              { x: 300, y: 200 },
+              { x: 300, y: 700 },
+            ],
+            box,
+          ),
+      ).toBe(false);
     }
     expect(drawingChecks(model).crossed).toEqual([]);
+  });
+
+  it('is outside the boundary the element is in the middle of, however large', () => {
+    const inside = modelWith({
+      elements: [
+        {
+          ...boxAt('zone', 0, 0),
+          kind: 'trust-boundary',
+          shape: {
+            kind: 'box',
+            position: { x: 0, y: 0 },
+            size: { width: 2400, height: 2000 },
+          },
+        },
+        boxAt('api', 1140, 960),
+      ],
+    });
+    const model = Result.getOrThrow(
+      applyBatch(inside, [adding('cache', 'api'), adding('log', 'zone')]),
+    ).model;
+    const boxes = boxesIn(model);
+    const zone = boxes.get('zone');
+    for (const id of ['cache', 'log']) {
+      const box = boxes.get(id);
+      expect(
+        zone !== undefined && box !== undefined && overlap(zone, box),
+      ).toBe(false);
+      expect(box).toBeDefined();
+    }
   });
 
   it('runs a flow between the two straight, where there is room in line', () => {
@@ -97,6 +136,43 @@ describe('a place beside an element', () => {
       ).toContain(`"${beside}"`);
     },
   );
+});
+
+const refusal = (edit: EditInput): string => {
+  const refused = applyBatch(drawing, [edit]);
+  return Result.isFailure(refused)
+    ? describeEditRefusal(refused.failure.failure)
+    : '';
+};
+
+const place = (element: string): EditInput => ({
+  op: 'place_element',
+  element,
+  diagram: 'd',
+});
+
+describe('a refusal of a drawing op', () => {
+  it('says an element is unknown, or already drawn, before it asks for a placement', () => {
+    expect(refusal(place('nowhere'))).not.toContain('placement');
+    expect(refusal(place('nowhere'))).toContain('"nowhere"');
+    expect(refusal(place('api'))).toContain('already');
+  });
+
+  it('says an element is unknown before it says it has no box', () => {
+    expect(
+      refusal({
+        op: 'move_element',
+        element: 'nowhere',
+        position: { x: 0, y: 0 },
+      }),
+    ).toBe(
+      refusal({
+        op: 'move_element',
+        element: 'nowhere',
+        offset: { x: 0, y: 0 },
+      }),
+    );
+  });
 });
 
 describe('move_element to a position', () => {

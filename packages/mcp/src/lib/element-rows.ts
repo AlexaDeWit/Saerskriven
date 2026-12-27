@@ -308,7 +308,11 @@ function headingFacts(row: ElementDetail | ElementRow): readonly string[] {
     row.kind,
     ...(isDetail(row) || row.kind !== 'flow' ? [] : flowText(row)),
     ...(row.diagram === undefined ? [] : [`diagram ${row.diagram}`]),
-    ...(others.length === 0 ? [] : [`also on ${others.join(' and ')}`]),
+    ...(others.length === 0
+      ? []
+      : [
+          `${row.diagram === undefined ? 'on' : 'also on'} ${others.join(' and ')}`,
+        ]),
     `threats ${String(row.threats)}`,
     ...(row.accent === undefined ? [] : [`accent ${row.accent}`]),
     ...(row.outOfScope === true ? ['out of scope'] : []),

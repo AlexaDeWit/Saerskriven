@@ -421,6 +421,12 @@ describe('the row of an element on more than one diagram', () => {
     expect(
       lines.find((line) => line.startsWith('  card-vault ')),
     ).not.toContain('also on');
+    const within = renderElementSearch(
+      rows({ response_format: 'concise', diagram: 'overview' }),
+    );
+    expect(within.find((line) => line.startsWith('  payments-api '))).toContain(
+      'process, on overview and payments,',
+    );
   });
 
   it('joins the other diagrams apart from the facts around them', () => {

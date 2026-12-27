@@ -27,6 +27,7 @@ import {
   type DrawnElement,
   type ElementId,
   type ElementProperties,
+  type OperationFailure,
   type Placement,
   type Point,
 } from '@saerskriven/model';
@@ -68,7 +69,7 @@ const nodeGeometrySchema = z.union([
 
 const placedDefaults = creationDefaults.extend({
   placement: nodeGeometrySchema.describe(
-    'A position and size, `{beside}` for the nearest clear place beside an element its diagram draws as a box, or "auto" for the next clear one; both keep outside every box boundary.',
+    'A position and size, `{beside}` for the nearest clear place beside an element drawn as a box, or "auto" for the next clear one, both outside every box boundary.',
   ),
 });
 
@@ -201,19 +202,15 @@ export function placementFor(
   edit: z.infer<typeof placementEditSchema>,
   place: AutoPlace,
   boundary: boolean,
-  elsewhere: Placement | undefined,
-): Result.Result<Placement, EditFailure> {
+  elsewhere: () => Result.Result<Placement, OperationFailure | EditFailure>,
+): Result.Result<Placement, OperationFailure | EditFailure> {
   const held = { element: edit.element, ...accentField(edit) };
   const { placement } = edit;
   if (placement === undefined) {
-    return elsewhere === undefined
-      ? Result.fail(
-          EditFailure.RefusedChange({
-            reason:
-              'no other diagram draws the element, so there is no drawing to copy: give a `placement`',
-          }),
-        )
-      : Result.succeed({ ...elsewhere, ...accentField(edit) });
+    return Result.map(elsewhere(), (copied) => ({
+      ...copied,
+      ...accentField(edit),
+    }));
   }
   if (placement === 'auto' && boundary) {
     return Result.map(boxAbove(place), (shape) => ({ ...held, shape }));

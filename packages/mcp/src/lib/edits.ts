@@ -57,6 +57,7 @@ import {
   type ParseIssue,
   type RecordReference,
   type Threat,
+  type Placement,
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
@@ -529,7 +530,7 @@ function edited(
           model.elements.some(
             ({ id, kind }) => id === edit.element && kind === 'trust-boundary',
           ),
-          placementAsElsewhere(model, edit.diagram, edit.element),
+          () => copiedPlacement(model, edit),
         ),
         (placement): Result.Result<Model, OperationFailure> =>
           placeElement(model, edit.diagram, placement),
@@ -663,6 +664,35 @@ function onItsDiagram(
       );
 }
 
+function copiedPlacement(
+  model: Model,
+  { diagram, element }: { diagram: DiagramId; element: ElementId },
+): Result.Result<Placement, OperationFailure | EditFailure> {
+  if (!model.elements.some(({ id }) => id === element)) {
+    return Result.fail(OperationFailure.UnknownElement({ elementId: element }));
+  }
+  const drawn = model.diagrams
+    .find(({ id }) => id === diagram)
+    ?.placements.some((placement) => placement.element === element);
+  if (drawn === true) {
+    return Result.fail(
+      OperationFailure.ElementAlreadyOnDiagram({
+        elementId: element,
+        diagramId: diagram,
+      }),
+    );
+  }
+  const placement = placementAsElsewhere(model, diagram, element);
+  return placement === undefined
+    ? Result.fail(
+        EditFailure.RefusedChange({
+          reason:
+            'no other diagram draws the element, so there is no drawing to copy: give a `placement`',
+        }),
+      )
+    : Result.succeed(placement);
+}
+
 function movedElement(
   model: Model,
   diagramId: DiagramId,
@@ -684,8 +714,12 @@ function movedElement(
     .filter(({ id }) => id === element)
     .flatMap(boxesOf);
   return box === undefined
-    ? Result.fail(
-        OperationFailure.NotBoxElement({ elementId: element, diagramId }),
+    ? Result.flatMap(
+        moveElement(model, diagramId, element, { x: 0, y: 0 }),
+        (): Result.Result<Model, OperationFailure> =>
+          Result.fail(
+            OperationFailure.NotBoxElement({ elementId: element, diagramId }),
+          ),
       )
     : moveElement(model, diagramId, element, {
         x: position.x - box.position.x,

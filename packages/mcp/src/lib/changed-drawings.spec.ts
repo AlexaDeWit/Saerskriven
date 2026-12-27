@@ -53,6 +53,26 @@ describe('the drawings a batch changed', () => {
     expect(others).toEqual([]);
   });
 
+  it('names five problems and says how many more there are and where', () => {
+    const [drawn] = drawingsAfter(
+      ['one', 'two', 'three', 'four'].map((id) => ({
+        op: 'put' as const,
+        record: 'element' as const,
+        id: `store-${id}`,
+        kind: 'store' as const,
+        name: id,
+        diagram: 'diagram-empty',
+        placement: {
+          position: { x: 0, y: 0 },
+          size: { width: 120, height: 60 },
+        },
+      })),
+    );
+    expect(drawn?.problems).toBe(6);
+    expect(drawn?.first).toHaveLength(6);
+    expect(drawn?.first?.at(-1)).toContain('and 1 more');
+  });
+
   it('names a diagram an element was first drawn on', () => {
     expect(
       drawingsAfter([

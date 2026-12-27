@@ -303,18 +303,22 @@ describe('a route between two elements', () => {
     ['a request and its reply', 'el-b', 'el-a'],
     ['two flows the same way', 'el-a', 'el-b'],
   ])('runs %s side by side without crossing', (_name, source, target) => {
-    const size = { width: 160, height: 80 };
-    const steps = [-450, -300, -150, 0, 150, 300, 450];
+    const size = { width: 180, height: 80 };
+    const pairs = kinds.flatMap((one) =>
+      kinds.map((other) => [one, other] as const),
+    );
+    const steps = [-450, -300, -225, -60, 0, 60, 225, 300, 450];
     const crossed = steps.flatMap((x) =>
-      steps
-        .filter((y) => Math.abs(x) > 200 || Math.abs(y) > 120)
-        .filter((y) => {
+      [-300, -180, -75, 0, 75, 180, 300]
+        .filter((y) => Math.abs(x) >= 280 || Math.abs(y) >= 180)
+        .flatMap((y) => pairs.map(([one, other]) => ({ y, one, other })))
+        .filter(({ y, one, other }) => {
           const layout = laid(
             routed(
               modelWith({
                 elements: [
-                  boxAt('el-a', 0, 0, 'process', size),
-                  boxAt('el-b', x, y, 'process', size),
+                  boxAt('el-a', 0, 0, one, size),
+                  boxAt('el-b', x, y, other, size),
                   flowFrom('el-other', source, target),
                   flowFrom('el-request', 'el-a', 'el-b'),
                 ],
@@ -326,7 +330,9 @@ describe('a route between two elements', () => {
             edgeOf(layout, 'el-other'),
           );
         })
-        .map((y) => `${String(x)}, ${String(y)}`),
+        .map(
+          ({ y, one, other }) => `${one} ${other} ${String(x)}, ${String(y)}`,
+        ),
     );
     expect(crossed).toEqual([]);
   });

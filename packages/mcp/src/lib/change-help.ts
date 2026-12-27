@@ -62,20 +62,20 @@ const accents = '`s1` to `s4` are strong accents, `l1` to `l4` light.';
 const rules: Record<HelpTopic, readonly string[]> = {
   element: [
     shortestId,
-    'The first line of `fields` is for every kind, and each line after it adds the fields of the kinds it names.',
-    'A new element takes `kind`, `name` (empty only for a flow or a text note), `diagram`, which draws it last, and, by its kind, `placement`, `shape`, or `source` and `target`. To draw without coordinates, end the batch with one lay_out_diagram, whose `contain` says what each boundary is to hold. For a new diagram, give `"auto"` for every `placement` and `shape`. To add to a drawing, put each part `{beside}` what it has a flow with, "auto" for one a new boundary will hold, and name the new parts in `elements`, which leaves the rest alone.',
+    'The first line of `fields` is for every kind, each other line for the kinds it names.',
+    'A new element takes `kind`, `name` (empty only for a flow or a text note), `diagram`, which draws it last, and, by kind, `placement`, `shape`, or `source` and `target`. To draw without coordinates, give every `placement` and `shape` `"auto"`, or `{beside}` what it has a flow with on a drawing you add to, and end the batch with one lay_out_diagram: `contain` says what each boundary holds, and `elements` naming the new parts leaves the rest alone.',
     'A flow end attaches only to an actor, process or store its diagram draws, never to the element at the other end; `away` draws an end on an element this diagram does not draw.',
     'A box boundary holds what is drawn wholly inside it, and a curve nothing; `containedElements`, `crossingFlows` and `trustBoundaryIds` add what the drawing does not show.',
-    'A held element takes any field its kind has but `placement`, `source` and `target`: move it with place_element, move_element, reconnect_flow or set_flow_end_position. Its kind and id never change. False, empty text and empty lists are recorded values.',
+    'A held element takes any field its kind has but `placement`, `source` and `target`: move it with place_element, move_element, reconnect_flow or set_flow_end_position. Its kind and id never change. False and empty values are recorded.',
     lists,
     '`accent` `none` clears it.',
     accents,
     elementRemoval,
-    'A Threat Dragon file refuses what it does not keep (an accent, a link, a tag, an element on two diagrams): convert it with saer_new `import` and change the copy.',
+    'A Threat Dragon file refuses what it does not keep (an accent, a link, a tag, an element on two diagrams): convert it with saer_new `import` first.',
   ],
   threat: [
     shortestId,
-    'A new threat takes `title`, `category`, `severity`, `status`, `description` and `elements`, the element ids it attaches to. The model numbers it; a number is never given and never changes. A held threat keeps every field left out.',
+    'A new threat takes `title`, `category`, `severity`, `status`, `description` and `elements`, the element ids it attaches to. The model numbers it, for good. A held threat keeps every field left out.',
     lists,
     culling,
   ],
@@ -92,6 +92,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
     culling,
   ],
   diagram: [
+    shortestId,
     'A new id adds an empty diagram, a held one is retitled. Only an empty diagram is removed: unplace_element what is also drawn elsewhere and remove the rest first.',
   ],
   metadata: [
@@ -99,9 +100,9 @@ const rules: Record<HelpTopic, readonly string[]> = {
   ],
   remove: ['Deletes the `record` with that `id`.', elementRemoval, culling],
   place_element: [
-    'Draws an element the model holds on one more diagram, last there. Without a `placement` it is drawn as on the first diagram that has it: place, size, shape, bends and accent. Refuses an element already there. An element on two diagrams takes a Saerskriven YAML file to version 3.',
-    'To move elements to another diagram, or split one, with their ids and threats: in one batch, place each there without a `placement`, flows after their ends, then unplace_element each that is to leave the first. lay_out_diagram closes the gaps.',
-    'A `placement` follows the kind: an actor, process, store or text note a `position` and `size`, or `"auto"` for the next clear place outside every box boundary; a trust boundary a `shape`, or `"auto"` for an empty box above the drawing; a flow a `source`, a `target` and optional `waypoints`, each end `{}` or a pinned `side` where its element is on that diagram, and otherwise the `position` it is drawn at. Which elements a flow joins never differs between diagrams.',
+    'Draws an element the model holds on one more diagram, last there, as the first diagram that has it does, or as `placement` says. Refuses an element already there. On two, a Saerskriven YAML file becomes version 3.',
+    'To move elements to another diagram, or split one, in one batch: place each there without a `placement`, flows after their ends, unplace_element each leaving the first, and close the gaps with lay_out_diagram.',
+    'A `placement` follows the kind: an actor, process, store or text note a `position` and `size`, `{beside}` or `"auto"`; a trust boundary a `shape`, `{beside}` or `"auto"`; a flow a `source`, a `target` and optional `waypoints`, each end `{}` or a pinned `side` where its element is on that diagram, and otherwise the `position` it is drawn at.',
     byIdOrTitle,
     accents,
   ],
@@ -149,8 +150,8 @@ const rules: Record<HelpTopic, readonly string[]> = {
     byIdOrTitle,
   ],
   lay_out_diagram: [
-    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each box boundary to fit, then routes the flows as route_flows does. A boundary named moves with all it holds, and a curve stays, its two sides laid out apart. Laying out again changes nothing.',
-    'With `elements`, only the flows this moves, blocks or pushes aside are routed and all else stays as drawn, which is how to add parts to a drawing somebody arranged.',
+    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each box boundary to fit, then routes the flows as route_flows does. A boundary named moves with all it holds, and a curve stays. Laying out again changes nothing.',
+    'With `elements`, all else stays as drawn but the flows this moves, blocks or pushes aside.',
     '`contain` says which elements each box boundary is to hold: the layout draws them inside it, out of any boundary that does not hold that one, and nothing it does not name moves into or out of a boundary. It changes the drawing alone, never `containedElements`.',
     byIdOrTitle,
   ],

@@ -90,7 +90,9 @@ pinned to a side, ends that share a side are given the places the spread draws
 them at, in the order their routes leave, and the first bend stands straight
 out from the end, so the spread keeps it there. Routes sharing a corridor are
 then moved apart as far as the boxes beside it allow
-([`corridor-spread.ts`](src/lib/corridor-spread.ts)). The router lays the
+([`corridor-spread.ts`](src/lib/corridor-spread.ts)). Two flows between the same
+sides of the same two elements that still cross trade corridors, or turn a
+little apart ([`twin-routes.ts`](src/lib/twin-routes.ts)). The router lays the
 result out again, without placing labels, and routes again, up to four more
 times, from any end the spread drew elsewhere, which only an end sharing a side
 with a flow it did not route can be. It depends on the diagram alone, not on

@@ -21,7 +21,9 @@ export const changedDrawingSchema = z.object({
   first: z
     .array(z.string())
     .optional()
-    .describe(`The first ${String(listedProblems)} of them, where it has any.`),
+    .describe(
+      `The first ${String(listedProblems)} of them, where it has any, and where to read any more.`,
+    ),
 });
 
 /** One diagram a batch redrew. */
@@ -58,9 +60,21 @@ export function changedDrawings(
     return {
       diagram: id,
       problems: on.length,
-      ...(on.length === 0 ? {} : { first: on.slice(0, listedProblems) }),
+      ...(on.length === 0 ? {} : { first: firstOf(on) }),
     };
   });
+}
+
+function firstOf(problems: readonly string[]): string[] {
+  const more = problems.length - listedProblems;
+  return [
+    ...problems.slice(0, listedProblems),
+    ...(more > 0
+      ? [
+          `and ${String(more)} more, which saer_report \`coverage\` with section \`drawing\` lists`,
+        ]
+      : []),
+  ];
 }
 
 function shownOn(diagram: Diagram, model: Model): string {

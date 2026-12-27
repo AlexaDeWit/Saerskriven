@@ -273,7 +273,7 @@ its `protocol` and `isEncrypted` where the file records them, and the ids of the
 trust boundaries it crosses there (`crosses`), worked out as `saer_overview`'s
 outline does. An element on more than one diagram is one match, drawn as the
 first diagram the search covers draws it, and its text line names the others, as
-in `diagram overview, also on payments`. Pass `diagram` for its accent and
+in `diagram overview, also on payments`, or `on overview and payments` where the search covers one diagram. Pass `diagram` for its accent and
 geometry on another. A flow left unlabelled keeps its stored `name` and adds
 `namedFromEnds`, which names it from its ends: `Flow from Shopper to Web shop`,
 `Flow between Shopper and Web shop` for a flow that runs both ways, `a free
@@ -592,12 +592,13 @@ the file held before the batch that the batch culled, and leave out what a
 under `newThreats`, each by its id and the number the model gave it. A batch
 that redrew a diagram names it under `drawings` with how many drawing problems
 it has now and the first five of them in words, such as `flows "push" and "pull"
-cross`. The `coverage` report lists them all with section `drawing`. A diagram
-counts as redrawn where an element, a line, a label or a text on it moved,
-changed or went, or where a box boundary lists other elements of it under
-`containedElements`. A threat can do this: its badge widens a flow's label, and
-a badge on an element, like the frame of an out-of-scope note, can push a label
-aside. An accent, a mark or a badge that moves nothing does not count.
+cross`, with a last line saying how many more the `coverage` report lists with
+section `drawing`. A diagram counts as redrawn where an element, a line, a label
+or a text on it moved, changed or went, or where a box boundary lists other
+elements of it under `containedElements`. A threat can do this: its badge widens
+a flow's label, and a badge on an element, like the frame of an out-of-scope
+note, can push a label aside. An accent, a mark or a badge that moves nothing
+does not count.
 
 A reference may name an element or a threat that a later change of the same
 batch adds (a flow's end is not such a reference: it attaches only to an
@@ -1101,12 +1102,12 @@ layout and routes, so running it again changes nothing.
 Left without `elements`, it routes every flow afterwards, which replaces bends
 the moves left pointing at old places. With `elements`, it routes only the flows
 that concern what it moved: those with an end on a moved element, those a moved
-box stands in the way of, those on a named element that do not run at right
-angles yet, and those that share a side with one of these and would be pushed
-along it. Every other flow keeps its sides and bends, and every element it does
-not name its place, so this is how to add parts to a drawing somebody arranged:
-put each new part `beside` what it has a flow with, and name the new parts in
-`elements`.
+or named box stands in the way of, those on a named element that do not run at
+right angles yet or run through a box, and those that share a side with one of
+these and would be pushed along it or let back. Every other flow keeps its sides
+and bends, and every element it does not name its place, so this is how to add
+parts to a drawing somebody arranged: put each new part `beside` what it has a
+flow with, and name the new parts in `elements`.
 
 `contain` lists what box boundaries are to hold, each entry a `boundary` and the
 `elements` to draw inside it, a box boundary with everything it holds among
