@@ -108,7 +108,9 @@ const detailContext = {
     .optional()
     .describe('Left out where it is empty, as `reasonOutOfScope` is.'),
   reasonOutOfScope: acceptedTextSchema.optional(),
-  crosses: crossesSchema,
+  crosses: crossesSchema.describe(
+    'On a row of a search, the trust boundaries a flow crosses on the diagrams it covers, where it crosses any. A read of one flow names them under `links` instead.',
+  ),
 };
 
 /**
