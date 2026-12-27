@@ -10,15 +10,22 @@ import {
   type UnknownElementFailure,
 } from './diagram-edits.js';
 import { storedPoint, storedSize, type Decimals } from './decimals.js';
-import { diagramsOf, drawnElement, placementOf } from './drawing.js';
+import {
+  diagramsOf,
+  drawnElement,
+  drawnElementOn,
+  placementOf,
+  placementOn,
+} from './drawing.js';
 import type { DrawnElement } from './drawn-elements.js';
-import { samePoint, storedElement } from './element-geometry.js';
+import { anchorPoint, samePoint, storedElement } from './element-geometry.js';
+import type { FlowEndpoint } from './elements.js';
 import type { Point, Size } from './geometry.js';
 import type { DiagramId, ElementId } from './ids.js';
 import { OperationFailure } from './operation-failures.js';
 import type { Model } from './parse.js';
 import { withPlacedEnds } from './placed-ends.js';
-import type { Placement } from './placements.js';
+import type { PlacedFlowEnd, Placement } from './placements.js';
 import { elementIdsIn } from './references.js';
 
 /** The failures {@link placeElement} can produce. */
@@ -106,6 +113,54 @@ export function placeElement(
       },
     ),
   );
+}
+
+/**
+ * The placement that draws the element `elementId` names on the diagram
+ * `diagramId` names as the first other diagram placing it does, its accent
+ * included, for {@link placeElement} to add. A flow end attached to an element
+ * `diagramId` places attaches to it there, pinned to the side it had, and an
+ * end attached to one it does not place is drawn where the other diagram drew
+ * it, at its element's anchor. Undefined where no other diagram places the
+ * element, or the model does not hold it.
+ */
+export function placementAsElsewhere(
+  model: Model,
+  diagramId: DiagramId,
+  elementId: ElementId,
+): Placement | undefined {
+  const from = diagramsOf(model, elementId).find(({ id }) => id !== diagramId);
+  const placement =
+    from === undefined ? undefined : placementOn(from, elementId);
+  const flow = model.elements.find(({ id }) => id === elementId);
+  if (
+    from === undefined ||
+    placement === undefined ||
+    flow?.kind !== 'flow' ||
+    !('waypoints' in placement)
+  ) {
+    return placement;
+  }
+  const placed = new Set<string>(
+    model.diagrams
+      .find(({ id }) => id === diagramId)
+      ?.placements.map(({ element }) => element),
+  );
+  const drawn = (end: FlowEndpoint, held: PlacedFlowEnd): PlacedFlowEnd => {
+    if (end.kind === 'attached' && placed.has(end.element)) {
+      return held.position === undefined ? held : {};
+    }
+    const other =
+      end.kind === 'attached' && held.position === undefined
+        ? drawnElementOn(model, from, end.element)
+        : undefined;
+    return other === undefined ? held : { position: anchorPoint(other) };
+  };
+  return {
+    ...placement,
+    source: drawn(flow.source, placement.source),
+    target: drawn(flow.target, placement.target),
+  };
 }
 
 /**
