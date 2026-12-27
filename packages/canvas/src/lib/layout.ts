@@ -159,10 +159,7 @@ export type LaidOutFlows = {
   readonly unplaced: readonly UnplacedEndpoint[];
 };
 
-/**
- * What every diagram of one model is laid out from, worked out once for the
- * model rather than again for each of its diagrams.
- */
+// What every diagram of a model is laid out from, worked out once for the model.
 const sharedBadges = memoizedByIdentity(badgesByElement);
 const sharedElements = memoizedByIdentity(elementsById);
 

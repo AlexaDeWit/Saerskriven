@@ -92,13 +92,14 @@ export function compare(
           differences: page.rows.map((difference) => ({
             register: difference.register,
             id: difference.id,
-            fields: difference.fields.map(
-              ({ field, first: inFile, second: inOther }) => ({
+            fields: difference.fields.map(({ field, ...held }) => {
+              const [inFile, inOther] = namedValues(
                 field,
-                inFile: namedValue(field, inFile),
-                inOther: namedValue(field, inOther),
-              }),
-            ),
+                held.first,
+                held.second,
+              );
+              return { field, inFile, inOther };
+            }),
           })),
           counts: page.counts,
         }),
@@ -163,8 +164,9 @@ export function comparisonLines(
       ...difference.fields.flatMap(
         ({ field, first: inFirst, second: inSecond }) => [
           `  ${field}`,
-          `    ${named[0]}: ${valueText(namedValue(field, inFirst))}`,
-          `    ${named[1]}: ${valueText(namedValue(field, inSecond))}`,
+          ...namedValues(field, inFirst, inSecond).map(
+            (value, at) => `    ${named[at] ?? ''}: ${valueText(value)}`,
+          ),
         ],
       ),
     ]),
@@ -181,11 +183,26 @@ function summaryLine(shared: number, differing: number): string {
     : `The two files share ${records}, and ${String(differing)} of them differ.`;
 }
 
-/** A field's value as every other result writes it: a category by its name. */
-function namedValue(field: ComparedField, value: unknown): unknown {
-  const category =
-    field === 'category' ? threatCategorySchema.safeParse(value) : undefined;
-  return category?.success === true ? categoryName(category.data) : value;
+/**
+ * The two values of a field as every other result writes them, a category by
+ * its name. A custom methodology can share its name with a known one, and two
+ * categories that would read the same stay as the models hold them.
+ */
+function namedValues(
+  field: ComparedField,
+  first: unknown,
+  second: unknown,
+): readonly [unknown, unknown] {
+  if (field !== 'category') {
+    return [first, second];
+  }
+  const one = threatCategorySchema.safeParse(first);
+  const other = threatCategorySchema.safeParse(second);
+  if (!one.success || !other.success) {
+    return [first, second];
+  }
+  const names = [categoryName(one.data), categoryName(other.data)] as const;
+  return names[0] === names[1] ? [first, second] : names;
 }
 
 function valueText(value: unknown): string {

@@ -477,7 +477,8 @@ describe('several elements in one change', () => {
       { element: ['customer', 'web-app'], placement: 'auto' },
       'One placement does not fit a list of elements',
     ],
-    ['an empty list', { element: [] }, 'element'],
+    ['an empty list', { element: [] }, 'element: Too small'],
+    ['no element', {}, 'Expected an element id, or a list'],
   ])('refuses %s', (_name, fields, said) => {
     expect(
       refusal([{ op: 'place_element', diagram: 'payments', ...fields }]).join(

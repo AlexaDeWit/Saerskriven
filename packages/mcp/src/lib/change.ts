@@ -246,10 +246,10 @@ const removeSchema = z.object({
   id: z.string().min(1),
 });
 
-const oneOrSeveral = z.union([
-  elementIdSchema,
-  z.array(elementIdSchema).min(1),
-]);
+const oneOrSeveral = z.union(
+  [elementIdSchema, z.array(elementIdSchema).min(1)],
+  { error: 'Expected an element id, or a list of one or more.' },
+);
 
 const placeSchema = placementEditSchema
   .extend({ op: z.literal('place_element'), element: oneOrSeveral })

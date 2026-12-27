@@ -1,5 +1,5 @@
 import { saerskrivenYamlCodec } from '@saerskriven/formats';
-import { compareModels, type Model } from '@saerskriven/model';
+import { compareModels, type Model, type Threat } from '@saerskriven/model';
 import { Result } from 'effect';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,6 +18,14 @@ const renamedStore = {
     element.id === 'element-db' ? { ...element, name: 'Ledger' } : element,
   ),
 };
+
+const categorized = (category: Threat['category']): Model => ({
+  ...editableModel,
+  threats: editableModel.threats.map((threat) => ({
+    ...threat,
+    category,
+  })),
+});
 
 /** A root holding `first` as `first.yaml` and `second` as `second.yaml`. */
 function pairTree(
@@ -74,17 +82,11 @@ describe('what the compare report of saer_report gives', () => {
   });
 
   it('names a category as a change takes it, in the rows and in the text', () => {
-    const recategorized: Model = {
-      ...editableModel,
-      threats: editableModel.threats.map((threat) => ({
-        ...threat,
-        category: {
-          methodology: 'custom',
-          methodologyName: 'House list',
-          category: 'process gap',
-        },
-      })),
-    };
+    const recategorized = categorized({
+      methodology: 'custom',
+      methodologyName: 'House list',
+      category: 'process gap',
+    });
     const result = answerOf(
       compare(pairTree(recategorized), { other: 'second.yaml' }),
     );
@@ -109,6 +111,23 @@ describe('what the compare report of saer_report gives', () => {
         compareModels(editableModel, recategorized),
       ),
     ).toEqual(expect.arrayContaining(lines));
+  });
+
+  it('keeps two categories that would read the same as the files hold them', () => {
+    const known = { methodology: 'STRIDE', category: 'spoofing' } as const;
+    const custom = {
+      methodology: 'custom',
+      methodologyName: 'STRIDE',
+      category: 'spoofing',
+    } as const;
+    const result = answerOf(
+      compare(pairTree(categorized(custom), categorized(known)), {
+        other: 'second.yaml',
+      }),
+    );
+    expect(result.differences[0]?.fields).toEqual([
+      { field: 'category', inFile: known, inOther: custom },
+    ]);
   });
 
   it('refuses a file in another format and asks for a conversion', () => {
