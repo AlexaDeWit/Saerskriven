@@ -3,6 +3,8 @@ import {
   compareModels,
   comparedFieldNames,
   comparedRegisters,
+  threatCategorySchema,
+  type ComparedField,
   type ModelComparison,
 } from '@saerskriven/model';
 import { Result } from 'effect';
@@ -15,6 +17,7 @@ import {
   readOnLines,
   searchCountsSchema,
 } from './search.js';
+import { categoryName } from './threat-rows.js';
 import type { ModelWorkspace } from './workspace.js';
 
 export const compareArgumentsSchema = z.object({
@@ -92,8 +95,8 @@ export function compare(
             fields: difference.fields.map(
               ({ field, first: inFile, second: inOther }) => ({
                 field,
-                inFile,
-                inOther,
+                inFile: namedValue(field, inFile),
+                inOther: namedValue(field, inOther),
               }),
             ),
           })),
@@ -160,8 +163,8 @@ export function comparisonLines(
       ...difference.fields.flatMap(
         ({ field, first: inFirst, second: inSecond }) => [
           `  ${field}`,
-          `    ${named[0]}: ${valueText(inFirst)}`,
-          `    ${named[1]}: ${valueText(inSecond)}`,
+          `    ${named[0]}: ${valueText(namedValue(field, inFirst))}`,
+          `    ${named[1]}: ${valueText(namedValue(field, inSecond))}`,
         ],
       ),
     ]),
@@ -176,6 +179,13 @@ function summaryLine(shared: number, differing: number): string {
   return differing === 0
     ? `The two files share ${records}, and agree on each.`
     : `The two files share ${records}, and ${String(differing)} of them differ.`;
+}
+
+/** A field's value as every other result writes it: a category by its name. */
+function namedValue(field: ComparedField, value: unknown): unknown {
+  const category =
+    field === 'category' ? threatCategorySchema.safeParse(value) : undefined;
+  return category?.success === true ? categoryName(category.data) : value;
 }
 
 function valueText(value: unknown): string {
