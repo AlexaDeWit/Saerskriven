@@ -248,19 +248,25 @@ describe('the concise row of a flow', () => {
     expect(labelled).not.toHaveProperty('bidirectional');
   });
 
-  it('names the trust boundaries the flow crosses, and only on a flow that crosses one', () => {
-    const own = answerOf(
-      searchElements(largeModelWorkspace(1), {
-        kind: 'flow',
-        response_format: 'concise',
-      }),
-    ).elements;
-    const crossesOf = (id: string) => own.find((row) => row.id === `${id}-s0`);
-    expect(crossesOf('fl-tool-call')).toHaveProperty('crosses', [
-      'tb-untrusted-s0',
-    ]);
-    expect(crossesOf('fl-mcp-core')).not.toHaveProperty('crosses');
-  });
+  it.each(['concise', 'detailed'] as const)(
+    'names the trust boundaries the flow crosses in a %s read, and only on a flow that crosses one',
+    (format) => {
+      const own = answerOf(
+        searchElements(largeModelWorkspace(1), {
+          kind: 'flow',
+          response_format: format,
+        }),
+      );
+      const rowOf = (id: string) =>
+        own.elements.find((row) => row.id === `${id}-s0`);
+      const boundary = 'tb-untrusted-s0';
+      expect(rowOf('fl-tool-call')).toHaveProperty('crosses', [boundary]);
+      expect(rowOf('fl-mcp-core')).not.toHaveProperty('crosses');
+      expect(renderElementSearch(own).join('\n')).toMatch(
+        new RegExp(`crosses:? ${boundary}`),
+      );
+    },
+  );
 
   it('says where the flow runs both ways', () => {
     const [row] = answerOf(

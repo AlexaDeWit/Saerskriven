@@ -61,6 +61,13 @@ const outOfScopeSchema = z
   .optional()
   .describe('Given where the element is out of scope.');
 
+const crossesSchema = z
+  .array(elementIdSchema)
+  .optional()
+  .describe(
+    'The trust boundaries a flow crosses on the diagrams the read covers, where it crosses any.',
+  );
+
 /**
  * A concise identity, scope, accent, tags, threat count and link count for an
  * element, and for a flow what it joins and how the data on it is protected.
@@ -82,12 +89,7 @@ export const elementRowSchema = elementContextSchema.extend({
     .describe('Given where a flow runs both ways.'),
   protocol: acceptedTextSchema.optional(),
   isEncrypted: z.boolean().optional(),
-  crosses: z
-    .array(elementIdSchema)
-    .optional()
-    .describe(
-      'The trust boundaries a flow crosses on the diagrams the read covers, where it crosses any.',
-    ),
+  crosses: crossesSchema,
   accent: accentSchema
     .optional()
     .describe(
@@ -106,11 +108,13 @@ const detailContext = {
     .optional()
     .describe('Left out where it is empty, as `reasonOutOfScope` is.'),
   reasonOutOfScope: acceptedTextSchema.optional(),
+  crosses: crossesSchema,
 };
 
 /**
  * Detailed reads carry the complete model variant, including future model
- * fields, less a scope, a description or a reason with nothing to say.
+ * fields, less a scope, a description or a reason with nothing to say. A
+ * search adds what a flow `crosses`.
  */
 export const elementDetailSchema = z.discriminatedUnion('kind', [
   firstElementSchema.extend(detailContext),
@@ -229,6 +233,15 @@ export function elementDetail(
   };
 }
 
+/** The trust boundaries a flow crosses, as a field to spread into a row, which any other element has none of. */
+export function crossesField({
+  element,
+  crosses,
+}: ElementOnDiagram): Pick<ElementRow, 'crosses'> {
+  const crossed = element.kind === 'flow' ? crosses(element.id) : [];
+  return crossed.length === 0 ? {} : { crosses: [...crossed] };
+}
+
 function drawnOn({
   diagram,
   oneDiagram,
@@ -240,25 +253,24 @@ function drawnOn({
   };
 }
 
-function flowFacts({
-  element,
-  crosses,
-}: ElementOnDiagram): Pick<
+function flowFacts(
+  placed: ElementOnDiagram,
+): Pick<
   ElementRow,
   'source' | 'target' | 'bidirectional' | 'protocol' | 'isEncrypted' | 'crosses'
 > {
+  const { element } = placed;
   if (element.kind !== 'flow') {
     return {};
   }
   const { source, target, bidirectional, protocol, isEncrypted } = element;
-  const crossed = crosses(element.id);
   return {
     ...(source.kind === 'free' ? {} : { source: source.element }),
     ...(target.kind === 'free' ? {} : { target: target.element }),
     ...(bidirectional ? { bidirectional } : {}),
     ...(protocol === undefined ? {} : { protocol }),
     ...(isEncrypted === undefined ? {} : { isEncrypted }),
-    ...(crossed.length === 0 ? {} : { crosses: [...crossed] }),
+    ...crossesField(placed),
   };
 }
 
@@ -352,6 +364,9 @@ function detailLines(row: ElementDetail): readonly string[] {
       ? [`text: ${row.text}`]
       : []),
     ...geometryLines(row),
+    ...(row.crosses === undefined
+      ? []
+      : [`crosses: ${row.crosses.join(' and ')}`]),
     ...Object.entries(row)
       .filter(
         ([key, value]) => !formattedFields.has(key) && value !== undefined,

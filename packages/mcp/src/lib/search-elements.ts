@@ -10,6 +10,7 @@ import { Result } from 'effect';
 import { z } from 'zod';
 import { reachOfBoundary } from './boundary-reach.js';
 import {
+  crossesField,
   elementDetail,
   elementResultSchema,
   elementRow,
@@ -231,6 +232,6 @@ function rowOf(
   format: ResponseFormat,
 ): z.infer<typeof elementResultSchema> {
   return format === 'detailed'
-    ? elementDetail(placed, counts)
+    ? { ...elementDetail(placed, counts), ...crossesField(placed) }
     : elementRow(placed, counts);
 }
