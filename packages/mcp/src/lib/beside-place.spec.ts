@@ -125,6 +125,53 @@ describe('a place beside an element', () => {
     expect(boxesIn(model).size).toBe(4);
   });
 
+  it('is where place_element draws an element, or a boundary, on another diagram', () => {
+    const shared = modelWith({
+      diagrams: [
+        { id: 'first', title: 'First', elements: [boxAt('api', 0, 0)] },
+        {
+          id: 'second',
+          title: 'Second',
+          elements: [
+            boxAt('worker', 400, 400),
+            {
+              ...boxAt('zone', 0, 0),
+              kind: 'trust-boundary',
+              shape: {
+                kind: 'box',
+                position: { x: 340, y: 340 },
+                size: { width: 300, height: 220 },
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const { model } = Result.getOrThrow(
+      applyBatch(shared, [
+        {
+          op: 'place_element',
+          element: 'worker',
+          diagram: 'first',
+          placement: { beside: 'api' },
+        },
+        {
+          op: 'place_element',
+          element: 'zone',
+          diagram: 'first',
+          placement: { beside: 'api' },
+        },
+      ]),
+    );
+    const boxes = drawnElements(model, model.diagrams[0]).flatMap(boxesOf);
+    expect(boxes).toHaveLength(3);
+    expect(
+      boxes.some((box, at) =>
+        boxes.slice(at + 1).some((other) => overlap(box, other)),
+      ),
+    ).toBe(false);
+  });
+
   it.each(['edge', 'calls', 'nowhere'])(
     'is refused beside %s, which the diagram draws as no box, naming it',
     (beside) => {
