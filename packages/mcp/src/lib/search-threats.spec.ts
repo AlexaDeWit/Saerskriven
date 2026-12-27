@@ -48,7 +48,7 @@ describe('what saer_find finds among threats', () => {
   it('matches nothing rather than refusing an element id no element carries', () => {
     expect(
       search({ element: 'no-such-element', response_format: 'concise' }).counts,
-    ).toEqual({ matched: 0, offset: 0, returned: 0, truncated: false });
+    ).toEqual({ matched: 0 });
   });
 
   it('adds the description and the linked mitigations where detail is asked for', () => {
@@ -60,9 +60,9 @@ describe('what saer_find finds among threats', () => {
     expect(threat?.mitigations).toBeDefined();
   });
 
-  it('leaves the prose and the records out of a concise row, and carries its flags', () => {
+  it('leaves the prose and the records out of a concise row, and the flags where it raises none', () => {
     const [threat] = search({ response_format: 'concise' }).threats;
-    expect(threat?.flags).toEqual([]);
+    expect(threat).not.toHaveProperty('flags');
     expect(
       Object.keys(threat ?? {}).filter((key) =>
         ['description', 'mitigations', 'assumptions'].includes(key),
@@ -75,11 +75,11 @@ describe('what saer_find finds among threats', () => {
     expect({
       returned: found.threats.length,
       matched: found.counts.matched,
-      truncated: found.counts.truncated,
+      next: found.counts.nextOffset,
     }).toEqual({
       returned: searchLimits.detailed,
       matched: 24,
-      truncated: true,
+      next: searchLimits.detailed,
     });
   });
 
@@ -97,13 +97,13 @@ describe('a threat that applies to the model as a whole', () => {
   );
   const applying = found.threats.filter((row) => row.appliesToModel);
 
-  it('says so in its row, beside the elements it also attaches to, and every other row says it does not', () => {
+  it('says so in its row, beside the elements it also attaches to, and no other row speaks of it', () => {
     expect(applying.map((row) => [row.number, row.elements.length])).toEqual([
       [4, 2],
     ]);
-    expect(
-      found.threats.every((row) => typeof row.appliesToModel === 'boolean'),
-    ).toBe(true);
+    expect(found.threats.filter((row) => 'appliesToModel' in row)).toEqual(
+      applying,
+    );
   });
 
   it('says so in the text of its row and of no other', () => {
@@ -130,10 +130,7 @@ describe('the category and diagram a threat search keeps', () => {
   it('keeps only the category a call names, as a result names it', () => {
     expect(tampering.counts.matched).toBeGreaterThan(0);
     expect(tampering.threats.map((row) => row.category)).toEqual(
-      tampering.threats.map(() => ({
-        methodology: 'STRIDE',
-        category: 'tampering',
-      })),
+      tampering.threats.map(() => 'STRIDE/tampering'),
     );
   });
 
@@ -392,11 +389,11 @@ describe('a concise listing past its limit', () => {
     expect({
       returned: crowded.threats.length,
       matched: crowded.counts.matched,
-      truncated: crowded.counts.truncated,
+      next: crowded.counts.nextOffset,
     }).toEqual({
       returned: searchLimits.concise,
       matched: crowdedThreats,
-      truncated: true,
+      next: searchLimits.concise,
     });
   });
 

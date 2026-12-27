@@ -52,7 +52,7 @@ export const reportArgumentsSchema = z.object({
     .enum(coverageSections)
     .optional()
     .describe(
-      'coverage: one part: `unanalyzed` elements, threats `perElement`, or `drawing` problems.',
+      'coverage: one part: `unanalyzed` elements, `perElement` (the rows of saer_find elements), or `drawing` problems.',
     ),
   element: z
     .string()

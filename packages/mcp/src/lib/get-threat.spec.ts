@@ -80,7 +80,7 @@ describe('a threat whose assumption also applies to the model', () => {
       flags: read.flags,
       assumptions: read.assumptions.map(({ id }) => id),
     }).toEqual({
-      flags: [],
+      flags: undefined,
       assumptions: ['assumption-managed-db', 'assumption-reviewed'],
     });
   });

@@ -45,6 +45,7 @@ import { renderEdit, type EditResult } from './edit.js';
 import { getThreat } from './get-threat.js';
 import { referencingYaml } from './native-yaml.fixtures.js';
 import { describeOperationFailure } from './operation-failure.js';
+import { readNamed } from './reading.js';
 import { revisionOf } from './revision.js';
 import { searchThreats } from './search-threats.js';
 import { openWorkspace } from './workspace.js';
@@ -111,6 +112,9 @@ const revisionIn = (
   attempted: ReturnType<typeof attempt>,
   file: string,
 ): string => revisionOf(attempted.bytes(file));
+
+const modelIn = (attempted: ReturnType<typeof attempt>) =>
+  Result.getOrThrow(readNamed(attempted.workspace, modelFile)).model;
 
 const textOf = (
   outcome: Result.Result<EditResult, readonly string[]>,
@@ -387,6 +391,63 @@ describe('what an applied edit writes', () => {
     expect(
       textOf(applied).some((line) => line.startsWith('format version:')),
     ).toBe(false);
+  });
+
+  it('draws an element placed without a placement as the diagram that has it does', () => {
+    const attempted = attempt();
+    const applied = attempted.edit(
+      modelFile,
+      revisionIn(attempted, modelFile),
+      [
+        {
+          op: 'place_element',
+          element: 'element-db',
+          diagram: 'diagram-empty',
+        },
+      ],
+    );
+    expect(Result.isSuccess(applied)).toBe(true);
+    const drawings = modelIn(attempted).diagrams.flatMap(({ placements }) =>
+      placements.filter(({ element }) => element === 'element-db'),
+    );
+    expect(drawings).toHaveLength(2);
+    expect(drawings[1]).toEqual(drawings[0]);
+  });
+
+  it('says which number each new threat got, and says nothing where there is none', () => {
+    const attempted = attempt();
+    const created = attempted.edit(
+      modelFile,
+      revisionIn(attempted, modelFile),
+      [
+        {
+          op: 'put',
+          record: 'threat',
+          id: 'threat-new',
+          title: 'New',
+          category: 'STRIDE/spoofing',
+          severity: 'low',
+          status: 'open',
+          description: '',
+          elements: ['element-api'],
+        },
+      ],
+    );
+    const number = modelIn(attempted).threats.find(
+      ({ id }) => id === 'threat-new',
+    )?.number;
+    expect(Result.getOrUndefined(created)?.newThreats).toEqual([
+      { id: 'threat-new', number },
+    ]);
+    expect(textOf(created)).toContain(
+      `threat "threat-new" is number ${String(number)}`,
+    );
+    const renamed = attempted.edit(
+      modelFile,
+      revisionIn(attempted, modelFile),
+      [renaming],
+    );
+    expect(Result.getOrUndefined(renamed)).not.toHaveProperty('newThreats');
   });
 
   it('writes the file back as version 2 once unplace_element unshares its last shared element', () => {
@@ -1021,7 +1082,7 @@ describe('what a status edit does to the flags a search reads', () => {
           flags: ['mitigated-without-implemented-work'],
         },
       ],
-      [{ id: 'threat-tamper-order', status: 'mitigated', flags: [] }],
+      [{ id: 'threat-tamper-order', status: 'mitigated' }],
     ]);
   });
 
@@ -1042,7 +1103,7 @@ describe('what a status edit does to the flags a search reads', () => {
     );
     expect(Result.isSuccess(applied)).toBe(true);
     expect(flagsOf(attempted)).toEqual([
-      { id: 'threat-tamper-order', status: 'open', flags: [] },
+      { id: 'threat-tamper-order', status: 'open' },
     ]);
   });
 });

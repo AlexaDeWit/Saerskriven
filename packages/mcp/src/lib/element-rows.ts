@@ -25,6 +25,7 @@ import {
   type Size,
 } from '@saerskriven/model';
 import { z } from 'zod';
+import { boundaryReachAcross, boundaryReachRead } from './boundary-reach.js';
 import {
   linkCount,
   linkCountSchema,
@@ -35,9 +36,11 @@ import {
 } from './record-rows.js';
 
 const elementContextSchema = z.object({
-  diagram: diagramIdSchema.describe(
-    "The diagram the row draws the element from: the first diagram drawing it that the read covers: the first the element is on, or the first of the diagrams a search's `diagram` filter keeps. Its accent, and in a detailed row its geometry, are the ones it has there.",
-  ),
+  diagram: diagramIdSchema
+    .optional()
+    .describe(
+      "Given where the read covers more than one diagram. The diagram the row draws the element from: the first diagram drawing it that the read covers: the first the element is on, or the first of the diagrams a search's `diagram` filter keeps. Its accent, and in a detailed row its geometry, are the ones it has there.",
+    ),
   diagrams: z
     .array(diagramIdSchema)
     .min(2)
@@ -53,12 +56,38 @@ const elementContextSchema = z.object({
     ),
 });
 
-/** A concise identity, scope, accent, tags, threat count and link count for an element. */
+const outOfScopeSchema = z
+  .literal(true)
+  .optional()
+  .describe('Given where the element is out of scope.');
+
+/**
+ * A concise identity, scope, accent, tags, threat count and link count for an
+ * element, and for a flow what it joins and how the data on it is protected.
+ */
 export const elementRowSchema = elementContextSchema.extend({
   id: elementIdSchema,
   kind: elementKindSchema,
   name: acceptedTextSchema,
-  outOfScope: z.boolean(),
+  outOfScope: outOfScopeSchema,
+  source: elementIdSchema
+    .optional()
+    .describe('The element a flow starts at. Left out where that end is free.'),
+  target: elementIdSchema
+    .optional()
+    .describe('The element a flow ends at. Left out where that end is free.'),
+  bidirectional: z
+    .literal(true)
+    .optional()
+    .describe('Given where a flow runs both ways.'),
+  protocol: acceptedTextSchema.optional(),
+  isEncrypted: z.boolean().optional(),
+  crosses: z
+    .array(elementIdSchema)
+    .optional()
+    .describe(
+      'The trust boundaries a flow crosses on the diagrams the read covers, where it crosses any.',
+    ),
   accent: accentSchema
     .optional()
     .describe(
@@ -70,12 +99,22 @@ export const elementRowSchema = elementContextSchema.extend({
 
 const [firstElementSchema, ...otherElementSchemas] = drawnElementSchema.options;
 
-/** Detailed reads carry the complete model variant, including future model fields. */
+const detailContext = {
+  ...elementContextSchema.shape,
+  outOfScope: outOfScopeSchema,
+  description: acceptedTextSchema
+    .optional()
+    .describe('Left out where it is empty, as `reasonOutOfScope` is.'),
+  reasonOutOfScope: acceptedTextSchema.optional(),
+};
+
+/**
+ * Detailed reads carry the complete model variant, including future model
+ * fields, less a scope, a description or a reason with nothing to say.
+ */
 export const elementDetailSchema = z.discriminatedUnion('kind', [
-  firstElementSchema.extend(elementContextSchema.shape),
-  ...otherElementSchemas.map((variant) =>
-    variant.extend(elementContextSchema.shape),
-  ),
+  firstElementSchema.extend(detailContext),
+  ...otherElementSchemas.map((variant) => variant.extend(detailContext)),
 ]);
 
 /** A full element with its diagrams and threat count. */
@@ -94,14 +133,18 @@ export const elementResultSchema = z.union([
 export const flowEndSchema = z.enum(['source', 'target']);
 
 /**
- * One element as a diagram draws it, paired with that diagram, with every
- * diagram of the model it is on, and with every element of the model by id.
+ * One element as a diagram draws it, paired with that diagram, with whether
+ * the read covers that one alone, with every diagram of the model the element
+ * is on, with every element of the model by id, and with what says which trust
+ * boundaries a flow crosses, worked out once for a read and only when asked.
  */
 export type ElementOnDiagram = {
   readonly element: DrawnElement;
   readonly diagram: Diagram;
+  readonly oneDiagram: boolean;
   readonly diagrams: readonly DiagramId[];
   readonly elements: ReadonlyMap<ElementId, Element>;
+  readonly crosses: (flow: ElementId) => readonly ElementId[];
 };
 
 /**
@@ -113,26 +156,53 @@ export function elementsOnDiagrams(
   searched: readonly Diagram[],
 ): readonly ElementOnDiagram[] {
   const elements = elementsById(model.elements);
+  const crosses = crossedBy(model, searched);
   return firstDrawings(model, searched).map(({ drawn, diagram }) => ({
     element: drawn,
     diagram,
+    oneDiagram: searched.length === 1,
     diagrams: diagramsOf(model, drawn.id).map(({ id }) => id),
     elements,
+    crosses,
   }));
+}
+
+function crossedBy(
+  model: Model,
+  searched: readonly Diagram[],
+): (flow: ElementId) => readonly ElementId[] {
+  let held: ReadonlyMap<ElementId, readonly ElementId[]> | undefined;
+  return (flow) => {
+    if (held === undefined) {
+      const crossed = new Map<ElementId, ElementId[]>();
+      const reach =
+        searched.length < model.diagrams.length
+          ? boundaryReachAcross(model, searched)
+          : boundaryReachRead(model, searched, undefined);
+      for (const [boundary, { crosses }] of reach) {
+        for (const id of crosses) {
+          crossed.set(id, [...(crossed.get(id) ?? []), boundary]);
+        }
+      }
+      held = crossed;
+    }
+    return held.get(flow) ?? [];
+  };
 }
 
 /** The identifying fields of one element, and its count in `counts`. */
 export function elementRow(
-  { element, diagram, diagrams, elements }: ElementOnDiagram,
+  placed: ElementOnDiagram,
   counts: ReadonlyMap<string, number>,
 ): ElementRow {
+  const { element, elements } = placed;
   return {
     id: element.id,
-    diagram: diagram.id,
-    ...ifSeveral(diagrams),
+    ...drawnOn(placed),
     kind: element.kind,
     name: element.name,
-    outOfScope: element.outOfScope,
+    ...(element.outOfScope ? { outOfScope: true } : {}),
+    ...flowFacts(placed),
     ...accentField(element),
     threats: threatsOn(element, counts),
     ...namedFromEnds(element, elements),
@@ -143,25 +213,56 @@ export function elementRow(
 
 /** One element's whole record, geometry included, and its count in `counts`. */
 export function elementDetail(
-  { element, diagram, diagrams, elements }: ElementOnDiagram,
+  placed: ElementOnDiagram,
   counts: ReadonlyMap<string, number>,
 ): ElementDetail {
+  const { element, elements } = placed;
+  const { outOfScope, description, reasonOutOfScope, ...recorded } = element;
   return {
-    ...element,
-    diagram: diagram.id,
-    ...ifSeveral(diagrams),
+    ...recorded,
+    ...(outOfScope ? { outOfScope } : {}),
+    ...(description === '' ? {} : { description }),
+    ...(reasonOutOfScope === '' ? {} : { reasonOutOfScope }),
+    ...drawnOn(placed),
     threats: threatsOn(element, counts),
     ...namedFromEnds(element, elements),
   };
 }
 
-function ifSeveral(diagrams: readonly DiagramId[]): {
-  readonly diagrams?: DiagramId[];
-} {
-  return diagrams.length > 1 ? { diagrams: [...diagrams] } : {};
+function drawnOn({
+  diagram,
+  oneDiagram,
+  diagrams,
+}: ElementOnDiagram): Pick<ElementRow, 'diagram' | 'diagrams'> {
+  return {
+    ...(oneDiagram ? {} : { diagram: diagram.id }),
+    ...(diagrams.length > 1 ? { diagrams: [...diagrams] } : {}),
+  };
 }
 
-/** Text results retain explicit false, empty text and empty relationship lists. */
+function flowFacts({
+  element,
+  crosses,
+}: ElementOnDiagram): Pick<
+  ElementRow,
+  'source' | 'target' | 'bidirectional' | 'protocol' | 'isEncrypted' | 'crosses'
+> {
+  if (element.kind !== 'flow') {
+    return {};
+  }
+  const { source, target, bidirectional, protocol, isEncrypted } = element;
+  const crossed = crosses(element.id);
+  return {
+    ...(source.kind === 'free' ? {} : { source: source.element }),
+    ...(target.kind === 'free' ? {} : { target: target.element }),
+    ...(bidirectional ? { bidirectional } : {}),
+    ...(protocol === undefined ? {} : { protocol }),
+    ...(isEncrypted === undefined ? {} : { isEncrypted }),
+    ...(crossed.length === 0 ? {} : { crosses: [...crossed] }),
+  };
+}
+
+/** Text results retain a recorded fact that is false or empty, and empty relationship lists. */
 export function renderElement(
   row: ElementDetail | ElementRow,
 ): readonly string[] {
@@ -170,7 +271,7 @@ export function renderElement(
       `  ${row.id} (${headingFacts(row).join(', ')}): ${row.namedFromEnds ?? row.name}`,
     ),
     ...renderTags(row).map((line) => `    ${line}`),
-    ...('description' in row
+    ...(isDetail(row)
       ? [
           ...detailLines(row).map((line) => `    ${escapedForTerminal(line)}`),
           ...renderLinks(row).map((line) => `    ${line}`),
@@ -179,43 +280,67 @@ export function renderElement(
   ];
 }
 
+function isDetail(row: ElementDetail | ElementRow): row is ElementDetail {
+  return 'position' in row || 'shape' in row || 'waypoints' in row;
+}
+
+const statedFacts: ReadonlySet<string> = new Set([
+  'bidirectional',
+  'protocol',
+  'isEncrypted',
+]);
+
 const formattedFields = new Set<string>([
-  ...elementRowSchema.keyof().options,
+  ...elementRowSchema.keyof().options.filter((name) => !statedFacts.has(name)),
   'description',
   'reasonOutOfScope',
   'position',
   'size',
-  'source',
-  'target',
   'waypoints',
   'shape',
   'text',
   'links',
-  'tags',
 ]);
 
 function headingFacts(row: ElementDetail | ElementRow): readonly string[] {
   const others = (row.diagrams ?? []).filter((id) => id !== row.diagram);
   return [
     row.kind,
-    `diagram ${row.diagram}`,
+    ...(isDetail(row) || row.kind !== 'flow' ? [] : flowText(row)),
+    ...(row.diagram === undefined ? [] : [`diagram ${row.diagram}`]),
     ...(others.length === 0 ? [] : [`also on ${others.join(' and ')}`]),
     `threats ${String(row.threats)}`,
     ...(row.accent === undefined ? [] : [`accent ${row.accent}`]),
-    ...(row.outOfScope ? ['out of scope'] : []),
+    ...(row.outOfScope === true ? ['out of scope'] : []),
     ...('linkCount' in row && row.linkCount !== undefined
       ? [`links ${String(row.linkCount)}`]
       : []),
   ];
 }
 
+function flowText(row: ElementRow): readonly string[] {
+  const { source = 'a free point', target = 'a free point' } = row;
+  return [
+    row.bidirectional === true
+      ? `between ${source} and ${target}`
+      : `from ${source} to ${target}`,
+    ...(row.protocol === undefined ? [] : [`protocol ${row.protocol}`]),
+    ...(row.isEncrypted === undefined
+      ? []
+      : [row.isEncrypted ? 'encrypted' : 'not encrypted']),
+    ...(row.crosses === undefined
+      ? []
+      : [`crosses ${row.crosses.join(' and ')}`]),
+  ];
+}
+
 function detailLines(row: ElementDetail): readonly string[] {
   return [
-    ...(row.description.length === 0
+    ...(row.description === undefined
       ? []
       : [`description: ${row.description}`]),
-    ...(row.outOfScope || row.reasonOutOfScope.length > 0
-      ? [`reason out of scope: ${row.reasonOutOfScope}`]
+    ...(row.outOfScope === true || row.reasonOutOfScope !== undefined
+      ? [`reason out of scope: ${row.reasonOutOfScope ?? ''}`]
       : []),
     ...(row.kind === 'text' && row.text.length > 0
       ? [`text: ${row.text}`]

@@ -122,12 +122,7 @@ describe('the divergences the report lists', () => {
   it('lists every one, with counts that say so, where they fit', () => {
     const checked = answerOf(validate(workspace, {}));
     expect(checked.divergences).toEqual(all);
-    expect(checked.counts).toEqual({
-      matched: all.length,
-      offset: 0,
-      returned: all.length,
-      truncated: false,
-    });
+    expect(checked.counts).toEqual({ matched: all.length });
   });
 
   it('reads on from an offset, saying how much of the list it holds', () => {

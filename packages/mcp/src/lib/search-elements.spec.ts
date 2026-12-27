@@ -1,6 +1,8 @@
 import { saerskrivenYamlCodec } from '@saerskriven/formats';
 import {
   renameElement,
+  setElementProperties,
+  setFlowDirection,
   setAccent,
   threatCountByElement,
 } from '@saerskriven/model';
@@ -78,7 +80,7 @@ describe('what saer_find finds among elements', () => {
       kind: 'flow',
       response_format: 'concise',
     }).elements;
-    expect(flow).not.toHaveProperty('source');
+    expect(flow).not.toHaveProperty('waypoints');
   });
 
   it('matches a query without case against the name', () => {
@@ -98,11 +100,11 @@ describe('what saer_find finds among elements', () => {
     expect({
       returned: found.elements.length,
       matched: found.counts.matched,
-      truncated: found.counts.truncated,
+      next: found.counts.nextOffset,
     }).toEqual({
       returned: searchLimits.detailed,
       matched: 25,
-      truncated: true,
+      next: searchLimits.detailed,
     });
   });
 
@@ -221,6 +223,69 @@ describe('what a detailed element row carries per kind', () => {
   });
 });
 
+describe('the concise row of a flow', () => {
+  const protectedFlow = Result.getOrThrow(
+    setElementProperties(validModel, elementId('element-order-flow'), {
+      kind: 'flow',
+      protocol: 'HTTPS',
+      isEncrypted: false,
+    }),
+  );
+  const [labelled] = answerOf(
+    searchElements(
+      treeHolding(saerskrivenYamlCodec.write(protectedFlow).output),
+      { kind: 'flow', response_format: 'concise' },
+    ),
+  ).elements;
+
+  it('names the element at an attached end, leaves out a free one, and carries its protocol and encryption', () => {
+    expect(labelled).toMatchObject({
+      source: 'element-customer',
+      protocol: 'HTTPS',
+      isEncrypted: false,
+    });
+    expect(labelled).not.toHaveProperty('target');
+    expect(labelled).not.toHaveProperty('bidirectional');
+  });
+
+  it('names the trust boundaries the flow crosses, and only on a flow that crosses one', () => {
+    const own = answerOf(
+      searchElements(largeModelWorkspace(1), {
+        kind: 'flow',
+        response_format: 'concise',
+      }),
+    ).elements;
+    const crossesOf = (id: string) => own.find((row) => row.id === `${id}-s0`);
+    expect(crossesOf('fl-tool-call')).toHaveProperty('crosses', [
+      'tb-untrusted-s0',
+    ]);
+    expect(crossesOf('fl-mcp-core')).not.toHaveProperty('crosses');
+  });
+
+  it('says where the flow runs both ways', () => {
+    const [row] = answerOf(
+      searchElements(
+        treeHolding(
+          saerskrivenYamlCodec.write(
+            Result.getOrThrow(
+              setFlowDirection(
+                validModel,
+                elementId('element-order-flow'),
+                true,
+              ),
+            ),
+          ).output,
+        ),
+        { kind: 'flow', response_format: 'concise' },
+      ),
+    ).elements;
+    expect(row).toHaveProperty('bidirectional', true);
+    expect(row === undefined ? [] : renderElement(row)[0]).toContain(
+      'between element-customer and a free point',
+    );
+  });
+});
+
 describe('the row of a flow left unlabelled', () => {
   const unlabelled = treeHolding(
     saerskrivenYamlCodec.write(
@@ -242,7 +307,7 @@ describe('the row of a flow left unlabelled', () => {
         namedFromEnds: 'Flow from Customer to a free point',
       });
       expect(renderElementSearch(flows(format))).toContain(
-        '  element-order-flow (flow, diagram diagram-main, threats 1): Flow from Customer to a free point',
+        `  element-order-flow (flow, ${format === 'concise' ? 'from element-customer to a free point, crosses element-perimeter, ' : ''}threats 1): Flow from Customer to a free point`,
       );
     },
   );
@@ -365,7 +430,6 @@ describe('the row of an element on more than one diagram', () => {
       diagrams: ['first', 'second', 'third'].map(diagramId),
       kind: 'process',
       name: 'Relay',
-      outOfScope: false,
       threats: 0,
     });
     expect(line).toContain(
@@ -373,14 +437,14 @@ describe('the row of an element on more than one diagram', () => {
     );
   });
 
-  it('is drawn from the diagram a search keeps, with its geometry and accent there', () => {
+  it('is drawn from the diagram a search keeps, which it need not name, with its geometry and accent there', () => {
     const [row] = rows({
       element: elementId('payments-api'),
       diagram: 'payments',
       response_format: 'detailed',
     }).elements;
+    expect(row).not.toHaveProperty('diagram');
     expect(row).toMatchObject({
-      diagram: 'payments',
       diagrams: ['overview', 'payments'],
       position: { x: 240, y: 100 },
     });

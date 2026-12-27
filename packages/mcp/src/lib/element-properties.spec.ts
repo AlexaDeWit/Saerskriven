@@ -95,7 +95,12 @@ for (const { format, codec } of [
       'reads every $element.kind property through the advertised result schema',
       async ({ element, properties }) => {
         const found = await detail(element.id);
-        expect(found.row).toMatchObject(element);
+        expect({
+          outOfScope: false,
+          description: '',
+          reasonOutOfScope: '',
+          ...found.row,
+        }).toMatchObject(element);
         for (const [field, value] of Object.entries(properties).filter(
           ([key]) => key !== 'kind',
         )) {

@@ -291,14 +291,15 @@ function inspectionOf(
       ...divergences,
     },
   });
-  const none = pageAt(0, 0, 0);
   const divergences = budgetedPage(
     reading.divergences,
     0,
     Number.POSITIVE_INFINITY,
     (page) => ({ divergences: [...page.rows], divergenceCounts: page.counts }),
     (held) =>
-      renderInspection(answer(held, { diagrams: [], diagramCounts: none })),
+      renderInspection(
+        answer(held, { diagrams: [], diagramCounts: { matched: 0 } }),
+      ),
     budget / 2,
   );
   if (args.diagram === undefined) {
@@ -315,7 +316,7 @@ function inspectionOf(
       budget,
     );
   }
-  const diagramCounts = pageAt(named.length, 0, named.length);
+  const diagramCounts = { matched: named.length };
   const boundaries = named.flatMap((diagram) =>
     boundaryReachOn(diagram, model).map((reach) => ({
       diagram: diagram.id,
@@ -350,14 +351,6 @@ function inspectionOf(
 function notKeptBy(format: FormatName): Pick<Inspected, 'notKept'> {
   const features = featuresNotKept(capabilitiesOf(format));
   return features.length === 0 ? {} : { notKept: [...features] };
-}
-
-function pageAt(
-  matched: number,
-  offset: number,
-  returned: number,
-): SearchCounts {
-  return { matched, offset, returned, truncated: false };
 }
 
 function diagramCountByElement(model: Model): ReadonlyMap<ElementId, number> {
@@ -463,7 +456,7 @@ function renderModel(
               )),
         ]),
     'divergences:',
-    ...(reading.divergenceCounts.matched === reading.divergenceCounts.returned
+    ...(reading.divergenceCounts.returned === undefined
       ? [renderDivergences(reading.divergences)]
       : divergenceLines(reading.divergences)),
     ...readOnLines(

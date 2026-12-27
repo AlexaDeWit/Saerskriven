@@ -231,7 +231,7 @@ describe('saer_change_help', () => {
   it('gives each field of an element under the kinds that take it, and the rest first', () => {
     const [every, ...byKinds] =
       changeHelp({ topics: ['element'] }).topics[0]?.fields.split('\n') ?? [];
-    expect(every).toMatch(/^\{op: 'put', record: 'element', id: string /u);
+    expect(every).toMatch(/^\{op: 'put', record: 'element', id, /u);
     expect(every).not.toContain('isEncrypted');
     const kindsOf = (field: string) =>
       byKinds
@@ -254,16 +254,17 @@ describe('saer_change_help', () => {
   });
 
   it('says how short an id may be', () => {
-    expect(changeHelp({ topics: ['element'] }).topics[0]?.fields).toContain(
-      'id: string /* min 2',
+    const said = changeHelp({ topics: ['element', 'threat'] }).topics.map(
+      ({ rules }) => rules.includes('An `id` has at least two characters.'),
     );
+    expect(said).toEqual([true, false]);
   });
 
   it('reads as one block per topic', () => {
     expect(renderChangeHelp(changeHelp({ topics: ['remove'] }))).toEqual([
       'remove:',
       expect.any(String),
-      "fields: {op: 'remove', record: 'element'|'threat'|'mitigation'|'assumption'|'diagram', id: string /* min 1 */}",
+      "fields: {op: 'remove', record: 'element'|'threat'|'mitigation'|'assumption'|'diagram', id: string}",
     ]);
   });
 });

@@ -47,6 +47,9 @@ describe('the drawings a batch changed', () => {
     ]);
     expect(moved?.diagram).toBe('diagram-main');
     expect(moved?.problems).toBeGreaterThan(0);
+    expect(moved?.first?.[0]).toBe(
+      'the boxes of "element-api" and "element-db" overlap',
+    );
     expect(others).toEqual([]);
   });
 

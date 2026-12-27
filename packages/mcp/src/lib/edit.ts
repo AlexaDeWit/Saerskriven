@@ -19,7 +19,6 @@ import {
   threatSchema,
   type Model,
   type RecordReference,
-  type Threat,
 } from '@saerskriven/model';
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
@@ -44,7 +43,11 @@ import {
 } from './edits.js';
 import { besideAsYaml } from './import.js';
 import { savedVersion } from './reading.js';
-import { threatHeadingLine } from './threat-rows.js';
+import {
+  threatHeadingLine,
+  threatRecord,
+  threatRecordSchema,
+} from './threat-rows.js';
 import {
   movedToVersion3Lines,
   namedFile,
@@ -72,8 +75,14 @@ export const editResultSchema = writeReportSchema.extend({
     .describe(
       'The mitigations and assumptions the file held before the batch that the batch culled by taking away their last reference: a threat link, or for an assumption its model link.',
     ),
+  newThreats: z
+    .array(threatSchema.pick({ id: true, number: true }))
+    .optional()
+    .describe(
+      'The threats the batch created, each with the number the model gave it, in register order. Absent where it created none.',
+    ),
   culledThreats: z
-    .array(threatSchema)
+    .array(threatRecordSchema)
     .describe(
       'The threats the file held before the batch that the batch culled by taking away their last reference, an element attachment or the model link, each as it stood before it went.',
     ),
@@ -91,7 +100,7 @@ export const editResultSchema = writeReportSchema.extend({
     .array(changedDrawingSchema)
     .optional()
     .describe(
-      'The diagrams the batch redrew, each with the drawing problems it has now, which saer_report `coverage` with section `drawing` lists. Absent where it redrew none.',
+      'The diagrams the batch redrew, each with the drawing problems it has now; saer_report `coverage` with section `drawing` lists them all. Absent where it redrew none.',
     ),
   movedToVersion3: z
     .boolean()
@@ -196,7 +205,15 @@ export function writtenBatch(
       saved(workspace, read, batch.model, args.report, {
         applied: steps.length,
         culled: [...batch.culled],
-        culledThreats: [...batch.culledThreats],
+        culledThreats: batch.culledThreats.map(threatRecord),
+        ...(batch.newThreats.length === 0
+          ? {}
+          : {
+              newThreats: batch.newThreats.map(({ id, number }) => ({
+                id,
+                number,
+              })),
+            }),
         merged: [...batch.merged],
         dropped: [...dropped],
         ...redrawn(read.read.model, batch.model),
@@ -210,6 +227,10 @@ export function writtenBatch(
 export function renderEdit(result: EditResult): readonly string[] {
   return [
     `edits applied: ${String(result.applied)}`,
+    ...(result.newThreats ?? []).map(
+      ({ id, number }) =>
+        `threat ${quotedForTerminal(id)} is number ${String(number)}`,
+    ),
     ...movedToVersion3Lines(result.movedToVersion3),
     ...(result.merged.length === 0
       ? []
@@ -226,7 +247,7 @@ export function renderEdit(result: EditResult): readonly string[] {
     ...(result.dropped.length === 0
       ? ['Nothing dropped.']
       : divergenceLines(result.dropped)),
-    ...(result.drawings ?? []).map(drawingLine),
+    ...(result.drawings ?? []).flatMap(drawingLines),
     ...renderWriteReport(result),
     ...(groupsAny(result.divergences)
       ? ['To list each one, a change takes `report` `full`.']
@@ -239,8 +260,18 @@ function redrawn(before: Model, after: Model): Pick<EditResult, 'drawings'> {
   return drawings.length === 0 ? {} : { drawings: [...drawings] };
 }
 
-function drawingLine({ diagram, problems }: ChangedDrawing): string {
-  return `drawing problems on ${quotedForTerminal(diagram)}: ${String(problems)}${problems === 0 ? '' : ' (saer_report `coverage` with section `drawing` lists them)'}`;
+function drawingLines({
+  diagram,
+  problems,
+  first = [],
+}: ChangedDrawing): readonly string[] {
+  return [
+    `drawing problems on ${quotedForTerminal(diagram)}: ${String(problems)}`,
+    ...first.map((problem) => `  ${problem}`),
+    ...(problems > first.length
+      ? ['  saer_report `coverage` with section `drawing` lists them all.']
+      : []),
+  ];
 }
 
 function mergedLine(merge: MergeReport): string {
@@ -257,7 +288,7 @@ function culledLine(record: RecordReference): string {
   return `${record.kind} ${quotedForTerminal(record.id)}`;
 }
 
-function culledThreatLine(threat: Threat): string {
+function culledThreatLine(threat: EditResult['culledThreats'][number]): string {
   return `threat ${threatHeadingLine(threat)}`;
 }
 
@@ -316,6 +347,7 @@ function saved(
     | 'applied'
     | 'culled'
     | 'culledThreats'
+    | 'newThreats'
     | 'merged'
     | 'dropped'
     | 'drawings'

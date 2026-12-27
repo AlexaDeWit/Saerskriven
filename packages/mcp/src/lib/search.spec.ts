@@ -34,7 +34,6 @@ describe('one page of a listing', () => {
         matched: listing.length,
         offset: 0,
         returned: searchLimits.concise,
-        truncated: true,
         nextOffset: searchLimits.concise,
       },
     });
@@ -51,7 +50,6 @@ describe('one page of a listing', () => {
       matched: listing.length,
       offset: searchLimits.concise,
       returned: 10,
-      truncated: false,
     });
   });
 
@@ -62,9 +60,6 @@ describe('one page of a listing', () => {
       }).counts,
     ).toEqual({
       matched: searchLimits.concise,
-      offset: 0,
-      returned: searchLimits.concise,
-      truncated: false,
     });
   });
 
@@ -76,7 +71,6 @@ describe('one page of a listing', () => {
       matched: listing.length,
       offset,
       returned: searchLimits.detailed,
-      truncated: false,
     });
   });
 
@@ -87,7 +81,6 @@ describe('one page of a listing', () => {
       matched: listing.length,
       offset: 500,
       returned: 0,
-      truncated: false,
     });
   });
 });
@@ -147,12 +140,11 @@ describe('a page cut by the read budget', () => {
   it('stops where the next row would pass the budget, and names where it stopped', () => {
     const first = pageAt();
     expect(withinBudget(first.rows)).toBe(true);
-    expect(withinBudget(wide.slice(0, first.counts.returned + 1))).toBe(false);
+    expect(withinBudget(wide.slice(0, first.rows.length + 1))).toBe(false);
     expect(first.counts).toEqual({
       matched: wide.length,
       offset: 0,
       returned: first.rows.length,
-      truncated: true,
       nextOffset: first.rows.length,
     });
   });
@@ -185,7 +177,7 @@ describe('the line saying a list stopped at the budget', () => {
   it('names how much of the list it holds and how to read on', () => {
     expect(
       readOnLines(
-        { matched: 9, offset: 3, returned: 4, truncated: true, nextOffset: 7 },
+        { matched: 9, offset: 3, returned: 4, nextOffset: 7 },
         'divergences',
         'Read on.',
       ),
@@ -195,7 +187,7 @@ describe('the line saying a list stopped at the budget', () => {
   it('names the offset a last page started from', () => {
     expect(
       readOnLines(
-        { matched: 9, offset: 7, returned: 2, truncated: false },
+        { matched: 9, offset: 7, returned: 2 },
         'divergences',
         'Read on.',
       ),
@@ -203,12 +195,6 @@ describe('the line saying a list stopped at the budget', () => {
   });
 
   it('is absent where the result holds the whole list', () => {
-    expect(
-      readOnLines(
-        { matched: 2, offset: 0, returned: 2, truncated: false },
-        'divergences',
-        'Read on.',
-      ),
-    ).toEqual([]);
+    expect(readOnLines({ matched: 2 }, 'divergences', 'Read on.')).toEqual([]);
   });
 });

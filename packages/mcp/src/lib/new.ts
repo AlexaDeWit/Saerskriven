@@ -48,7 +48,7 @@ export const newResultSchema = z.object({
 export type NewResult = z.infer<typeof newResultSchema>;
 
 export const newDescription = [
-  'Write a new model file at a free path, never replacing one. `create` starts an empty Saerskriven YAML model named `title`, which saer_change fills.',
+  'Write a new model file at a free path, never replacing one. `create` starts a Saerskriven YAML model named `title`, with no diagram yet, for saer_change to fill.',
   '`import` converts an Open Threat Model, TM-BOM or Threat Dragon file into Saerskriven YAML, one way; its divergences say, by kind, what changed or was dropped. Convert a Threat Dragon file before a change it cannot keep, such as a link, a tag or an assumption.',
 ].join(' ');
 

@@ -1,6 +1,10 @@
 import { Result } from 'effect';
 import { z } from 'zod';
-import { coverageOf, coverageResultSchema } from './coverage.js';
+import {
+  coverageOf,
+  coverageResultSchema,
+  openThreatsLine,
+} from './coverage.js';
 import {
   inspect,
   inspectArgumentsSchema,
@@ -84,9 +88,7 @@ function coverageLines(
 ): readonly string[] {
   return [
     `analyzed: elements drawn ${String(coverage.elements)}, with no threat recorded ${String(coverage.unanalyzed)}`,
-    `open threats by severity: ${coverage.open
-      .map(({ severity, count }) => `${severity} ${String(count)}`)
-      .join(', ')}`,
+    openThreatsLine(coverage.open),
     `drawing problems: ${String(coverage.drawingProblems)}`,
   ];
 }

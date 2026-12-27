@@ -43,12 +43,13 @@ describe('the summary the coverage report answers with', () => {
     );
   });
 
-  it('counts the open threats by every severity the model knows', () => {
+  it('counts the open threats by each severity that has one', () => {
     expect(
       reported.summary.open.map((group) => [group.severity, group.count]),
     ).toEqual(
-      Object.entries(openThreatsBySeverity(model)).map(
-        ([severity, threats]) => [severity, threats.length],
+      Object.entries(openThreatsBySeverity(model)).flatMap(
+        ([severity, threats]) =>
+          threats.length === 0 ? [] : [[severity, threats.length]],
       ),
     );
   });
@@ -167,7 +168,7 @@ describe('the coverage report of a model of many systems', () => {
 
   it('stops a section at the read budget and reads on from where it stopped', () => {
     expect(withinBudget(renderCoverage(all))).toBe(true);
-    expect(all.counts.truncated).toBe(true);
+    expect(all.counts.nextOffset).toBeDefined();
     const next = answerOf(
       coverage(large, {
         section: 'perElement',

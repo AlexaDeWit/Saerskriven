@@ -162,7 +162,7 @@ describe('the outline an inspection gives of a large model', () => {
 
   it('outlines each diagram by kind, open threats and shared elements, paged', () => {
     const first = inspected({});
-    const shown = first.diagramCounts.returned;
+    const shown = first.diagramCounts.returned ?? 0;
     expect(shown).toBeGreaterThan(0);
     expect(shown).toBeLessThanOrEqual(outlineLimit);
     expect(first.diagrams).toHaveLength(shown);
@@ -170,7 +170,6 @@ describe('the outline an inspection gives of a large model', () => {
       matched: 52,
       offset: 0,
       returned: shown,
-      truncated: true,
       nextOffset: shown,
     });
     const [read] = first.diagrams;
@@ -194,7 +193,6 @@ describe('the outline an inspection gives of a large model', () => {
       matched: 60,
       offset: 0,
       returned: outlineLimit,
-      truncated: true,
       nextOffset: outlineLimit,
     });
   });
@@ -303,7 +301,7 @@ describe('an inspection of a file with divergences', () => {
   it('lists them beside the outline', () => {
     const { result } = answerOf(inspect(featureCompleteWorkspace(), {}));
     expect(
-      result.kind === 'inspected' ? result.divergenceCounts.returned : 0,
+      result.kind === 'inspected' ? result.divergences.length : 0,
     ).toBeGreaterThan(0);
   });
 });

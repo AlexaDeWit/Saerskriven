@@ -100,7 +100,7 @@ describe('the differences of two models of many systems', () => {
   it('stop at the read budget, counting every record that differs', () => {
     expect(withinBudget(renderComparison(first))).toBe(true);
     expect(first.counts.matched).toBe(many.threats.length);
-    expect(first.differences).toHaveLength(first.counts.returned);
+    expect(first.differences).toHaveLength(first.counts.returned ?? 0);
     expect(renderComparison(first)[0]).toBe(
       `The two files share ${String(first.shared)} records, and ${String(many.threats.length)} of them differ.`,
     );

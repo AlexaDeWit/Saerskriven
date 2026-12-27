@@ -113,12 +113,7 @@ export function registerOf(
   return Result.map(keptThreats(reading.model, args), (kept) => {
     const offset = args.offset ?? 0;
     const ordered = inNumberOrder(kept);
-    const all = {
-      matched: ordered.length,
-      offset: 0,
-      returned: ordered.length,
-      truncated: false,
-    };
+    const all = { matched: ordered.length };
     if (
       offset === 0 &&
       fitsBeside(
@@ -195,19 +190,20 @@ export function registerBody(result: RegisterResult): readonly string[] {
 
 function overviewLines(result: RegisterResult): readonly string[] {
   const { counts } = result;
+  const { matched, offset = 0, returned = matched } = counts;
   const narrowing =
     'Narrow it with `diagram`, `element`, `status`, `severity` or `tag`, or read one threat in full with saer_get.';
-  if (counts.matched === 0) {
+  if (matched === 0) {
     return ['No threat of the model is kept here.', narrowing];
   }
-  if (counts.returned === 0) {
+  if (returned === 0) {
     return [
-      `This page of the register's overview holds no threat: ${String(counts.matched)} threats are kept, and offset ${String(counts.offset)} is past them.`,
+      `This page of the register's overview holds no threat: ${String(matched)} threats are kept, and offset ${String(offset)} is past them.`,
       narrowing,
     ];
   }
   return [
-    `This is the register's overview, rows ${String(counts.offset + 1)} to ${String(counts.offset + counts.returned)} of ${String(counts.matched)} in threat number order${counts.offset === 0 ? ', since the whole register of these threats would not fit within 16 KB here' : ''}.`,
+    `This is the register's overview, rows ${String(offset + 1)} to ${String(offset + returned)} of ${String(matched)} in threat number order${offset === 0 ? ', since the whole register of these threats would not fit within 16 KB here' : ''}.`,
     ...(counts.nextOffset === undefined
       ? []
       : [

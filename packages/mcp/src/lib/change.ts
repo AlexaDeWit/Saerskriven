@@ -65,9 +65,15 @@ type DrawingOp = (typeof drawingOps)[number];
 /** Every op a change takes. */
 export const changeOps = ['put', 'remove', ...drawingOps] as const;
 
-const methodologies: readonly string[] = threatCategorySchema.options
-  .map((option) => option.shape.methodology.value)
-  .filter((name) => name !== 'custom');
+const categoriesOf: ReadonlyMap<string, readonly string[]> = new Map(
+  threatCategorySchema.options.flatMap(({ shape }) =>
+    'options' in shape.category
+      ? [[shape.methodology.value, shape.category.options] as const]
+      : [],
+  ),
+);
+
+const methodologies = [...categoriesOf.keys()];
 
 /**
  * A threat category as a result names it, `methodology/category`, read
@@ -77,7 +83,12 @@ const methodologies: readonly string[] = threatCategorySchema.options
 export const categoryTextSchema = z
   .string()
   .describe(
-    `The methodology and the category joined by a slash, as a result names it: ${methodologies.map((name) => `\`${name}/...\``).join(', ')}, or any other methodology name for a custom one, such as \`OWASP LLM Top 10/Prompt injection\`.`,
+    `The methodology and the category joined by a slash, as a result names it: \`STRIDE/\` with ${(categoriesOf.get('STRIDE') ?? []).join(', ')}; ${methodologies
+      .filter((name) => name !== 'STRIDE')
+      .map((name) => `\`${name}/...\``)
+      .join(
+        ', ',
+      )}, where a wrong category is refused with the right ones; or any other methodology for a custom one, such as \`OWASP LLM Top 10/Prompt injection\`.`,
   )
   .transform((text, ctx): ThreatCategory => {
     const slash = text.indexOf('/');
@@ -98,7 +109,7 @@ export const categoryTextSchema = z
     ctx.addIssue({
       code: 'custom',
       message: methodologies.includes(methodology)
-        ? `${methodology} has no category ${JSON.stringify(category)}.`
+        ? `${methodology} has no category ${JSON.stringify(category)}. It has ${(categoriesOf.get(methodology) ?? []).join(', ')}.`
         : 'Write the category as methodology/category, both named.',
     });
     return z.NEVER;
@@ -662,10 +673,10 @@ function elementPut(model: Model, change: PutElement): Expanded {
       `element ${quotedForTerminal(held.id)} is a ${held.kind}, and no change changes an element's kind`,
     );
   }
-  if (fields['shape'] === 'auto') {
+  if (fields['shape'] === 'auto' || isBeside(fields['shape'])) {
     return refused(
       change,
-      '`shape` "auto" places a new boundary only: give a held one a box or a curve, or move it with lay_out_diagram',
+      '`shape` "auto" or `{beside}` places a new boundary only: give a held one a box or a curve, or move it with lay_out_diagram',
     );
   }
   const moved = placingFields.find((name) => fields[name] !== undefined);
@@ -676,6 +687,10 @@ function elementPut(model: Model, change: PutElement): Expanded {
     );
   }
   return elementPatches(change, held.kind, fields);
+}
+
+function isBeside(shape: unknown): boolean {
+  return typeof shape === 'object' && shape !== null && 'beside' in shape;
 }
 
 function elementPatches(

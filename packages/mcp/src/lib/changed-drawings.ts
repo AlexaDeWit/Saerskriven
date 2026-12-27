@@ -10,13 +10,18 @@ import {
   type Model,
 } from '@saerskriven/model';
 import { z } from 'zod';
-import { problemsOf } from './coverage.js';
-import { drawingChecks } from './drawing-checks.js';
+import { drawingChecks, drawingProblems } from './drawing-checks.js';
 
-/** One diagram a batch redrew, with how many drawing problems it has since. */
+const listedProblems = 5;
+
+/** One diagram a batch redrew, with how many drawing problems it has since and the first of them. */
 export const changedDrawingSchema = z.object({
   diagram: diagramIdSchema,
   problems: z.int().nonnegative(),
+  first: z
+    .array(z.string())
+    .optional()
+    .describe(`The first ${String(listedProblems)} of them, where it has any.`),
 });
 
 /** One diagram a batch redrew. */
@@ -43,11 +48,19 @@ export function changedDrawings(
       diagram.placements.length > 0 &&
       drawn.get(diagram.id) !== shownOn(diagram, after),
   );
-  const problems = problemsOf(drawingChecks({ ...after, diagrams: changed }));
-  return changed.map(({ id }) => ({
-    diagram: id,
-    problems: problems.filter(({ entry }) => entry.diagram === id).length,
-  }));
+  const problems = drawingProblems(
+    drawingChecks({ ...after, diagrams: changed }),
+  );
+  return changed.map(({ id }) => {
+    const on = problems.flatMap(({ diagram, problem }) =>
+      diagram === id ? [problem] : [],
+    );
+    return {
+      diagram: id,
+      problems: on.length,
+      ...(on.length === 0 ? {} : { first: on.slice(0, listedProblems) }),
+    };
+  });
 }
 
 function shownOn(diagram: Diagram, model: Model): string {

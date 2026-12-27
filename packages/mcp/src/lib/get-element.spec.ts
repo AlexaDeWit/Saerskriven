@@ -388,7 +388,7 @@ describe('the assumptions linking an element', () => {
     );
     const lines = renderElementRecord(answer);
     expect(withinBudget(lines)).toBe(true);
-    expect(answer.assumptionCounts.truncated).toBe(true);
+    expect(answer.assumptionCounts.nextOffset).toBeDefined();
     expect(lines.join('\n')).toContain(
       'Call saer_find `records` with `element`',
     );
