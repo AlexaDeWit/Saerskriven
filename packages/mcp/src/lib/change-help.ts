@@ -92,8 +92,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
     culling,
   ],
   diagram: [
-    shortestId,
-    'A new id adds an empty diagram, a held one is retitled. Only an empty diagram is removed: unplace_element what is also drawn elsewhere and remove the rest first.',
+    'A new id (one character will do; Threat Dragon takes a whole number) adds an empty diagram, a held one is retitled. Only an empty diagram is removed: unplace_element what is also drawn elsewhere and remove the rest first.',
   ],
   metadata: [
     'Describes the model and takes no `id`. `contributors` replaces the whole list; a field left out keeps its value.',
@@ -150,7 +149,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
     byIdOrTitle,
   ],
   lay_out_diagram: [
-    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each box boundary to fit, then routes the flows as route_flows does. A boundary named moves with all it holds, and a curve stays. Laying out again changes nothing.',
+    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each to fit, then routes the flows as route_flows does. A boundary named moves with all it holds, and a curve stays. Laying out again changes nothing.',
     'With `elements`, all else stays as drawn but the flows this moves, straightens, blocks or pushes aside.',
     '`contain` says which elements each box boundary is to hold: the layout draws them inside it, out of any boundary that does not hold that one, and nothing it does not name moves into or out of a boundary. It changes the drawing alone, never `containedElements`.',
     byIdOrTitle,

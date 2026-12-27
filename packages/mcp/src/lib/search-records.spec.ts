@@ -108,6 +108,16 @@ describe('what saer_find finds among records', () => {
     ]);
   });
 
+  it('leaves out of a concise row an empty title or list and a model link it lacks', () => {
+    const rows = search({ response_format: 'concise' }).records;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(Object.values(row)).not.toContainEqual([]);
+      expect(Object.values(row)).not.toContain('');
+      expect(Object.values(row)).not.toContain(false);
+    }
+  });
+
   it('marks the records linked to nothing in every row, in both forms', () => {
     expect({
       concise: marked('concise'),

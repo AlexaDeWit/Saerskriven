@@ -328,7 +328,9 @@ function flowText(row: ElementRow): readonly string[] {
     row.bidirectional === true
       ? `between ${source} and ${target}`
       : `from ${source} to ${target}`,
-    ...(row.protocol === undefined ? [] : [`protocol ${row.protocol}`]),
+    ...(row.protocol === undefined
+      ? []
+      : [`protocol ${row.protocol === '' ? '""' : row.protocol}`]),
     ...(row.isEncrypted === undefined
       ? []
       : [row.isEncrypted ? 'encrypted' : 'not encrypted']),

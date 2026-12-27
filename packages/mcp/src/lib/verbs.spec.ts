@@ -258,6 +258,9 @@ describe('saer_change_help', () => {
       ({ rules }) => rules.includes('An `id` has at least two characters.'),
     );
     expect(said).toEqual([true, false]);
+    expect(changeHelp({ topics: ['diagram'] }).topics[0]?.rules).toContain(
+      'one character will do',
+    );
   });
 
   it('reads as one block per topic', () => {

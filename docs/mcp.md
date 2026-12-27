@@ -257,9 +257,10 @@ and assumptions) of a model, in register order, as its required `type` says:
 filters, and a filter the type does not take is refused, naming it. The
 result carries `type` and the matches under the key of the same name.
 
-A row leaves out what an agent can take as read: a fact at its default, an empty
-text or list, and a count that only restates another. So a row with no
-`outOfScope` is in scope, and a threat with no `flags` has none.
+Rows leave out what an agent can take as read: `outOfScope` of an element in
+scope, and `appliesToModel` and `flags` of a threat that has neither. A concise
+row of a mitigation or an assumption also leaves out an empty title, an empty
+list, and `appliesToModel` where it is false.
 
 A search of `elements` takes `element`, `elements`, `diagram`, `kind`, `tag`,
 `touches`, `within`, `crosses` and `query`, and carries the element id, the
@@ -323,26 +324,26 @@ keeps the threats that reference an element the boundary holds. An id that is
 no trust boundary matches nothing.
 
 A search of `records` finds the mitigations and assumptions of a model,
-including a record linked to nothing, which no other tool shows. It takes
-`kind` (`mitigation` or `assumption`), `id`, `status`, `threat`, `element`,
-`unlinked` and `query`, and carries the record kind and id, its status, the
-ids of the threats it links, the ids of the elements an assumption links, a
-mitigation's title or an assumption's prose, whether an assumption applies to
-the model (`appliesToModel`), and `unlinked`, given as true where the record
-is linked to nothing. A mitigation's links are its threat links, and an
-assumption's are its threat links, its element links and its model link, so
-`unlinked: true` keeps a mitigation linking no threat and an assumption
-linking no threat and no element that does not apply to the model, and
-`unlinked: false` keeps the rest. `element` keeps the assumptions linking that
-element id, and an id no element carries matches nothing. `threat` names a
-threat by id or number, as `saer_get` takes it, and a threat the model does
-not hold is refused. A `status` belongs to one kind, so it keeps records of
-that kind alone. `query` looks in the id, the title and the prose. The matches come
-mitigations first, then assumptions, each in register order. `concise` carries
-no mitigation prose, gives the first words of it as `opening` where the
-mitigation has no title, as one read from a Threat Dragon file never has, and
-counts a record's links in `linkCount`, and `detailed` adds the prose and the
-links themselves, so an assumption row differs only in its links.
+including a record linked to nothing, which no other tool shows. It takes `kind`
+(`mitigation` or `assumption`), `id`, `status`, `threat`, `element`, `unlinked`
+and `query`, and carries the record kind and id, its status, the ids of the
+threats it links, the ids of the elements an assumption links, a mitigation's
+title or an assumption's prose, `appliesToModel` where an assumption applies to
+the model, and `unlinked`, given as true where the record is linked to nothing.
+A mitigation's links are its threat links, and an assumption's are its threat
+links, its element links and its model link, so `unlinked: true` keeps a
+mitigation linking no threat and an assumption linking no threat and no element
+that does not apply to the model, and `unlinked: false` keeps the rest.
+`element` keeps the assumptions linking that element id, and an id no element
+carries matches nothing. `threat` names a threat by id or number, as `saer_get`
+takes it, and a threat the model does not hold is refused. A `status` belongs to
+one kind, so it keeps records of that kind alone. `query` looks in the id, the
+title and the prose. The matches come mitigations first, then assumptions, each
+in register order. `concise` carries no mitigation prose, gives the first words
+of it as `opening` where the mitigation has no title, as one read from a Threat
+Dragon file never has, and counts a record's links in `linkCount`, and
+`detailed` adds the prose and the links themselves, so an assumption row differs
+only in its links.
 
 A search listing is cut at fifty concise matches or twenty detailed ones, or
 sooner where its text would pass the read budget
@@ -1105,10 +1106,11 @@ the moves left pointing at old places. With `elements`, it routes only the flows
 that concern what it moved: those with an end on a moved element, those a moved
 or named box stands in the way of, those on a named element that do not run at
 right angles yet or run through a box a route can avoid, and those that share a
-side with one of these and would be pushed along it or let back. Every other
-flow keeps its sides and bends, and every element it does not name its place, so
-this is how to add parts to a drawing somebody arranged: put each new part
-`beside` what it has a flow with, and name the new parts in `elements`.
+side with one of these and would be pushed along it or let back while they are
+routed. Every other flow keeps its sides and bends, and every element it does
+not name its place, so this is how to add parts to a drawing somebody arranged:
+put each new part `beside` what it has a flow with, and name the new parts in
+`elements`.
 
 `contain` lists what box boundaries are to hold, each entry a `boundary` and the
 `elements` to draw inside it, a box boundary with everything it holds among
