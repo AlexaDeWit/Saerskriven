@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { RefusedDraft } from '../ui/text-field.js';
 import type { RecordFieldName } from './records.js';
 
@@ -26,7 +26,8 @@ export function draftIn(
  * `onRefusal` the first refusal still held, the editor's own fields ahead of a
  * record's, which is the draft the panel keeps once the editor is gone. The
  * notes are state of the component that calls this, which is the one that
- * mounts those fields, so none outlives the fields it is about.
+ * mounts those fields, so none outlives the fields it is about. A save reports
+ * for several fields before the next render, so each note reads the one before.
  */
 export function useRefusals(
   onRefusal: (refused: RefusedField | undefined) => void,
@@ -38,9 +39,11 @@ export function useRefusals(
   ) => (draft: RefusedDraft | undefined) => void;
 } {
   const [refusals, setRefusals] = useState<Refusals>(new Map());
+  const latest = useRef(refusals);
 
   const note = (changes: readonly RefusalChange[]): void => {
-    const noted = new Map(refusals);
+    const before = latest.current;
+    const noted = new Map(before);
     for (const [field, draft] of changes) {
       if (draft === undefined) {
         noted.delete(field);
@@ -49,10 +52,9 @@ export function useRefusals(
       }
     }
     if (
-      changes.some(
-        ([field, draft]) => draft !== undefined || refusals.has(field),
-      )
+      changes.some(([field, draft]) => draft !== undefined || before.has(field))
     ) {
+      latest.current = noted;
       setRefusals(noted);
     }
     onRefusal(firstRefusal(noted));

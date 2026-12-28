@@ -120,30 +120,33 @@ export function ElementPropertiesEditor({
     resetAnnouncements();
     dispatch(Action.SetElementDetails({ elementId, change }));
   };
+  const noteRefusal = (field: string, draft: PropertyDraft | undefined) => {
+    setRefusals((noted) => {
+      if (draft === undefined && !noted.has(field)) {
+        return noted;
+      }
+      const next = new Map(noted);
+      if (draft === undefined) {
+        next.delete(field);
+      } else {
+        next.set(field, draft);
+      }
+      return next;
+    });
+  };
   const heldAssumption = (refusal: RefusedField | undefined): void => {
-    if (refusal === undefined && !refusals.has(assumptionDraft)) {
-      return;
-    }
-    const next = new Map(refusals);
-    if (refusal === undefined) {
-      next.delete(assumptionDraft);
-    } else {
-      next.set(assumptionDraft, { ...refusal, value: undefined });
-    }
-    setRefusals(next);
+    noteRefusal(
+      assumptionDraft,
+      refusal === undefined ? undefined : { ...refusal, value: undefined },
+    );
   };
   const refused = (field: string) => (draft: RefusedDraft | undefined) => {
-    if (draft === undefined && !refusals.has(field)) {
-      return;
-    }
-    const next = new Map(refusals);
     if (draft === undefined) {
-      next.delete(field);
+      noteRefusal(field, undefined);
     } else {
-      next.set(field, { ...draft, value: propertyValue(element, field) });
+      noteRefusal(field, { ...draft, value: propertyValue(element, field) });
       announceRefusal(draft, refusals.get(field)?.text);
     }
-    setRefusals(next);
   };
   const scoped =
     keepsScope ||

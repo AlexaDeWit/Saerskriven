@@ -130,6 +130,45 @@ describe(
       expect(isDirty(modelStore.getState())).toBe(false);
     });
 
+    it.each([
+      {
+        where: 'the model panel',
+        show: () => {
+          dispatch(Action.ShowModelPanel());
+        },
+        fields: ['Model title', 'Model description'],
+      },
+      {
+        where: 'a threat',
+        show: () => {
+          dispatch(Action.Select({ elementIds: [actorElement] }));
+        },
+        fields: ['Title', 'Description'],
+      },
+    ])(
+      'leaves the text refused in another field of $where to come back, once a save corrects the first',
+      async ({ show, fields: [first = '', second = ''] }) => {
+        const user = userEvent.setup();
+        render(<App />);
+        act(show);
+        if (first === 'Title') {
+          await user.click(threat());
+        }
+        for (const field of [second, first]) {
+          await user.clear(textbox(field));
+          await user.type(textbox(field), `No${softHyphen}good{Tab}`);
+        }
+
+        await user.clear(textbox(first));
+        await user.keyboard('Corrected{Control>}s{/Control}');
+        select(processElement);
+        act(show);
+
+        expect(textbox(first)).toHaveProperty('value', 'Corrected');
+        expect(textbox(second)).toHaveProperty('value', `No${softHyphen}good`);
+      },
+    );
+
     it('is in the stored session once the tab closes', async () => {
       await typing('Kept on closing.');
 

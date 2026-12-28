@@ -62,9 +62,9 @@ import {
   FileLifecycle,
   StudioFailure,
   initialState,
+  nameOf,
   placeholderModel,
   type State,
-  nameOf,
 } from './state.js';
 import type { SyncedState } from './sync.js';
 
