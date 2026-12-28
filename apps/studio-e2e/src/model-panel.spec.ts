@@ -16,6 +16,7 @@ import {
   openModelPanel,
   openShopperTakeover,
   openTwoDiagrams,
+  openPlaceholder,
   panelControl,
   panelField,
   recordFound,
@@ -368,6 +369,20 @@ test('Tab runs from the model title through the pane controls, the description, 
       name: /^Assumptions that apply to the model 2$/u,
     }),
   ).toBeVisible();
+});
+
+test('an owner typed and left by a press on Contributors opens the contributors', async ({
+  page,
+}) => {
+  await openPlaceholder(page);
+  await openModelPanel(page);
+  await modelControl(page, 'Add owner').click();
+  await page.keyboard.type('Robin');
+
+  await modelControl(page, 'Add contributors').click();
+
+  await expect(modelField(page, 'textbox', 'Model owner')).toHaveValue('Robin');
+  await expect(modelField(page, 'textbox', 'Model contributors')).toBeFocused();
 });
 
 test(

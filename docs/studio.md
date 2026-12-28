@@ -769,8 +769,8 @@ Enter adds a line, and Command+Enter on macOS or Control+Enter elsewhere
 commits.
 
 A Note goes by its text everywhere it is named: its opening words, 40 characters
-at most, and "Note" where it has none. A screen reader hears the whole text on
-the note itself.
+at most. Where it has none it goes by its name, or "Note". A screen reader hears
+the whole text on the note itself.
 
 A Note's text starts at its top left, in the field as in the diagram and its
 exports. The diagram estimates where its lines wrap, so a line in the field
@@ -910,8 +910,8 @@ leave the file unmodified. Where an undo or a redo changes another diagram and
 not the one on screen, a line under the card names that diagram.
 
 In a field you have typed in, Undo and Redo belong to the field and take back
-the typing, until you leave it or save. In a field you have only opened or moved
-to, they act on the model.
+the typing, until you leave it or a save takes the text. In a field you have
+only opened or moved to, they act on the model.
 
 ## The view
 
@@ -947,7 +947,7 @@ three dots beside the name opens the actions menu, which holds what acts on the
 element: Rename, Position and size, Merge an element into this one, the pane's
 width and Delete from model, each only where it applies. Focus threats shows the
 Threats tab and moves focus to **Threat** at its foot, or to its field where
-that holds text. Selecting alone never moves focus into the panel.
+that is open. Selecting alone never moves focus into the panel.
 
 On phones, selection leaves the panel folded to a bar near the foot of the
 window, which reads the element's name, how many threats it has and how many of
@@ -1461,6 +1461,8 @@ navigation keys do not.
 - An edit to a link the record already has, and a new link on a mitigation or an
   assumption, go when the panel closes or another element is selected before
   Save link.
+- A new model made in another tab does not clear text typed here and not added,
+  and naming the file there does.
 - An element under the panel cannot be clicked. The keyboard still reaches it.
 - On a touch screen, a double tap on an element the panel opens over can land
   in the panel, since two taps rarely fall as close together as two clicks.

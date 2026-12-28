@@ -117,8 +117,11 @@ export function ModelPanel({
             adds={[
               ...(keepsThreats ? (['threat'] as const) : []),
               ...(keepsAssumptions ? (['assumption'] as const) : []),
-              ...(metadata.owner === '' ? (['owner'] as const) : []),
-              ...(metadata.contributors.length === 0
+              ...(metadata.owner === '' || words.open === 'owner'
+                ? (['owner'] as const)
+                : []),
+              ...(metadata.contributors.length === 0 ||
+              words.open === 'contributors'
                 ? (['contributors'] as const)
                 : []),
             ]}

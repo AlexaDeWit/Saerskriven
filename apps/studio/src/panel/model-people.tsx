@@ -14,7 +14,8 @@ type PersonField = {
  * Who a model names as its owner and its contributors, one name to a line.
  * Each is there while the model holds it, while its word is pressed, or while
  * it holds refused text. Emptied, it goes, and hands focus it held to its
- * word.
+ * word. A field its word opened stays open once filled, since the word leaving
+ * its row on a blur would move the others from under the press that caused it.
  */
 export function ModelPeople({
   metadata,
@@ -41,7 +42,9 @@ export function ModelPeople({
           onChange={onChange}
           onCommit={(text) => {
             if (text !== metadata.owner) {
-              owner.adding.onClose();
+              if (text === '') {
+                owner.adding.onClose();
+              }
               onCommit({ owner: text });
             }
           }}
@@ -61,7 +64,9 @@ export function ModelPeople({
           onCommit={(text) => {
             const given = namesIn(text);
             if (text !== names && given.join('\n') !== names) {
-              contributors.adding.onClose();
+              if (given.length === 0) {
+                contributors.adding.onClose();
+              }
               onCommit({ contributors: given });
             }
           }}
@@ -76,7 +81,7 @@ export function ModelPeople({
 }
 
 function Person({
-  field: { adding, held },
+  field: { adding, held, onRefused },
   filled,
   children,
 }: {
@@ -94,6 +99,13 @@ function Person({
       box.current?.querySelector<HTMLElement>('input, textarea')?.focus();
     }
   }, [open]);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open && !filled && held !== undefined) {
+      onRefused(undefined);
+    }
+    wasOpen.current = open;
+  });
   useEffect(() => {
     if (!shown && focused.current) {
       focused.current = false;
@@ -103,7 +115,12 @@ function Person({
 
   return shown ? (
     <div
-      {...(open ? ownKeys(onClose) : {})}
+      {...(filled
+        ? {}
+        : ownKeys(() => {
+            onRefused(undefined);
+            onClose();
+          }))}
       onBlur={({ target }) => {
         focused.current = !target.isConnected;
       }}

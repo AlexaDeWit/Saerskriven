@@ -96,7 +96,9 @@ export function ThreatPanel({
     }
     if (adding.open) {
       document
-        .querySelector<HTMLElement>('[data-pane] [data-record-finder] input')
+        .querySelector<HTMLElement>(
+          '[data-pane] [data-record-finder="threat"] input',
+        )
         ?.focus();
     } else {
       home();

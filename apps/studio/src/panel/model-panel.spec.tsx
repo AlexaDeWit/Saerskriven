@@ -795,7 +795,7 @@ describe(
         await user.keyboard('Robin{Enter}');
         expect(present().metadata.owner).toBe('Robin');
         expect(undoable()).toBe(1);
-        expect(screen.queryByRole('button', { name: 'Add owner' })).toBeNull();
+        expect(button('Add owner').getAttribute('aria-expanded')).toBe('true');
 
         await user.clear(textbox('Model owner'));
         await user.keyboard('{Enter}');
@@ -817,6 +817,42 @@ describe(
         expect(screen.getByDisplayValue('Half a tit')).toBeDefined();
         expect(undoable()).toBe(0);
       });
+
+      it('takes the word of a filled field off the row once another is pressed', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add owner'));
+        await user.keyboard('Robin');
+        await user.click(button('Add contributors'));
+
+        expect(present().metadata.owner).toBe('Robin');
+        expect(document.activeElement).toBe(contributors());
+        expect(owner()).not.toBeNull();
+        expect(screen.queryByRole('button', { name: 'Add owner' })).toBeNull();
+      });
+
+      it.each(['Escape', 'the word'])(
+        'puts text the model refused away on %s',
+        async (by) => {
+          const user = userEvent.setup();
+          peopled('', []);
+
+          await user.click(button('Add owner'));
+          await user.keyboard(`Ro${softHyphen}bin{Enter}`);
+          expect(textbox('Model owner').getAttribute('aria-invalid')).toBe(
+            'true',
+          );
+          if (by === 'Escape') {
+            await user.keyboard('{Escape}');
+          } else {
+            await user.click(button('Add owner'));
+          }
+
+          expect(owner()).toBeNull();
+          expect(present().metadata.owner).toBe('');
+        },
+      );
 
       it('closes an empty field on its word, pressed again', async () => {
         const user = userEvent.setup();
