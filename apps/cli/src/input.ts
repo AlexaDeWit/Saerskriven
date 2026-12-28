@@ -1,19 +1,23 @@
 import {
   DetectionFailure,
+  divergenceKinds,
+  divergenceReportSchema,
   escapedForTerminal,
   exceededReadLimit,
+  groupsAny,
   hasDiverged,
   quotedForTerminal,
   readAnyFormat,
   readOrImport,
-  renderDivergences,
   renderReadFailure,
   type DetectedRead,
   type Divergence,
+  type DivergenceReport,
   type ImportResult,
   type ReadFailure,
 } from '@saerskriven/formats';
 import { Result } from 'effect';
+import { z } from 'zod';
 import { readTextFile, withinReadBound } from './files.js';
 import {
   invalidInput,
@@ -44,20 +48,33 @@ export function readConvertible(
   return readWith(file, readOrImport);
 }
 
-/** The line a report of divergences opens with. */
-export const divergedWarning =
+/** The `--report` option, as every command that reports divergences takes it. */
+export const reportOptionSchema = z.enum(divergenceReportSchema.options, {
+  error: `must be ${divergenceReportSchema.options.join(' or ')}`,
+});
+
+const divergedWarning =
   'warning: the file and the model do not correspond exactly.';
 
 /**
- * The divergences a read recorded, as a warning, and nothing at all where
- * the file and the model correspond exactly. A divergence is not a failure:
- * the file was read, and this says what the reading cost.
+ * The divergences a read or a conversion recorded, as a warning, and nothing
+ * at all where the file and the model correspond exactly: one line for each
+ * kind, or for each entry where `report` is `full`. A divergence is not a
+ * failure, so this says only what the reading cost.
  */
 export function describeDivergences(
   divergences: readonly Divergence[],
+  report: DivergenceReport,
 ): string {
+  const kinds = divergenceKinds(divergences, report);
   return hasDiverged(divergences)
-    ? lines(divergedWarning, renderDivergences(divergences))
+    ? lines(
+        divergedWarning,
+        ...kinds.map(({ text }) => text),
+        ...(groupsAny(kinds)
+          ? ['Pass --report full to list each one with the record it is about.']
+          : []),
+      )
     : '';
 }
 

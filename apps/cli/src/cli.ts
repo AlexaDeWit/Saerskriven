@@ -25,11 +25,19 @@ import {
   type ExitCode,
 } from './outcome.js';
 import { render, renderOptionsSchema, type RenderOptions } from './render.js';
-import { validate } from './validate.js';
+import {
+  validate,
+  validateOptionsSchema,
+  type ValidateOptions,
+} from './validate.js';
 import { cliVersion } from './version.js';
 
 type Request =
-  | { readonly kind: 'validate'; readonly file: string }
+  | {
+      readonly kind: 'validate';
+      readonly file: string;
+      readonly options: ValidateOptions;
+    }
   | {
       readonly kind: 'compare';
       readonly first: string;
@@ -161,8 +169,15 @@ function validateCommand(program: Command, state: ParseState): void {
     .command('validate')
     .description('read a model file and report what it holds')
     .argument('<file>', 'the model file to read')
-    .action((file: string) => {
-      state.request = { kind: 'validate', file };
+    .option(
+      '--report <kinds|full>',
+      'whether to say in short what the reading changed or dropped and that the format keeps less than Saerskriven YAML, the default, or to list each one',
+    )
+    .action((file: string, options: unknown) => {
+      const parsed = validateOptionsSchema.safeParse(options);
+      state.request = parsed.success
+        ? { kind: 'validate', file, options: parsed.data }
+        : refused(parsed.error.issues);
     });
 }
 
@@ -343,7 +358,7 @@ function optionNamed(path: readonly PropertyKey[]): string {
 function outcomeOf(request: Request): Promise<CommandOutcome> {
   switch (request.kind) {
     case 'validate':
-      return Promise.resolve(validate(request.file));
+      return Promise.resolve(validate(request.file, request.options));
     case 'compare':
       return Promise.resolve(compare(request.first, request.second));
     case 'render':

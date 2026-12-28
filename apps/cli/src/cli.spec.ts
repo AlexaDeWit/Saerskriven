@@ -97,6 +97,16 @@ describe('the arguments as the outcome they ask for', () => {
     await expect(runCli(['validate', model])).resolves.toEqual(validate(model));
   });
 
+  it('hands validate the report it was asked for, and refuses one it does not know', async () => {
+    const dragon = testDataPath('threat-dragon/feature-complete.json');
+    await expect(
+      runCli(['validate', dragon, '--report', 'full']),
+    ).resolves.toEqual(validate(dragon, { report: 'full' }));
+    const refused = await runCli(['validate', dragon, '--report', 'all']);
+    expect(refused).toMatchObject({ code: 2, out: '' });
+    expect(refused.err).toContain('must be kinds or full');
+  });
+
   it('hands compare the two files it was given', async () => {
     await expect(runCli(['compare', model, model])).resolves.toEqual(
       compare(model, model),

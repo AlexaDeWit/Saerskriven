@@ -15,7 +15,7 @@ export function renderReadFailure(
   return DetectionFailure.$is('NoFormatClaimed')(failure)
     ? [
         failure.importable === undefined
-          ? `The file is in no format Saerskriven reads. It tried ${failure.tried.join(', ')}.`
+          ? 'The file is in no format Saerskriven reads: Saerskriven YAML, which states a formatVersion, Threat Dragon v2 JSON, OTM or TM-BOM.'
           : `The file is ${importedDocuments[failure.importable]}, which Saerskriven converts into a new model rather than opening it.`,
       ]
     : ReadFailure.$match(failure, {
