@@ -22,7 +22,7 @@ import {
 
 const furthestAcross = /^Payment\sgateway, process/u;
 
-const furthestDown = /^Card note, text/u;
+const furthestDown = /^Card numbers never reach the shop\., note/u;
 
 const clearanceOf = async (
   page: Page,

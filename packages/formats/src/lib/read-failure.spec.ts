@@ -151,7 +151,7 @@ describe('why a read produced nothing', () => {
     });
   });
 
-  it('lists the formats tried where none claimed the text', () => {
+  it('names every format read, and what marks the native one, where none claimed the text', () => {
     expect(
       renderReadFailure(
         DetectionFailure.NoFormatClaimed({
@@ -159,7 +159,7 @@ describe('why a read produced nothing', () => {
         }),
       ),
     ).toEqual([
-      'The file is in no format Saerskriven reads. It tried threat-dragon, saerskriven-yaml.',
+      'The file is in no format Saerskriven reads: Saerskriven YAML, which states a formatVersion, Threat Dragon v2 JSON, OTM or TM-BOM.',
     ]);
   });
 
@@ -176,7 +176,7 @@ describe('why a read produced nothing', () => {
     );
     expect(otm?.join('\n')).toContain('an OTM document');
     expect(tmbom?.join('\n')).toContain('a TM-BOM document');
-    expect(other?.join('\n')).not.toContain('TM-BOM');
+    expect(other?.join('\n')).not.toContain('a TM-BOM document');
   });
 
   it('gives the id of the record an issue is in, beside its path', () => {

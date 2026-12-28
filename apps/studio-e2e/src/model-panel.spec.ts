@@ -16,6 +16,7 @@ import {
   openModelPanel,
   openShopperTakeover,
   openTwoDiagrams,
+  openPlaceholder,
   panelControl,
   panelField,
   recordFound,
@@ -343,7 +344,7 @@ test('M types into the model title, and closes the model panel again from outsid
   await expect(registerLine(page)).toBeFocused();
 });
 
-test('Tab runs from the model title through the pane controls, the description, the register line and the threats on the whole model to the assumptions', async ({
+test('Tab runs from the model title through the pane controls, the description, the owner, the contributors, the register line and the threats on the whole model to the assumptions', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
@@ -354,6 +355,8 @@ test('Tab runs from the model title through the pane controls, the description, 
     modelControl(page, 'Actions for Two diagrams'),
     modelControl(page, 'Close model panel'),
     modelField(page, 'textbox', 'Model description'),
+    modelField(page, 'textbox', 'Model owner'),
+    modelField(page, 'textbox', 'Model contributors'),
     registerLine(page),
     modelThreat(page, cardData),
     foldedRecord(page, cardCertification),
@@ -366,6 +369,20 @@ test('Tab runs from the model title through the pane controls, the description, 
       name: /^Assumptions that apply to the model 2$/u,
     }),
   ).toBeVisible();
+});
+
+test('an owner typed and left by a press on Contributors opens the contributors', async ({
+  page,
+}) => {
+  await openPlaceholder(page);
+  await openModelPanel(page);
+  await modelControl(page, 'Add owner').click();
+  await page.keyboard.type('Robin');
+
+  await modelControl(page, 'Add contributors').click();
+
+  await expect(modelField(page, 'textbox', 'Model owner')).toHaveValue('Robin');
+  await expect(modelField(page, 'textbox', 'Model contributors')).toBeFocused();
 });
 
 test(

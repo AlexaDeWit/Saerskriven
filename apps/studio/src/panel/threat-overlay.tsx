@@ -1,3 +1,4 @@
+import { UnaddedTextProvider, type UnaddedText } from './adding.js';
 import type { ElementPropertyDrafts } from './element-properties.js';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -10,31 +11,33 @@ import { hideModelPanel, panelFocusHandler } from './panel-focus.js';
 import type { RefusedField } from './refusals.js';
 import type { HeldDrafts } from './threat-list.js';
 import { ThreatPanel } from './threat-panel.js';
-import { openFileName, panelSubject } from './threats.js';
+import { panelSubject } from './threats.js';
 
 type Held = {
-  readonly file: string | undefined;
+  readonly sitting: number;
   readonly drafts: HeldDrafts;
   readonly propertyDrafts: ElementPropertyDrafts;
+  readonly unadded: UnaddedText;
   readonly model: RefusedField | undefined;
 };
 
-const freshHeld = (file: string | undefined): Held => ({
-  file,
+const freshHeld = (sitting: number): Held => ({
+  sitting,
   drafts: new Map(),
   propertyDrafts: new Map(),
+  unadded: new Map(),
   model: undefined,
 });
 
-/** Draws the pane for the selection or the model, retaining drafts and pane width across both. Canvas-only parent renders do not rerender the pane. */
+/** Draws the pane for the selection or the model, retaining drafts, text not yet added and pane width across both. Canvas-only parent renders do not rerender the pane. */
 export const ThreatOverlay = memo(function ThreatOverlay({
   onCover,
 }: {
   readonly onCover?: (cover: PaneCover) => void;
 }) {
   const subject = useModelStore(useShallow(panelSubject));
-  const file = useModelStore(openFileName);
-  const [held, setHeld] = useState<Held>(() => freshHeld(file));
+  const sitting = useModelStore((state) => state.sitting);
+  const [held, setHeld] = useState<Held>(() => freshHeld(sitting));
   const selection = useModelStore(selectedElements);
   const selectionKey = selection.join(':');
   const [closed, setClosed] = useState<string | undefined>(undefined);
@@ -46,8 +49,8 @@ export const ThreatOverlay = memo(function ThreatOverlay({
     setClosed(undefined);
   }
 
-  if (held.file !== file) {
-    setHeld(freshHeld(file));
+  if (held.sitting !== sitting) {
+    setHeld(freshHeld(sitting));
   }
 
   const take = useCallback((): boolean => {
@@ -88,34 +91,39 @@ export const ThreatOverlay = memo(function ThreatOverlay({
 
   if (subject.kind === 'model') {
     return (
-      <ModelPanel
-        drafts={held.drafts}
-        held={held.model}
-        onHeld={heldModel}
-        onClose={hideModelPanel}
-        onCover={onCover}
-        onToggleWidth={() => {
-          setWide((value) => !value);
-        }}
-        wide={wide}
-      />
+      <UnaddedTextProvider value={held.unadded}>
+        <ModelPanel
+          drafts={held.drafts}
+          held={held.model}
+          key={sitting}
+          onHeld={heldModel}
+          onClose={hideModelPanel}
+          onCover={onCover}
+          onToggleWidth={() => {
+            setWide((value) => !value);
+          }}
+          wide={wide}
+        />
+      </UnaddedTextProvider>
     );
   }
 
   return (
-    <ThreatPanel
-      drafts={held.drafts}
-      propertyDrafts={held.propertyDrafts}
-      focusing={focusing}
-      key={selected}
-      onClose={close}
-      onCover={onCover}
-      wide={wide}
-      onToggleWidth={() => {
-        setWide((value) => !value);
-      }}
-      onFocused={focused}
-      subject={subject}
-    />
+    <UnaddedTextProvider value={held.unadded}>
+      <ThreatPanel
+        drafts={held.drafts}
+        propertyDrafts={held.propertyDrafts}
+        focusing={focusing}
+        key={selected}
+        onClose={close}
+        onCover={onCover}
+        wide={wide}
+        onToggleWidth={() => {
+          setWide((value) => !value);
+        }}
+        onFocused={focused}
+        subject={subject}
+      />
+    </UnaddedTextProvider>
   );
 });

@@ -1,3 +1,8 @@
+import {
+  capabilitiesOf,
+  featureText,
+  featuresNotKept,
+} from '@saerskriven/formats';
 import { pastBoundYaml, unclaimedYaml } from '@saerskriven/mcp/fixtures';
 import { committedText, testDataPath } from '@saerskriven/model/fixtures';
 import { join } from 'node:path';
@@ -67,6 +72,42 @@ describe('validate', () => {
     expect(read()).toEqual(expected);
   });
 
+  it('names every feature Threat Dragon does not keep under the full report', () => {
+    const { out } = validate(
+      testDataPath('threat-dragon/feature-complete.json'),
+      { report: 'full' },
+    );
+    const [, notKept, ...features] = String(out).trimEnd().split('\n');
+    expect(notKept).toEqual(
+      'threat-dragon keeps less than Saerskriven YAML, and saer convert --to saerskriven-yaml keeps everything. It does not keep as designed:',
+    );
+    expect(features).toEqual(
+      featuresNotKept(capabilitiesOf('threat-dragon')).map(
+        (feature) => `- ${featureText(feature)}`,
+      ),
+    );
+  });
+
+  it('groups what a read changed by kind, and lists each under the full report', () => {
+    const file = fixtureFile(
+      directory,
+      'two-keys.yaml',
+      undeclaredKeyYaml.replace('nonsense: true', 'nonsense: true\nmore: true'),
+    );
+    const [kinds, full] = (['kinds', 'full'] as const).map((report) =>
+      validate(file, { report }).err.trimEnd().split('\n'),
+    );
+    expect(kinds).toHaveLength(3);
+    expect(kinds?.at(-1)).toEqual(
+      'Pass --report full to list each one with the record it is about.',
+    );
+    expect(full).toHaveLength(3);
+    expect(full?.slice(1).map((line) => line.split(' (')[0])).toEqual([
+      'model: the key nonsense',
+      'model: the key more',
+    ]);
+  });
+
   it('reads a version 1 assumption with its element links, warning of nothing', () => {
     expect(validated('linked.yaml', elementLinkedAssumptionYaml)).toEqual({
       code: 0,
@@ -134,11 +175,12 @@ describe('validate', () => {
     });
   });
 
-  it('lists the formats tried where none claimed the text', () => {
+  it('names the formats read where none claimed the text', () => {
     const outcome = validated('unclaimed.yaml', unclaimedYaml);
     expect(outcome).toMatchObject({ code: 1, out: '' });
-    expect(outcome.err).toContain('threat-dragon');
-    expect(outcome.err).toContain('saerskriven-yaml');
+    expect(outcome.err).toContain(
+      'in no format Saerskriven reads: Saerskriven YAML, which states a formatVersion, Threat Dragon v2 JSON, OTM or TM-BOM.',
+    );
   });
 
   it('reports a file it cannot read as the invocation being wrong', () => {

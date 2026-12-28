@@ -23,7 +23,7 @@ import { assumptionKind, mitigationKind, threatTarget } from './records.js';
 import { draftIn, useRefusals, type RefusedField } from './refusals.js';
 import { LinksGroup } from './links-group.js';
 import { TagsField } from './tags-field.js';
-import { AddWords, useAddingWords } from './adding.js';
+import { AddWords, useAddingWords, wordsKey } from './adding.js';
 import { AttachmentLine } from './threat-attachments.js';
 import { FlagMarks, SeverityDot, StatusGlyph } from './threat-marks.js';
 import { RecordGroup } from './threat-records.js';
@@ -144,7 +144,7 @@ function OpenThreat({
     holds(state, 'mitigations', threat),
   );
   const assumed = useModelStore((state) => holds(state, 'assumptions', threat));
-  const words = useAddingWords();
+  const words = useAddingWords(wordsKey.threat(on, threat.id));
   const { addingOf } = words;
   const spread = threat.elements.length;
 

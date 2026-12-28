@@ -233,14 +233,16 @@ Saerskriven YAML, and the content decides which: the file name is never
 consulted, so a model saved under any extension reads. An OTM or TM-BOM file is
 refused with the `saer convert` step that turns it into a model they read.
 
-`validate` prints one line naming the format, for Saerskriven YAML the version
-a save writes, and what the model holds. For a format that does not keep every
-feature as designed, as Threat Dragon does not, a second line names those
-features and the convert step, `saer convert --to saerskriven-yaml`. It warns
-on standard error wherever the file and the model do not correspond exactly,
-which is what a read dropped or held less exactly than the file stated it. A
-Saerskriven YAML file from a later release is refused, naming its version and
-the versions this release reads.
+`validate` prints one line naming the format, for Saerskriven YAML the version a
+save writes, and what the model holds. For a format that does not keep every
+feature as designed, as Threat Dragon does not, a second line says so with the
+convert step, `saer convert --to saerskriven-yaml`. It warns on standard error
+wherever the file and the model do not correspond exactly, which is what a read
+dropped or held less exactly than the file stated it, in one line for each kind.
+`--report full` names each feature the format does not keep and gives a line for
+each thing the read changed, naming its record. A Saerskriven YAML file from a
+later release is refused, naming its version and the versions this release
+reads.
 
 `render` writes a projection. `--format md` writes the whole threat
 register. Add `--include-diagrams` to place Mermaid diagrams before it

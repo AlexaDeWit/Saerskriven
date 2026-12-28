@@ -89,6 +89,6 @@ describe('a file only convert reads', () => {
 
 describe('what a read cost', () => {
   it('says nothing where the file and the model correspond', () => {
-    expect(describeDivergences([])).toEqual('');
+    expect(describeDivergences([], 'kinds')).toEqual('');
   });
 });

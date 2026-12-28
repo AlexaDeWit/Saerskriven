@@ -219,9 +219,13 @@ test('edits the description and scope of a process and a note through undo, save
   await page.keyboard.press(await commandChord(page, 'ControlOrMeta+z'));
   await expect(flag).toContainText('Yes');
 
-  await selectByKeyboard(page, /^Card note, text/u);
+  await selectByKeyboard(page, /^Card numbers never reach the shop\., note/u);
   await showDetails(page);
-  const note = panelField(page, 'textbox', 'Description of Card note');
+  const note = panelField(
+    page,
+    'textbox',
+    'Description of Card numbers never reach the shop.',
+  );
   await note.fill('Agreed with the payments team.');
   await note.press('Tab');
   await panelControl(page, 'Add property').click();

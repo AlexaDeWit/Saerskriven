@@ -20,6 +20,7 @@ stylesheet.
 | `cursor-row.module.css`                                        | The row under a list's or a menu's cursor, which every listbox and menu row takes beside its own class     |
 | `severity-field.tsx`, `status-field.tsx`, `category-field.tsx` | `EnumField` bound to a model schema                                                                        |
 | `text-field.tsx`, `grow-to-content.ts`                         | `TextField` and `ProseField` with their draft state, and textarea growth                                   |
+| `typed-text.ts`                                                | What is typed in a field and not committed: its commit for a save, and whose undo the chord is             |
 | `live-region.tsx`, `failure-notice.tsx`, `detail-lines.tsx`    | Announcements, the refusal notice, and notice lines as a list, folded under a summary when one is given    |
 | `error-boundary.tsx`                                           | The last stop for a throw                                                                                  |
 | `control-tooltip.tsx`                                          | Pointer and keyboard tooltips shared by icon controls and export menu items                                |
@@ -149,15 +150,17 @@ becomes a space.
 A text field is the one control that holds anything: what is typed is its own
 until it is committed, which is what keeps text the model refuses on screen to
 be corrected. It commits when it is left rather than as it is typed, and it
-follows the value it is given whenever that value moves, which is how an undo
-lands in a field a person is looking at. Every change to whether the model is
-refusing what it holds is reported through a second callback, because a
-refusal shown in the field alone is one nothing announces and nothing can keep
-on screen. The field shows the character clause alone, the label above it
-already naming the field, and the sentence the callback carries names the
-field and goes with the text. A field can be opened on a draft reported that
-way, which is how the threat panel puts a refused draft back after the panel
-itself has been unmounted ([the panel](../panel/README.md)).
+lends that commit to `typed-text.ts` meanwhile, so that a save or the tab
+closing takes the text without moving focus. It follows the value it is given
+whenever that value moves, which is how an undo lands in a field a person is
+looking at. Every change to whether the model is refusing what it holds is
+reported through a second callback, because a refusal shown in the field alone
+is one nothing announces and nothing can keep on screen. The field shows the
+character clause alone, the label above it already naming the field, and the
+sentence the callback carries names the field and goes with the text. A field
+can be opened on a draft reported that way, which is how the threat panel puts a
+refused draft back after the panel itself has been unmounted ([the
+panel](../panel/README.md)).
 
 `ProseField` starts at eight lines and grows with its text to 24, past which it
 scrolls. A `compact` one, as every description in the threat panel uses, starts

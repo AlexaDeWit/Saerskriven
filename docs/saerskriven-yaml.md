@@ -169,7 +169,8 @@ extension.
   refused whole, naming the version it states and the versions this release
   reads, and saying to upgrade, since a later release wrote it.
 - **Missing, or not a whole number above 0**: no format claims the file, and
-  the refusal names the formats tried, as for a file in no format at all.
+  the refusal names the formats read and says that this one states its
+  `formatVersion`, as for a file in no format at all.
 
 A change to the format is additive when the absence of what it adds means
 something. A new key is then optional on read, the mapping in

@@ -18,8 +18,9 @@ import {
   needsCloseGuard,
 } from '../store/selectors.js';
 import { nameOf } from '../store/state.js';
-import { useModelStore } from '../store/store.js';
+import { modelStore, useModelStore } from '../store/store.js';
 import { useCloseFocus } from '../ui/close-focus.js';
+import { commitTypedText } from '../ui/typed-text.js';
 import type { ColourMode } from '../theme-preference.js';
 import { notKeptIn } from './capabilities.js';
 import { DiagramSwitcher } from './diagram-switcher.js';
@@ -72,12 +73,11 @@ export function StudioMenu({
 }: StudioMenuProps) {
   const dirty = useModelStore(isDirty);
   const unsaved = useModelStore(holdsUnsavedWork);
-  const guarded = useModelStore(needsCloseGuard);
   const [open, setOpen] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const { t } = useTranslator();
 
-  useCloseGuard(guarded);
+  useCloseGuard();
   useAsking(session.opening, unsaved, setOpen, session.cancelOpen);
   useAsking(session.closing, unsaved, setOpen, session.cancelClose);
   const cancelRecent = session.recent?.cancel ?? nothingAsked;
@@ -374,17 +374,17 @@ function useChoosing(choosing: boolean, show: (open: boolean) => void): void {
   }, [choosing, show]);
 }
 
-function useCloseGuard(guarded: boolean): void {
+function useCloseGuard(): void {
   useEffect(() => {
-    if (!guarded) {
-      return undefined;
-    }
     const guard = (event: BeforeUnloadEvent): void => {
-      event.preventDefault();
+      commitTypedText();
+      if (needsCloseGuard(modelStore.getState())) {
+        event.preventDefault();
+      }
     };
     globalThis.addEventListener('beforeunload', guard);
     return () => {
       globalThis.removeEventListener('beforeunload', guard);
     };
-  }, [guarded]);
+  }, []);
 }

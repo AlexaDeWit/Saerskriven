@@ -14,7 +14,6 @@ import {
   type Decimals,
   type Diagram,
   type DrawnElement,
-  type Element,
   type ElementId,
   type Model,
   type Point,
@@ -26,7 +25,6 @@ import {
   activeDiagramId,
   drawnElementById,
   elementById,
-  renameable,
   selectedElement,
   selectedElementRecord,
   selectedElementRecords,
@@ -38,6 +36,7 @@ import { deletionsOn } from '../store/deletion.js';
 import type { State } from '../store/state.js';
 import { changedModel, dispatch, modelStore } from '../store/store.js';
 import { announce, spokenElement } from './announcements.js';
+import type { Called } from './names.js';
 import {
   flowEnds,
   freshBoundaryCurve,
@@ -308,10 +307,8 @@ export function removalCascade(
   };
 }
 
-/** What a removal took: one element by its own name and kind, or a count of them. */
-export type RemovedSubject =
-  | { readonly name: string; readonly kind: Element['kind'] }
-  | { readonly count: number };
+/** What a removal took: one element by what it is called, or a count of them. */
+export type RemovedSubject = Called | { readonly count: number };
 
 /**
  * What a Delete took off the diagram on screen and kept in the model: one
@@ -369,7 +366,7 @@ export function describeRemoval(
 export function renameSelected(): void {
   const state = modelStore.getState();
   const elementId = selectedElement(state);
-  if (elementId !== undefined && renameable(state)) {
+  if (elementId !== undefined) {
     beginEditingText(elementId);
   }
 }
@@ -650,7 +647,5 @@ export function removedSubject(
 ): RemovedSubject {
   const one = selection.length === 1 ? selection[0] : undefined;
   const element = one === undefined ? undefined : elementById(state, one);
-  return element === undefined
-    ? { count: selection.length }
-    : { name: element.name, kind: element.kind };
+  return element === undefined ? { count: selection.length } : element;
 }

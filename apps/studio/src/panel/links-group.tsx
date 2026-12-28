@@ -15,9 +15,9 @@ import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
-import { ownKeys, type Adding } from './adding.js';
+import { ownKeys, type Adding, type Unadded } from './adding.js';
 
-type Editing = number | 'new';
+type Editing = { readonly at: number; readonly link: Link } | 'new';
 
 type Draft = { readonly label: string; readonly url: string };
 
@@ -33,14 +33,16 @@ type Focus =
  * in a new tab, with Edit and Remove beside it, and Add link after them. A
  * link is edited in place, in a label field and an address field, and Save
  * commits the whole list once, so each add, edit and removal is one undo
- * step. A link the model refuses stays in its fields with the reason under
+ * step. The fields stay with that link when the list changes around it, and go
+ * where it is gone. A link the model refuses stays in its fields with the reason under
  * them. A group that `adds` nothing, while the open file's format
  * keeps no links, shows the links held with Remove alone, and in place of
  * Add link the line saying why with Convert beside it, so it can clear what
  * the file does not keep and make no more; a removal hands focus to the
  * next Remove, or the one before, or Convert. Nothing here fetches a link.
  * With `adding`, Add link is elsewhere, and the group is left off while it
- * is empty and no link is being written.
+ * is empty and no link is being written. A link left unsaved in its fields is
+ * there again when the group next mounts, with focus left where it is.
  */
 export function LinksGroup({
   links,
@@ -57,9 +59,25 @@ export function LinksGroup({
   const group = useRef<HTMLFieldSetElement>(null);
   const focus = useRef<Focus | undefined>(undefined);
   const [editing, setEditing] = useState<Editing | undefined>(undefined);
+  const edited =
+    typeof editing === 'object'
+      ? sameLink(links[editing.at], editing.link)
+        ? editing.at
+        : links.findIndex((link) => sameLink(link, editing.link))
+      : -1;
+  if (typeof editing === 'object' && edited < 0) {
+    setEditing(undefined);
+  }
 
+  const formShown = useRef(false);
   useEffect(() => {
-    const request = focus.current;
+    const lost =
+      formShown.current &&
+      edited < 0 &&
+      document.activeElement === document.body;
+    formShown.current = edited >= 0;
+    const request: Focus | undefined =
+      focus.current ?? (lost ? { kind: 'add' } : undefined);
     focus.current = undefined;
     if (request === undefined) {
       return;
@@ -73,8 +91,11 @@ export function LinksGroup({
   });
 
   const writing = adding?.open === true;
+  const resumed = useRef(adding?.unadded !== undefined);
   useEffect(() => {
-    if (writing) {
+    if (!writing) {
+      resumed.current = false;
+    } else if (!resumed.current) {
       group.current
         ?.querySelector<HTMLElement>(
           '[data-link-form="new"] [data-link-field="label"]',
@@ -95,20 +116,15 @@ export function LinksGroup({
       adding.home();
     }
   };
-  const save = (at: Editing, link: Link): void => {
-    const held = at === 'new' ? undefined : links[at];
-    if (held?.label !== link.label || held.url !== link.url) {
-      onCommit(
-        at === 'new'
-          ? [...links, link]
-          : links.map((kept, index) => (index === at ? link : kept)),
-      );
+  const saveNew = (link: Link): void => {
+    onCommit([...links, link]);
+    closeNew();
+  };
+  const saveEdited = (at: number, link: Link): void => {
+    if (!sameLink(links[at], link)) {
+      onCommit(links.map((kept, index) => (index === at ? link : kept)));
     }
-    if (at === 'new') {
-      closeNew();
-    } else {
-      close({ kind: 'edit', index: at });
-    }
+    close({ kind: 'edit', index: at });
   };
   const remove = (index: number, link: Link): void => {
     onCommit(links.filter((_, kept) => kept !== index));
@@ -131,15 +147,15 @@ export function LinksGroup({
       {links.length > 0 && (
         <ul className={styles.list}>
           {links.map((link, index) =>
-            editing === index ? (
-              <li key={`${String(index)}-editing`}>
+            edited === index ? (
+              <li key="editing">
                 <LinkForm
                   held={link}
                   onCancel={() => {
                     close({ kind: 'edit', index });
                   }}
                   onSave={(saved) => {
-                    save(index, saved);
+                    saveEdited(index, saved);
                   }}
                 />
               </li>
@@ -158,7 +174,7 @@ export function LinksGroup({
                       data-edit-link=""
                       onClick={() => {
                         focus.current = { kind: 'field', field: 'label' };
-                        setEditing(index);
+                        setEditing({ at: index, link });
                       }}
                       type="button"
                     >
@@ -188,9 +204,9 @@ export function LinksGroup({
         <LinkForm
           held={undefined}
           onCancel={closeNew}
-          onSave={(saved) => {
-            save('new', saved);
-          }}
+          onSave={saveNew}
+          onUnadded={adding?.onUnadded}
+          unadded={adding?.unadded}
         />
       ) : (
         adding === undefined && (
@@ -212,6 +228,10 @@ export function LinksGroup({
       )}
     </fieldset>
   );
+}
+
+function sameLink(link: Link | undefined, other: Link): boolean {
+  return link?.label === other.label && link.url === other.url;
 }
 
 function LinkAnchor({ link }: { readonly link: Link }) {
@@ -239,10 +259,14 @@ function LinkForm({
   held,
   onSave,
   onCancel,
+  unadded,
+  onUnadded,
 }: {
   readonly held: Link | undefined;
   readonly onSave: (link: Link) => void;
   readonly onCancel: () => void;
+  readonly unadded?: Unadded | undefined;
+  readonly onUnadded?: ((unadded: Unadded) => void) | undefined;
 }) {
   const { t } = useTranslator();
   const labelId = useId();
@@ -250,12 +274,16 @@ function LinkForm({
   const refusalId = useId();
   const form = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<Draft>({
-    label: held?.label ?? '',
-    url: held?.url ?? '',
+    label: held?.label ?? unadded?.text ?? '',
+    url: held?.url ?? unadded?.address ?? '',
   });
   const [refusal, setRefusal] = useState<LinkRefusal | undefined>(undefined);
   const refusedIn = refusal === undefined ? undefined : fieldOf(refusal, draft);
 
+  const write = (next: Draft): void => {
+    setDraft(next);
+    onUnadded?.({ text: next.label, address: next.url });
+  };
   const submit = (): void => {
     const link = { label: draft.label.trim(), url: draft.url.trim() };
     const refused = linkRefusal(link);
@@ -298,7 +326,7 @@ function LinkForm({
           {...fieldProps('label')}
           id={labelId}
           onChange={(event) => {
-            setDraft({ ...draft, label: event.target.value });
+            write({ ...draft, label: event.target.value });
           }}
           type="text"
           value={draft.label}
@@ -313,7 +341,7 @@ function LinkForm({
           id={urlId}
           inputMode="url"
           onChange={(event) => {
-            setDraft({ ...draft, url: event.target.value });
+            write({ ...draft, url: event.target.value });
           }}
           spellCheck={false}
           type="text"

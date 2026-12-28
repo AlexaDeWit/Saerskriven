@@ -57,9 +57,9 @@ const drawn = {
   strongFlowOutOfScope: /^Out of scope, strong, flow/u,
   plainActor: /^No accent, actor/u,
   outOfScopeLightActor: /^Out of scope, light, actor/u,
-  note: /^Note, text/u,
-  strongNote: /^Strong note, text/u,
-  outOfScopeNote: /^Out-of-scope note, text/u,
+  note: /^A note with no accent\., note/u,
+  strongNote: /^A strong note: a bar and a tint\., note/u,
+  outOfScopeNote: /^Out of scope, strong\., note/u,
 } as const;
 
 const accentBar = (page: Page): Locator => page.getByTestId('accent-bar');
@@ -187,7 +187,7 @@ test('one press gives the key to every selected element, flow and note, drawn in
   );
   const drawnBefore = await takers.count();
   const process = nodeNamed(page, storefront.webShop);
-  const note = nodeNamed(page, /^Card note, text/u);
+  const note = nodeNamed(page, /^Card numbers never reach the shop\., note/u);
   const plain = await paintOf(outlineOf(process));
   await expect(noteBarOf(note)).toHaveCount(0);
 

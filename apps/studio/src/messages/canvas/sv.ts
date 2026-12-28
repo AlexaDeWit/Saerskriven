@@ -87,6 +87,8 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
   'position-invalid': 'Ange koordinater från {low} till {high}.',
   'undo-done': 'Ångrade.',
   'redo-done': 'Gjorde om.',
+  'undo-done-on': 'Ångrade i {diagrams}.',
+  'redo-done-on': 'Gjorde om i {diagrams}.',
   'threat-deleted': 'Hot {number} togs bort.',
   'threat-opened-in-model-panel': 'Hot {number} öppnades i modellpanelen.',
   'threat-attached-to-actor': 'Hot {number} kopplades till aktören.',
@@ -95,7 +97,7 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
   'threat-attached-to-process-named': 'Hot {number} kopplades till {name}.',
   'threat-attached-to-store': 'Hot {number} kopplades till datalagret.',
   'threat-attached-to-store-named': 'Hot {number} kopplades till {name}.',
-  'threat-attached-to-text': 'Hot {number} kopplades till texten.',
+  'threat-attached-to-text': 'Hot {number} kopplades till noteringen.',
   'threat-attached-to-text-named': 'Hot {number} kopplades till {name}.',
   'threat-attached-to-flow': 'Hot {number} kopplades till flödet {ends}.',
   'threat-attached-to-flow-named': 'Hot {number} kopplades till {name}.',
@@ -112,7 +114,7 @@ export const canvasSv = catalogue(canvasMessages)('sv')({
   'threat-detached-from-store': 'Hot {number} kopplades bort från datalagret.',
   'threat-detached-from-store-named':
     'Hot {number} kopplades bort från {name}.',
-  'threat-detached-from-text': 'Hot {number} kopplades bort från texten.',
+  'threat-detached-from-text': 'Hot {number} kopplades bort från noteringen.',
   'threat-detached-from-text-named': 'Hot {number} kopplades bort från {name}.',
   'threat-detached-from-flow':
     'Hot {number} kopplades bort från flödet {ends}.',

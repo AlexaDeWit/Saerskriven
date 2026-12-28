@@ -87,6 +87,8 @@ export const canvasMessages = {
   'position-invalid': text(coordinateRange),
   'undo-done': text(),
   'redo-done': text(),
+  'undo-done-on': text({ diagrams: 'list' }),
+  'redo-done-on': text({ diagrams: 'list' }),
   'threat-deleted': text(numbered),
   'threat-opened-in-model-panel': text(numbered),
   'threat-attached-to-actor': text(numbered),

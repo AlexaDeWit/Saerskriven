@@ -95,10 +95,10 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   'op-source-endpoint': 'Flödets källa anger {id}, som inte kan vara en källa.',
   'op-target-endpoint': 'Flödets mål anger {id}, som inte kan vara ett mål.',
   'op-not-resizable': 'Objekt {id} har ingen storlek att ange.',
-  'op-not-note': 'Objekt {id} är inte en anteckning på arbetsytan.',
+  'op-not-note': 'Objekt {id} är inte en notering på arbetsytan.',
   'op-not-flow': 'Objekt {id} är inte ett flöde.',
   'op-not-box-element':
-    'Diagrammet {diagram} ritar inte objektet {id} som en ruta: bara en aktör, en process, ett datalager, en anteckning eller en förtroendegräns ritad som en rektangel kan placeras ut.',
+    'Diagrammet {diagram} ritar inte objektet {id} som en ruta: bara en aktör, en process, ett datalager, en notering eller en förtroendegräns ritad som en rektangel kan placeras ut.',
   'op-not-flow-anchor':
     'Inget flöde kan fästas vid objekt {id}: bara en aktör, en process eller ett datalager kan ta emot en flödesände.',
   'op-not-trust-boundary': 'Objekt {id} är inte en förtroendegräns.',

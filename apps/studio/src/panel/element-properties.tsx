@@ -27,7 +27,7 @@ import { diagramTitle } from '../messages/diagram-title.js';
 import { activeDiagram, elementsAndDiagrams } from '../store/selectors.js';
 import { dispatch, useModelStore } from '../store/store.js';
 import { ProseField, type RefusedDraft } from '../ui/text-field.js';
-import { AddWords, useAddingWords } from './adding.js';
+import { AddWords, useAddingWords, wordsKey } from './adding.js';
 import { ElementAssumptions } from './element-assumptions.js';
 import {
   canRecord,
@@ -86,7 +86,7 @@ export function ElementPropertiesEditor({
       elements.includes(elementId),
     ),
   );
-  const words = useAddingWords();
+  const words = useAddingWords(wordsKey.details(elementId));
   const linksShown = useStaysShown(
     keepsLinks || (element !== undefined && linksOf(element).length > 0),
     elementId,
@@ -120,30 +120,33 @@ export function ElementPropertiesEditor({
     resetAnnouncements();
     dispatch(Action.SetElementDetails({ elementId, change }));
   };
+  const noteRefusal = (field: string, draft: PropertyDraft | undefined) => {
+    setRefusals((noted) => {
+      if (draft === undefined && !noted.has(field)) {
+        return noted;
+      }
+      const next = new Map(noted);
+      if (draft === undefined) {
+        next.delete(field);
+      } else {
+        next.set(field, draft);
+      }
+      return next;
+    });
+  };
   const heldAssumption = (refusal: RefusedField | undefined): void => {
-    if (refusal === undefined && !refusals.has(assumptionDraft)) {
-      return;
-    }
-    const next = new Map(refusals);
-    if (refusal === undefined) {
-      next.delete(assumptionDraft);
-    } else {
-      next.set(assumptionDraft, { ...refusal, value: undefined });
-    }
-    setRefusals(next);
+    noteRefusal(
+      assumptionDraft,
+      refusal === undefined ? undefined : { ...refusal, value: undefined },
+    );
   };
   const refused = (field: string) => (draft: RefusedDraft | undefined) => {
-    if (draft === undefined && !refusals.has(field)) {
-      return;
-    }
-    const next = new Map(refusals);
     if (draft === undefined) {
-      next.delete(field);
+      noteRefusal(field, undefined);
     } else {
-      next.set(field, { ...draft, value: propertyValue(element, field) });
+      noteRefusal(field, { ...draft, value: propertyValue(element, field) });
       announceRefusal(draft, refusals.get(field)?.text);
     }
-    setRefusals(next);
   };
   const scoped =
     keepsScope ||

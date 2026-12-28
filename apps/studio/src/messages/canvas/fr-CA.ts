@@ -95,6 +95,8 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
   'position-invalid': 'Entrez des coordonnées de {low} à {high}.',
   'undo-done': 'Annulation effectuée.',
   'redo-done': 'Rétablissement effectué.',
+  'undo-done-on': 'Annulé sur {diagrams}.',
+  'redo-done-on': 'Rétabli sur {diagrams}.',
   'threat-deleted': 'Menace {number} supprimée.',
   'threat-opened-in-model-panel':
     'Menace {number} ouverte dans le volet du modèle.',
@@ -108,9 +110,9 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
     'Menace {number} rattachée au magasin de données.',
   'threat-attached-to-store-named':
     'Menace {number} rattachée au magasin de données « {name} ».',
-  'threat-attached-to-text': 'Menace {number} rattachée au texte.',
+  'threat-attached-to-text': 'Menace {number} rattachée à la note.',
   'threat-attached-to-text-named':
-    'Menace {number} rattachée au texte « {name} ».',
+    'Menace {number} rattachée à la note « {name} ».',
   'threat-attached-to-flow': 'Menace {number} rattachée au flux {ends}.',
   'threat-attached-to-flow-named':
     'Menace {number} rattachée au flux « {name} ».',
@@ -128,9 +130,9 @@ export const canvasFrCA = catalogue(canvasMessages)('fr-CA')({
     'Menace {number} détachée du magasin de données.',
   'threat-detached-from-store-named':
     'Menace {number} détachée du magasin de données « {name} ».',
-  'threat-detached-from-text': 'Menace {number} détachée du texte.',
+  'threat-detached-from-text': 'Menace {number} détachée de la note.',
   'threat-detached-from-text-named':
-    'Menace {number} détachée du texte « {name} ».',
+    'Menace {number} détachée de la note « {name} ».',
   'threat-detached-from-flow': 'Menace {number} détachée du flux {ends}.',
   'threat-detached-from-flow-named':
     'Menace {number} détachée du flux « {name} ».',

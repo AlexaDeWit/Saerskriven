@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CommandSurfaceProvider } from '../commands/binding.js';
 import { recordingSurface } from '../commands/commands.fixtures.js';
+import { placeElement } from '../canvas/edits.js';
 import { requestFlow, canvasModel } from '../canvas/canvas.fixtures.js';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
@@ -10,6 +11,7 @@ import {
   actorElement,
   mainDiagram,
   newNote,
+  newProcess,
   sampleModel,
   twoDiagramModel,
 } from '../store/store.fixtures.js';
@@ -94,6 +96,29 @@ describe('the menu of an element panel', () => {
       elementId: actorElement,
     });
     expect(screen.getByRole('button', { name: /Expand pane$/u })).toBeDefined();
+  });
+
+  it('leaves focus on the canvas once an undo takes the panel that held it away', async () => {
+    modelStore.setState(initialState(sampleModel), true);
+    render(
+      <CommandSurfaceProvider surface={recordingSurface().surface}>
+        <div className="react-flow" data-testid="canvas" tabIndex={-1} />
+        <ThreatOverlay />
+      </CommandSurfaceProvider>,
+    );
+    act(() => {
+      placeElement(newProcess('added', 'Added'), 'pointer');
+      dispatch(Action.InlineEditing({ editor: undefined }));
+    });
+    act(() => {
+      screen.getByRole('button', { name: 'Close threats' }).focus();
+    });
+
+    await userEvent.setup().keyboard('{Control>}z{/Control}');
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByTestId('canvas'));
+    });
   });
 
   it('leaves focus on the canvas once Delete from model takes the panel away', async () => {
