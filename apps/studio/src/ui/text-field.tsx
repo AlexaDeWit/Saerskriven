@@ -21,7 +21,7 @@ type Draft = { readonly shown: string; readonly text: string };
 
 /**
  * State and validation shared by the studio's controlled text editors. A draft
- * not yet committed or refused is lent to `commitTypedText` while it is
+ * not yet committed is lent to `commitTypedText` while it is
  * mounted.
  */
 export function useTextDraft(
@@ -73,7 +73,7 @@ export function useTextDraft(
     return false;
   };
   const commitUnsaved = useEffectEvent((): void => {
-    if (draft.text !== value && refusal === undefined) {
+    if (draft.text !== value) {
       commit();
     }
   });

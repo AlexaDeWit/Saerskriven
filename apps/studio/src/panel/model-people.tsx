@@ -40,8 +40,8 @@ export function ModelPeople({
           label={(speak) => speak('fields.model-owner')}
           onChange={onChange}
           onCommit={(text) => {
-            owner.adding.onClose();
             if (text !== metadata.owner) {
+              owner.adding.onClose();
               onCommit({ owner: text });
             }
           }}
@@ -59,9 +59,10 @@ export function ModelPeople({
           look="text"
           onChange={onChange}
           onCommit={(text) => {
-            contributors.adding.onClose();
-            if (text !== names) {
-              onCommit({ contributors: namesIn(text) });
+            const given = namesIn(text);
+            if (text !== names && given.join('\n') !== names) {
+              contributors.adding.onClose();
+              onCommit({ contributors: given });
             }
           }}
           onRefused={contributors.onRefused}

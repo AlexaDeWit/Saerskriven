@@ -11,18 +11,18 @@ import { hideModelPanel, panelFocusHandler } from './panel-focus.js';
 import type { RefusedField } from './refusals.js';
 import type { HeldDrafts } from './threat-list.js';
 import { ThreatPanel } from './threat-panel.js';
-import { openFileName, panelSubject } from './threats.js';
+import { panelSubject } from './threats.js';
 
 type Held = {
-  readonly file: string | undefined;
+  readonly sitting: number;
   readonly drafts: HeldDrafts;
   readonly propertyDrafts: ElementPropertyDrafts;
   readonly unadded: UnaddedText;
   readonly model: RefusedField | undefined;
 };
 
-const freshHeld = (file: string | undefined): Held => ({
-  file,
+const freshHeld = (sitting: number): Held => ({
+  sitting,
   drafts: new Map(),
   propertyDrafts: new Map(),
   unadded: new Map(),
@@ -36,8 +36,8 @@ export const ThreatOverlay = memo(function ThreatOverlay({
   readonly onCover?: (cover: PaneCover) => void;
 }) {
   const subject = useModelStore(useShallow(panelSubject));
-  const file = useModelStore(openFileName);
-  const [held, setHeld] = useState<Held>(() => freshHeld(file));
+  const sitting = useModelStore((state) => state.sitting);
+  const [held, setHeld] = useState<Held>(() => freshHeld(sitting));
   const selection = useModelStore(selectedElements);
   const selectionKey = selection.join(':');
   const [closed, setClosed] = useState<string | undefined>(undefined);
@@ -49,8 +49,8 @@ export const ThreatOverlay = memo(function ThreatOverlay({
     setClosed(undefined);
   }
 
-  if (held.file !== file) {
-    setHeld(freshHeld(file));
+  if (held.sitting !== sitting) {
+    setHeld(freshHeld(sitting));
   }
 
   const take = useCallback((): boolean => {

@@ -46,6 +46,8 @@ const overlaySelector =
 const typingSelector =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"], [data-choice-field], [data-add-existing], [data-own-keys]';
 
+const typedText = 'textarea, input:not([type="radio"], [type="checkbox"])';
+
 const nativeActivationSelector = 'button, a[href]';
 
 /** Whether Enter or Space should activate the focused native control. */
@@ -155,7 +157,9 @@ export function useCommandKeys(surface: CommandSurface): void {
       }
     };
     const wrote = (event: Event): void => {
-      noteTyping(event.target);
+      if (event.target instanceof Element && event.target.matches(typedText)) {
+        noteTyping(event.target);
+      }
     };
     document.addEventListener('input', wrote);
     document.addEventListener('focusout', forgetTyping);

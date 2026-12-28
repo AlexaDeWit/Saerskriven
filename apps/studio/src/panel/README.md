@@ -80,17 +80,18 @@ element rather than the panel: it stays closed while it is the selection,
 whatever is then moved, resized or undone on it. The model panel, which clears
 the selection as it opens, closes outright and hands focus to the canvas.
 
-Refused drafts are held per editor context in the overlay, which outlives the panel: an
-element's under its id and the model's under no element (`HeldDrafts`). A draft
-goes when its text is settled, by a correction or an edit landing under it,
-when the threat leaves its element context or is deleted, or when the file
-changes. A model editor retains the draft when the threat's scope changes. A model
-arriving with the same ids is a different sitting and starts on what the model
-says. The file is identified by its name, the state carrying nothing else that
-tells two sittings apart, so a save under another name starts the drafts afresh
-as an open does. Drafts in an element's description, reason and properties use
-the same lifetime, and one also goes when its property is taken out. The overlay
-skips renders its canvas parent makes during a drag.
+Refused drafts are held per editor context in the overlay, which outlives the
+panel: an element's under its id and the model's under no element
+(`HeldDrafts`). A draft goes when its text is settled, by a correction or an
+edit landing under it, when the threat leaves its element context or is deleted,
+or when another model is opened. A model editor retains the draft when the
+threat's scope changes. A model arriving with the same ids is a different
+sitting and starts on what the model says. The state counts those sittings
+(`sitting`), so a save under another name keeps the drafts. A model that arrives
+from another tab is taken for another sitting where its file has another name.
+Drafts in an element's description, reason and properties use the same lifetime,
+and one also goes when its property is taken out. The overlay skips renders its
+canvas parent makes during a drag.
 
 ## The threat register
 
@@ -204,7 +205,7 @@ it one, so leaving the field commits nothing and closes nothing. The overlay
 keeps that text under the page or the threat it was typed on
 (`UnaddedTextProvider`), so a click on another element does not lose it, and a
 group whose field held some mounts open, without taking focus. Its word, Escape
-and folding the threat drop it, and a change of file drops all of it. Text the
+and folding the threat drop it, and another model drops all of it. Text the
 model refuses stays in it with the reason, as in a link's fields.
 
 A group mounts its rows in the model's record order and holds that order while

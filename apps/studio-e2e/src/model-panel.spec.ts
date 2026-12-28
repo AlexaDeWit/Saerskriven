@@ -343,7 +343,7 @@ test('M types into the model title, and closes the model panel again from outsid
   await expect(registerLine(page)).toBeFocused();
 });
 
-test('Tab runs from the model title through the pane controls, the description, the register line and the threats on the whole model to the assumptions', async ({
+test('Tab runs from the model title through the pane controls, the description, the owner, the contributors, the register line and the threats on the whole model to the assumptions', async ({
   page,
 }) => {
   await openTwoDiagrams(page);
@@ -354,6 +354,8 @@ test('Tab runs from the model title through the pane controls, the description, 
     modelControl(page, 'Actions for Two diagrams'),
     modelControl(page, 'Close model panel'),
     modelField(page, 'textbox', 'Model description'),
+    modelField(page, 'textbox', 'Model owner'),
+    modelField(page, 'textbox', 'Model contributors'),
     registerLine(page),
     modelThreat(page, cardData),
     foldedRecord(page, cardCertification),

@@ -105,8 +105,10 @@ export function useAddingWords(key: string): AddingWords {
     addingOf: (what) => ({
       open: open === what,
       onClose: () => {
-        kept?.delete(key);
-        setOpen(undefined);
+        if (open === what) {
+          kept?.delete(key);
+          setOpen(undefined);
+        }
       },
       home: () => {
         homeOf(what)?.focus();

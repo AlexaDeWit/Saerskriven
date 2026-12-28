@@ -17,7 +17,7 @@ import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
 import { ownKeys, type Adding, type Unadded } from './adding.js';
 
-type Editing = Link | 'new';
+type Editing = { readonly at: number; readonly link: Link } | 'new';
 
 type Draft = { readonly label: string; readonly url: string };
 
@@ -61,7 +61,9 @@ export function LinksGroup({
   const [editing, setEditing] = useState<Editing | undefined>(undefined);
   const edited =
     typeof editing === 'object'
-      ? links.findIndex((link) => sameLink(link, editing))
+      ? sameLink(links[editing.at], editing.link)
+        ? editing.at
+        : links.findIndex((link) => sameLink(link, editing.link))
       : -1;
   if (typeof editing === 'object' && edited < 0) {
     setEditing(undefined);
@@ -172,7 +174,7 @@ export function LinksGroup({
                       data-edit-link=""
                       onClick={() => {
                         focus.current = { kind: 'field', field: 'label' };
-                        setEditing(link);
+                        setEditing({ at: index, link });
                       }}
                       type="button"
                     >

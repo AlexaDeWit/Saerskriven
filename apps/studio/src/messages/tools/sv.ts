@@ -61,9 +61,9 @@ export const toolsSv = catalogue(toolMessages)('sv')({
   'move-bend': 'Flytta knäckpunkten',
   'auto-anchor': 'Auto',
   'bend-handle-help':
-    'Dra eller använd piltangenterna för att flytta. Klicka för åtgärder. Delete tar bort knäckpunkten.',
+    'Dra eller använd piltangenterna för att flytta. Klicka för fler val. Delete tar bort knäckpunkten.',
   'flow-end-handle-help':
-    'Dra till en annan sida av sitt objekt, till ett annat objekt för att fästa den där eller till tom yta för att lossa den. Piltangenterna fäster en sida, Delete låter den följa sträckningen. Klicka för åtgärder.',
+    'Dra till en annan sida av sitt objekt, till ett annat objekt för att fästa den där eller till tom yta för att lossa den. Piltangenterna fäster en sida, Delete låter den följa sträckningen. Klicka för fler val.',
   'free-end-handle-help':
     'Dra eller använd piltangenterna för att flytta. Släpp den på en aktör, en process eller ett datalager för att fästa den där.',
   'curve-point-numbered': 'Punkt {number}',
@@ -71,12 +71,12 @@ export const toolsSv = catalogue(toolMessages)('sv')({
   'remove-curve-point': 'Ta bort punkten',
   'add-curve-point': 'Lägg till punkt',
   'curve-point-handle-help':
-    'Dra eller använd piltangenterna för att flytta. Klicka för åtgärder. Delete tar bort punkten så länge kurvan behåller två.',
+    'Dra eller använd piltangenterna för att flytta. Klicka för fler val. Delete tar bort punkten så länge kurvan behåller två.',
   'curve-midpoint-handle-help': 'Dra för att lägga till en punkt här.',
   'bend-choose-help':
     'Segment {number}: Vänster/Höger för att välja, Retur för att lägga till. Eller klicka på ett segment.',
   'bend-place-help':
     'Piltangenterna flyttar knäckpunkten. Retur bekräftar, Esc avbryter. Eller klicka på målet.',
   'bend-idle-help':
-    'Dra i linjen för att lägga till en knäckpunkt. Dra en knäckpunkt för att flytta den. Dra en ände till en annan sida, ett annat objekt eller tom yta. Klicka på ett handtag för åtgärder.',
+    'Dra i linjen för att lägga till en knäckpunkt. Dra en knäckpunkt för att flytta den. Dra en ände till en annan sida, ett annat objekt eller tom yta. Klicka på ett handtag för fler val.',
 });

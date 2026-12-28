@@ -58,7 +58,10 @@ export type InlineEditor = {
  * `modelPanel` is whether the panel shows the model rather than the selection.
  * `recoveryUnread` is whether the snapshot found at startup could not be read,
  * or was left unrestored because the last restore was not seen to finish
- * drawing, and no recovery write has replaced it since.
+ * drawing, and no recovery write has replaced it since. `sitting` counts the
+ * models this tab has opened, so that what a view keeps for one is not shown
+ * over the next: a save under another name keeps the count, and a model of the
+ * same name does not.
  */
 export type State = {
   readonly present: Model;
@@ -73,6 +76,7 @@ export type State = {
   readonly lastFailure: StudioFailure | undefined;
   readonly recoveryCurrent: boolean;
   readonly recoveryUnread: boolean;
+  readonly sitting: number;
 };
 
 /** The name the placeholder model carries, before any locale is chosen. */
@@ -181,5 +185,6 @@ export function initialState(model: Model): State {
     lastFailure: undefined,
     recoveryCurrent: false,
     recoveryUnread: false,
+    sitting: 0,
   };
 }

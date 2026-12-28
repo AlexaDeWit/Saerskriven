@@ -804,6 +804,30 @@ describe(
         expect(document.activeElement).toBe(button('Add owner'));
       });
 
+      it('leaves a threat being written where it is when an unchanged field is left', async () => {
+        const user = userEvent.setup();
+        peopled('Robin', ['Sam']);
+
+        await user.click(button('Add threat'));
+        await user.keyboard('Half a tit');
+        await user.click(textbox('Model owner'));
+        await user.click(textbox('Model contributors'));
+        await user.tab();
+
+        expect(screen.getByDisplayValue('Half a tit')).toBeDefined();
+        expect(undoable()).toBe(0);
+      });
+
+      it('closes an empty field on its word, pressed again', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add owner'));
+        await user.click(button('Add owner'));
+
+        expect(owner()).toBeNull();
+      });
+
       it('reads one contributor from each line that holds one', async () => {
         const user = userEvent.setup();
         peopled('', ['Robin']);

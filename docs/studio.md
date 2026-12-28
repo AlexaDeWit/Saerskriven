@@ -183,45 +183,45 @@ Where the browser offers the File System Access API, Save writes to the file
 that was opened or last saved as, without asking. With no such file, as for a
 new model or an OTM or TM-BOM file, Save asks where in the browser's save
 picker, proposing the same name and formats as **Save as**, and later Saves
-write to the file chosen there. A new model is proposed as `threat-model.yaml`.
-Save and Save as write what you are typing too, as leaving the field would, and
-focus stays in it. Dismissing the picker, from Save or Save as, leaves the work
-unsaved in every tab. Elsewhere, Firefox and Safari among them, Save downloads
-the file under its name, and **Save as** turns into a list of formats in the
-menu, with the file's own format where the item stood. The page cannot tell
-whether a download went through, so a download counts as saved even where the
-browser's own download dialog was cancelled. Saving in another format than the
-file was read as is where most of a save's report, **Not kept by this save**,
-comes from, since only the file's own format keeps what Saerskriven does not
-model. A Threat Dragon file holds a threat only under an actor, a process, a
-store or a flow: a threat that applies to the whole model is saved under those
-it is on, with its attachment to the whole model reported as not kept, and a
-threat on none of them is reported whole and not saved. It takes no width or
-height under 10 either, so a smaller element is saved at 10 where it stands and
-the size it has is reported as not kept, even on a save back to the Threat
-Dragon file it was read from. An element on several diagrams is saved as a copy
-on each, the first under its own id, each with its name, facts and threats, and
-reported once. A flow end drawn away from its element is saved as a free end,
-and a link to an element on another diagram is not kept. Opening a file reports
-too, under two headings, each shown only when it has a line. **Converted on
-opening** comes first and lists what the model holds in another form or place
-than the file had it, so it can still be found in the studio: an OTM threat
-status read as open and kept in the threat's description, OTM components read as
-processes, or a Threat Dragon category no Threat Dragon language names, read as
-a custom category. **Not shown in the studio** lists what the model has no place
-for or holds less exactly than the file: keys the format's schema does not
-declare, the source fields of an OTM or TM-BOM file the model has no place for,
-and values such as a Threat Dragon Elevation of Privilege card. A line under
-that heading ends "Saving back keeps it." where a save to the same file keeps
-the value. Each line names a threat by its number and title, and anything else
-by the name the studio shows, and lines that read the same are shown once with
-their count. Several lines of one kind fold under a line naming the kind and how
-many there are, which opens to them. A report leaves out what loses nothing,
-such as a raised threat number mark, which the command line still prints. An OTM
-or TM-BOM report also leaves out a default or a layout Saerskriven supplied
-where the file held none, which `saer convert` and the MCP server still name.
-Nothing of that file is kept for a later save, so keep it where what the report
-names matters.
+write to the file chosen there. A new model is proposed as `threat-model.yaml`,
+or that name in the studio's language. Save and Save as write what you are
+typing too, as leaving the field would, and focus stays in it. Dismissing the
+picker, from Save or Save as, leaves the work unsaved in every tab. Elsewhere,
+Firefox and Safari among them, Save downloads the file under its name, and
+**Save as** turns into a list of formats in the menu, with the file's own format
+where the item stood. The page cannot tell whether a download went through, so a
+download counts as saved even where the browser's own download dialog was
+cancelled. Saving in another format than the file was read as is where most of a
+save's report, **Not kept by this save**, comes from, since only the file's own
+format keeps what Saerskriven does not model. A Threat Dragon file holds a
+threat only under an actor, a process, a store or a flow: a threat that applies
+to the whole model is saved under those it is on, with its attachment to the
+whole model reported as not kept, and a threat on none of them is reported whole
+and not saved. It takes no width or height under 10 either, so a smaller element
+is saved at 10 where it stands and the size it has is reported as not kept, even
+on a save back to the Threat Dragon file it was read from. An element on several
+diagrams is saved as a copy on each, the first under its own id, each with its
+name, facts and threats, and reported once. A flow end drawn away from its
+element is saved as a free end, and a link to an element on another diagram is
+not kept. Opening a file reports too, under two headings, each shown only when
+it has a line. **Converted on opening** comes first and lists what the model
+holds in another form or place than the file had it, so it can still be found in
+the studio: an OTM threat status read as open and kept in the threat's
+description, OTM components read as processes, or a Threat Dragon category no
+Threat Dragon language names, read as a custom category. **Not shown in the
+studio** lists what the model has no place for or holds less exactly than the
+file: keys the format's schema does not declare, the source fields of an OTM or
+TM-BOM file the model has no place for, and values such as a Threat Dragon
+Elevation of Privilege card. A line under that heading ends "Saving back keeps
+it." where a save to the same file keeps the value. Each line names a threat by
+its number and title, and anything else by the name the studio shows, and lines
+that read the same are shown once with their count. Several lines of one kind
+fold under a line naming the kind and how many there are, which opens to them. A
+report leaves out what loses nothing, such as a raised threat number mark, which
+the command line still prints. An OTM or TM-BOM report also leaves out a default
+or a layout Saerskriven supplied where the file held none, which `saer convert`
+and the MCP server still name. Nothing of that file is kept for a later save, so
+keep it where what the report names matters.
 
 **Open** and **New model** ask before replacing unsaved work: the item turns
 into Discard changes and open, or Discard changes and create new model, and a
@@ -910,8 +910,8 @@ leave the file unmodified. Where an undo or a redo changes another diagram and
 not the one on screen, a line under the card names that diagram.
 
 In a field you have typed in, Undo and Redo belong to the field and take back
-the typing, until you leave it. In a field you have only opened or moved to,
-they act on the model.
+the typing, until you leave it or save. In a field you have only opened or moved
+to, they act on the model.
 
 ## The view
 
@@ -946,8 +946,8 @@ keys move between the tabs. With several selected there is no panel. The icon of
 three dots beside the name opens the actions menu, which holds what acts on the
 element: Rename, Position and size, Merge an element into this one, the pane's
 width and Delete from model, each only where it applies. Focus threats shows the
-Threats tab and moves focus to **Threat** at its foot. Selecting alone never
-moves focus into the panel.
+Threats tab and moves focus to **Threat** at its foot, or to its field where
+that holds text. Selecting alone never moves focus into the panel.
 
 On phones, selection leaves the panel folded to a bar near the foot of the
 window, which reads the element's name, how many threats it has and how many of
@@ -1005,7 +1005,7 @@ is words that add what the threat can take: **Mitigation**, **Assumption**,
 the word again, opening another, or Escape puts the field away and drops what
 was typed in it but not added. So does folding the threat. Selecting something
 else does not: the text is in its field, with its threat open, when you come
-back, until the file changes.
+back, until you open another file or a new model.
 
 The title and the description read as text until they have focus. A field
 commits when you leave it, and the title also on Enter. Text takes the lines it

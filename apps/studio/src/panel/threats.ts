@@ -52,11 +52,6 @@ export function panelSubject(state: State): PanelSubject | undefined {
   return element === undefined ? undefined : { kind: 'element', element };
 }
 
-/** The name of the open file, which the panel's held drafts are kept against. */
-export function openFileName(state: State): string | undefined {
-  return state.file._tag === 'Opened' ? state.file.name : undefined;
-}
-
 /**
  * Every threat naming the selected element in register order, whatever its
  * status. The array is rebuilt on every call, so read it through `useShallow`.

@@ -94,9 +94,15 @@ export function ThreatPanel({
     if (!focusing) {
       return;
     }
-    home();
+    if (adding.open) {
+      document
+        .querySelector<HTMLElement>('[data-pane] [data-record-finder] input')
+        ?.focus();
+    } else {
+      home();
+    }
     onFocused();
-  }, [focusing, home, onFocused]);
+  }, [adding.open, focusing, home, onFocused]);
 
   const frame = {
     collapsed,

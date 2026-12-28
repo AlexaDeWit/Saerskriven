@@ -2,6 +2,7 @@ import { softHyphen } from '@saerskriven/model/fixtures';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { recordDownloads } from '../files/files.fixtures.js';
+import { focusThreatPanel } from '../panel/panel-focus.js';
 import { Action } from '../store/actions.js';
 import { isDirty } from '../store/selectors.js';
 import { initialState } from '../store/state.js';
@@ -117,6 +118,18 @@ describe(
       expect(descriptionField().getAttribute('aria-invalid')).toBe('true');
     });
 
+    it('is in the next save once the text a save refused is corrected', async () => {
+      const user = await typing(`Pasted${softHyphen}prose`);
+      await user.keyboard('{Control>}s{/Control}');
+
+      await user.clear(descriptionField());
+      await user.keyboard('Typed prose{Control>}s{/Control}');
+
+      expect(described()).toBe('Typed prose');
+      expect(downloads).toHaveLength(2);
+      expect(isDirty(modelStore.getState())).toBe(false);
+    });
+
     it('is in the stored session once the tab closes', async () => {
       await typing('Kept on closing.');
 
@@ -230,6 +243,50 @@ describe(
       select(processElement);
       select(actorElement);
       expect(threat().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('outlives the first save of a new model, and not the next new model', async () => {
+      recordDownloads();
+      const user = userEvent.setup();
+      render(<App />);
+      select(processElement);
+      await user.click(button('Add threat'));
+      await user.keyboard('Half a tit{Control>}s{/Control}');
+      select(actorElement);
+      select(processElement);
+      expect(screen.getByDisplayValue('Half a tit')).toBeDefined();
+
+      act(() => {
+        dispatch(Action.Closed());
+        dispatch(Action.ShowModelPanel());
+      });
+      await user.click(button('Add threat'));
+      await user.keyboard('Of the old model');
+      act(() => {
+        dispatch(Action.Closed());
+      });
+      act(() => {
+        dispatch(Action.ShowModelPanel());
+      });
+      expect(screen.queryByDisplayValue('Of the old model')).toBeNull();
+    });
+
+    it('takes focus where Focus threats opens the panel on it', async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      select(processElement);
+      await user.click(button('Add threat'));
+      await user.keyboard('Half a tit');
+      select(actorElement);
+      select(processElement);
+
+      act(() => {
+        focusThreatPanel();
+      });
+
+      expect(document.activeElement).toBe(
+        screen.getByDisplayValue('Half a tit'),
+      );
     });
 
     it('is not kept where nothing was typed', async () => {

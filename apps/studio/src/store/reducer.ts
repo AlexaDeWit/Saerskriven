@@ -64,6 +64,7 @@ import {
   initialState,
   placeholderModel,
   type State,
+  nameOf,
 } from './state.js';
 import type { SyncedState } from './sync.js';
 
@@ -267,10 +268,10 @@ export function reduce(state: State, action: Action): State {
       state.modelPanel ? { ...state, modelPanel: false } : state,
     InlineEditing: ({ editor }) => ({ ...state, inlineEditor: editor }),
     Opened: ({ model, name, source }) => ({
-      ...initialState(model),
+      ...nextSitting(state, model),
       file: FileLifecycle.Opened({ name, source }),
     }),
-    Imported: ({ model, name }) => arrivedUnsaved(model, name),
+    Imported: ({ model, name }) => arrivedUnsaved(state, model, name),
     Saved: ({ name, source }) => ({
       ...state,
       saved: state.present,
@@ -278,7 +279,7 @@ export function reduce(state: State, action: Action): State {
       lastFailure: undefined,
     }),
     Converted: ({ name }) => converted(state, name),
-    Closed: () => initialState(placeholderModel),
+    Closed: () => nextSitting(state, placeholderModel),
     Followed: ({ state: synced }) => followed(state, synced),
     ReadFailed: ({ name, failure }) => ({
       ...state,
@@ -316,9 +317,13 @@ function converted(state: State, name: string): State {
     : state;
 }
 
-function arrivedUnsaved(model: Model, name: string): State {
+function nextSitting(state: State, model: Model): State {
+  return { ...initialState(model), sitting: state.sitting + 1 };
+}
+
+function arrivedUnsaved(state: State, model: Model, name: string): State {
   return {
-    ...initialState(model),
+    ...nextSitting(state, model),
     saved: { ...model },
     file: FileLifecycle.Opened({
       name,
@@ -495,6 +500,8 @@ function followed(state: State, synced: SyncedState): State {
     saved,
     file,
     recoveryCurrent,
+    sitting:
+      nameOf(file) === nameOf(state.file) ? state.sitting : state.sitting + 1,
     ...onScreen(named, present, false),
     lastFailure: undefined,
   };
