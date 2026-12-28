@@ -95,6 +95,7 @@ export const ThreatOverlay = memo(function ThreatOverlay({
         <ModelPanel
           drafts={held.drafts}
           held={held.model}
+          key={sitting}
           onHeld={heldModel}
           onClose={hideModelPanel}
           onCover={onCover}

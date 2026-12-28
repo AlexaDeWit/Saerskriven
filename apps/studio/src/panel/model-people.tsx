@@ -62,8 +62,8 @@ export function ModelPeople({
           look="text"
           onChange={onChange}
           onCommit={(text) => {
-            const given = namesIn(text);
-            if (text !== names && given.join('\n') !== names) {
+            if (text !== names && oneNameALine(text) !== names) {
+              const given = namesIn(text);
               if (given.length === 0) {
                 contributors.adding.onClose();
               }
@@ -73,6 +73,7 @@ export function ModelPeople({
           onRefused={contributors.onRefused}
           placeholder={t('fields.one-name-a-line')}
           shownLabel={t('panel.contributors-word')}
+          stored={oneNameALine}
           value={names}
         />
       </Person>
@@ -132,6 +133,10 @@ function Person({
       {children}
     </div>
   ) : null;
+}
+
+function oneNameALine(text: string): string {
+  return namesIn(text).join('\n');
 }
 
 function namesIn(text: string): string[] {

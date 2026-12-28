@@ -92,13 +92,13 @@ export function TagsField({
       input.current?.focus();
       return;
     }
+    forgetTyping();
     setDraft('');
     onUnadded({ text: '' });
     if (tags.includes(tag)) {
       announce((speak) => speak('panel.tag-held', { tag }));
       return;
     }
-    forgetTyping();
     onCommit([...tags, tag]);
     announce((speak) => speak('panel.tag-added', { tag }));
   };

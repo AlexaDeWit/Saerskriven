@@ -169,6 +169,55 @@ describe(
       },
     );
 
+    it('leaves the reason refused beside a description a save corrects', async () => {
+      act(() => {
+        dispatch(
+          Action.SetElementDetails({
+            elementId: processElement,
+            change: { outOfScope: true },
+          }),
+        );
+      });
+      const user = await typing(`No${softHyphen}good`);
+      await user.type(
+        textbox('Reason out of scope'),
+        `Not${softHyphen}ours{Tab}`,
+      );
+      await user.clear(descriptionField());
+      await user.keyboard('Corrected{Control>}s{/Control}');
+      select(actorElement);
+      select(processElement);
+      await user.click(detailsTab());
+
+      expect(descriptionField()).toHaveProperty('value', 'Corrected');
+      expect(textbox('Reason out of scope')).toHaveProperty(
+        'value',
+        `Not${softHyphen}ours`,
+      );
+    });
+
+    it('keeps the line a save lands on between two contributors', async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      act(() => {
+        dispatch(Action.ShowModelPanel());
+      });
+      await user.click(button('Add contributors'));
+      await user.keyboard('Alice{Enter}{Control>}s{/Control}Bob');
+      expect(textbox('Model contributors')).toHaveProperty(
+        'value',
+        'Alice\nBob',
+      );
+
+      await user.keyboard('{Enter}{Tab}');
+
+      expect(present().metadata.contributors).toEqual(['Alice', 'Bob']);
+      expect(textbox('Model contributors')).toHaveProperty(
+        'value',
+        'Alice\nBob',
+      );
+    });
+
     it('is in the stored session once the tab closes', async () => {
       await typing('Kept on closing.');
 
