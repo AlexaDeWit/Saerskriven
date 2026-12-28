@@ -289,6 +289,26 @@ describe(
       );
     });
 
+    it('takes focus in the threat field, past one open in a threat', async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      select(actorElement);
+      await user.click(threat());
+      await user.click(button('Add mitigation'));
+      await user.keyboard('Sign the fi');
+      await user.click(button('Add threat'));
+      await user.keyboard('Half a tit');
+
+      act(() => {
+        focusThreatPanel();
+      });
+
+      expect(screen.getByDisplayValue('Sign the fi')).toBeDefined();
+      expect(document.activeElement).toBe(
+        screen.getByDisplayValue('Half a tit'),
+      );
+    });
+
     it('is not kept where nothing was typed', async () => {
       const user = userEvent.setup();
       render(<App />);

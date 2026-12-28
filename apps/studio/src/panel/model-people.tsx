@@ -101,8 +101,8 @@ function Person({
   }, [open]);
   const wasOpen = useRef(open);
   useEffect(() => {
-    if (wasOpen.current && !open && !filled && held !== undefined) {
-      onRefused(undefined);
+    if (wasOpen.current && !open && document.activeElement === document.body) {
+      box.current?.querySelector<HTMLElement>('input, textarea')?.focus();
     }
     wasOpen.current = open;
   });

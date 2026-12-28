@@ -14,7 +14,7 @@ import { Action } from '../store/actions.js';
 import { dispatch, useModelStore } from '../store/store.js';
 import { statusesByLiveRisk } from '../ui/review-order.js';
 import { ProseField } from '../ui/text-field.js';
-import { AddWords, useAddingWords, wordsKey } from './adding.js';
+import { AddWords, useAddingWords, wordsKey, type Addable } from './adding.js';
 import { ModelPeople } from './model-people.js';
 import { takeModelPanelFocus } from './panel-focus.js';
 import { PanelFrame, PanelPage } from './panel-frame.js';
@@ -65,6 +65,17 @@ export function ModelPanel({
     setDraft(refusal);
     announceRefusal(refusal, heldText);
   });
+  const toggle = (what: Addable): void => {
+    if (words.open === what) {
+      if (what === 'owner' && metadata.owner === '') {
+        refused('Owner')(undefined);
+      }
+      if (what === 'contributors' && metadata.contributors.length === 0) {
+        refused('Contributors')(undefined);
+      }
+    }
+    words.toggle(what);
+  };
   const { t } = useTranslator();
   const heading = isEmptyName(metadata.title)
     ? t('defaults.untitled-model')
@@ -126,7 +137,7 @@ export function ModelPanel({
                 : []),
             ]}
             label={t('panel.add-to', { name: heading })}
-            words={words}
+            words={{ ...words, toggle }}
           >
             <NotKept
               features={[

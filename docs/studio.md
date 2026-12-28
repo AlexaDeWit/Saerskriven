@@ -910,8 +910,8 @@ leave the file unmodified. Where an undo or a redo changes another diagram and
 not the one on screen, a line under the card names that diagram.
 
 In a field you have typed in, Undo and Redo belong to the field and take back
-the typing, until you leave it or a save takes the text. In a field you have
-only opened or moved to, they act on the model.
+the typing, until you leave it, or until Enter or a save takes the text. In a
+field you have only opened or moved to, they act on the model.
 
 ## The view
 
@@ -1100,11 +1100,13 @@ on neither. A change that leaves the threat on nothing removes it, and focus
 moves to the threat that takes its place, or to the word that adds one.
 
 The last row is the words **Threat** and **Assumption**, and **Owner** and
-**Contributors** while the model names none. Threat finds a threat that does not
-yet apply to the whole model, or writes one that does and names no element.
-Assumption does the same for assumptions. A folded assumption names the threats
-it is also on by number. Unlink stops an assumption applying to the model, and
-removes it only where it links no threat and no element.
+**Contributors** while the model names none or the field they opened is still
+open. Escape, or the word again, puts such a field away while it is empty or
+holds text the model refuses, and that text with it. Threat finds a threat that
+does not yet apply to the whole model, or writes one that does and names no
+element. Assumption does the same for assumptions. A folded assumption names the
+threats it is also on by number. Unlink stops an assumption applying to the
+model, and removes it only where it links no threat and no element.
 
 ### Details
 
@@ -1461,8 +1463,8 @@ navigation keys do not.
 - An edit to a link the record already has, and a new link on a mitigation or an
   assumption, go when the panel closes or another element is selected before
   Save link.
-- A new model made in another tab does not clear text typed here and not added,
-  and naming the file there does.
+- While the model has no file name, a new model made in another tab does not
+  clear text typed here and not added, and naming the file there does.
 - An element under the panel cannot be clicked. The keyboard still reaches it.
 - On a touch screen, a double tap on an element the panel opens over can land
   in the panel, since two taps rarely fall as close together as two clicks.

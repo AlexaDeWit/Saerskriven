@@ -854,6 +854,33 @@ describe(
         },
       );
 
+      it('keeps text the model refused while another word is pressed', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add contributors'));
+        await user.keyboard(`Ro${softHyphen}bin{Enter}Sam`);
+        await user.click(button('Add owner'));
+
+        expect(contributors()).toHaveProperty(
+          'value',
+          `Ro${softHyphen}bin\nSam`,
+        );
+        expect(document.activeElement).toBe(owner());
+      });
+
+      it('moves focus into a filled field once its word is pressed and goes', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add owner'));
+        await user.keyboard('Robin{Enter}');
+        await user.click(button('Add owner'));
+
+        expect(screen.queryByRole('button', { name: 'Add owner' })).toBeNull();
+        expect(document.activeElement).toBe(owner());
+      });
+
       it('closes an empty field on its word, pressed again', async () => {
         const user = userEvent.setup();
         peopled('', []);
