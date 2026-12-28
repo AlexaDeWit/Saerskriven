@@ -185,8 +185,8 @@ function summaryLine(shared: number, differing: number): string {
 
 /**
  * The two values of a field as every other result writes them, a category by
- * its name. A custom methodology can share its name with a known one, and two
- * categories that would read the same stay as the models hold them.
+ * its name. Two that differ but would read the same, as where a custom
+ * methodology took a known one's name, stay as the models hold them.
  */
 function namedValues(
   field: ComparedField,

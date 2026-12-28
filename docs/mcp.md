@@ -472,23 +472,23 @@ purpose, such as a device and the service it reports to. It needs `other`, and
 is refused without it. For each element, threat, mitigation and assumption both
 files hold under one id, it lists the fields that differ with the value in each
 file (`inFile` and `inOther`, absent where that file does not record the field),
-and `differ` says whether any record does. Two categories that would read the
-same, since a custom methodology took a known one's name, come as the files hold
-them. Elements are compared on kind, name, description, note text, security
-facts, relationship lists, links and tags, threats on title, description,
-category, severity, status, elements, links and tags, mitigations on title,
-prose, status, threats and links, and assumptions on prose, status, threats,
-elements and links, a record holding no links or tags matching one holding an
-empty list, and tags compared as a set. A list of ids is compared as a set, on
-the ids both files hold, so a list holding no shared id matches one that is not
-recorded. Geometry, accents, threat numbers, a flow's ends and direction, scope,
-whether a record applies to the model, and records only one file holds are left
-out. Two unrelated models can both hold a hand-written id such as `api`, so
-compare only files whose author shares ids deliberately. A file in another
-format comes back as an error result, and the report never writes. Its list of
-differences is paged with `offset`, and `counts.matched` counts every record
-that differs. `saer compare` prints the same report, whole, and exits 3 where a
-record differs.
+and `differ` says whether any record does. Two categories that differ but would
+read the same, as where a custom methodology took a known one's name, come as
+the files hold them. Elements are compared on kind, name, description, note
+text, security facts, relationship lists, links and tags, threats on title,
+description, category, severity, status, elements, links and tags, mitigations
+on title, prose, status, threats and links, and assumptions on prose, status,
+threats, elements and links, a record holding no links or tags matching one
+holding an empty list, and tags compared as a set. A list of ids is compared as
+a set, on the ids both files hold, so a list holding no shared id matches one
+that is not recorded. Geometry, accents, threat numbers, a flow's ends and
+direction, scope, whether a record applies to the model, and records only one
+file holds are left out. Two unrelated models can both hold a hand-written id
+such as `api`, so compare only files whose author shares ids deliberately. A
+file in another format comes back as an error result, and the report never
+writes. Its list of differences is paged with `offset`, and `counts.matched`
+counts every record that differs. `saer compare` prints the same report, whole,
+and exits 3 where a record differs.
 
 ### Reading a large model
 
