@@ -6,7 +6,12 @@ import { MenuCommand } from '../files/menu-items.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { useModelStore } from '../store/store.js';
-import { AddWords, useAddingWords } from './adding.js';
+import {
+  AddWords,
+  useAddingWords,
+  useUnaddedText,
+  wordsKey,
+} from './adding.js';
 import { AlsoOn } from './also-on.js';
 import { ElementActions } from './element-actions.js';
 import {
@@ -38,7 +43,8 @@ export type ThreatPanelProps = {
 
 /**
  * The panel for the selected element, headed by its name: its threats on one
- * tab, which every selection opens on, and its own fields on Details.
+ * tab, which a selection opens on, and its own fields on Details, which it
+ * opens on where a field there was left holding text to add.
  */
 export function ThreatPanel({
   subject,
@@ -60,12 +66,17 @@ export function ThreatPanel({
     unconfirmedOn(state.present, subject.element.id),
   );
   const elements = useModelStore((state) => state.present.elements);
-  const [tab, setTab] = useState<PanelTab>('threats');
+  const unadded = useUnaddedText();
+  const [tab, setTab] = useState<PanelTab>(() =>
+    unadded?.has(wordsKey.details(subject.element.id)) === true
+      ? 'details'
+      : 'threats',
+  );
   const [collapsed, setCollapsed] = useState(true);
   if (focusing && collapsed) {
     setCollapsed(false);
   }
-  const words = useAddingWords();
+  const words = useAddingWords(wordsKey.threats(subject.element.id));
   const adding = words.addingOf('threat');
   const { home } = adding;
   const { t, locale } = useTranslator();

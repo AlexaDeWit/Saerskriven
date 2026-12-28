@@ -178,13 +178,13 @@ describe(
       render(<Attached elements={[actorElement, drawn.id]} />);
       await user.click(attachments());
 
-      await toggleAttachment('Hours');
-      expect(document.activeElement?.textContent).toContain('Hours');
+      await toggleAttachment('Not at night');
+      expect(document.activeElement?.textContent).toContain('Not at night');
       expect(places(true)).toEqual(['Reader']);
-      expect(places()).not.toContain('Plan');
+      expect(places()).not.toContain('Later');
 
-      await toggleAttachment('Hours');
-      expect(places(true)).toEqual(['Reader', 'Hours']);
+      await toggleAttachment('Not at night');
+      expect(places(true)).toEqual(['Reader', 'Not at night']);
     });
   },
   editorTimeout,

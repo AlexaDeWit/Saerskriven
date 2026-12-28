@@ -14,7 +14,7 @@ import { LiveRegion } from '../ui/live-region.js';
 import { OptionDetail, OptionLabel, optionName } from '../ui/option-text.js';
 import { refusedText } from '../ui/text-field.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
-import { ownKeys } from './adding.js';
+import { ownKeys, type Unadded } from './adding.js';
 import styles from './record-finder.module.css';
 
 type RecordFinderProps<Id extends string> = {
@@ -23,6 +23,8 @@ type RecordFinderProps<Id extends string> = {
   readonly onPick: (id: Id) => void;
   readonly onWrite: (text: string) => void;
   readonly onClose: () => void;
+  readonly unadded: Unadded | undefined;
+  readonly onUnadded: (unadded: Unadded) => void;
 };
 
 const keyed = (event: KeyboardEvent<HTMLElement>): void => {
@@ -35,8 +37,9 @@ const keyed = (event: KeyboardEvent<HTMLElement>): void => {
  * What matches is listed under it, the closest first, and the new record
  * last, all on one Tab stop. Enter in the field writes the text as a new
  * record. Escape closes it, and leaving it closes nothing, so what was typed
- * is there to come back to. Text the model refuses stays, with the reason
- * under it.
+ * is there to come back to. `onUnadded` hears it, and a field mounted with
+ * `unadded` opens on that text and leaves focus where it is. Text the model
+ * refuses stays, with the reason under it.
  */
 export function RecordFinder<Id extends string>({
   noun,
@@ -44,12 +47,15 @@ export function RecordFinder<Id extends string>({
   onPick,
   onWrite,
   onClose,
+  unadded,
+  onUnadded,
 }: RecordFinderProps<Id>) {
   const { t } = useTranslator();
   const fieldId = useId();
   const refusalId = useId();
   const field = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(unadded?.text ?? '');
+  const [resumed] = useState(unadded !== undefined);
   const [tried, setTried] = useState(false);
   const [reached, setReached] = useState<Id | 'new' | undefined>(undefined);
   const label = t(`fields.find-or-write-${noun}`);
@@ -66,11 +72,14 @@ export function RecordFinder<Id extends string>({
     : (found.at(0)?.id ?? 'new');
 
   useEffect(() => {
+    if (resumed) {
+      return;
+    }
     field.current?.focus();
     field.current
       ?.closest('[data-record-finder]')
       ?.scrollIntoView({ block: 'nearest' });
-  }, []);
+  }, [resumed]);
 
   const write = (): void => {
     if (written === '') {
@@ -105,6 +114,7 @@ export function RecordFinder<Id extends string>({
         id={fieldId}
         onChange={(event) => {
           setText(event.target.value);
+          onUnadded({ text: event.target.value });
           setReached(undefined);
         }}
         onKeyDown={(event) => {

@@ -1,10 +1,11 @@
-import { excerpt, isEmptyName, type Element } from '@saerskriven/model';
+import { excerpt, isEmptyName } from '@saerskriven/model';
 import { articleKindMessages } from '../messages/enum-labels.js';
 import { activeTranslator, useTranslator } from '../messages/locale.js';
 import type { Said, Speaker } from '../messages/said.js';
 import { onCanvasOrPanelChange } from '../store/store.js';
 import { externalStore } from '../ui/external-store.js';
 import type { RefusedDraft } from '../ui/text-field.js';
+import { nameQuoteLength, ownName, type Called } from './names.js';
 
 type Held = {
   readonly said: Said | undefined;
@@ -25,9 +26,6 @@ export const lineStands = 10_000;
 
 /** How many grapheme clusters of a record's first line an announcement quotes. */
 export const recordQuoteLength = 24;
-
-/** How many grapheme clusters of an element, flow or diagram name an announcement quotes. */
-export const nameQuoteLength = 40;
 
 let current = nothingSaid;
 
@@ -81,12 +79,9 @@ export function quotedName(t: Speaker, name: string, unnamed: string): string {
   return isEmptyName(name) ? unnamed : quoted(t, name, nameQuoteLength);
 }
 
-/** {@link quotedName} for an element, called by its kind while it has no name. */
-export function spokenElement(
-  t: Speaker,
-  element: Pick<Element, 'name' | 'kind'>,
-): string {
-  return quotedName(t, element.name, t(articleKindMessages[element.kind]));
+/** {@link quotedName} for an element by its {@link ownName}, called by its kind while it has none. */
+export function spokenElement(t: Speaker, element: Called): string {
+  return quotedName(t, ownName(element), t(articleKindMessages[element.kind]));
 }
 
 /** Clears the announcement and its sequence. */

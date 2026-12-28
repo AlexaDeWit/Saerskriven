@@ -15,7 +15,7 @@ export const menuSv = catalogue(menuMessages)('sv')({
   'file-state-dirty': '{format}, osparade ändringar',
   'file-state-clean': '{format}, inga osparade ändringar',
   export: 'Exportera',
-  'selection-actions': 'Åtgärder för markeringen',
+  'selection-actions': 'Val för markeringen',
   appearance: 'Utseende',
   'appearance-chosen': 'Utseende: {mode}',
   'language-chosen': 'Språk: {language}',

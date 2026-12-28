@@ -52,8 +52,8 @@ export const toolsSv = catalogue(toolMessages)('sv')({
     one: '{count} markerat',
     other: '{count} markerade',
   },
-  'bend-actions': 'Åtgärder för knäckpunkten',
-  'flow-end-actions': 'Åtgärder för flödesänden',
+  'bend-actions': 'Val för knäckpunkten',
+  'flow-end-actions': 'Val för flödesänden',
   'bend-numbered': 'Knäckpunkt {number}',
   'flow-source-end': 'Flödets källände',
   'flow-target-end': 'Flödets målände',
@@ -67,7 +67,7 @@ export const toolsSv = catalogue(toolMessages)('sv')({
   'free-end-handle-help':
     'Dra eller använd piltangenterna för att flytta. Släpp den på en aktör, en process eller ett datalager för att fästa den där.',
   'curve-point-numbered': 'Punkt {number}',
-  'curve-point-actions': 'Åtgärder för punkten',
+  'curve-point-actions': 'Val för punkten',
   'remove-curve-point': 'Ta bort punkten',
   'add-curve-point': 'Lägg till punkt',
   'curve-point-handle-help':

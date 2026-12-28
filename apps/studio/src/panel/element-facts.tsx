@@ -13,6 +13,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { resetAnnouncements } from '../canvas/announcements.js';
+import { ownName, type Called } from '../canvas/names.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Said } from '../messages/said.js';
 import { filteredList, moveInList } from '../ui/filtered-list.js';
@@ -23,10 +24,9 @@ import finder from './record-finder.module.css';
 import styles from './threat-panel.module.css';
 
 /** The accessible name of an element's description field, worded for its kind, with its name where it has one. */
-export function descriptionLabel(
-  element: Pick<Element, 'name' | 'kind'>,
-): Said {
-  const { name, kind } = element;
+export function descriptionLabel(element: Called): Said {
+  const { kind } = element;
+  const name = ownName(element);
   return (speak) =>
     isEmptyName(name)
       ? speak(`fields.description-of-${kind}`)

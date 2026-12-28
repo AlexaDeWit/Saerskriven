@@ -17,8 +17,8 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   'subject-store-named': 'Datalager ”{name}”',
   'subject-flow': 'Flöde',
   'subject-flow-named': 'Flöde ”{name}”',
-  'subject-text': 'Text',
-  'subject-text-named': 'Text ”{name}”',
+  'subject-text': 'Notering',
+  'subject-text-named': 'Notering ”{name}”',
   'subject-trust-boundary': 'Förtroendegräns',
   'subject-trust-boundary-named': 'Förtroendegräns ”{name}”',
   'subject-mitigation': 'Åtgärd ”{title}”',
@@ -59,8 +59,9 @@ export const divergenceSv = catalogue(divergenceMessages)('sv')({
   },
   'size-raised':
     'dess storlek {width} × {height}, nu {writtenWidth} × {writtenHeight}',
-  'threat-attachment-stray-text': 'dess koppling till texten',
-  'threat-attachment-stray-text-named': 'dess koppling till texten ”{name}”',
+  'threat-attachment-stray-text': 'dess koppling till noteringen',
+  'threat-attachment-stray-text-named':
+    'dess koppling till noteringen ”{name}”',
   'threat-attachment-stray-trust-boundary':
     'dess koppling till förtroendegränsen',
   'threat-attachment-stray-trust-boundary-named':

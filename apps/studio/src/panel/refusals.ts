@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { RefusedDraft } from '../ui/text-field.js';
 import type { RecordFieldName } from './records.js';
 
-const textFields = ['Title', 'Description'] as const;
+const textFields = ['Title', 'Description', 'Owner', 'Contributors'] as const;
 
 type TextFieldName = (typeof textFields)[number] | RecordFieldName;
 
@@ -23,7 +23,7 @@ export function draftIn(
 
 /**
  * The refusals one editor's text fields hold. Every note reports to
- * `onRefusal` the first refusal still held, Title then Description ahead of a
+ * `onRefusal` the first refusal still held, the editor's own fields ahead of a
  * record's, which is the draft the panel keeps once the editor is gone. The
  * notes are state of the component that calls this, which is the one that
  * mounts those fields, so none outlives the fields it is about.

@@ -33,6 +33,7 @@ import {
   mainDiagram,
   namedElements,
   namelessElements,
+  newNote,
   newProcess,
   processElement,
   sampleElement,
@@ -45,6 +46,7 @@ import { activeTranslator } from '../messages/locale.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import { sentences } from '../messages/said.js';
 import { optionName } from '../ui/option-text.js';
+import { distinctTexts } from './distinct-labels.js';
 import {
   offeredThreats,
   attachedThreats,
@@ -53,6 +55,7 @@ import {
   elementHeading,
   elementLabel,
   freshThreat,
+  labelledElement,
   nextNumber,
   panelSubject,
   threatAfterDeleting,
@@ -221,10 +224,56 @@ const namelessOfEveryKind: readonly Element[] = [
   elementOf(sampleElement(storeElement)),
 ]
   .filter(({ kind }) => kind !== 'flow')
-  .map((element) => ({ ...element, name: '' }));
+  .map((element) => ({
+    ...element,
+    name: '',
+    ...(element.kind === 'text' ? { text: '' } : {}),
+  }));
 
 const opensWithCapital = (text: string, locale: Locale): boolean =>
   text.charAt(0) !== text.charAt(0).toLocaleLowerCase(locale);
+
+const note = (id: string, text: string): Element =>
+  elementOf(newNote(id, text));
+
+describe('what a note is called', () => {
+  it('is the opening words of its text, whatever its name, and its name where it has none', () => {
+    expect(
+      elementLabel(note('note-n', 'Ask about the token.'), sampleElements, t),
+    ).toBe('Ask about the token.');
+    expect(elementLabel(note('note-n', ' '), sampleElements, t)).toBe('Note');
+    const long = elementLabel(
+      note(
+        'note-n',
+        'Every order is kept for seven years, by law, and then removed.',
+      ),
+      sampleElements,
+      t,
+    );
+    expect(long).toMatch(/^Every order is kept .*…$/u);
+  });
+
+  it('tells two notes apart with no id', () => {
+    const labelled = ['Ask about the token.', 'Out of date?'].map(
+      (text, index) =>
+        labelledElement(note(`note-${String(index)}`, text), sampleElements, t),
+    );
+
+    expect(distinctTexts(labelled).map(([, text]) => optionName(text))).toEqual(
+      ['Ask about the token.', 'Out of date?'],
+    );
+  });
+
+  it('is what an attach says', () => {
+    expect(
+      attachSaid(
+        sampleThreat,
+        note('note-n', 'Out of date?'),
+        sampleElements,
+      )(t),
+    ).toContain('Out of date?');
+  });
+});
 
 describe('elementHeading', () => {
   it('is what the element is called', () => {

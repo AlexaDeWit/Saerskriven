@@ -21,6 +21,7 @@ import { holdsUnsavedWork } from '../store/selectors.js';
 import { nameOf, type State } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { browserStoreSync, type StoreSync } from '../store/sync.js';
+import { commitTypedText } from '../ui/typed-text.js';
 import { browserFileBridge } from './browser-bridge.js';
 import { convertible } from './capabilities.js';
 import {
@@ -292,6 +293,7 @@ export function useFileSession(
         void openFile();
       },
       save: () => {
+        commitTypedText();
         if (bridge.asksWhere() && !bridge.writesBack()) {
           void askWhere();
           return;
@@ -299,6 +301,7 @@ export function useFileSession(
         void store();
       },
       saveAs: () => {
+        commitTypedText();
         if (bridge.asksWhere()) {
           void askWhere();
           return;

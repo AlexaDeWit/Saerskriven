@@ -1,0 +1,124 @@
+import type { ModelMetadata, ModelMetadataChange } from '@saerskriven/model';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useTranslator } from '../messages/locale.js';
+import { ProseField, TextField, type RefusedDraft } from '../ui/text-field.js';
+import { ownKeys, type Adding } from './adding.js';
+
+type PersonField = {
+  readonly adding: Adding;
+  readonly held: string | undefined;
+  readonly onRefused: (draft: RefusedDraft | undefined) => void;
+};
+
+/**
+ * Who a model names as its owner and its contributors, one name to a line.
+ * Each is there while the model holds it, while its word is pressed, or while
+ * it holds refused text. Emptied, it goes, and hands focus it held to its
+ * word.
+ */
+export function ModelPeople({
+  metadata,
+  owner,
+  contributors,
+  onChange,
+  onCommit,
+}: {
+  readonly metadata: ModelMetadata;
+  readonly owner: PersonField;
+  readonly contributors: PersonField;
+  readonly onChange: () => void;
+  readonly onCommit: (change: ModelMetadataChange) => void;
+}) {
+  const { t } = useTranslator();
+  const names = metadata.contributors.join('\n');
+
+  return (
+    <>
+      <Person field={owner} filled={metadata.owner !== ''}>
+        <TextField
+          held={owner.held}
+          label={(speak) => speak('fields.model-owner')}
+          onChange={onChange}
+          onCommit={(text) => {
+            owner.adding.onClose();
+            if (text !== metadata.owner) {
+              onCommit({ owner: text });
+            }
+          }}
+          onRefused={owner.onRefused}
+          quiet
+          shownLabel={t('panel.owner-word')}
+          value={metadata.owner}
+        />
+      </Person>
+      <Person field={contributors} filled={names !== ''}>
+        <ProseField
+          compact
+          held={contributors.held}
+          label={(speak) => speak('fields.model-contributors')}
+          look="text"
+          onChange={onChange}
+          onCommit={(text) => {
+            contributors.adding.onClose();
+            if (text !== names) {
+              onCommit({ contributors: namesIn(text) });
+            }
+          }}
+          onRefused={contributors.onRefused}
+          placeholder={t('fields.one-name-a-line')}
+          shownLabel={t('panel.contributors-word')}
+          value={names}
+        />
+      </Person>
+    </>
+  );
+}
+
+function Person({
+  field: { adding, held },
+  filled,
+  children,
+}: {
+  readonly field: PersonField;
+  readonly filled: boolean;
+  readonly children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const focused = useRef(false);
+  const { open, onClose, home } = adding;
+  const shown = filled || open || held !== undefined;
+
+  useEffect(() => {
+    if (open) {
+      box.current?.querySelector<HTMLElement>('input, textarea')?.focus();
+    }
+  }, [open]);
+  useEffect(() => {
+    if (!shown && focused.current) {
+      focused.current = false;
+      home();
+    }
+  });
+
+  return shown ? (
+    <div
+      {...(open ? ownKeys(onClose) : {})}
+      onBlur={({ target }) => {
+        focused.current = !target.isConnected;
+      }}
+      onFocus={() => {
+        focused.current = true;
+      }}
+      ref={box}
+    >
+      {children}
+    </div>
+  ) : null;
+}
+
+function namesIn(text: string): string[] {
+  return text
+    .split('\n')
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+}

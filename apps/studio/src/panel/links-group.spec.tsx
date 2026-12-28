@@ -77,6 +77,17 @@ const undo = (): void => {
   });
 };
 
+const relink = (links: readonly (typeof design)[]): void => {
+  act(() => {
+    dispatch(
+      Action.SetElementDetails({
+        elementId: processElement,
+        change: { links: [...links] },
+      }),
+    );
+  });
+};
+
 describe(
   'the links of an element and a record',
   () => {
@@ -105,6 +116,38 @@ describe(
       expect(document.activeElement).toBe(button('Add link'));
       undo();
       expect(present()).toBe(recordedModel);
+    });
+
+    describe('while the list changes around the link being edited', () => {
+      const other = { label: 'Ticket', url: 'https://tracker.example.com/1' };
+      it('saves onto that link at its new place, and leaves the others alone', async () => {
+        const user = userEvent.setup();
+        relink([other, design]);
+        await showDetails(processElement);
+        await user.click(button('Edit link Design page'));
+        await user.type(textbox('Label'), ' two');
+
+        relink([design, other]);
+        await user.click(button('Save link'));
+
+        expect(elementLinks()).toEqual([
+          { ...design, label: 'Design page two' },
+          other,
+        ]);
+      });
+
+      it('puts the fields away once the link is gone, with focus on the word that adds one', async () => {
+        const user = userEvent.setup();
+        relink([other, design]);
+        await showDetails(processElement);
+        await user.click(button('Edit link Design page'));
+
+        relink([other]);
+
+        expect(screen.queryByRole('button', { name: 'Save link' })).toBeNull();
+        expect(elementLinks()).toEqual([other]);
+        expect(document.activeElement).toBe(button('Add link'));
+      });
     });
 
     it.each([

@@ -7,6 +7,7 @@ import {
 import { commandFor, runCommand, type Command } from './registry.js';
 import type { CommandSurface } from './surface.js';
 import { modelStore } from '../store/store.js';
+import { forgetTyping, noteTyping, typedIn } from '../ui/typed-text.js';
 import { hostPlatform, type ChordEvent, type Platform } from './shortcuts.js';
 
 const nothing = (): void => undefined;
@@ -99,7 +100,11 @@ export function closingOn(
   };
 }
 
-/** Selects a command while respecting handled events, overlays, and text-field ownership. */
+/**
+ * Selects a command while respecting handled events, overlays, and text-field
+ * ownership. A field typed in since focus came to it keeps the presses of a
+ * command that is there `until-typed`, so undo takes back the typing.
+ */
 export function commandForKey(
   event: KeyboardEvent,
   platform: Platform,
@@ -111,12 +116,19 @@ export function commandForKey(
   const command = commandFor(event, platform);
   if (
     command === undefined ||
-    (owner === 'typing' && !command.inTextFields) ||
+    (owner === 'typing' && !actsWhileTyping(command, event.target)) ||
     command.available?.(modelStore.getState()) === false
   ) {
     return undefined;
   }
   return command;
+}
+
+function actsWhileTyping(
+  { inTextFields }: Command,
+  field: EventTarget | null,
+): boolean {
+  return inTextFields === 'until-typed' ? !typedIn(field) : inTextFields;
 }
 
 /** Binds registered chords at page scope and suppresses matching browser shortcuts. */
@@ -142,10 +154,17 @@ export function useCommandKeys(surface: CommandSurface): void {
         releaseHandTool();
       }
     };
+    const wrote = (event: Event): void => {
+      noteTyping(event.target);
+    };
+    document.addEventListener('input', wrote);
+    document.addEventListener('focusout', forgetTyping);
     document.addEventListener('keydown', pressed);
     document.addEventListener('keyup', released);
     window.addEventListener('blur', releaseHandTool);
     return () => {
+      document.removeEventListener('input', wrote);
+      document.removeEventListener('focusout', forgetTyping);
       document.removeEventListener('keydown', pressed);
       document.removeEventListener('keyup', released);
       window.removeEventListener('blur', releaseHandTool);

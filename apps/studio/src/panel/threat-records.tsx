@@ -175,12 +175,11 @@ export function RecordGroup<Held extends ThreatRecord>({
     const kept = kind
       .held(modelStore.getState().present)
       .some(({ id }) => id === record.id);
-    const label = excerpt(recordLabel(record), recordQuoteLength);
     const { nounMessage } = kind;
     announce((speak) => {
       const named = speak('canvas.record-named', {
         kind: speak(nounMessage),
-        label,
+        label: excerpt(recordLabel(kind, record, speak), recordQuoteLength),
       });
       return kept
         ? speak('canvas.record-unlinked', { record: named })
@@ -320,7 +319,9 @@ export function RecordGroup<Held extends ThreatRecord>({
               link(id);
               adding.onClose();
             }}
+            onUnadded={adding.onUnadded}
             onWrite={write}
+            unadded={adding.unadded}
           />
         )}
       </div>

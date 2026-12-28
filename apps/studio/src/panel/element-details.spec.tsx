@@ -162,7 +162,7 @@ describe(
     it('shows and edits the details of a text note, whose only property is being out of scope', async () => {
       const user = userEvent.setup();
       show('note-plan');
-      await user.type(field('Description of the text'), 'Draft only.');
+      await user.type(field('Description of Rollout plan'), 'Draft only.');
       await user.tab();
       await takeOutOfScope();
       expect(screen.queryByRole('button', { name: 'Add property' })).toBeNull();

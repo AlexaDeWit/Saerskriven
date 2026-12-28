@@ -17,7 +17,7 @@ import {
   assumptionStatusMessages,
   mitigationStatusMessages,
 } from '../messages/enum-labels.js';
-import { sentences } from '../messages/said.js';
+import { sentences, type Speaker } from '../messages/said.js';
 import { Action } from '../store/actions.js';
 import type { OptionText } from '../ui/option-text.js';
 import { distinctTexts } from './distinct-labels.js';
@@ -268,9 +268,13 @@ export function textOf(record: ThreatRecord, part: RecordPart): string {
     : record.prose;
 }
 
-/** What a person calls a record: its title or the first line of its text that is not blank, and its id while both are empty. */
-export function recordLabel(record: ThreatRecord): string {
-  return recordHeadline(record) ?? record.id;
+/** What a person calls a record: its title or the first line of its text that is not blank, and its kind while both are empty. */
+export function recordLabel<Held extends ThreatRecord>(
+  kind: Pick<RecordKind<Held>, 'title'>,
+  record: Held,
+  t: Speaker,
+): string {
+  return recordHeadline(record) ?? t(kind.title);
 }
 
 /** A record's title, or the first line of its text that is not blank where it has no title, and nothing while both are empty. */
@@ -298,7 +302,7 @@ export function linkableRecords<Held extends ThreatRecord>(
       .filter((record) => !target.holds(record))
       .map((record) => ({
         id: record.id,
-        label: recordLabel(record),
+        label: recordLabel(kind, record, translator.t),
         unnamed: recordHeadline(record) === undefined,
         record,
       })),

@@ -21,7 +21,8 @@ import { diagramTitle } from '../messages/diagram-title.js';
 import { sentences, type Speaker } from '../messages/said.js';
 import { changedModel, dispatch, modelStore } from '../store/store.js';
 import { externalStore } from '../ui/external-store.js';
-import { announce, endAnnouncement, nameQuoteLength } from './announcements.js';
+import { announce, endAnnouncement } from './announcements.js';
+import { nameQuoteLength } from './names.js';
 import {
   describeRemoval,
   focusElement,

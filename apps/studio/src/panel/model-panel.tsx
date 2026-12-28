@@ -14,7 +14,8 @@ import { Action } from '../store/actions.js';
 import { dispatch, useModelStore } from '../store/store.js';
 import { statusesByLiveRisk } from '../ui/review-order.js';
 import { ProseField } from '../ui/text-field.js';
-import { AddWords, useAddingWords } from './adding.js';
+import { AddWords, useAddingWords, wordsKey } from './adding.js';
+import { ModelPeople } from './model-people.js';
 import { takeModelPanelFocus } from './panel-focus.js';
 import { PanelFrame, PanelPage } from './panel-frame.js';
 import { assumptionKind, modelTarget } from './records.js';
@@ -36,8 +37,9 @@ type ModelPanelProps = {
 
 /**
  * The model on one page, headed by its title, which is edited there: its
- * description, the way to the register with what it holds, the threats on
- * the whole model or a register choice, and the model's assumptions.
+ * description, its owner and contributors where it names any, the way to the
+ * register with what it holds, the threats on the whole model or a register
+ * choice, and the model's assumptions.
  */
 export function ModelPanel({
   held,
@@ -50,7 +52,7 @@ export function ModelPanel({
 }: ModelPanelProps) {
   const metadata = useModelStore((state) => state.present.metadata);
   const register = useRef<HTMLButtonElement>(null);
-  const words = useAddingWords();
+  const words = useAddingWords(wordsKey.threats(undefined));
   const keepsThreats = useKeeps('model-wide-threats');
   const keepsAssumptions = useKeeps('assumptions');
   const assumed = useModelStore(({ present }) =>
@@ -77,12 +79,11 @@ export function ModelPanel({
   const commit =
     (field: 'title' | 'description') =>
     (text: string): void => {
-      if (metadata[field] === text) {
-        return;
+      if (metadata[field] !== text) {
+        changeMetadata(
+          field === 'title' ? { title: text } : { description: text },
+        );
       }
-      const change: ModelMetadataChange =
-        field === 'title' ? { title: text } : { description: text };
-      dispatch(Action.SetModelMetadata({ change }));
     };
 
   return (
@@ -116,6 +117,10 @@ export function ModelPanel({
             adds={[
               ...(keepsThreats ? (['threat'] as const) : []),
               ...(keepsAssumptions ? (['assumption'] as const) : []),
+              ...(metadata.owner === '' ? (['owner'] as const) : []),
+              ...(metadata.contributors.length === 0
+                ? (['contributors'] as const)
+                : []),
             ]}
             label={t('panel.add-to', { name: heading })}
             words={words}
@@ -140,6 +145,21 @@ export function ModelPanel({
           placeholder={t('fields.description')}
           shownLabel=""
           value={metadata.description}
+        />
+        <ModelPeople
+          contributors={{
+            adding: words.addingOf('contributors'),
+            held: draftIn(draft, 'Contributors'),
+            onRefused: refused('Contributors'),
+          }}
+          metadata={metadata}
+          onChange={resetAnnouncements}
+          onCommit={changeMetadata}
+          owner={{
+            adding: words.addingOf('owner'),
+            held: draftIn(draft, 'Owner'),
+            onRefused: refused('Owner'),
+          }}
         />
         <RegisterLine line={register} />
         <ThreatList
@@ -200,4 +220,8 @@ function RegisterLine({
       )}
     </button>
   );
+}
+
+function changeMetadata(change: ModelMetadataChange): void {
+  dispatch(Action.SetModelMetadata({ change }));
 }

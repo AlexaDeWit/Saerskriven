@@ -7,6 +7,7 @@ import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import { useModelStore } from '../store/store.js';
+import { forgetTyping } from '../ui/typed-text.js';
 import { nextRemove } from './links-group.js';
 import styles from './tags-field.module.css';
 import recordStyles from './threat-panel.module.css';
@@ -25,7 +26,8 @@ import { usedTags } from './threats.js';
  * one the line saying why with Convert beside it; a removal hands focus to
  * the next Remove, or the one before, or Convert. With `adding`, the field
  * that adds one shows only while it is asked for, Escape puts it away, and
- * the group is left off while it is empty.
+ * the group is left off while it is empty. What is typed and not added is
+ * the field's again when the group next mounts, with focus left where it is.
  */
 export function TagsField({
   tags,
@@ -45,7 +47,9 @@ export function TagsField({
   const input = useRef<HTMLInputElement>(null);
   const group = useRef<HTMLFieldSetElement>(null);
   const removed = useRef<number | undefined>(undefined);
-  const [draft, setDraft] = useState('');
+  const { unadded, onUnadded } = adding;
+  const [draft, setDraft] = useState(unadded?.text ?? '');
+  const resumed = useRef(unadded !== undefined);
   const [refusal, setRefusal] = useState<TagRefusal | undefined>(undefined);
   const used = useModelStore(useShallow(usedTags));
   const offered = used.filter((tag) => !tags.includes(tag));
@@ -61,7 +65,9 @@ export function TagsField({
   const asked = adding.open;
   const writing = adds && asked;
   useEffect(() => {
-    if (asked) {
+    if (!asked) {
+      resumed.current = false;
+    } else if (!resumed.current) {
       input.current?.focus();
     }
   }, [asked]);
@@ -87,10 +93,12 @@ export function TagsField({
       return;
     }
     setDraft('');
+    onUnadded({ text: '' });
     if (tags.includes(tag)) {
       announce((speak) => speak('panel.tag-held', { tag }));
       return;
     }
+    forgetTyping();
     onCommit([...tags, tag]);
     announce((speak) => speak('panel.tag-added', { tag }));
   };
@@ -159,6 +167,7 @@ export function TagsField({
               list={offered.length === 0 ? undefined : listId}
               onChange={(event) => {
                 setDraft(event.target.value);
+                onUnadded({ text: event.target.value });
                 setRefusal(undefined);
               }}
               onKeyDown={keyed}

@@ -1,6 +1,7 @@
 import { firstRefusedCharacter, isEmptyName } from '@saerskriven/model';
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -14,10 +15,15 @@ import { useTranslator } from '../messages/locale.js';
 import { sentences, type Said } from '../messages/said.js';
 import { growUnlessResized, sizesFieldsToContent } from './grow-to-content.js';
 import styles from './text-field.module.css';
+import { forgetTyping, holdDraft } from './typed-text.js';
 
 type Draft = { readonly shown: string; readonly text: string };
 
-/** State and validation shared by the studio's controlled text editors. */
+/**
+ * State and validation shared by the studio's controlled text editors. A draft
+ * not yet committed or refused is lent to `commitTypedText` while it is
+ * mounted.
+ */
 export function useTextDraft(
   label: Said,
   value: string,
@@ -56,21 +62,36 @@ export function useTextDraft(
     }
   }, [draft.text, refusal, onRefused]);
 
+  const commit = (): boolean => {
+    const refused = refuse(label, draft.text);
+    setRefusal(refused);
+    if (refused === undefined) {
+      forgetTyping();
+      onCommit(draft.text);
+      return true;
+    }
+    return false;
+  };
+  const commitUnsaved = useEffectEvent((): void => {
+    if (draft.text !== value && refusal === undefined) {
+      commit();
+    }
+  });
+  useEffect(
+    () =>
+      holdDraft(() => {
+        commitUnsaved();
+      }),
+    [],
+  );
+
   return {
     text: draft.text,
     refusal,
     change: (text) => {
       setDraft({ shown: value, text });
     },
-    commit: () => {
-      const refused = refuse(label, draft.text);
-      setRefusal(refused);
-      if (refused === undefined) {
-        onCommit(draft.text);
-        return true;
-      }
-      return false;
-    },
+    commit,
   };
 }
 
