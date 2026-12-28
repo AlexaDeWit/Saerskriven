@@ -132,11 +132,11 @@ describe('saer_report', () => {
 });
 
 describe('saer_overview', () => {
-  it('adds what is analyzed to the outline', () => {
+  it('adds the coverage totals to the outline', () => {
     const lines = renderOverview(
       answerOf(overview(featureCompleteWorkspace(), {})),
     );
-    expect(lines.some((line) => line.startsWith('analyzed:'))).toBe(true);
+    expect(lines.some((line) => line.startsWith('elements drawn:'))).toBe(true);
     expect(
       lines.some((line) => line.startsWith('open threats by severity:')),
     ).toBe(true);

@@ -1,6 +1,5 @@
 import { escapedForTerminal, quotedForTerminal } from '@saerskriven/formats';
 import {
-  elementsWithoutThreats,
   openThreatsBySeverity,
   severitySchema,
   threatCountByElement,
@@ -8,6 +7,7 @@ import {
   type Diagram,
   type Model,
   type Severity,
+  type Threat,
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
@@ -42,11 +42,7 @@ import {
 } from './search.js';
 import type { ModelWorkspace } from './workspace.js';
 
-export const coverageSections = [
-  'unanalyzed',
-  'perElement',
-  'drawing',
-] as const;
+export const coverageSections = ['perElement', 'drawing'] as const;
 
 export const coverageArgumentsSchema = fileArgumentSchema.extend({
   diagram: z
@@ -59,7 +55,7 @@ export const coverageArgumentsSchema = fileArgumentSchema.extend({
     .enum(coverageSections)
     .optional()
     .describe(
-      'List one part, paged with `offset`, rather than the summary: `unanalyzed`, the elements no threat references; `perElement`, every element with its threat count; `drawing`, what makes the drawing hard to read. Left out, the result is the summary, with a row per diagram.',
+      'List one part, paged with `offset`, rather than the summary: `perElement`, every element with its threat count; `drawing`, what makes the drawing hard to read. Left out, the result is the summary, with a row per diagram.',
     ),
   offset: listOffsetSchema('Rows'),
 });
@@ -75,8 +71,12 @@ const diagramCoverageSchema = z.object({
   id: z.string(),
   title: z.string(),
   elements: z.int().nonnegative(),
-  unanalyzed: z.int().nonnegative(),
-  open: z.int().nonnegative(),
+  open: z
+    .int()
+    .nonnegative()
+    .describe(
+      'The open threats on an element it draws. One on two diagrams counts on each.',
+    ),
   drawingProblems: z.int().nonnegative(),
 });
 
@@ -91,14 +91,17 @@ export const coverageResultSchema = readingSchema.extend({
         .int()
         .nonnegative()
         .describe('The elements drawn on the diagrams covered.'),
-      unanalyzed: z
-        .int()
-        .nonnegative()
-        .describe('How many of them no threat references.'),
       open: z
         .array(openSeveritySchema)
         .describe(
           'The open threats by severity: on the diagram where one is named, otherwise in the whole model. A severity with none is left out.',
+        ),
+      openOnNoDiagram: z
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          'How many of them name no element, so no diagram counts them. Left out where there is none, or a diagram is named.',
         ),
       drawingProblems: z.int().nonnegative(),
     })
@@ -109,12 +112,6 @@ export const coverageResultSchema = readingSchema.extend({
     .optional()
     .describe(
       'The summary of each diagram covered, where no section was asked for.',
-    ),
-  unanalyzed: z
-    .array(elementRowSchema)
-    .optional()
-    .describe(
-      'The elements no threat references, in the `unanalyzed` section.',
     ),
   perElement: z
     .array(elementRowSchema)
@@ -134,7 +131,7 @@ export const coverageResultSchema = readingSchema.extend({
 
 export type CoverageResult = z.infer<typeof coverageResultSchema>;
 
-/** Reports threat coverage using the model's queries, independently of recorded security properties. */
+/** Reports the threats recorded and the drawing problems, using the model's queries. */
 export function coverage(
   workspace: ModelWorkspace,
   args: CoverageArguments,
@@ -151,9 +148,7 @@ export function renderCoverage(result: CoverageResult): readonly string[] {
     ...(result.diagram === undefined
       ? []
       : [`diagram: ${quotedForTerminal(result.diagram)}`]),
-    `elements drawn: ${String(result.summary.elements)}, with no threat recorded: ${String(result.summary.unanalyzed)}`,
-    openThreatsLine(result.summary.open),
-    `drawing problems: ${String(result.summary.drawingProblems)}`,
+    ...summaryLines(result.summary),
     ...sectionLines(result),
     ...readOnLines(
       result.counts,
@@ -163,26 +158,29 @@ export function renderCoverage(result: CoverageResult): readonly string[] {
   ];
 }
 
-/** The open threats counted by severity, as the line a text result carries. */
-export function openThreatsLine(
-  open: CoverageResult['summary']['open'],
-): string {
-  return `open threats by severity: ${
-    open.length === 0
-      ? 'none'
-      : open
-          .map(({ severity, count }) => `${severity} ${String(count)}`)
-          .join(', ')
-  }`;
+/** The totals of a coverage result as the lines a text result carries. */
+export function summaryLines({
+  elements,
+  open,
+  openOnNoDiagram,
+  drawingProblems,
+}: CoverageResult['summary']): readonly string[] {
+  const counts = open
+    .map(({ severity, count }) => `${severity} ${String(count)}`)
+    .join(', ');
+  return [
+    `elements drawn: ${String(elements)}`,
+    `open threats by severity: ${counts === '' ? 'none' : counts}`,
+    ...(openOnNoDiagram === undefined
+      ? []
+      : [
+          `open threats on no element, in no diagram's count: ${String(openOnNoDiagram)}`,
+        ]),
+    `drawing problems: ${String(drawingProblems)}`,
+  ];
 }
 
 function sectionLines(result: CoverageResult): readonly string[] {
-  if (result.unanalyzed !== undefined) {
-    return [
-      'elements with no threat recorded:',
-      ...result.unanalyzed.flatMap(renderElement),
-    ];
-  }
   if (result.perElement !== undefined) {
     return [
       'threats recorded per element:',
@@ -194,12 +192,12 @@ function sectionLines(result: CoverageResult): readonly string[] {
     return ['drawing problems listed:', ...lines];
   }
   return [
-    'diagrams (elements drawn, with no threat, open threats, drawing problems):',
+    'diagrams (elements drawn, open threats, drawing problems):',
     ...(result.diagrams ?? []).map(
       (one) =>
-        `  ${quotedForTerminal(one.id)}: ${escapedForTerminal(one.title)} (${String(one.elements)}, ${String(one.unanalyzed)}, ${String(one.open)}, ${String(one.drawingProblems)})`,
+        `  ${quotedForTerminal(one.id)}: ${escapedForTerminal(one.title)} (${String(one.elements)}, ${String(one.open)}, ${String(one.drawingProblems)})`,
     ),
-    'saer_report `coverage` lists one part with `section`: unanalyzed, perElement or drawing.',
+    'saer_report `coverage` lists one part with `section`: perElement or drawing.',
   ];
 }
 
@@ -222,20 +220,6 @@ export function coverageOf(
       summary: scope.summary,
       ...(args.section === undefined ? {} : { section: args.section }),
     };
-    if (args.section === 'unanalyzed') {
-      return budgetedPage(
-        scope.unanalyzedRows,
-        args.offset,
-        Number.POSITIVE_INFINITY,
-        (page): CoverageResult => ({
-          ...base,
-          unanalyzed: [...page.rows],
-          counts: page.counts,
-        }),
-        renderCoverage,
-        budget,
-      );
-    }
     if (args.section === 'perElement') {
       return budgetedPage(
         scope.rows,
@@ -283,7 +267,6 @@ type Covered = {
   readonly summary: CoverageResult['summary'];
   readonly diagrams: readonly z.infer<typeof diagramCoverageSchema>[];
   readonly rows: readonly ElementRow[];
-  readonly unanalyzedRows: readonly ElementRow[];
   readonly drawing: DrawingChecks;
 };
 
@@ -293,20 +276,18 @@ function covered(
   scoped: boolean,
 ): Covered {
   const counts = threatCountByElement(model);
-  const unanalyzed = new Set<string>(
-    elementsWithoutThreats(model).map((element) => element.id),
-  );
   const drawing = drawingChecks({ ...model, diagrams: [...diagrams] });
   const placed = elementsOnDiagrams(model, diagrams);
   const rows = placed.map((one) => elementRow(one, counts));
-  const unanalyzedRows = rows.filter((row) => unanalyzed.has(row.id));
   const threats = scoped ? threatsOnDiagrams(model, diagrams) : model.threats;
+  const onNoDiagram =
+    openCount(model.threats) - openCount(threatsOnDiagrams(model, diagrams));
   const problems = problemsOf(drawing);
   return {
     summary: {
       elements: rows.length,
-      unanalyzed: unanalyzedRows.length,
       open: openGroups({ ...model, threats }),
+      ...(onNoDiagram > 0 && !scoped ? { openOnNoDiagram: onNoDiagram } : {}),
       drawingProblems: problems.length,
     },
     diagrams: diagrams.map((diagram) => {
@@ -317,17 +298,13 @@ function covered(
         id: diagram.id,
         title: diagram.title,
         elements: drawn.size,
-        unanalyzed: [...drawn].filter((id) => unanalyzed.has(id)).length,
-        open: threatsOnDiagrams(model, [diagram]).filter(
-          (threat) => threat.status === 'open',
-        ).length,
+        open: openCount(threatsOnDiagrams(model, [diagram])),
         drawingProblems: problems.filter(
           (problem) => problem.entry.diagram === diagram.id,
         ).length,
       };
     }),
     rows,
-    unanalyzedRows,
     drawing,
   };
 }
@@ -398,6 +375,10 @@ function checksOf(problems: readonly DrawingProblem[]): DrawingChecks {
       problem.kind === 'labelOverlaps' ? [problem.entry] : [],
     ),
   };
+}
+
+function openCount(threats: readonly Threat[]): number {
+  return threats.filter(({ status }) => status === 'open').length;
 }
 
 function openGroups(model: Model): z.infer<typeof openSeveritySchema>[] {

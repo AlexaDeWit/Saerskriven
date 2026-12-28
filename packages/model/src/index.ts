@@ -138,7 +138,6 @@ export {
 } from './lib/records.js';
 export * from './lib/threat-flags.js';
 export {
-  elementsWithoutThreats,
   openThreatsBySeverity,
   threatCountByElement,
   threatsOnDiagrams,

@@ -1,14 +1,15 @@
 import { saerskrivenYamlCodec } from '@saerskriven/formats';
-import type { Model } from '@saerskriven/model';
+import { compareModels, type Model, type Threat } from '@saerskriven/model';
 import { Result } from 'effect';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compare, renderComparison } from './compare.js';
+import { compare, comparisonLines, renderComparison } from './compare.js';
 import { dragonFile, editableModel, editableTree } from './edit.fixtures.js';
 import { withinBudget } from './budget.js';
 import { largeModel } from './large-model.fixtures.js';
 import { answerOf, refusalOf } from './read-tools.fixtures.js';
+import { categoryName } from './threat-rows.js';
 import { openWorkspace, type ModelWorkspace } from './workspace.js';
 
 const renamedStore = {
@@ -17,6 +18,14 @@ const renamedStore = {
     element.id === 'element-db' ? { ...element, name: 'Ledger' } : element,
   ),
 };
+
+const categorized = (category: Threat['category']): Model => ({
+  ...editableModel,
+  threats: editableModel.threats.map((threat) => ({
+    ...threat,
+    category,
+  })),
+});
 
 /** A root holding `first` as `first.yaml` and `second` as `second.yaml`. */
 function pairTree(
@@ -69,6 +78,55 @@ describe('what the compare report of saer_report gives', () => {
       '  name',
       `    first.yaml: ${JSON.stringify(store?.fields[0]?.inFile)}`,
       '    second.yaml: "Ledger"',
+    ]);
+  });
+
+  it('names a category as a change takes it, in the rows and in the text', () => {
+    const recategorized = categorized({
+      methodology: 'custom',
+      methodologyName: 'House list',
+      category: 'process gap',
+    });
+    const result = answerOf(
+      compare(pairTree(recategorized), { other: 'second.yaml' }),
+    );
+    const [was] = editableModel.threats;
+    const wasNamed = was === undefined ? '' : categoryName(was.category);
+    expect(result.differences[0]?.fields).toEqual([
+      {
+        field: 'category',
+        inFile: wasNamed,
+        inOther: 'House list/process gap',
+      },
+    ]);
+    const lines = [
+      `    first.yaml: "${wasNamed}"`,
+      '    second.yaml: "House list/process gap"',
+    ];
+    expect(renderComparison(result)).toEqual(expect.arrayContaining(lines));
+    expect(
+      comparisonLines(
+        'first.yaml',
+        'second.yaml',
+        compareModels(editableModel, recategorized),
+      ),
+    ).toEqual(expect.arrayContaining(lines));
+  });
+
+  it('keeps two categories that would read the same as the files hold them', () => {
+    const known = { methodology: 'STRIDE', category: 'spoofing' } as const;
+    const custom = {
+      methodology: 'custom',
+      methodologyName: 'STRIDE',
+      category: 'spoofing',
+    } as const;
+    const result = answerOf(
+      compare(pairTree(categorized(custom), categorized(known)), {
+        other: 'second.yaml',
+      }),
+    );
+    expect(result.differences[0]?.fields).toEqual([
+      { field: 'category', inFile: known, inOther: custom },
     ]);
   });
 

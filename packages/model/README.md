@@ -122,8 +122,8 @@ insert), and register edits for threats (add, remove, replace, attach, detach,
 link to the model, unlink from it), mitigations and assumptions (add, replace,
 remove, link, unlink, set status, and for an assumption link to or unlink from
 an element or the model). Coverage queries read a model without
-changing it: elements no threat references, open threats by severity, and the
-threat count of every element. `autoPlacement` gives a position to a caller
+changing it: open threats by severity, the threat count of every element, and
+the threats on given diagrams. `autoPlacement` gives a position to a caller
 that has none to read, as the OTM and TM-BOM imports do.
 
 An operation that writes geometry takes, as its last argument, how many

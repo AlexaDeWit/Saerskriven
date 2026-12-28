@@ -3,6 +3,8 @@ import {
   compareModels,
   comparedFieldNames,
   comparedRegisters,
+  threatCategorySchema,
+  type ComparedField,
   type ModelComparison,
 } from '@saerskriven/model';
 import { Result } from 'effect';
@@ -15,6 +17,7 @@ import {
   readOnLines,
   searchCountsSchema,
 } from './search.js';
+import { categoryName } from './threat-rows.js';
 import type { ModelWorkspace } from './workspace.js';
 
 export const compareArgumentsSchema = z.object({
@@ -89,13 +92,14 @@ export function compare(
           differences: page.rows.map((difference) => ({
             register: difference.register,
             id: difference.id,
-            fields: difference.fields.map(
-              ({ field, first: inFile, second: inOther }) => ({
+            fields: difference.fields.map(({ field, ...held }) => {
+              const [inFile, inOther] = namedValues(
                 field,
-                inFile,
-                inOther,
-              }),
-            ),
+                held.first,
+                held.second,
+              );
+              return { field, inFile, inOther };
+            }),
           })),
           counts: page.counts,
         }),
@@ -160,8 +164,9 @@ export function comparisonLines(
       ...difference.fields.flatMap(
         ({ field, first: inFirst, second: inSecond }) => [
           `  ${field}`,
-          `    ${named[0]}: ${valueText(inFirst)}`,
-          `    ${named[1]}: ${valueText(inSecond)}`,
+          ...namedValues(field, inFirst, inSecond).map(
+            (value, at) => `    ${named[at] ?? ''}: ${valueText(value)}`,
+          ),
         ],
       ),
     ]),
@@ -176,6 +181,28 @@ function summaryLine(shared: number, differing: number): string {
   return differing === 0
     ? `The two files share ${records}, and agree on each.`
     : `The two files share ${records}, and ${String(differing)} of them differ.`;
+}
+
+/**
+ * The two values of a field as every other result writes them, a category by
+ * its name. Two that differ but would read the same, as where a custom
+ * methodology took a known one's name, stay as the models hold them.
+ */
+function namedValues(
+  field: ComparedField,
+  first: unknown,
+  second: unknown,
+): readonly [unknown, unknown] {
+  if (field !== 'category') {
+    return [first, second];
+  }
+  const one = threatCategorySchema.safeParse(first);
+  const other = threatCategorySchema.safeParse(second);
+  if (!one.success || !other.success) {
+    return [first, second];
+  }
+  const names = [categoryName(one.data), categoryName(other.data)] as const;
+  return names[0] === names[1] ? [first, second] : names;
 }
 
 function valueText(value: unknown): string {

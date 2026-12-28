@@ -31,6 +31,7 @@ import type { FlowLabelPlacement } from './flow-blocks.js';
 import { flowLabelPlacements } from './flow-labels.js';
 import { boxOfPoints } from './geometry.js';
 import { nodeBoxesOf, type HandleSide, type NodeBox } from './handles.js';
+import { memoizedByIdentity } from './memoized.js';
 import { boundaryStrokeWidth } from './stylesheet.js';
 import { settledCurveNames, type CurveNameSide } from './text-placement.js';
 
@@ -158,17 +159,20 @@ export type LaidOutFlows = {
   readonly unplaced: readonly UnplacedEndpoint[];
 };
 
+const sharedBadges = memoizedByIdentity(badgesByElement);
+const sharedElements = memoizedByIdentity(elementsById);
+
 /**
  * What {@link layoutDiagram} works out before it places the flow labels, for
  * a caller that needs only where the boxes stand and the flows run, at a
  * fraction of the cost on a drawing with many flows.
  */
 export function laidOutFlows(diagram: Diagram, model: Model): LaidOutFlows {
-  const badges = badgesByElement(model);
+  const badges = sharedBadges(model);
   const elements = drawnElements(model, diagram);
   const nodes = elements.flatMap((element) => nodesOf(element, badges));
   const boxes = nodeBoxesOf(nodes);
-  const everywhere = elementsById(model.elements);
+  const everywhere = sharedElements(model.elements);
   const placed = elements.flatMap((element) =>
     element.kind === 'flow'
       ? [placeFlow(element, boxes, badges, everywhere)]

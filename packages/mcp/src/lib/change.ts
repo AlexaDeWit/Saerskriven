@@ -19,7 +19,12 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { addedElementSchema, linksField, tagsField } from './element-edits.js';
+import {
+  addedElementSchema,
+  linksField,
+  placementEditSchema,
+  tagsField,
+} from './element-edits.js';
 import { modelEditSchema, type EditStep, type ModelEdit } from './edits.js';
 import { EditFailure } from './operation-failure.js';
 import { compacted } from './published-schema.js';
@@ -241,13 +246,36 @@ const removeSchema = z.object({
   id: z.string().min(1),
 });
 
-const drawingSchemas: ReadonlyMap<string, z.ZodType> = new Map(
-  modelEditSchema.options
+const oneOrSeveral = z.union(
+  [elementIdSchema, z.array(elementIdSchema).min(1)],
+  { error: 'Expected an element id, or a list of one or more.' },
+);
+
+const placeSchema = placementEditSchema
+  .extend({ op: z.literal('place_element'), element: oneOrSeveral })
+  .refine(
+    ({ element, placement }) =>
+      !Array.isArray(element) || placement === undefined,
+    {
+      path: ['placement'],
+      message:
+        'One placement does not fit a list of elements. Leave it out, or place each in a change of its own.',
+    },
+  );
+
+const unplaceSchema = placementEditSchema
+  .pick({ diagram: true })
+  .extend({ op: z.literal('unplace_element'), element: oneOrSeveral });
+
+const drawingSchemas: ReadonlyMap<string, z.ZodType> = new Map([
+  ...modelEditSchema.options
     .filter((option) =>
       (drawingOps as readonly string[]).includes(option.shape.op.value),
     )
-    .map((option) => [option.shape.op.value, option]),
-);
+    .map((option): [string, z.ZodType] => [option.shape.op.value, option]),
+  ['place_element', placeSchema],
+  ['unplace_element', unplaceSchema],
+]);
 
 /** The schema of a drawing op, which every drawing op has. */
 function drawingSchema(op: DrawingOp): z.ZodType {
@@ -272,6 +300,8 @@ export type Change =
   | z.output<typeof putDiagramSchema>
   | z.output<typeof putMetadataSchema>
   | z.output<typeof removeSchema>
+  | z.output<typeof placeSchema>
+  | z.output<typeof unplaceSchema>
   | ModelEdit;
 
 /**
@@ -403,6 +433,12 @@ function parsedChange(
   if (item.op === 'remove') {
     return removeSchema.safeParse(item);
   }
+  if (item.op === 'place_element') {
+    return placeSchema.safeParse(item);
+  }
+  if (item.op === 'unplace_element') {
+    return unplaceSchema.safeParse(item);
+  }
   if (item.op !== 'put') {
     return modelEditSchema.safeParse(item);
   }
@@ -456,6 +492,11 @@ function editsFor(model: Model, change: Change): Expanded {
   }
   if (change.op === 'remove') {
     return asEdit(removal(change), change, '');
+  }
+  if (change.op === 'place_element' || change.op === 'unplace_element') {
+    return Result.succeed(
+      [change.element].flat().map((element) => ({ ...change, element })),
+    );
   }
   return Result.succeed([change]);
 }

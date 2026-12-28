@@ -52,7 +52,7 @@ export const reportArgumentsSchema = z.object({
     .enum(coverageSections)
     .optional()
     .describe(
-      'coverage: one part: `unanalyzed` elements, `perElement` (the rows of saer_find elements), or `drawing` problems.',
+      'coverage: one part: `perElement` (the rows of saer_find elements) or `drawing` problems.',
     ),
   element: z
     .string()
@@ -82,11 +82,7 @@ export type ReportArguments = z.infer<typeof reportArgumentsSchema>;
 export const reportResultSchema = z.object({
   report: z.enum(reports),
   register: registerResultSchema.optional(),
-  coverage: coverageResultSchema
-    .optional()
-    .describe(
-      'An element is unanalyzed where no threat references it. It may still hold security properties, and the count does not say that an element is safe.',
-    ),
+  coverage: coverageResultSchema.optional(),
   divergences: validateResultSchema.optional(),
   compare: compareResultSchema.optional(),
 });
@@ -103,7 +99,7 @@ export type ReportResult = z.infer<typeof reportResultSchema>;
 export const reportDescription = [
   'The long views of a model, each paged with `offset` at about 4k tokens.',
   '`register`: the Markdown threat register, which filters narrow.',
-  '`coverage`: what is analyzed, per diagram, or one `section`.',
+  '`coverage`: elements, open threats and drawing problems per diagram, or one `section`.',
   '`divergences`: every place the file and the model do not correspond, or what an import of an OTM or TM-BOM file changes or drops.',
   '`compare`: records two Saerskriven YAML models hold under one id with different fields.',
   'To look something up, use saer_find and saer_get.',
