@@ -65,6 +65,8 @@ export function ModelPanel({
     setDraft(refusal);
     announceRefusal(refusal, heldText);
   });
+  const heldIn = (field: 'Owner' | 'Contributors'): string | undefined =>
+    refusals.get(field)?.text ?? draftIn(draft, field);
   const toggle = (what: Addable): void => {
     if (words.open === what) {
       if (what === 'owner' && metadata.owner === '') {
@@ -163,7 +165,7 @@ export function ModelPanel({
         <ModelPeople
           contributors={{
             adding: words.addingOf('contributors'),
-            held: draftIn(draft, 'Contributors'),
+            held: heldIn('Contributors'),
             onRefused: refused('Contributors'),
           }}
           metadata={metadata}
@@ -171,7 +173,7 @@ export function ModelPanel({
           onCommit={changeMetadata}
           owner={{
             adding: words.addingOf('owner'),
-            held: draftIn(draft, 'Owner'),
+            held: heldIn('Owner'),
             onRefused: refused('Owner'),
           }}
         />

@@ -869,6 +869,27 @@ describe(
         expect(document.activeElement).toBe(owner());
       });
 
+      it.each([
+        ['the owner', 'Add owner', 'Model owner'],
+        ['the title', undefined, 'Model title'],
+      ])(
+        'keeps refused contributors beside %s refused too',
+        async (_, word, field) => {
+          const user = userEvent.setup();
+          peopled('', []);
+
+          await user.click(button('Add contributors'));
+          await user.keyboard(`Ro${softHyphen}bin`);
+          if (word !== undefined) {
+            await user.click(button(word));
+          }
+          await user.type(textbox(field), `No${softHyphen}or{Enter}`);
+
+          expect(textbox(field).getAttribute('aria-invalid')).toBe('true');
+          expect(contributors()).toHaveProperty('value', `Ro${softHyphen}bin`);
+        },
+      );
+
       it('moves focus into a filled field once its word is pressed and goes', async () => {
         const user = userEvent.setup();
         peopled('', []);

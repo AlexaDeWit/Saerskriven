@@ -1101,12 +1101,13 @@ moves to the threat that takes its place, or to the word that adds one.
 
 The last row is the words **Threat** and **Assumption**, and **Owner** and
 **Contributors** while the model names none or the field they opened is still
-open. Escape, or the word again, puts such a field away while it is empty or
-holds text the model refuses, and that text with it. Threat finds a threat that
-does not yet apply to the whole model, or writes one that does and names no
-element. Assumption does the same for assumptions. A folded assumption names the
-threats it is also on by number. Unlink stops an assumption applying to the
-model, and removes it only where it links no threat and no element.
+open. While the model names none, Escape puts such a field away with what is
+typed in it, and so does the word again with text the model refuses. Threat
+finds a threat that does not yet apply to the whole model, or writes one that
+does and names no element. Assumption does the same for assumptions. A folded
+assumption names the threats it is also on by number. Unlink stops an assumption
+applying to the model, and removes it only where it links no threat and no
+element.
 
 ### Details
 
@@ -1457,7 +1458,6 @@ navigation keys do not.
 - A threat's id and number cannot be edited.
 - A custom methodology cannot be created in the studio. A threat that arrived
   with one shows it and can be moved to a listed category.
-
 - Markdown in a description is edited as source, with no preview. A source
   a record rests on can be a [link](#links), which opens.
 - An edit to a link the record already has, and a new link on a mitigation or an
