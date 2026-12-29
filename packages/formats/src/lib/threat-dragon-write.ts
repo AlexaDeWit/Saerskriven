@@ -85,6 +85,7 @@ export function writeThreatDragon(
     }),
   }));
   const document: ThreatDragonDocument = {
+    ...source,
     version: writtenVersion,
     summary: {
       ...source?.summary,
