@@ -1,0 +1,7 @@
+# Seven days, as minimumReleaseAge in pnpm-workspace.yaml holds npm packages: a
+# crate published since then does not enter a Cargo.lock, each of which is part
+# of the trust root of the ban on unsafe Rust (CODING.md, Rust modules).
+# Renovate leaves the age of a lock refresh to cargo. Cargo reads the setting
+# from 1.100 on, and an older one warns and ignores it.
+[registry]
+global-min-publish-age = "7 days"

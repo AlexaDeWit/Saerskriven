@@ -369,6 +369,8 @@ const seeded = (seed: number) => {
 };
 
 describe('several flows between two elements', () => {
+  // 1,500 layouts take two seconds with coverage on an unloaded machine, and
+  // took ten on a CI runner.
   it('never cross, whatever the sizes, the placement and how many', () => {
     const draw = seeded(925);
     const crossings: string[] = [];
@@ -412,7 +414,7 @@ describe('several flows between two elements', () => {
       });
     }
     expect(crossings).toEqual([]);
-  });
+  }, 60_000);
 
   it('lie side by side across the shared heading, three to a store below and to the left', () => {
     const layout = layoutOf(

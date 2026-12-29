@@ -36,7 +36,7 @@ const ethics: ThreatDragonThreat = {
 
 /**
  * `test-data/threat-dragon/feature-complete.json`, a Threat Dragon 2.6.2 file
- * written by hand to use every construct the wire schema declares: each cell
+ * written by hand to use every construct that release writes: each cell
  * shape, both curve spellings, a port on each side, a free flow end, every
  * security fact, a threat in each status, severity and enumerated category,
  * a threat nested under two cells, an Elevation of Privilege card, a gap in
@@ -774,15 +774,19 @@ export const minimalFixture: ThreatDragonDocument = {
  * A Threat Dragon document holding what Threat Dragon writes and the
  * internal model has no home for: a text block, a threat with no number, a
  * severity outside the five the editor offers, a category label in the
- * author's own locale, and an EOP threat whose type is null and whose
- * identity is a playing card. Stamped `2.0`, the two-part version Threat
+ * author's own locale, an EOP threat whose type is null and whose identity is
+ * a playing card, and the release fields and the Markdown setting a new model
+ * carries after 2.6.2. Stamped `2.0`, the two-part version Threat
  * Dragon's own models carry. The wire schema reads all of it, and how any
  * of it reaches the model is not settled.
  */
 export const unmodelledFixture: ThreatDragonDocument = {
   version: '2.0',
+  release_version: '',
+  released_at: '',
   summary: { title: 'Beyond the model' },
   detail: {
+    configuration: { renderMarkdown: true },
     diagrams: [
       {
         id: 0,
@@ -1074,8 +1078,11 @@ export const richerThanFormatFixture: DrawnModelInput = {
  */
 export const richerThanFormatSource: ThreatDragonDocument = {
   version: '2.0.0',
+  release_version: '1.4',
+  released_at: '2026-12-01',
   summary: { title: 'Ledger', id: 4, tags: ['finance'] },
   detail: {
+    configuration: { renderMarkdown: true },
     contributors: [{ name: 'Alexandra de Wit' }],
     reviewer: 'Jonas Lindqvist',
     diagramTop: 8,

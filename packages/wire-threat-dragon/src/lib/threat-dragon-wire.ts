@@ -277,10 +277,13 @@ const diagramSchema = z.object({
  * `trust-broundary-curve` is Threat Dragon's own registered
  * misspelling, which one of its shipped models carries. An `EOP` threat's
  * `eopGameId`, `cardSuit`, and `cardNumber` are each a string or null, and
- * its `type` is null.
+ * its `type` is null. Threat Dragon writes `release_version`, `released_at` and
+ * `configuration` on its main branch, after 2.6.2.
  */
 export const threatDragonWireSchema = z.object({
   version: versionSchema,
+  release_version: z.string().optional(),
+  released_at: z.string().optional(),
   summary: z.object({
     title: z.string(),
     owner: z.string().optional(),
@@ -289,6 +292,9 @@ export const threatDragonWireSchema = z.object({
     tags: z.array(z.string()).optional(),
   }),
   detail: z.object({
+    configuration: z
+      .object({ renderMarkdown: z.boolean().optional() })
+      .optional(),
     contributors: z.array(z.object({ name: z.string().optional() })).optional(),
     diagrams: z.array(diagramSchema),
     diagramTop: z.int().optional(),

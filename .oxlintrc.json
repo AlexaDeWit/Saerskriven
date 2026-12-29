@@ -97,11 +97,11 @@
             "globals": [
               {
                 "name": "localStorage",
-                "message": "the development runtime leaves this undefined, though @types/node declares it, and a read of it in the executable writes a warning to standard error (CODING.md, Build targets)."
+                "message": "node answers undefined, though @types/node declares it, and a read of it writes a warning to standard error (CODING.md, Build targets)."
               },
               {
                 "name": "sessionStorage",
-                "message": "the development runtime leaves this undefined, though @types/node declares it and the executable's runtime defines it (CODING.md, Build targets)."
+                "message": "node defines this for one process alone, so what a command stores there is gone when it exits (CODING.md, Build targets)."
               },
               {
                 "name": "importScripts",

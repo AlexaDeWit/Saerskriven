@@ -35,6 +35,7 @@
       "{workspaceRoot}/test-data/saerskriven/two-diagrams.yaml",
       "{workspaceRoot}/test-data/saerskriven/saerskriven-v0.3.0.yaml",
       "{workspaceRoot}/test-data/otm/example.json",
+      "{workspaceRoot}/test-data/tmbom/example.json",
       "{workspaceRoot}/test-data/tmbom/vault-invalid-zones.json",
       "{workspaceRoot}/threat-modelling/saerskriven.yaml",
       "{workspaceRoot}/test-data/adversarial/deep-nesting.json",
@@ -48,6 +49,7 @@
     ],
     "studioTestFixtures": [
       "{workspaceRoot}/test-data/otm/**/*",
+      "{workspaceRoot}/test-data/tmbom/example.json",
       "{workspaceRoot}/test-data/threat-dragon/feature-complete.json",
       "{workspaceRoot}/test-data/saerskriven/feature-complete.yaml",
       "{workspaceRoot}/test-data/saerskriven/feature-complete-v3.yaml",
@@ -56,6 +58,7 @@
     ],
     "studioE2eFixtures": [
       "{workspaceRoot}/test-data/otm/**/*",
+      "{workspaceRoot}/test-data/tmbom/example.json",
       "{workspaceRoot}/test-data/every-glyph.model.json",
       "{workspaceRoot}/test-data/accents.model.json",
       "{workspaceRoot}/test-data/two-diagrams.model.json",
@@ -332,8 +335,7 @@
         "push": false,
         "stageChanges": false
       },
-      // No tag exists before the first release, and the disk fallback lets
-      // that first run resolve the current version from the manifests.
+      // Where no tag names the current version, the manifests do.
       "fallbackCurrentVersionResolver": "disk",
       // The root manifest holds the number the CLI build reads, and it is no
       // project, so each project writes it alongside its own manifest. Under
@@ -342,8 +344,8 @@
     },
     "changelog": {
       "projectChangelogs": false,
-      // No tag exists before the first release, so the first changelog runs
-      // from the first commit instead of needing a one-off flag.
+      // Where no tag marks the last release, the changelog runs from the first
+      // commit.
       "automaticFromRef": true,
       "git": {
         "commit": false,

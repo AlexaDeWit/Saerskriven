@@ -1356,9 +1356,8 @@ metadata cannot be removed.
 `packages/model` has no operation for these, so neither `saer_change` nor the
 studio does them:
 
-- Reordering the elements of a diagram or the diagrams of a model. A `put`
-  that creates an element or a diagram, and `place_element`, append, and every
-  other change keeps the order.
+- Reordering the elements of a diagram. A `put` that creates an element, and
+  `place_element`, append, and every other change keeps the order.
 - Changing an element's kind. A `put` naming a `kind` other than the held
   element's is refused.
 - Changing the id of an element, diagram, threat, mitigation or assumption.
@@ -1367,6 +1366,8 @@ studio does them:
 
 - Copying elements. The studio copies, cuts and pastes a selection, and no
   change here does.
+- Reordering the diagrams of a model. The studio moves one up or down the list,
+  and here a `put` that creates one appends it.
 - A dry run. A batch the model accepts is written.
 
 #### What a write reports
@@ -1437,6 +1438,11 @@ On the 2026-07-28 revision every list, every resource read and the discovery
 result carry `ttlMs: 0` and `cacheScope: "private"`, since another process can
 change the file between two calls. A 2025-era client receives neither field.
 
+A Copilot session in VS Code lists no server's prompts and leaves a server's
+resources out of its resource browser
+([MCP support in Copilot](https://code.visualstudio.com/api/extension-guides/ai/mcp)).
+The tools are not affected.
+
 ## Registering the server with a host
 
 `saer mcp install` writes the registration an agent host reads, and says what
@@ -1467,6 +1473,9 @@ entry instead, for pasting anywhere this command cannot write.
 A committed project file gives everyone working on the repository the same
 server. Claude Code asks once, in an interactive session, before it starts a
 server a project file names.
+
+`cursor` is the editor now called Grok Build, which still
+[reads the files under `.cursor`](https://docs.grok.com/build/agents-window/mcp).
 
 Claude Desktop's own directory on Linux is `~/.config/Claude`, or `Claude` in
 `XDG_CONFIG_HOME` where that is set.
