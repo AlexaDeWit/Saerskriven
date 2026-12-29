@@ -88,9 +88,20 @@
           # pnpm 11 by name: nixos-26.11's `pkgs.pnpm` is pnpm 12, and the
           # `packageManager` pin in package.json moves with this one in a
           # reviewed change (pmOnFail in pnpm-workspace.yaml reds a mismatch).
-          (pkgs.pnpm_11.override {
+          #
+          # nixos-26.11 still carries 11.27.0, whose check of a lockfile's
+          # tarball addresses can be bypassed so that a changed lockfile runs a
+          # build script (CVE-2026-151531, fixed in 11.28.5). Remove the
+          # version and source here once the branch carries 11.29.1 or later.
+          ((pkgs.pnpm_11.override {
             nodejs-slim = pkgs.nodejs-slim_26;
-          })
+          }).overrideAttrs (_final: _prev: {
+            version = "11.29.1";
+            src = pkgs.fetchurl {
+              url = "https://registry.npmjs.org/pnpm/-/pnpm-11.29.1.tgz";
+              hash = "sha256-gNs8Vqk+kVJo6eD0TPmN9BvoEaABS8Abu5wacy/CEc8=";
+            };
+          }))
         ];
 
         # Node 26 turns the CLI bundle into a single executable application

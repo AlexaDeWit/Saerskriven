@@ -90,6 +90,8 @@
     // pnpm must not move independently of the flake's pnpm (`pkgs.pnpm_11`),
     // which Renovate cannot bump in step: nixpkgs tracks a branch, so it arrives
     // through the lock refresh above rather than as a version this proposes.
+    // Until that branch carries the 11.29.1 the flake names itself, a newer pnpm
+    // 11 is a change to the version and hash there.
     // Every update type waits for Dependency Dashboard approval, so the
     // `packageManager` field moves in a reviewed change that pairs it with the
     // flake, and `pmOnFail: error` in pnpm-workspace.yaml reds a mismatch.
