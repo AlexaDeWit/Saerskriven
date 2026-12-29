@@ -109,9 +109,9 @@ change. CI's Nix-store cache keeps the modules and not the toolchain: each
 out-link is a garbage-collection root for its module alone, and
 `cache-nix-action` collects the store before it saves, so the Rust build inputs
 leave the entry and it stays under the cache ceiling. `build-test` is that
-cache prefix's one writer, and the `Rasterizer module` job restores an entry
-that already holds the rasterizer's output path, so its build validates that
-path rather than compiling the crate. A change under `nix/resvg-wasm` or to the
+cache prefix's one writer, and the other jobs that build the rasterizer restore
+an entry that already holds its output path, so their build validates that path
+rather than compiling the crate. A change under `nix/resvg-wasm` or to the
 builder and scripts every module shares, or a `flake.lock` bump that moves the
 Rust toolchain, is what makes a job pay the compile.
 
