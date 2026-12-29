@@ -43,7 +43,8 @@ jobs:
           save-nix-store: 'false'
 
       # The nightly shell adds the Mesa EGL driver WebKit needs off NixOS.
-      # One worker per host retains each test's existing deadline.
+      # One worker per host retains each test's existing deadline. The pages
+      # project reads the built site, which the Pages preview serves.
       - name: Run the suite in this engine
         env:
           ENGINE: ${{ matrix.engine }}
@@ -52,7 +53,7 @@ jobs:
         run: >-
           nix develop .#nightly --command
           pnpm nx e2e @saerskriven/studio-e2e --
-          --project="$ENGINE" --no-deps
+          --project="$ENGINE" --project="pages-$ENGINE" --no-deps
           --workers=1 --shard="$SHARD_INDEX/2" --retries=0
 
       - name: Keep the blob report of this shard
