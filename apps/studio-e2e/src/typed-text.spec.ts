@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { commandChord, registeredChords } from './chords.fixtures.js';
+import {
+  commandChord,
+  fieldUndo,
+  registeredChords,
+} from './chords.fixtures.js';
 import {
   chooseFile,
   openFallback,
@@ -31,11 +35,9 @@ test('a save takes the text still being typed, and undo takes back only the typi
   await expect(description).toHaveValue(`${stored}${typed}`);
 
   await expect(async () => {
-    await page.keyboard.press(
-      await commandChord(page, registeredChords.undo[0]),
-    );
+    await page.keyboard.press(fieldUndo);
     await expect(description).toHaveValue(stored, { timeout: 200 });
-  }).toPass();
+  }).toPass({ intervals: [0] });
   expect(await undoOffered(page)).toBe(false);
 
   await description.click();

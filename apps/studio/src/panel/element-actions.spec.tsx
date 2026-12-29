@@ -1,10 +1,16 @@
 import type { ElementId } from '@saerskriven/model';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ReactFlowProvider } from '@xyflow/react';
 import { CommandSurfaceProvider } from '../commands/binding.js';
 import { recordingSurface } from '../commands/commands.fixtures.js';
 import { placeElement } from '../canvas/edits.js';
-import { requestFlow, canvasModel } from '../canvas/canvas.fixtures.js';
+import {
+  canvasModel,
+  openCanvas,
+  requestFlow,
+} from '../canvas/canvas.fixtures.js';
+import { DiagramCanvas } from '../canvas/diagram-canvas.js';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
 import {
@@ -37,6 +43,7 @@ describe('the menu of an element panel', () => {
     expect(await offeredFor(actorElement)).toEqual([
       'Rename',
       'Position and size',
+      'Duplicate',
       'Widen pane',
       'Delete from model',
     ]);
@@ -96,6 +103,23 @@ describe('the menu of an element panel', () => {
       elementId: actorElement,
     });
     expect(screen.getByRole('button', { name: /Expand pane$/u })).toBeDefined();
+  });
+
+  it('duplicates the element and shows the copy, folded away from the canvas, with focus on it', async () => {
+    const user = userEvent.setup();
+    openCanvas([actorElement]);
+    render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
+    await user.click(screen.getByRole('button', { name: /Expand pane$/u }));
+
+    await chooseAction(user, 'Duplicate');
+
+    const [copy, ...others] = modelStore.getState().selection;
+    expect(others).toEqual([]);
+    expect(copy).not.toBe(actorElement);
+    expect(screen.getByRole('button', { name: /Expand pane$/u })).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute('data-id')).toBe(copy);
+    });
   });
 
   it('leaves focus on the canvas once an undo takes the panel that held it away', async () => {

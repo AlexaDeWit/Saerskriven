@@ -19,7 +19,11 @@ import { elementHeading } from '../panel/threats.js';
 import { Action } from '../store/actions.js';
 import { elementById, selectedElement } from '../store/selectors.js';
 import { dispatch, modelStore, useModelStore } from '../store/store.js';
-import { drawnElement, focusCanvas, focusElement } from './edits.js';
+import {
+  drawnElement,
+  focusElement,
+  focusFirstSelectedOrCanvas,
+} from './edits.js';
 import { pointerDistance } from './elements.js';
 import { SelectionActions } from './selection-toolbar.js';
 import { currentTool } from './tools.js';
@@ -177,7 +181,8 @@ export function useElementMenu(
 /**
  * The menu {@link useElementMenu} opened: what the menu beside the name in the
  * element's panel holds, or for several selected, what the menu of their
- * toolbar does. Closing it hands focus back to the element.
+ * toolbar does. Closing it hands focus back to the element, or to its copy
+ * where Duplicate made one.
  */
 export function ElementMenu({
   place,
@@ -198,7 +203,7 @@ export function ElementMenu({
     if (on !== undefined && modelStore.getState().selection.includes(on)) {
       focusElement(on);
     } else {
-      focusCanvas();
+      focusFirstSelectedOrCanvas();
     }
   }, [on]);
   if (place === undefined || nothing) {

@@ -12,6 +12,8 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Result } from 'effect';
+import { recordingClipboard } from '../canvas/canvas.fixtures.js';
+import { copySelected } from '../canvas/clipboard.js';
 import { Action } from '../store/actions.js';
 import { isDirty } from '../store/selectors.js';
 import {
@@ -169,7 +171,6 @@ describe('what the menu offers', () => {
     for (const name of [
       'Copy',
       'Cut',
-      'Paste',
       'Reset zoom to 100%',
       'Duplicate',
       'Position and size',
@@ -186,7 +187,14 @@ describe('what the menu offers', () => {
     ]) {
       expect(screen.queryByRole('menuitem', { name })).toBeNull();
     }
-    for (const name of ['Open', 'Save', 'Save as', 'Export', 'New model']) {
+    for (const name of [
+      'Open',
+      'Save',
+      'Save as',
+      'Export',
+      'New model',
+      'Paste',
+    ]) {
       expect(item(name)).toBeDefined();
     }
     expect(screen.queryByRole('menuitem', { name: 'Import' })).toBeNull();
@@ -200,6 +208,33 @@ describe('what the menu offers', () => {
         'true',
       );
     }
+  });
+
+  it('pastes the copied selection as one undo step, and offers no Paste without a diagram to paste into', async () => {
+    const user = userEvent.setup();
+    recordingClipboard();
+    modelStore.setState(
+      { ...initialState(sampleModel), selection: [actorElement] },
+      true,
+    );
+    await copySelected();
+    mounted(specBridge());
+
+    await choose(user, 'Paste');
+
+    await waitFor(() => {
+      expect(modelStore.getState().present.elements).toHaveLength(
+        sampleModel.elements.length + 1,
+      );
+    });
+    expect(modelStore.getState().past).toHaveLength(1);
+
+    act(() => {
+      modelStore.setState(initialState(emptyModel), true);
+    });
+    await openMenu(user);
+
+    expect(item('Paste').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('links to the source in a new tab with a popout icon', async () => {

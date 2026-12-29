@@ -13,8 +13,8 @@ import { useModelStore } from '../store/store.js';
 /**
  * The commands that edit the one selected element, which its panel's menu and
  * the one a right click opens on the canvas both hold. One that does not apply
- * to the element is left out. Each opens a field or a card over the canvas,
- * which `onOpen` hears first, so a pane can make way for it.
+ * to the element is left out. All but Duplicate open a field or a card over the
+ * canvas, which `onOpen` hears first, so a pane can make way for it.
  */
 export function ElementActions({
   element,
@@ -29,6 +29,7 @@ export function ElementActions({
   const offered: readonly CommandId[] = [
     ...(renamable ? ['rename' as const] : []),
     ...(element.kind === 'flow' ? [] : ['edit-geometry' as const]),
+    'duplicate',
     ...(merging ? ['merge-into' as const] : []),
   ];
 
@@ -37,7 +38,9 @@ export function ElementActions({
       entry={commandById(id)}
       key={id}
       onChoose={() => {
-        onOpen?.();
+        if (id !== 'duplicate') {
+          onOpen?.();
+        }
         runCommand(commandById(id), surface);
       }}
     />

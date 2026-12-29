@@ -10,10 +10,16 @@ import {
 import {
   allowClipboard,
   editAnnouncement,
+  expandPane,
   openFallback,
+  openPlaceholder,
   placeholder,
+  refusalLine,
+  runFromMenu,
+  runFromPanel,
   savedModel,
   selectByKeyboard,
+  selectNode,
 } from './studio.fixtures.js';
 
 test('paste centres a copied graph after pan and zoom and keeps its relative geometry', async ({
@@ -101,3 +107,32 @@ test('paste centres a copied graph after pan and zoom and keeps its relative geo
   expect(drawnAt(after)).toHaveLength(drawnAt(before).length * 2);
   expect(await viewportZoom(page)).toBe(zoom);
 });
+
+test(
+  'an element is duplicated from its panel, and what was copied is pasted from the menu',
+  { tag: '@phone' },
+  async ({ page, context }) => {
+    await allowClipboard(context);
+    await openPlaceholder(page);
+    const nodes = page.locator('.react-flow__node');
+    await selectNode(page, placeholder.actor);
+
+    await expandPane(page);
+    await runFromPanel(page, 'Duplicate');
+
+    await expect(nodes).toHaveCount(3);
+    const copy = page.locator('.react-flow__node.selected');
+    await expect(copy).toHaveCount(1);
+    await expect(copy).toBeFocused();
+    const duplicate = await copy.getAttribute('data-id');
+    await copy.press(await commandChord(page, 'ControlOrMeta+c'));
+    await expect(editAnnouncement(page)).toContainText('Copied');
+
+    await runFromMenu(page, 'Paste');
+
+    await expect(nodes).toHaveCount(4);
+    await expect(copy).toHaveCount(1);
+    await expect(copy).not.toHaveAttribute('data-id', duplicate ?? '');
+    await expect(refusalLine(page)).toHaveCount(0);
+  },
+);
