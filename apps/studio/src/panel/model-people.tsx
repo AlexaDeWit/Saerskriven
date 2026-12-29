@@ -4,6 +4,13 @@ import { useTranslator } from '../messages/locale.js';
 import { ProseField, TextField, type RefusedDraft } from '../ui/text-field.js';
 import { ownKeys, type Adding } from './adding.js';
 
+/** What the contributors' field holds. A file can name one contributor and leave the name empty, which reads as none. */
+export function contributorLines({
+  contributors,
+}: Pick<ModelMetadata, 'contributors'>): string {
+  return contributors.join('\n');
+}
+
 type PersonField = {
   readonly adding: Adding;
   readonly held: string | undefined;
@@ -31,7 +38,7 @@ export function ModelPeople({
   readonly onCommit: (change: ModelMetadataChange) => void;
 }) {
   const { t } = useTranslator();
-  const names = metadata.contributors.join('\n');
+  const names = contributorLines(metadata);
 
   return (
     <>

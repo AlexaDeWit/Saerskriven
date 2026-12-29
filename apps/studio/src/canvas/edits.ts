@@ -495,6 +495,16 @@ export function focusSelectedOrCanvas(): void {
   }
 }
 
+/** Focuses the first selected element, or the canvas while nothing is selected, where focus goes when a menu takes its own button away. */
+export function focusFirstSelectedOrCanvas(): void {
+  const [first] = modelStore.getState().selection;
+  if (first === undefined) {
+    focusCanvas();
+  } else {
+    focusElement(first);
+  }
+}
+
 /** Focuses a drawn element, retrying across renders until state or focus changes. */
 export function focusElement(
   elementId: ElementId,

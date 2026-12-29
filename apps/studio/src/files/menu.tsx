@@ -11,6 +11,7 @@ import {
 import { commandById } from '../commands/registry.js';
 import { useTranslator } from '../messages/locale.js';
 import {
+  activeDiagramId,
   canRedo,
   canUndo,
   holdsUnsavedWork,
@@ -170,7 +171,7 @@ function MenuPanel({
       <DropdownMenu.Separator className={styles.rule} />
       <FileMenu session={session} unsaved={unsaved} />
       <DropdownMenu.Separator className={styles.rule} />
-      <HistoryMenu />
+      <EditMenu />
       <DropdownMenu.Separator className={styles.rule} />
       <DropdownMenu.Group>
         <MenuCommand command="threat-register" />
@@ -299,14 +300,18 @@ function FileMenu({
   );
 }
 
-function HistoryMenu() {
+function EditMenu() {
   const undoable = useModelStore(canUndo);
   const redoable = useModelStore(canRedo);
+  const pasteable = useModelStore(
+    (state) => activeDiagramId(state) !== undefined,
+  );
 
   return (
     <DropdownMenu.Group>
       <MenuCommand command="undo" disabled={!undoable} />
       <MenuCommand command="redo" disabled={!redoable} />
+      <MenuCommand command="paste" disabled={!pasteable} />
     </DropdownMenu.Group>
   );
 }

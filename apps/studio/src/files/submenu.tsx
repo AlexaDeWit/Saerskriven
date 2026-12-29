@@ -35,8 +35,10 @@ const placementOf = (
   const trigger = row.getBoundingClientRect();
   const height =
     content.scrollHeight + content.offsetHeight - content.clientHeight;
-  const below = document.documentElement.clientHeight - trigger.bottom;
-  const above = trigger.top;
+  const { collisionPadding } = panelPlacement;
+  const below =
+    document.documentElement.clientHeight - trigger.bottom - collisionPadding;
+  const above = trigger.top - collisionPadding;
   const under = below >= height || (above < height && below >= above);
   return {
     align: under ? 'start' : 'end',

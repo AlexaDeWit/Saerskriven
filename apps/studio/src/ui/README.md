@@ -153,13 +153,15 @@ be corrected. It commits when it is left rather than as it is typed, and it
 lends that commit to `typed-text.ts` meanwhile, so that a save or the tab
 closing takes the text without moving focus. It follows the value it is given
 whenever that value moves, which is how an undo lands in a field a person is
-looking at. Every change to whether the model is refusing what it holds is
-reported through a second callback, because a refusal shown in the field alone
-is one nothing announces and nothing can keep on screen. The field shows the
-character clause alone, the label above it already naming the field, and the
-sentence the callback carries names the field and goes with the text. A field
-can be opened on a draft reported that way, which is how the threat panel puts a
-refused draft back after the panel itself has been unmounted ([the
+looking at. The one exception is a value that is only the kept form of what is
+typed, which `stored` gives, as the names of contributors are: the field leaves
+the text as it was typed. Every change to whether the model is refusing what it
+holds is reported through a second callback, because a refusal shown in the
+field alone is one nothing announces and nothing can keep on screen. The field
+shows the character clause alone, the label above it already naming the field,
+and the sentence the callback carries names the field and goes with the text. A
+field can be opened on a draft reported that way, which is how the threat panel
+puts a refused draft back after the panel itself has been unmounted ([the
 panel](../panel/README.md)).
 
 `ProseField` starts at eight lines and grows with its text to 24, past which it

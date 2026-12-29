@@ -55,9 +55,10 @@ Nothing is drawn for a clipboard that holds something else, a copy with nothing
 selected, or a limit the canvas shows.
 
 The menu is headed by the open file's name and state, and holds what acts on the
-file and the app. What acts on one thing is with that thing: the diagram's
-commands under its name, an element's in the actions menu beside its name in the
-panel, and those for several selected elements in their toolbar.
+file and the app, with Undo, Redo and Paste between the two. What acts on one
+thing is with that thing: the diagram's commands under its name, an element's in
+the actions menu beside its name in the panel, and those for several selected
+elements in their toolbar.
 
 **Appearance** in the menu selects System, Light or Dark, and the choice
 persists across reloads. **Language** beside it selects English (Canada),
@@ -845,14 +846,15 @@ changed meanwhile. A threat the cut leaves on no element goes with it, and a
 threat that applies to the whole model stays. The announcement counts the
 threats copied and how many of them went.
 
-Paste adds the copy with new ids at the centre of the visible canvas. Duplicate
-adds the copy with new ids, offset by a grid interval. A pasted threat keeps its
-number when no threat in the model holds it, so pasting after a cut restores a
-removed threat under its own number. Otherwise it takes a new number, as a copy
-or a duplicate does while its original stays. A pasted mitigation or assumption
-identical to one the model already holds links the pasted threats and elements
-to that record, and every other record is added as a new one. A pasted
-assumption does not apply to the model, and neither does a pasted threat.
+Paste, which the menu also holds, adds the copy with new ids at the centre of
+the visible canvas. Duplicate adds the copy with new ids, offset by a grid
+interval. A pasted threat keeps its number when no threat in the model holds it,
+so pasting after a cut restores a removed threat under its own number. Otherwise
+it takes a new number, as a copy or a duplicate does while its original stays. A
+pasted mitigation or assumption identical to one the model already holds links
+the pasted threats and elements to that record, and every other record is added
+as a new one. A pasted assumption does not apply to the model, and neither does
+a pasted threat.
 
 A threat that applies to the whole model is not copied while the model still
 holds it as it was copied: under the same number, with the same title,
@@ -944,10 +946,10 @@ recorded about the element itself and carries the count of its assumptions still
 Details where a field there holds text you typed and did not add, and the arrow
 keys move between the tabs. With several selected there is no panel. The icon of
 three dots beside the name opens the actions menu, which holds what acts on the
-element: Rename, Position and size, Merge an element into this one, the pane's
-width and Delete from model, each only where it applies. Focus threats shows the
-Threats tab and moves focus to **Threat** at its foot, or to its field where
-that is open. Selecting alone never moves focus into the panel.
+element: Rename, Position and size, Duplicate, Merge an element into this one,
+the pane's width and Delete from model, each only where it applies. Focus
+threats shows the Threats tab and moves focus to **Threat** at its foot, or to
+its field where that is open. Selecting alone never moves focus into the panel.
 
 On phones, selection leaves the panel folded to a bar near the foot of the
 window, which reads the element's name, how many threats it has and how many of
@@ -1313,8 +1315,9 @@ an open menu or list.
 | New model                              | Mod+Shift+X                                  | Menu                             |
 | Undo                                   | Mod+Z                                        | Menu                             |
 | Redo                                   | Mod+Shift+Z, or Control+Y off macOS          | Menu                             |
-| Copy, Cut, Duplicate                   | Mod+C, Mod+X, Mod+D                          | Selection toolbar                |
-| Paste                                  | Mod+V                                        | Keyboard only                    |
+| Copy, Cut                              | Mod+C, Mod+X                                 | Selection toolbar                |
+| Duplicate                              | Mod+D                                        | Panel actions, selection toolbar |
+| Paste                                  | Mod+V                                        | Menu                             |
 | Select all                             | Mod+A                                        | Keyboard only                    |
 | Delete selection                       | Delete or Backspace                          | Trash control, selection toolbar |
 | Delete from model                      | Shift+Delete or Shift+Backspace              | Panel actions, selection toolbar |

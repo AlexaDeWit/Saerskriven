@@ -167,10 +167,10 @@ keyboard where it was, and adds no second overlay. Whether the platform asks is
 read as the item is drawn, so nothing has to close the menu and open it again
 around an answer.
 
-The burger menu holds what acts on the file and the app. A command that acts on
-one thing goes in that thing's own menu: the diagram's in
-`diagram-switcher.tsx`, an element's and a selection's in an `ActionsMenu`,
-which the panel and the canvas each fill.
+The burger menu holds what acts on the file and the app, and Undo, Redo and
+Paste, which need nothing selected. A command that acts on one thing goes in
+that thing's own menu: the diagram's in `diagram-switcher.tsx`, an element's and
+a selection's in an `ActionsMenu`, which the panel and the canvas each fill.
 
 The burger starts row one of the shell's chrome card
 ([`../app/chrome.tsx`](../app/chrome.tsx)). `submenu.tsx` opens the second

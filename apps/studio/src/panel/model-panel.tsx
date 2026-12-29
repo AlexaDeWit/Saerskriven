@@ -15,7 +15,7 @@ import { dispatch, useModelStore } from '../store/store.js';
 import { statusesByLiveRisk } from '../ui/review-order.js';
 import { ProseField } from '../ui/text-field.js';
 import { AddWords, useAddingWords, wordsKey, type Addable } from './adding.js';
-import { ModelPeople } from './model-people.js';
+import { contributorLines, ModelPeople } from './model-people.js';
 import { takeModelPanelFocus } from './panel-focus.js';
 import { PanelFrame, PanelPage } from './panel-frame.js';
 import { assumptionKind, modelTarget } from './records.js';
@@ -67,12 +67,13 @@ export function ModelPanel({
   });
   const heldIn = (field: 'Owner' | 'Contributors'): string | undefined =>
     refusals.get(field)?.text ?? draftIn(draft, field);
+  const namesNobody = contributorLines(metadata) === '';
   const toggle = (what: Addable): void => {
     if (words.open === what) {
       if (what === 'owner' && metadata.owner === '') {
         refused('Owner')(undefined);
       }
-      if (what === 'contributors' && metadata.contributors.length === 0) {
+      if (what === 'contributors' && namesNobody) {
         refused('Contributors')(undefined);
       }
     }
@@ -133,8 +134,7 @@ export function ModelPanel({
               ...(metadata.owner === '' || words.open === 'owner'
                 ? (['owner'] as const)
                 : []),
-              ...(metadata.contributors.length === 0 ||
-              words.open === 'contributors'
+              ...(namesNobody || words.open === 'contributors'
                 ? (['contributors'] as const)
                 : []),
             ]}

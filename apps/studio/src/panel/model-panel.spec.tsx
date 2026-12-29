@@ -928,6 +928,17 @@ describe(
         expect(undoable()).toBe(1);
       });
 
+      it('offers the word for contributors whose one name is empty, and writes over it', async () => {
+        const user = userEvent.setup();
+        peopled('', ['']);
+
+        await user.click(button('Add contributors'));
+        await user.keyboard('Robin');
+        await user.tab();
+
+        expect(present().metadata.contributors).toEqual(['Robin']);
+      });
+
       it('puts an empty field away on Escape', async () => {
         const user = userEvent.setup();
         peopled('', []);
