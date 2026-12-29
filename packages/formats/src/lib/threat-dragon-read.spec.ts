@@ -90,7 +90,7 @@ describe('reading the feature-complete Threat Dragon file', () => {
     ).toEqual([]);
   });
 
-  it('reads a summary id given as text as it reads one given as a number', () => {
+  it('reads the same model with a summary id given as text and the keys of a later release', () => {
     expect(threatDragonReading(JSON.stringify(afterRelease262)).model).toEqual(
       featureComplete.model,
     );

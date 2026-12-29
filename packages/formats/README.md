@@ -171,7 +171,8 @@ beside it:
 - Threat Dragon:
   [`test-data/threat-dragon/feature-complete.json`](../../test-data/threat-dragon/feature-complete.json),
   with `featureCompleteModel` in
-  [`threat-dragon.fixtures.ts`](src/lib/threat-dragon.fixtures.ts).
+  [`threat-dragon.fixtures.ts`](src/lib/threat-dragon.fixtures.ts). It is a
+  2.6.2 file, and the read spec adds the keys Threat Dragon writes after that.
 - Saerskriven YAML version 2:
   [`test-data/saerskriven/feature-complete.yaml`](../../test-data/saerskriven/feature-complete.yaml),
   which states its own model.

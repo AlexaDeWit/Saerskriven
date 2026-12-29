@@ -77,25 +77,27 @@ provenance of the files beside them. No suite reads either.
 ## `threat-dragon/feature-complete.json`
 
 A Threat Dragon 2.6.2 file written by hand to use every field, enum value and
-union variant `@saerskriven/wire-threat-dragon` declares: every cell shape,
-both curve spellings, a port on each side, a free flow end, every security
-fact, a threat in each status, severity and enumerated category, a threat
-nested under two cells, an Elevation of Privilege card, a box boundary named
-by its label alone, and a threat number gap. Its `threatTop` is 30 and its
-highest threat number 40, and the read issues up to
-`max(threatTop, highest threat number in the file)`, 40. `packages/formats`
-compares its read with a model written out by hand, writes it back onto
-itself with no scalar moved, and runs the write through Threat Dragon's JSON
-Schema. `packages/mcp`, `apps/cli`, `apps/studio` and `apps/studio-e2e` open
-it as a Threat Dragon file.
+union variant `@saerskriven/wire-threat-dragon` declares for that release:
+every cell shape, both curve spellings, a port on each side, a free flow end,
+every security fact, a threat in each status, severity and enumerated category,
+a threat nested under two cells, an Elevation of Privilege card, a box boundary
+named by its label alone, and a threat number gap. The read spec adds what the
+file leaves out: a summary id written as text, and the keys Threat Dragon
+writes after 2.6.2. Its `threatTop` is 30 and its highest threat number 40, and
+the read issues up to `max(threatTop, highest threat number in the file)`, 40.
+`packages/formats` compares its read with a model written out by hand, writes
+it back onto itself with no scalar moved, and runs the write through Threat
+Dragon's JSON Schema. `packages/mcp`, `apps/cli`, `apps/studio` and
+`apps/studio-e2e` open it as a Threat Dragon file.
 
 ## `saerskriven/feature-complete.yaml`
 
 A version 2 Saerskriven YAML file written by hand in the writer's canonical
 form, using every field, enum value and union variant
 `@saerskriven/wire-saerskriven-yaml-v2` declares. `packages/formats` reads it
-as the model it states and writes it back to the byte, `apps/cli` validates
-it, `apps/studio` opens and saves it, and `apps/studio-e2e` opens it.
+as the model it states and writes it back to the byte, `packages/mcp` reads and
+changes it, `apps/cli` validates it, `apps/studio` opens and saves it, and
+`apps/studio-e2e` opens it.
 
 ## `saerskriven/feature-complete-v3.yaml`
 
@@ -118,7 +120,7 @@ component and a trust zone on both diagrams at different geometry, a
 component on each diagram alone, a component with no entry, a second entry
 for one diagram, and dataflows within one diagram and between the two.
 `packages/formats` imports it and checks the placements, the ends drawn away,
-and that the model saves as version 3.
+and that the model saves as version 3, and `packages/mcp` converts it.
 
 ## `saerskriven/two-diagrams.yaml`
 

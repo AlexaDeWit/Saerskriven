@@ -1474,8 +1474,8 @@ A committed project file gives everyone working on the repository the same
 server. Claude Code asks once, in an interactive session, before it starts a
 server a project file names.
 
-`cursor` is the editor [called Grok Build](https://docs.grok.com/build/agents-window/mcp)
-since late November 2026, which still reads the files under `.cursor`.
+`cursor` is the editor now called Grok Build, which still
+[reads the files under `.cursor`](https://docs.grok.com/build/agents-window/mcp).
 
 Claude Desktop's own directory on Linux is `~/.config/Claude`, or `Claude` in
 `XDG_CONFIG_HOME` where that is set.

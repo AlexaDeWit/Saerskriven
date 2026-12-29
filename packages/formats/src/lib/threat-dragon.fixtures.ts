@@ -36,7 +36,7 @@ const ethics: ThreatDragonThreat = {
 
 /**
  * `test-data/threat-dragon/feature-complete.json`, a Threat Dragon 2.6.2 file
- * written by hand to use every construct the wire schema declares: each cell
+ * written by hand to use every construct that release writes: each cell
  * shape, both curve spellings, a port on each side, a free flow end, every
  * security fact, a threat in each status, severity and enumerated category,
  * a threat nested under two cells, an Elevation of Privilege card, a gap in
