@@ -36,6 +36,7 @@ source change.
 | `render/shared-elements-overview.snapshot.png` | `packages/render` | no other suite                                                    |
 | `render/two-diagrams.snapshot.typ`             | `packages/render` | `apps/studio-e2e`                                                 |
 | `render/two-diagrams.register.snapshot.md`     | `packages/render` | `apps/cli`, `apps/studio-e2e`                                     |
+| `render/two-diagrams.mermaid.snapshot.md`      | `packages/render` | `apps/cli`, `apps/studio-e2e`                                     |
 
 The `.snapshot.png` rasters are written only where the rasterizer module
 [`SAERSKRIVEN_RESVG_WASM`](../docs/build.md#the-svg-rasterizer) names has been
@@ -52,20 +53,20 @@ no target writes them. They are read as follows:
 | `saerskriven/two-diagrams.yaml`           | `packages/formats`, `packages/mcp`, `apps/cli`, `apps/studio-e2e`, `scripts/package-cli.sh`, `scripts/release/install-smoke.sh` |
 | `render/two-diagrams.snapshot.pdf.sha256` | `apps/cli`, `apps/studio-e2e`, `scripts/release/install-smoke.sh`                                                               |
 | `threat-dragon/feature-complete.json`     | `packages/formats`, `packages/mcp`, `apps/cli`, `apps/studio`, `apps/studio-e2e`                                                |
-| `saerskriven/feature-complete.yaml`       | `packages/formats`, `apps/cli`, `apps/studio`, `apps/studio-e2e`                                                                |
+| `saerskriven/feature-complete.yaml`       | `packages/formats`, `packages/mcp`, `apps/cli`, `apps/studio`, `apps/studio-e2e`                                                |
 | `saerskriven/feature-complete-v3.yaml`    | `packages/formats`, `packages/mcp`, `apps/cli`, `apps/studio`                                                                   |
 | `saerskriven/shared-elements-v3.yaml`     | `packages/formats`, `apps/cli`                                                                                                  |
 | `saerskriven/v0.2.1.yaml`                 | `packages/formats`, `nix/check.nix`                                                                                             |
-| `saerskriven/saerskriven-v0.3.0.yaml`     | `packages/formats`                                                                                                              |
+| `saerskriven/saerskriven-v0.3.0.yaml`     | `packages/formats`, `packages/mcp`, `apps/cli`                                                                                  |
 | `studio/recovery-v0.4.0.json`             | `apps/studio`                                                                                                                   |
 | `threat-dragon/demo/*.json`               | `packages/formats`                                                                                                              |
 | `threat-dragon/models/*.json`             | `packages/formats`                                                                                                              |
 | `threat-dragon/schema/*.json`             | `packages/formats`                                                                                                              |
 | `threat-dragon/i18n/*.json`               | `packages/formats`                                                                                                              |
-| `otm/example.json`                        | `packages/wire-otm`, `packages/formats`, `packages/mcp`, `apps/studio`, `apps/studio-e2e`                                       |
-| `otm/multi-diagram.json`                  | `packages/formats`                                                                                                              |
-| `tmbom/example.json`                      | `packages/wire-tmbom`, `packages/formats`, `packages/mcp`                                                                       |
-| `tmbom/vault-invalid-zones.json`          | `packages/formats`                                                                                                              |
+| `otm/example.json`                        | `packages/wire-otm`, `packages/formats`, `packages/mcp`, `apps/cli`, `apps/studio`, `apps/studio-e2e`                           |
+| `otm/multi-diagram.json`                  | `packages/formats`, `packages/mcp`                                                                                              |
+| `tmbom/example.json`                      | `packages/wire-tmbom`, `packages/formats`, `packages/mcp`, `apps/cli`, `apps/studio`, `apps/studio-e2e`                         |
+| `tmbom/vault-invalid-zones.json`          | `packages/formats`, `packages/mcp`, `apps/cli`                                                                                  |
 | `adversarial/deep-nesting.json`           | `packages/formats`, `apps/cli`, `apps/studio`                                                                                   |
 | `adversarial/typst-injection.yaml`        | `apps/cli`                                                                                                                      |
 | every other `adversarial/` payload        | `packages/formats`                                                                                                              |
