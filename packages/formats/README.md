@@ -104,7 +104,7 @@ links are lost on a Threat Dragon write too, which reports each element, threat
 and mitigation holding any once with their count; an assumption's go with the
 assumption, which the format holds none of. An element's or a threat's tags
 are lost the same way and reported the same way. Reads and
-writes return one list of them, and an empty list is the aligned case.
+writes return one list of them, and an empty list is the aligned case. The
 subjects, the reasons and the terminal escaping of `renderDivergences` are in
 [`divergence.ts`](src/lib/divergence.ts).
 
