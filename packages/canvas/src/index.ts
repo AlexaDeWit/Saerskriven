@@ -96,6 +96,7 @@ export {
   type ResizeControlPosition,
 } from './lib/resizing.js';
 export { DiagramGlyphs } from './lib/scene.js';
+export { snapped } from './lib/snapping.js';
 export {
   accentClassNames,
   awayClassNames,

@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslator } from '../messages/locale.js';
 import { ProseField, TextField, type RefusedDraft } from '../ui/text-field.js';
 import { ownKeys, type Adding } from './adding.js';
+import { useFocusHome } from './focus-home.js';
 
 /** What the contributors' field holds. A file can name one contributor and leave the name empty, which reads as none. */
 export function contributorLines({
@@ -98,7 +99,6 @@ function Person({
   readonly children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const focused = useRef(false);
   const { open, onClose, home } = adding;
   const shown = filled || open || held !== undefined;
 
@@ -114,12 +114,7 @@ function Person({
     }
     wasOpen.current = open;
   });
-  useEffect(() => {
-    if (!shown && focused.current) {
-      focused.current = false;
-      home();
-    }
-  });
+  const tracked = useFocusHome(box, home);
 
   return shown ? (
     <div
@@ -129,12 +124,7 @@ function Person({
             onRefused(undefined);
             onClose();
           }))}
-      onBlur={({ target }) => {
-        focused.current = !target.isConnected;
-      }}
-      onFocus={() => {
-        focused.current = true;
-      }}
+      {...tracked}
       ref={box}
     >
       {children}

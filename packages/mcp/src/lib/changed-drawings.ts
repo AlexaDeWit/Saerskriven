@@ -10,7 +10,7 @@ import {
   type Model,
 } from '@saerskriven/model';
 import { z } from 'zod';
-import { drawingChecks, drawingProblems } from './drawing-checks.js';
+import { drawingChecks, problemsOf, problemText } from './drawing-checks.js';
 
 const listedProblems = 5;
 
@@ -50,12 +50,10 @@ export function changedDrawings(
       diagram.placements.length > 0 &&
       drawn.get(diagram.id) !== shownOn(diagram, after),
   );
-  const problems = drawingProblems(
-    drawingChecks({ ...after, diagrams: changed }),
-  );
+  const problems = problemsOf(drawingChecks({ ...after, diagrams: changed }));
   return changed.map(({ id }) => {
-    const on = problems.flatMap(({ diagram, problem }) =>
-      diagram === id ? [problem] : [],
+    const on = problems.flatMap((problem) =>
+      problem.entry.diagram === id ? [problemText(problem)] : [],
     );
     return {
       diagram: id,

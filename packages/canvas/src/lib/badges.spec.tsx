@@ -21,7 +21,6 @@ import {
   badgeStepsOut,
   selectedBadgeAnchor,
   selectedBadgeAnchorAt,
-  severityRank,
   ThreatBadgeGlyph,
   type ThreatBadge,
 } from './badges.js';
@@ -114,15 +113,6 @@ const clearanceInsideRing = (
   const corner = Math.hypot(box.width / 2, Math.abs(offset) + box.height / 2);
   return radius - strokeWidths.badgeRing / 2 - corner;
 };
-
-describe('severityRank', () => {
-  it('ranks the assessed severities worst last, undecided below them all', () => {
-    expect(severityRank.undecided).toBe(0);
-    expect(severityRank.low).toBeLessThan(severityRank.medium);
-    expect(severityRank.medium).toBeLessThan(severityRank.high);
-    expect(severityRank.high).toBeLessThan(severityRank.critical);
-  });
-});
 
 describe('badgesByElement', () => {
   it('colours the badge by the worst severity assessed among the open threats', () => {

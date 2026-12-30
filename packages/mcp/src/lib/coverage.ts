@@ -12,10 +12,12 @@ import {
 import { Result } from 'effect';
 import { z } from 'zod';
 import {
+  checksOf,
   drawingChecks,
   drawingChecksSchema,
-  renderDrawingChecks,
-  type DrawingChecks,
+  problemsOf,
+  problemText,
+  type DrawingProblem,
 } from './drawing-checks.js';
 import {
   elementRow,
@@ -188,8 +190,13 @@ function sectionLines(result: CoverageResult): readonly string[] {
     ];
   }
   if (result.drawing !== undefined) {
-    const [, ...lines] = renderDrawingChecks(result.drawing);
-    return ['drawing problems listed:', ...lines];
+    return [
+      'drawing problems listed:',
+      ...problemsOf(result.drawing).map(
+        (problem) =>
+          `  diagram ${quotedForTerminal(problem.entry.diagram)}: ${problemText(problem)}`,
+      ),
+    ];
   }
   return [
     'diagrams (elements drawn, open threats, drawing problems):',
@@ -236,7 +243,7 @@ export function coverageOf(
     }
     if (args.section === 'drawing') {
       return budgetedPage(
-        problemsOf(scope.drawing),
+        scope.problems,
         args.offset,
         Number.POSITIVE_INFINITY,
         (page): CoverageResult => ({
@@ -267,7 +274,7 @@ type Covered = {
   readonly summary: CoverageResult['summary'];
   readonly diagrams: readonly z.infer<typeof diagramCoverageSchema>[];
   readonly rows: readonly ElementRow[];
-  readonly drawing: DrawingChecks;
+  readonly problems: readonly DrawingProblem[];
 };
 
 function covered(
@@ -276,13 +283,14 @@ function covered(
   scoped: boolean,
 ): Covered {
   const counts = threatCountByElement(model);
-  const drawing = drawingChecks({ ...model, diagrams: [...diagrams] });
   const placed = elementsOnDiagrams(model, diagrams);
   const rows = placed.map((one) => elementRow(one, counts));
   const threats = scoped ? threatsOnDiagrams(model, diagrams) : model.threats;
   const onNoDiagram =
     openCount(model.threats) - openCount(threatsOnDiagrams(model, diagrams));
-  const problems = problemsOf(drawing);
+  const problems = problemsOf(
+    drawingChecks({ ...model, diagrams: [...diagrams] }),
+  );
   return {
     summary: {
       elements: rows.length,
@@ -305,75 +313,7 @@ function covered(
       };
     }),
     rows,
-    drawing,
-  };
-}
-
-type DrawingProblem =
-  | {
-      readonly kind: 'overlapping';
-      readonly entry: DrawingChecks['overlapping'][number];
-    }
-  | {
-      readonly kind: 'crossed';
-      readonly entry: DrawingChecks['crossed'][number];
-    }
-  | {
-      readonly kind: 'outside';
-      readonly entry: DrawingChecks['outside'][number];
-    }
-  | {
-      readonly kind: 'flowCrossings';
-      readonly entry: DrawingChecks['flowCrossings'][number];
-    }
-  | {
-      readonly kind: 'labelOverlaps';
-      readonly entry: DrawingChecks['labelOverlaps'][number];
-    };
-
-/** Every drawing problem of `checks`, in the order a report lists them. */
-export function problemsOf(checks: DrawingChecks): readonly DrawingProblem[] {
-  return [
-    ...checks.overlapping.map((entry): DrawingProblem => ({
-      kind: 'overlapping',
-      entry,
-    })),
-    ...checks.crossed.map((entry): DrawingProblem => ({
-      kind: 'crossed',
-      entry,
-    })),
-    ...checks.outside.map((entry): DrawingProblem => ({
-      kind: 'outside',
-      entry,
-    })),
-    ...checks.flowCrossings.map((entry): DrawingProblem => ({
-      kind: 'flowCrossings',
-      entry,
-    })),
-    ...checks.labelOverlaps.map((entry): DrawingProblem => ({
-      kind: 'labelOverlaps',
-      entry,
-    })),
-  ];
-}
-
-function checksOf(problems: readonly DrawingProblem[]): DrawingChecks {
-  return {
-    overlapping: problems.flatMap((problem) =>
-      problem.kind === 'overlapping' ? [problem.entry] : [],
-    ),
-    crossed: problems.flatMap((problem) =>
-      problem.kind === 'crossed' ? [problem.entry] : [],
-    ),
-    outside: problems.flatMap((problem) =>
-      problem.kind === 'outside' ? [problem.entry] : [],
-    ),
-    flowCrossings: problems.flatMap((problem) =>
-      problem.kind === 'flowCrossings' ? [problem.entry] : [],
-    ),
-    labelOverlaps: problems.flatMap((problem) =>
-      problem.kind === 'labelOverlaps' ? [problem.entry] : [],
-    ),
+    problems,
   };
 }
 

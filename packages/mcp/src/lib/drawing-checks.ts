@@ -116,44 +116,73 @@ export function drawingChecks(model: Model): DrawingChecks {
   };
 }
 
-/** The checks as the lines a text result carries, after a heading with their count. */
-export function renderDrawingChecks(checks: DrawingChecks): readonly string[] {
-  const problems = drawingProblems(checks);
-  return [
-    `drawing problems: ${String(problems.length)}`,
-    ...problems.map(
-      ({ diagram, problem }) =>
-        `  diagram ${quotedForTerminal(diagram)}: ${problem}`,
-    ),
-  ];
+type ProblemKind = keyof DrawingChecks;
+
+type Entries = {
+  readonly [Kind in ProblemKind]: DrawingChecks[Kind][number];
+};
+
+/** One drawing problem, by the kind it is listed under. */
+export type DrawingProblem<Kind extends ProblemKind = ProblemKind> = {
+  [Listed in Kind]: { readonly kind: Listed; readonly entry: Entries[Listed] };
+}[Kind];
+
+const wordings: {
+  readonly [Kind in ProblemKind]: (entry: Entries[Kind]) => string;
+} = {
+  overlapping: ({ first, second }) =>
+    `the boxes of ${quotedForTerminal(first)} and ${quotedForTerminal(second)} overlap`,
+  crossed: ({ flow, element }) =>
+    `flow ${quotedForTerminal(flow)} runs through ${quotedForTerminal(element)}`,
+  outside: ({ boundary, element }) =>
+    `boundary ${quotedForTerminal(boundary)} contains ${quotedForTerminal(element)}, drawn not wholly inside its box`,
+  flowCrossings: ({ first, second }) =>
+    `flows ${quotedForTerminal(first)} and ${quotedForTerminal(second)} cross`,
+  labelOverlaps: ({ flow, over, other }) =>
+    `the label of flow ${quotedForTerminal(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${quotedForTerminal(other)}`,
+};
+
+/** Every problem of `checks`, in the order the schema lists their kinds. */
+export function problemsOf(checks: DrawingChecks): readonly DrawingProblem[] {
+  return drawingChecksSchema
+    .keyof()
+    .options.flatMap((kind) => problemsOfKind(checks, kind));
 }
 
-/** Each problem of `checks` in words that name what it is between, with the diagram it is on. */
-export function drawingProblems(
-  checks: DrawingChecks,
-): readonly { readonly diagram: string; readonly problem: string }[] {
-  return [
-    ...checks.overlapping.map(({ diagram, first, second }) => ({
-      diagram,
-      problem: `the boxes of ${quotedForTerminal(first)} and ${quotedForTerminal(second)} overlap`,
-    })),
-    ...checks.crossed.map(({ diagram, flow, element }) => ({
-      diagram,
-      problem: `flow ${quotedForTerminal(flow)} runs through ${quotedForTerminal(element)}`,
-    })),
-    ...checks.outside.map(({ diagram, boundary, element }) => ({
-      diagram,
-      problem: `boundary ${quotedForTerminal(boundary)} contains ${quotedForTerminal(element)}, drawn not wholly inside its box`,
-    })),
-    ...checks.flowCrossings.map(({ diagram, first, second }) => ({
-      diagram,
-      problem: `flows ${quotedForTerminal(first)} and ${quotedForTerminal(second)} cross`,
-    })),
-    ...checks.labelOverlaps.map(({ diagram, flow, over, other }) => ({
-      diagram,
-      problem: `the label of flow ${quotedForTerminal(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${quotedForTerminal(other)}`,
-    })),
-  ];
+function problemsOfKind<Kind extends ProblemKind>(
+  checks: { readonly [Listed in Kind]: readonly Entries[Listed][] },
+  kind: Kind,
+): DrawingProblem<Kind>[] {
+  return checks[kind].map((entry) => ({ kind, entry }));
+}
+
+/** The checks that list `problems` alone, as a page of a report does. */
+export function checksOf(problems: readonly DrawingProblem[]): DrawingChecks {
+  return {
+    overlapping: problems.flatMap((problem) =>
+      problem.kind === 'overlapping' ? [problem.entry] : [],
+    ),
+    crossed: problems.flatMap((problem) =>
+      problem.kind === 'crossed' ? [problem.entry] : [],
+    ),
+    outside: problems.flatMap((problem) =>
+      problem.kind === 'outside' ? [problem.entry] : [],
+    ),
+    flowCrossings: problems.flatMap((problem) =>
+      problem.kind === 'flowCrossings' ? [problem.entry] : [],
+    ),
+    labelOverlaps: problems.flatMap((problem) =>
+      problem.kind === 'labelOverlaps' ? [problem.entry] : [],
+    ),
+  };
+}
+
+/** What a problem is between, in words. The diagram it is on is not among them. */
+export function problemText<Kind extends ProblemKind>({
+  kind,
+  entry,
+}: DrawingProblem<Kind>): string {
+  return wordings[kind](entry);
 }
 
 function boxedNodes(layout: CanvasLayout): readonly CanvasNode[] {

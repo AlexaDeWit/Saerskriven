@@ -1,5 +1,6 @@
 import {
   inNumberOrder,
+  severityRank,
   severitySchema,
   threatStatusSchema,
   type Severity,
@@ -16,14 +17,6 @@ const liveRisk = {
   eliminated: 5,
   'not-applicable': 6,
 } as const satisfies Record<ThreatStatus, number>;
-
-const severityRank = {
-  critical: 0,
-  high: 1,
-  medium: 2,
-  low: 3,
-  undecided: 4,
-} as const satisfies Record<Severity, number>;
 
 /**
  * Every status in order of how much risk it leaves live, open first and not
@@ -52,7 +45,7 @@ export function inReviewOrder<Reviewed extends Threat>(
   ordered.sort(
     (left, right) =>
       liveRisk[left.status] - liveRisk[right.status] ||
-      severityRank[left.severity] - severityRank[right.severity],
+      severityRank[right.severity] - severityRank[left.severity],
   );
   return ordered;
 }
@@ -63,6 +56,6 @@ function byLiveRisk(statuses: ThreatStatus[]): ThreatStatus[] {
 }
 
 function byRank(severities: Severity[]): Severity[] {
-  severities.sort((left, right) => severityRank[left] - severityRank[right]);
+  severities.sort((left, right) => severityRank[right] - severityRank[left]);
   return severities;
 }
