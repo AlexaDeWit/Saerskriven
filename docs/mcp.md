@@ -527,7 +527,8 @@ The schemas `tools/list` advertises leave out what they would restate:
 every whole number has in JSON, and a description repeated word for word
 within one schema, kept where it first appears. The server still checks every
 argument against the whole schema, so a coordinate past the bound is refused,
-naming it. The output schemas of `saer_overview` and `saer_report`, and the
+naming it, and so is a change that would leave an element past it, as an offset
+can. The output schemas of `saer_overview` and `saer_report`, and the
 `dropped` list of `saer_change`, do not spell out each divergence code: a host
 is told a divergence's `code` and that its facts follow it, and the result's
 text words each one in full. What a write reports otherwise is a `code`, a
