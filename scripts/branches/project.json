@@ -1,0 +1,51 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "branch-tools",
+  "projectType": "application",
+  "sourceRoot": "scripts/branches",
+  "targets": {
+    "lint": {
+      "inputs": ["...", "toolsFixtures"],
+      "options": {
+        "command": "oxlint scripts/branches scripts/tools.fixtures.mts"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "sharedGlobals",
+        "toolsFixtures",
+        "{workspaceRoot}/.github/workflows/branch-cleanup.yml",
+        "{workspaceRoot}/flake.lock",
+        {
+          "externalDependencies": ["yaml", "zod"]
+        }
+      ],
+      "options": {
+        "commands": [
+          {
+            "command": "node --test scripts/branches/*.test.mts",
+            "forwardAllArgs": false
+          }
+        ]
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "toolsFixtures",
+        "{workspaceRoot}/tsconfig.base.json",
+        {
+          "externalDependencies": ["typescript", "yaml", "zod"]
+        }
+      ],
+      "options": {
+        "command": "tsc --noEmit --project scripts/branches/tsconfig.json"
+      }
+    }
+  }
+}

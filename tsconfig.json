@@ -55,6 +55,9 @@
       "path": "./scripts/nightly"
     },
     {
+      "path": "./scripts/branches"
+    },
+    {
       "path": "./packages/wire-saerskriven-yaml-v3"
     }
   ],
