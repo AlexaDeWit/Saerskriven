@@ -168,7 +168,7 @@ export type BadgeStack = 'left' | 'down';
 /**
  * The way a node's marks stack: `left` along its top edge, clear of a flow
  * that ends on its right side, or `down` for a trust boundary and a text
- * note, which no flow ends on and whose words run along the top.
+ * note, whose words run along the top and which no edit ends a flow on.
  */
 export function badgeStackOf({ kind }: Pick<CanvasNode, 'kind'>): BadgeStack {
   return kind === 'actor' || kind === 'process' || kind === 'store'

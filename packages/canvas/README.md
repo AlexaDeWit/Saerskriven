@@ -215,10 +215,9 @@ definition of open and marks any flagged threat, so a badge, the register and
 the CLI count one set. An element's badge hangs on its top right corner and
 stacks its marks to the left along the top edge, clear of the arrow of a flow
 that ends on the right side. A trust boundary's and a text note's stack down,
-clear of the words along the top, and so does a flow's. A
-badge letters the `BadgeMarks` its caller passes as
-`marks`, one per severity and one for the flag, since a mark abbreviates a
-word in the reader's language. `DiagramGlyphs`, `ElementGlyph` and the React
+clear of the words along the top, and so does a flow's. A badge letters the
+`BadgeMarks` its caller passes as `marks`, one per severity and one for the
+flag, since a mark abbreviates a word in the reader's language. `DiagramGlyphs`, `ElementGlyph` and the React
 Flow bodies each require them, and `@saerskriven/render` supplies them from
 its catalogues.
 
