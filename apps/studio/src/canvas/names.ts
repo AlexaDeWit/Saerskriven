@@ -9,6 +9,7 @@ import type {
   ThreatBadge,
 } from '@saerskriven/canvas';
 import {
+  elementsById,
   flagsByElement,
   isEmptyName,
   openingWords,
@@ -56,6 +57,7 @@ export function accessibleNames(
   shownOn?: DiagramId,
 ): ReadonlyMap<string, string> {
   const nodes = new Map(layout.nodes.map((node) => [node.id, node]));
+  const known = elementsById(model.elements);
   const flags = flagsByElement(model);
   const trailing = (element: ElementId): string[] => [
     ...(flags.get(element) ?? []).map((flag) => t(flagMessages[flag])),
@@ -66,7 +68,8 @@ export function accessibleNames(
       (node) => [node.id, nodeName(node, trailing(node.id), t)] as const,
     ),
     ...layout.edges.map(
-      (edge) => [edge.id, edgeName(edge, nodes, trailing(edge.id), t)] as const,
+      (edge) =>
+        [edge.id, edgeName(edge, nodes, known, trailing(edge.id), t)] as const,
     ),
   ]);
 }
@@ -206,6 +209,7 @@ function nodeName(
 function edgeName(
   edge: CanvasEdge,
   nodes: ReadonlyMap<ElementId, CanvasNode>,
+  known: ReadonlyMap<ElementId, Element>,
   trailing: readonly string[],
   t: StudioTranslator['t'],
 ): string {
@@ -213,8 +217,8 @@ function edgeName(
     edge.name,
     t(kindMessages.flow),
     endsText(
-      endName(edge.sourceElement, edge.sourceAway, nodes, t),
-      endName(edge.targetElement, edge.targetAway, nodes, t),
+      endName(edge.sourceElement, edge.sourceAway, nodes, known, t),
+      endName(edge.targetElement, edge.targetAway, nodes, known, t),
       edge.bidirectional,
       t,
     ),
@@ -239,10 +243,17 @@ function endName(
   element: ElementId | undefined,
   away: AwayEnd | undefined,
   nodes: ReadonlyMap<ElementId, CanvasNode>,
+  known: ReadonlyMap<ElementId, Element>,
   t: StudioTranslator['t'],
 ): string {
   if (away !== undefined) {
-    return t('tools.away-end', { name: away.name });
+    const held = known.get(away.element);
+    return t('tools.away-end', {
+      name:
+        held === undefined
+          ? away.name
+          : modelEndName({ kind: 'element', element: held }, t),
+    });
   }
   if (element === undefined) {
     return t('tools.free-point');
