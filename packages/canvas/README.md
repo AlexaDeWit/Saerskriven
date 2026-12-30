@@ -23,7 +23,8 @@ diagram into `nodes`, `edges`, `unplaced` and `bounds`. Paint `nodes` and then
 `edges`: boundaries come first so they sit behind what they enclose. A flow
 end naming an element the canvas draws as no box leaves that flow out of the
 layout and in `unplaced`. `canvasNodeOf` converts a single element and
-`isBoundary` tells a trust boundary node apart.
+`isBoundary` tells a trust boundary node apart. `drawnAlike` says whether two
+drawings look the same, flags included, without laying either out in full.
 
 [`away-ends.ts`](src/lib/away-ends.ts): a flow end attached to an element the
 diagram does not place is drawn at the point its placement holds, as a free
@@ -211,11 +212,14 @@ painting order with no root element, so the `<svg>`, its viewBox and its
 
 [`badges.tsx`](src/lib/badges.tsx) counts open threats on the model's own
 definition of open and marks any flagged threat, so a badge, the register and
-the CLI count one set. A badge letters the `BadgeMarks` its caller passes as
-`marks`, one per severity and one for the flag, since a mark abbreviates a
-word in the reader's language. `DiagramGlyphs`, `ElementGlyph` and the React
-Flow bodies each require them, and `@saerskriven/render` supplies them from
-its catalogues.
+the CLI count one set. An element's badge hangs on its top right corner and
+stacks its marks to the left along the top edge, clear of the arrow of a flow
+that ends on the right side. A trust boundary's and a text note's stack down,
+clear of the words along the top, and so does a flow's. A badge letters the
+`BadgeMarks` its caller passes as `marks`, one per severity and one for the
+flag, since a mark abbreviates a word in the reader's language.
+`DiagramGlyphs`, `ElementGlyph` and the React Flow bodies each require them,
+and `@saerskriven/render` supplies them from its catalogues.
 
 [`handles.ts`](src/lib/handles.ts): every box element exposes four handles at
 its side midpoints. An attached flow end takes its pinned side, or else

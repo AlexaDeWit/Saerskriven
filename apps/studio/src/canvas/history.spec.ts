@@ -1,4 +1,9 @@
-import type { Model } from '@saerskriven/model';
+import type { Model, ThreatStatus } from '@saerskriven/model';
+import {
+  assumptionOf,
+  mitigationOf,
+  threatOf,
+} from '@saerskriven/model/fixtures';
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
 import {
@@ -92,4 +97,51 @@ describe('redrawnElsewhere', () => {
     expect(next).not.toBe(twoDiagramModel);
     expect(redrawnElsewhere(twoDiagramModel, next, mainDiagram)).toEqual([]);
   });
+
+  it.each<{
+    readonly records: string;
+    readonly status: ThreatStatus;
+    readonly change: Partial<Model>;
+  }>([
+    {
+      records: 'a mitigation',
+      status: 'mitigated',
+      change: {
+        mitigations: [
+          mitigationOf({
+            id: 'mitigation-one',
+            status: 'verified',
+            threats: ['threat-1'],
+          }),
+        ],
+      },
+    },
+    {
+      records: 'an assumption',
+      status: 'open',
+      change: {
+        assumptions: [
+          assumptionOf({
+            id: 'assumption-one',
+            status: 'invalidated',
+            threats: ['threat-1'],
+          }),
+        ],
+      },
+    },
+  ])(
+    'names the diagram whose flags $records alone changed',
+    ({ status, change }) => {
+      const flagged: Model = {
+        ...twoDiagramModel,
+        threats: [threatOf({ number: 1, status, elements: [otherElement] })],
+      };
+
+      expect(
+        redrawnElsewhere(flagged, { ...flagged, ...change }, mainDiagram).map(
+          ({ id }) => id,
+        ),
+      ).toEqual([secondDiagram]);
+    },
+  );
 });

@@ -36,6 +36,7 @@ export { flowLabelFollows, flowWithFollowedLabel } from './lib/layout-move.js';
 export {
   canvasNodeOf,
   isBoundary,
+  drawnAlike,
   layoutDiagram,
   type CanvasBoundaryNode,
   type CanvasEdge,

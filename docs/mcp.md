@@ -977,7 +977,8 @@ version 3.
 Every `x` and `y` a change passes, an `offset` included, is from -1,000,000 to
 1,000,000, and every `width` and `height` from 1 to 1,000,000
 ([the format's bound](saerskriven-yaml.md#geometry)). A change passing a
-number outside that is refused.
+number outside that is refused, and so is one that would leave an element past
+it, as an offset can.
 
 `move_element`, `resize_element`, `set_boundary_shape`, `set_accent`,
 `set_flow_waypoints`, `reconnect_flow` and `set_flow_end_position`, and a

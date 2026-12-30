@@ -3,6 +3,7 @@ import { Select } from 'radix-ui';
 
 import { CappedList } from './capped-list.js';
 import cursor from './cursor-row.module.css';
+import fieldLabel from './field-label.module.css';
 import styles from './enum-field.module.css';
 import { OptionDetail, OptionLabel, type OptionText } from './option-text.js';
 import { paneClearance, type Clearance } from './scroll-box.js';
@@ -112,7 +113,7 @@ export function EnumField<Value extends string>({
   return (
     <div className={styles.field}>
       {shownLabel !== '' && (
-        <label className={styles.label} htmlFor={triggerId}>
+        <label className={fieldLabel.label} htmlFor={triggerId}>
           {shownLabel ?? label}
         </label>
       )}

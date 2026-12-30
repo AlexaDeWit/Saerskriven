@@ -5,6 +5,7 @@ import {
 } from '@saerskriven/formats';
 import {
   OperationFailure,
+  geometryLimits,
   type AssumptionStatus,
   type BoundaryShapeInput,
 } from '@saerskriven/model';
@@ -263,6 +264,76 @@ describe('what a refused edit leaves on disk', () => {
 const heldModel = (attempted: ReturnType<typeof attempt>, file = modelFile) =>
   Result.getOrUndefined(readAnyFormat(attempted.bytes(file).toString('utf8')))
     ?.model;
+
+const editing = () => {
+  const attempted = attempt();
+  return {
+    edit: (edit: EditInput): string =>
+      Result.match(
+        attempted.edit(modelFile, revisionIn(attempted, modelFile), [edit]),
+        {
+          onFailure: (lines) => lines.join(' '),
+          onSuccess: () => 'applied',
+        },
+      ),
+    readsBack: () => heldModel(attempted) !== undefined,
+  };
+};
+
+describe('an edit at the edge of what a file holds', () => {
+  const edge = geometryLimits.bound;
+  const appliedOrPastLimits = new RegExp(
+    `^applied$|past ${String(edge)} units`,
+    'u',
+  );
+  const element = 'element-db';
+  const diagram = 'diagram-main';
+  const sides = [
+    ['left', { x: -edge, y: 0 }, { x: -1, y: 0 }],
+    ['right', { x: edge, y: 0 }, { x: 1, y: 0 }],
+    ['top', { x: 0, y: -edge }, { x: 0, y: -1 }],
+    ['bottom', { x: 0, y: edge }, { x: 0, y: 1 }],
+  ] as const;
+
+  it.each(sides)(
+    'keeps an element on the %s one, and refuses to move it past, naming it',
+    (_side, position, offset) => {
+      const { edit, readsBack } = editing();
+      const move = { op: 'move_element', element, diagram } as const;
+
+      expect(edit({ ...move, position })).toBe('applied');
+      expect(edit({ ...move, offset })).toContain(element);
+      expect(readsBack()).toBe(true);
+    },
+  );
+
+  it.each(sides)(
+    'writes only what reads back for a new element beside one on the %s one, and for a layout around it',
+    (_side, position) => {
+      const { edit, readsBack } = editing();
+
+      expect(edit({ op: 'move_element', element, diagram, position })).toBe(
+        'applied',
+      );
+      const added = edit({
+        op: 'add_element',
+        diagram,
+        element: {
+          kind: 'store',
+          id: 'element-late',
+          name: 'Late',
+          placement: { beside: element },
+        },
+      });
+      expect(added).toMatch(appliedOrPastLimits);
+      expect(readsBack()).toBe(true);
+      expect(
+        edit({ op: 'lay_out_diagram', diagram, pinned: [element] }),
+      ).toMatch(appliedOrPastLimits);
+      expect(readsBack()).toBe(true);
+    },
+  );
+});
 
 describe('what an applied edit writes', () => {
   it('reports the file, the count and the handle the next write quotes', () => {

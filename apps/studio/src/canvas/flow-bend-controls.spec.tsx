@@ -183,7 +183,7 @@ describe('DiagramCanvas, adding a bend to a flow', () => {
       document.querySelector('.react-flow__pane') ?? document.body,
     );
     fireEvent.click(document.body);
-    expect(document.querySelector('[data-chosen="true"]')).not.toBeNull();
+    expect(document.querySelector('[data-chosen-segment]')).not.toBeNull();
     press('Enter');
     press('x');
     const before = modelStore.getState();
@@ -213,7 +213,7 @@ describe('DiagramCanvas, adding a bend to a flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     add();
     fireEvent.click(bend());
-    expect(document.querySelector('[data-chosen="true"]')).not.toBeNull();
+    expect(document.querySelector('[data-chosen-segment]')).not.toBeNull();
     press('Escape');
     expect(modelStore.getState().past).toHaveLength(1);
   });
@@ -240,6 +240,7 @@ describe('DiagramCanvas, adding a bend to a flow', () => {
     render(<DiagramCanvas />);
     add();
     press('ArrowLeft');
+    expect(document.querySelector('[data-chosen-segment]')).not.toBeNull();
     press('Enter');
     press('ArrowUp');
     press('ArrowRight', true);
@@ -258,7 +259,7 @@ describe('DiagramCanvas, adding a bend to a flow', () => {
     expect(modelStore.getState().past).toHaveLength(1);
     add();
     press('Tab');
-    expect(document.querySelector('[data-chosen]')).toBeNull();
+    expect(document.querySelector('[data-chosen-segment]')).toBeNull();
   });
 
   it('wires line and handle pointer gestures and preserves Shift-click deselection', () => {

@@ -9,6 +9,7 @@ import type { Speaker } from '../messages/said.js';
 import { useModelStore } from '../store/store.js';
 import { forgetTyping } from '../ui/typed-text.js';
 import { nextRemove } from './links-group.js';
+import fieldLabel from '../ui/field-label.module.css';
 import styles from './tags-field.module.css';
 import recordStyles from './threat-panel.module.css';
 import { ownKeys, type Adding } from './adding.js';
@@ -156,7 +157,7 @@ export function TagsField({
       {writing && (
         <div {...ownKeys(close)} className={styles.add}>
           <label className={styles.field} htmlFor={inputId}>
-            <span className={styles.fieldName}>{t('panel.new-tag')}</span>
+            <span className={fieldLabel.label}>{t('panel.new-tag')}</span>
             <input
               aria-describedby={refusal === undefined ? undefined : refusalId}
               aria-invalid={refusal !== undefined}

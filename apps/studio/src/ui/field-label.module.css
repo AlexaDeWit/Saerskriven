@@ -1,0 +1,6 @@
+/* The drawn label of a field. A component adds the class to its label:
+   `composes` from another file makes Vite warn, as cursor-row says. */
+.label {
+  color: var(--saer-colour-text-muted);
+  font-weight: 600;
+}
