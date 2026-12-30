@@ -1,5 +1,9 @@
 import type { DrawnModelInput } from '@saerskriven/model';
-import { drawnFixture, validModel } from '@saerskriven/model/fixtures';
+import {
+  drawnFixture,
+  modelWith,
+  validModel,
+} from '@saerskriven/model/fixtures';
 import {
   checksOf,
   drawingChecks,
@@ -304,5 +308,54 @@ describe('the crossing flows and overlapping labels of a model', () => {
       ),
     );
     expect(problems).toHaveLength(3 + checks.labelOverlaps.length);
+  });
+});
+
+const checksOver = (note: {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}): DrawingChecks =>
+  drawingChecks(
+    modelWith({
+      elements: [
+        {
+          ...facts,
+          kind: 'text',
+          id: 'note',
+          name: 'note',
+          text: 'Runs in the office',
+          position: { x: note.x, y: note.y },
+          size: { width: note.width, height: note.height },
+        },
+        node('store', 'near', 200, 0),
+        freeFlow('over', { x: 0, y: 200 }, { x: 600, y: 200 }),
+      ],
+    }),
+  );
+
+describe('a note drawn behind others', () => {
+  it('is no problem where a box lies wholly on it, nor are a flow and a label over it', () => {
+    const checks = checksOver({
+      x: -400,
+      y: -400,
+      width: 1500,
+      height: 1200,
+    });
+    expect(problemsOf(checks)).toEqual([]);
+  });
+
+  it.each([
+    ['covers a box in part', { x: 250, y: -50, width: 250, height: 300 }],
+    ['is the size of the box', { x: 200, y: 0, width: 100, height: 60 }],
+  ])('is still named where it %s', (_name, note) => {
+    expect(checksOver(note).overlapping).toHaveLength(1);
+  });
+
+  it('is still named where a flow and its label lie over it and no box is on it', () => {
+    const checks = checksOver({ x: -400, y: 70, width: 1500, height: 800 });
+    expect(checks.crossed.map(({ element }) => element)).toEqual(['note']);
+    expect(checks.labelOverlaps.map(({ other }) => other)).toEqual(['note']);
   });
 });

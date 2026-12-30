@@ -20,6 +20,11 @@ import { describeEditRefusal } from './operation-failure.js';
 const overlap = (one: NodeBox, other: NodeBox): boolean =>
   boxesShareArea(nodeBox(one), nodeBox(other));
 
+const middle = ({ position, size }: NodeBox) => ({
+  x: position.x + size.width / 2,
+  y: position.y + size.height / 2,
+});
+
 const drawing = modelWith({
   elements: [
     boxAt('api', 400, 400),
@@ -126,10 +131,6 @@ describe('a place beside an element', () => {
         applyBatch(offGrid, [adding('cache', 'api'), adding('log', 'api')]),
       ).model,
     );
-    const middle = ({ position, size }: NodeBox) => ({
-      x: position.x + size.width / 2,
-      y: position.y + size.height / 2,
-    });
     const [api, ...others] = ['api', 'worker', 'cache', 'log'].map(
       (id) => boxes.get(id) ?? boxAt(id, 0, 0),
     );
