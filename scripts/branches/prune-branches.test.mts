@@ -33,11 +33,12 @@ const answers = {
     (world.ignoredFilter === 'base' || state === 'all' || state === pull.state)),
   activity: () => world.pushes.filter((push) => push.ref === ref),
 };
-const input = JSON.stringify(answers[path]());
-process.stdout.write(execFileSync('jq', ['-c', args[args.indexOf('--jq') + 1]], { input }));
+const query = path + (head === undefined ? '' : ':head') + (base === undefined ? '' : ':base');
+const hollow = query === world.hollowQuery;
+const input = hollow ? world.hollowBody : JSON.stringify(answers[path]());
+if (input !== '') process.stdout.write(execFileSync('jq', ['-c', args[args.indexOf('--jq') + 1]], { input }));
 if (path === 'activity' && ref === 'refs/heads/' + world.pushedDuringRun)
   execFileSync('git', ['--git-dir', world.remote, 'update-ref', ref, 'refs/heads/main']);
-const query = path + (head === undefined ? '' : ':head') + (base === undefined ? '' : ':base');
 if (query === world.failingQuery) process.exit(1);
 `;
 
@@ -61,6 +62,8 @@ type Branch = Readonly<{
 type Fault = Readonly<{
   failingQuery?: string;
   ignoredFilter?: 'head' | 'base';
+  hollowQuery?: string;
+  hollowBody?: string;
   pushedDuringRun?: string;
   list?: (branches: readonly object[]) => readonly object[];
   variable?: string;
@@ -72,6 +75,8 @@ const prune = (
   {
     failingQuery,
     ignoredFilter,
+    hollowQuery,
+    hollowBody,
     pushedDuringRun,
     list = (all) => all,
     variable = 'true',
@@ -111,6 +116,8 @@ const prune = (
     remote,
     failingQuery,
     ignoredFilter,
+    hollowQuery,
+    hollowBody,
     pushedDuringRun,
     branches: list(
       placed.map(({ branch, sha }) => ({
@@ -418,6 +425,20 @@ void test('an incomplete pull request keeps its branch', () => {
   assert.equal(left.length, branches.length + 1);
   for (const { name } of branches)
     assert.deepEqual(verdicts.get(name), incomplete);
+});
+
+void test('an answer that is not a list deletes nothing', () => {
+  for (const hollowQuery of [
+    'pulls:head',
+    'pulls:base',
+    'activity',
+    'branches',
+  ])
+    for (const hollowBody of ['{}', ''])
+      assert.deepEqual(prune([idle], { hollowQuery, hollowBody }).left, [
+        idle.name,
+        'main',
+      ]);
 });
 
 void test('an incomplete pull request keeps the branch it targets', () => {
