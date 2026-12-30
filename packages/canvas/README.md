@@ -23,7 +23,8 @@ diagram into `nodes`, `edges`, `unplaced` and `bounds`. Paint `nodes` and then
 `edges`: boundaries come first so they sit behind what they enclose. A flow
 end naming an element the canvas draws as no box leaves that flow out of the
 layout and in `unplaced`. `canvasNodeOf` converts a single element and
-`isBoundary` tells a trust boundary node apart.
+`isBoundary` tells a trust boundary node apart. `drawnAlike` says whether two
+drawings look the same, flags included, without laying either out in full.
 
 [`away-ends.ts`](src/lib/away-ends.ts): a flow end attached to an element the
 diagram does not place is drawn at the point its placement holds, as a free

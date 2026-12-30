@@ -1,3 +1,4 @@
+import { drawnAlike } from '@saerskriven/canvas';
 import type { Diagram, DiagramId, Model } from '@saerskriven/model';
 import { diagramTitle } from '../messages/diagram-title.js';
 import { stepHistory } from '../panel/panel-focus.js';
@@ -5,7 +6,6 @@ import { Action } from '../store/actions.js';
 import { activeDiagramId, holdsDiagram } from '../store/selectors.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { announce, announceDrawn } from './announcements.js';
-import { currentLayout } from './layout.js';
 
 /**
  * Undoes or redoes one step and says so. Where the step changed how other
@@ -46,27 +46,22 @@ export function redrawnElsewhere(
   after: Model,
   shown: DiagramId | undefined,
 ): readonly Diagram[] {
-  const redrawn = (id: DiagramId): boolean =>
-    before.elements !== after.elements ||
-    before.threats !== after.threats ||
-    diagramIn(before, id) !== diagramIn(after, id)
-      ? drawing(before, id) !== drawing(after, id)
-      : false;
+  const redrawn = (id: DiagramId): boolean => {
+    const was = before.diagrams.find((diagram) => diagram.id === id);
+    const is = after.diagrams.find((diagram) => diagram.id === id);
+    return (
+      was !== undefined &&
+      is !== undefined &&
+      !drawnAlike(
+        { diagram: was, model: before },
+        { diagram: is, model: after },
+      )
+    );
+  };
   return shown === undefined ||
     !holdsDiagram(before, shown) ||
     !holdsDiagram(after, shown) ||
     redrawn(shown)
     ? []
-    : after.diagrams.filter(
-        ({ id }) => id !== shown && holdsDiagram(before, id) && redrawn(id),
-      );
-}
-
-function diagramIn(model: Model, diagramId: DiagramId): Diagram | undefined {
-  return model.diagrams.find(({ id }) => id === diagramId);
-}
-
-function drawing(present: Model, activeDiagram: DiagramId): string {
-  const { nodes, edges } = currentLayout({ present, activeDiagram });
-  return JSON.stringify([nodes, edges]);
+    : after.diagrams.filter(({ id }) => id !== shown && redrawn(id));
 }
