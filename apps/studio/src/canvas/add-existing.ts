@@ -9,6 +9,7 @@ import {
   type DrawnFlow,
   type Element,
   type ElementId,
+  type Flow,
   type Model,
   type Placement,
   type Point,
@@ -160,19 +161,21 @@ export function offersExisting(
   return (
     diagram !== undefined &&
     keeps(state, 'shared-elements') &&
-    state.present.elements.some(leftOff(diagram))
+    offered(state.present, diagram).length > 0
   );
 }
 
-/** The elements, flows aside, that `diagramId` does not place, in the model's order, each with the diagrams that do. */
+/**
+ * What `diagramId` can still be given, each with the diagrams that place it:
+ * the elements it does not place, in the model's order, and after them the
+ * flows it does not place whose two ends it does.
+ */
 export function existingEntries(
   model: Model,
   diagramId: DiagramId,
 ): readonly ExistingEntry[] {
   const diagram = model.diagrams.find(({ id }) => id === diagramId);
-  return diagram === undefined
-    ? []
-    : entriesOf(model, model.elements.filter(leftOff(diagram)));
+  return diagram === undefined ? [] : entriesOf(model, offered(model, diagram));
 }
 
 /** Each of `elements` as a picker entry, with the diagrams of `model` that place it. */
@@ -191,7 +194,7 @@ export function entriesOf(
  * order: each one the diagram does not place, attached at both ends, whose
  * ends are both on the diagram once the picks are, one of them a pick. A flow
  * between two elements the diagram already places is none of them, since
- * leaving it off was a choice.
+ * {@link existingEntries} lists it to be picked by itself.
  */
 export function connectingFlows(
   model: Model,
@@ -204,32 +207,20 @@ export function connectingFlows(
   }
   const placed = elementIdsIn(diagram);
   const arriving = new Set<string>(picked.filter((id) => !placed.has(id)));
-  return model.elements.flatMap((element) => {
-    if (
-      element.kind !== 'flow' ||
-      placed.has(element.id) ||
-      element.source.kind !== 'attached' ||
-      element.target.kind !== 'attached'
-    ) {
-      return [];
-    }
-    const ends = [element.source.element, element.target.element];
-    return ends.some((end) => arriving.has(end)) &&
-      ends.every((end) => arriving.has(end) || placed.has(end))
-      ? [element.id]
-      : [];
-  });
+  return flowsLeftOff(model, placed, arriving)
+    .filter((flow) => attachedEnds(flow).some((end) => arriving.has(end)))
+    .map(({ id }) => id);
 }
 
 /**
  * The placements that add `picked` to `diagramId` around `centre`, in the
- * model's order, leaving out a flow and what the diagram already places, and
- * after them, `withFlows`, those of {@link connectingFlows}. Each element
- * takes the geometry of its first placement, without its accent. The picks
- * one diagram holds keep their layout there, the picks of each diagram stand
- * side by side, and the row is centred on `centre`. A flow between two picks
- * that keep their layout keeps its route in it, and any other is drawn with
- * no bends, as a new flow is.
+ * model's order, leaving out what {@link existingEntries} does not list, the
+ * flows after the rest and, `withFlows`, those of {@link connectingFlows} among
+ * them. Each element takes the geometry of its first placement, without its
+ * accent. The picks one diagram holds keep their layout there, the picks of
+ * each diagram stand side by side, and the row is centred on `centre`. A flow
+ * between two picks that keep their layout keeps its route in it, and any other
+ * is drawn with no bends, as a new flow is.
  */
 export function existingPlacements(
   model: Model,
@@ -242,26 +233,30 @@ export function existingPlacements(
   if (diagram === undefined) {
     return [];
   }
-  const offered = leftOff(diagram);
   const chosen = new Set<string>(picked);
+  const listed = offered(model, diagram).filter(({ id }) => chosen.has(id));
   const drawings = new Map(
     firstDrawings(model).map((drawing) => [drawing.element.id, drawing]),
   );
-  const drafts = model.elements.flatMap((element) => {
-    const drawing =
-      chosen.has(element.id) && offered(element)
-        ? drawings.get(element.id)
-        : undefined;
+  const drafts = listed.flatMap((element) => {
+    const drawing = drawings.get(element.id);
     return drawing === undefined || drawing.drawn.kind === 'flow'
       ? []
       : [draftOf(drawing.diagram, drawing.drawn)];
   });
   const offsets = rowOffsets(drafts, centre);
-  const flows = withFlows ? connectingFlows(model, diagramId, picked) : [];
+  const flows = new Set<string>([
+    ...listed.filter(({ kind }) => kind === 'flow').map(({ id }) => id),
+    ...(withFlows ? connectingFlows(model, diagramId, picked) : []),
+  ]);
   const from = new Map(drafts.map((draft) => [draft.element, draft.from]));
   return [
     ...drafts.map((draft) => draft.at(offsets.get(draft.from) ?? origin)),
-    ...flows.map((flow) => routeKept(model, flow, from, offsets)),
+    ...model.elements.flatMap((element) =>
+      element.kind === 'flow' && flows.has(element.id)
+        ? [routeKept(model, element, from, offsets)]
+        : [],
+    ),
   ];
 }
 
@@ -305,12 +300,15 @@ export function addExisting(
   dispatch(Action.Select({ elementIds: added }));
   focusElement(first);
   const flows = placements.filter((placement) => 'source' in placement).length;
+  const elements = added.length - flows;
   announce((t) =>
     sentences(
-      t('canvas.added-existing', {
-        count: added.length - flows,
-        diagram: diagramTitle(diagram.title, t),
-      }),
+      elements === 0
+        ? ''
+        : t('canvas.added-existing', {
+            count: elements,
+            diagram: diagramTitle(diagram.title, t),
+          }),
       flows === 0 ? '' : t('canvas.flows-added', { count: flows }),
     ),
   );
@@ -327,9 +325,37 @@ function samePickerMode(
   );
 }
 
-function leftOff(diagram: Diagram): (element: Element) => boolean {
+function offered(model: Model, diagram: Diagram): readonly Element[] {
   const placed = elementIdsIn(diagram);
-  return ({ id, kind }) => kind !== 'flow' && !placed.has(id);
+  return [
+    ...model.elements.filter(
+      ({ id, kind }) => kind !== 'flow' && !placed.has(id),
+    ),
+    ...flowsLeftOff(model, placed, new Set()),
+  ];
+}
+
+function flowsLeftOff(
+  model: Model,
+  placed: ReadonlySet<string>,
+  arriving: ReadonlySet<string>,
+): readonly Flow[] {
+  return model.elements.flatMap((element) => {
+    if (element.kind !== 'flow' || placed.has(element.id)) {
+      return [];
+    }
+    const ends = attachedEnds(element);
+    return ends.length === 2 &&
+      ends.every((end) => arriving.has(end) || placed.has(end))
+      ? [element]
+      : [];
+  });
+}
+
+function attachedEnds({ source, target }: Flow): readonly ElementId[] {
+  return [source, target].flatMap((end) =>
+    end.kind === 'attached' ? [end.element] : [],
+  );
 }
 
 function draftOf(
@@ -376,29 +402,23 @@ function draftOf(
 
 function routeKept(
   model: Model,
-  flowId: ElementId,
+  flow: Flow,
   from: ReadonlyMap<ElementId, DiagramId>,
   offsets: ReadonlyMap<DiagramId, Point>,
 ): Placement {
-  const flow = model.elements.find(({ id }) => id === flowId);
-  const [source, target] =
-    flow?.kind === 'flow'
-      ? [flow.source, flow.target].map((end) =>
-          end.kind === 'attached' ? from.get(end.element) : undefined,
-        )
-      : [];
+  const [source, target] = attachedEnds(flow).map((end) => from.get(end));
   const drawn =
     source === undefined || source !== target
       ? undefined
       : model.diagrams
           .find(({ id }) => id === source)
-          ?.placements.find(({ element }) => element === flowId);
+          ?.placements.find(({ element }) => element === flow.id);
   if (source === undefined || drawn === undefined || !('source' in drawn)) {
-    return { element: flowId, waypoints: [], source: {}, target: {} };
+    return { element: flow.id, waypoints: [], source: {}, target: {} };
   }
   const offset = offsets.get(source) ?? origin;
   return {
-    element: flowId,
+    element: flow.id,
     waypoints: drawn.waypoints.map((point) => shiftedBy(point, offset)),
     source: drawn.source,
     target: drawn.target,

@@ -58,12 +58,24 @@ const show = (model: Model, diagram = overview): void => {
 };
 
 describe('what Add existing element offers', () => {
-  it('lists the elements the diagram does not place, with the diagrams that do, and no flow', () => {
+  it('lists the elements the diagram does not place, with the diagrams that do, and no flow that needs one of them', () => {
     const offered = existingEntries(sharedModel, overview);
     expect(ids(offered)).toEqual([cardVault, fraudCheck]);
     expect(offered.map(({ diagrams }) => diagrams.map(({ id }) => id))).toEqual(
       [[payments], [payments]],
     );
+  });
+
+  it('lists after the elements each flow the diagram leaves out between two it places', () => {
+    const left = Result.getOrThrow(
+      unplaceElement(sharedModel, payments, elementId('charge')),
+    );
+
+    expect(ids(existingEntries(left, payments))).toEqual([
+      customer,
+      elementId('web-app'),
+      elementId('charge'),
+    ]);
   });
 
   it('offers every element but the flows on an empty diagram, and nothing on a diagram the model lacks', () => {
@@ -157,16 +169,27 @@ describe('where Add existing element places what is picked', () => {
     });
   });
 
-  it('leaves out a flow, which the picker does not offer', () => {
+  it('leaves out a flow while an end of it is off the diagram', () => {
     expect(
-      existingPlacements(
-        sharedModel,
-        overview,
-        [score, fraudCheck],
-        centre,
-        false,
-      ).map(({ element }) => element),
-    ).toEqual([fraudCheck]);
+      existingPlacements(sharedModel, overview, [score], centre, false),
+    ).toEqual([]);
+  });
+
+  it('places a flow picked by itself between its ends where they are, without the bends it has elsewhere', () => {
+    const charge = elementId('charge');
+    const left = Result.getOrThrow(
+      unplaceElement(
+        Result.getOrThrow(
+          setFlowWaypoints(sharedModel, overview, charge, [{ x: 600, y: 90 }]),
+        ),
+        payments,
+        charge,
+      ),
+    );
+
+    expect(existingPlacements(left, payments, [charge], centre, false)).toEqual(
+      [{ element: charge, waypoints: [], source: {}, target: {} }],
+    );
   });
 
   it('leaves out a pick the diagram already places', () => {
@@ -193,7 +216,7 @@ describe('the flows Add existing element can bring', () => {
     ]);
   });
 
-  it('are none between two elements the diagram already places, since leaving one off was a choice', () => {
+  it('are none between two elements the diagram already places, which the list offers by itself', () => {
     const left = Result.getOrThrow(
       placeElement(
         sharedModel,
@@ -303,17 +326,26 @@ describe('Add existing element', () => {
     expect(currentAnnouncement().line).toContain('Main');
   });
 
-  it('opens nothing and says so where the diagram leaves only a flow off', () => {
+  it('puts back a flow the diagram leaves out as one undo step, with its threats, and says a flow was added', () => {
     show(sharedModel);
     addExisting([cardVault, fraudCheck], { x: 0, y: 0 }, false);
+    const { present } = modelStore.getState();
     resetAnnouncements();
+    expect(ids(existingEntries(present, overview))).toEqual([score]);
+    expect(offersExisting(modelStore.getState())).toBe(true);
 
-    openAddExisting();
+    expect(addExisting([score], { x: 0, y: 0 }, true)).toBe(true);
 
-    expect(
-      diagramsOf(modelStore.getState().present, score).map(({ id }) => id),
-    ).toEqual([payments]);
-    expect(offersExisting(modelStore.getState())).toBe(false);
-    expect(currentAnnouncement().message).toContain('High level');
+    const after = modelStore.getState();
+    expect(after.present.elements).toBe(present.elements);
+    expect(after.present.threats).toBe(present.threats);
+    expect(diagramsOf(after.present, score).map(({ id }) => id)).toEqual([
+      overview,
+      payments,
+    ]);
+    expect(after.past).toHaveLength(2);
+    expect(after.selection).toEqual([score]);
+    expect(currentAnnouncement().message).toBe('1 flow added.');
+    expect(offersExisting(after)).toBe(false);
   });
 });

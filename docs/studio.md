@@ -44,7 +44,7 @@ otherwise take it as done or could not tell why it was refused:
 - a paste the browser blocked, or of a copied selection that cannot be added
 - a paste, a duplicate, a merge or **Add existing element** whose result the
   open file's format does not keep
-- **Add existing element** with every element already on the diagram
+- **Add existing element** with nothing left to add to the diagram
 
 An undo or a redo that changes another diagram and leaves the one on screen as
 it is draws such a line too, naming the diagrams it changed.
@@ -430,8 +430,9 @@ changing one of its facts or threats changes it on every diagram.
 
 **Add existing element**, under the diagram's name or E outside a form field,
 opens a list under the card of the elements the diagram on screen does not draw,
-each a box with the diagrams it is already on. Focus moves to the first of them.
-A click anywhere on a box, or Space or Enter on it, picks it, and the same again
+and after them the flows it leaves out between two elements it does draw, each a
+box with the diagrams it is already on. Focus moves to the first of them. A
+click anywhere on a box, or Space or Enter on it, picks it, and the same again
 puts it back. The list is one Tab stop: Up and Down move between its boxes, and
 Home and End go to the first and last. A [filter](#finding-an-item-in-a-list)
 heads it. What is picked stays picked while the filter changes, listed after
@@ -440,16 +441,20 @@ picks arrive at the centre of the view as one undo step, selected, each at the
 size it has on the first diagram that draws it, and without that diagram's
 accent. Picks from one diagram keep their layout there, and the picks of each
 diagram stand side by side. Escape or Cancel adds nothing and puts focus back
-where it was. The menu item is unavailable while the list would be empty, and E
-then says so.
+where it was, and showing another diagram puts the list away. The menu item is
+unavailable while the list would be empty, and E then says so.
 
-The list holds no flows. Where flows connect what is picked, to each other or to
-an element already on the diagram, a box under the list says how many, such as
-**Bring 2 connecting flows**. It is picked from the start, so they come in the
-same undo step, with their threats. Press it to leave them off. A flow between
-two picks that keep their layout keeps its route, and any other is drawn
-without bends. A flow already on the diagram whose end was drawn away from an
-added element attaches to it.
+A flow picked from the list is the same flow, with its threats and properties,
+where drawing it again would make a second one without them. It joins its two
+elements where they stand, without bends.
+
+Where flows connect the elements picked, to each other or to an element already
+on the diagram, a box under the list says how many, such as **Bring 2 connecting
+flows**. It is picked from the start, so they come in the same undo step, with
+their threats. Press it to leave them off, and the list offers them the next
+time it opens. A flow between two picks that keep their layout keeps its route,
+and any other is drawn without bends. A flow already on the diagram whose end
+was drawn away from an added element attaches to it.
 
 While a Threat Dragon file is open, Add existing element is unavailable and E
 says why: Threat Dragon draws an element on one diagram ([Files](#files)).
@@ -502,15 +507,16 @@ those closed lines opens its list on that text. Down moves from the filter to
 the list. An open list closes on Escape, and Enter, Space or a click chooses an
 item.
 
-The filter reads the two lines an item shows. An item is listed when it matches
-every word typed, in any order, whatever the case or the accents. The closest
-match comes first: a whole word of the name, the start of one, letters inside
-one, then the line under the name, such as a kind, a diagram, a status or a
-threat number. Last come loose matches of the name, which forgive a letter left
-out, wrong, added or swapped with the next, and read three letters or more as
-the initials of words in a row (`mst` finds "Message store token"). A loose
-match needs the first letter right and three letters typed, four where one of
-them is wrong, added or swapped.
+A text note is listed by the opening words of its text, and two notes that open
+alike also by the words from where their texts part. The filter reads the two
+lines an item shows. An item is listed when it matches every word typed, in any
+order, whatever the case or the accents. The closest match comes first: a whole
+word of the name, the start of one, letters inside one, then the line under the
+name, such as a kind, a diagram, a status or a threat number. Last come loose
+matches of the name, which forgive a letter left out, wrong, added or swapped
+with the next, and read three letters or more as the initials of words in a row
+(`mst` finds "Message store token"). A loose match needs the first letter right
+and three letters typed, four where one of them is wrong, added or swapped.
 
 ## Selecting
 
@@ -1454,10 +1460,8 @@ navigation keys do not.
 - In Safari, record rows in view move when another tab adds a record above them.
 - The panel's threat list has no filter or search, and neither it nor the
   threat register has an order but the one above.
-- A flow is added to another diagram only along with an element at one of its
-  ends. One left off between two elements the diagram already draws is placed
-  by the MCP server's `place_element` ([shared
-  elements](mcp.md#shared-elements)).
+- A flow with a free end is not offered to another diagram. The MCP server's
+  `place_element` places one ([shared elements](mcp.md#shared-elements)).
 - A threat's id and number cannot be edited.
 - A custom methodology cannot be created in the studio. A threat that arrived
   with one shows it and can be moved to a listed category.

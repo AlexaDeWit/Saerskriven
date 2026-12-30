@@ -5,13 +5,17 @@ import { sharedModelInput } from '@saerskriven/model/fixtures';
 import { screenBoxOf } from './canvas.fixtures.js';
 import {
   clickInsideCorner,
+  diagramChoice,
   diagramSwitcher,
   nodeNamed,
   openModelDocument,
+  openSwitcher,
   runFromMenu,
+  selectByKeyboard,
   selectNode,
   tabTo,
   threatPanel,
+  threatSummary,
   runFromSwitcher,
 } from './studio.fixtures.js';
 
@@ -102,6 +106,33 @@ test('a pick connected to the diagram brings its flow, and the box that says so 
   await fraudCheck.click();
   await picker(page).getByRole('button', { name: 'Add 1' }).click();
   await expect(score).toHaveCount(1);
+});
+
+test('a flow deleted from one diagram is put back between the elements it left there, with its threats', async ({
+  page,
+}) => {
+  await openModelDocument(page, sharedModelInput);
+  const charge = nodeNamed(page, /^Charge, flow, .*also on High level$/u);
+  await openSwitcher(page);
+  await diagramChoice(page, 'Payments').click();
+  await expect(charge).toHaveCount(1);
+  await selectByKeyboard(page, /^Charge, flow/u);
+  const replayed = threatSummary(page, /Charge replayed/u);
+  await expect(replayed).toHaveCount(1);
+  await page.keyboard.press('Delete');
+  await expect(charge).toHaveCount(0);
+
+  await page.keyboard.press('e');
+  const box = picker(page).getByRole('button', { name: 'Charge' });
+  await expect(box).toHaveAttribute('aria-pressed', 'false');
+  await expect(box).toHaveAccessibleDescription(
+    'from Payments API to Card vault, on High level',
+  );
+  await box.click();
+  await picker(page).getByRole('button', { name: 'Add 1' }).click();
+
+  await expect(charge).toHaveClass(/selected/u);
+  await expect(replayed).toHaveCount(1);
 });
 
 test('a click anywhere on a box of Add existing element picks it, and a second puts it back', async ({

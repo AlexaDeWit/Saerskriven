@@ -128,7 +128,8 @@ export function elementHeading(
 /**
  * An element as a list of choices offers it, under {@link elementLabel}. Only
  * an element whose kind stands in for its missing name counts as unnamed, so
- * a flow left unlabelled carries no id unless its ends repeat another's.
+ * a flow left unlabelled carries no id unless its ends repeat another's. A
+ * note comes with its `whole` text, of which its label is the opening.
  */
 export function labelledElement(
   element: Element,
@@ -138,10 +139,14 @@ export function labelledElement(
   readonly id: ElementId;
   readonly label: string;
   readonly unnamed: boolean;
+  readonly whole?: string;
 } {
   return {
     id: element.id,
     label: elementLabel(element, elements, t),
+    ...(element.kind === 'text' && !isEmptyName(element.text)
+      ? { whole: element.text }
+      : {}),
     unnamed:
       isEmptyName(ownName(element)) && unlabelledFlow(element) === undefined,
   };
