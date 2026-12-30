@@ -1,6 +1,7 @@
 import {
   elementsById,
   flowEnds,
+  isEmptyName,
   type Element,
   type ElementId,
 } from '@saerskriven/model';
@@ -43,24 +44,24 @@ import styles from './add-existing-picker.module.css';
  * The picker under the chrome card, mounted only while it is open. Each entry
  * is one box naming an element and the diagrams it is on, and the box is the
  * control: a click anywhere on it, or Space or Enter, picks it, and a picked
- * box carries a check beside the element's name. For Add
- * existing element each box is a toggle button for an element the diagram on
- * screen does not place, which the same again puts back, and Add places the
- * ones picked at the centre of the view. While flows connect what is picked,
- * one more box under the list, picked from the start, says how many and
- * whether they come too. For Merge an element into this one
- * each box is filled by a native radio button, for every other element of the
- * kind of the one kept, so the arrow keys choose as they move, and Merge
- * merges the one picked into it, focus going to the element kept even where
- * the merge is refused. While the open file's format does not keep an
- * element on several diagrams, Merge lists only the elements whose merge
- * keeps it on one, and one line names what is left out beside Convert.
- * Each list is a group the picker's heading names, and one Tab stop, under a
- * filter that lists the boxes matching what is typed, the closest first. The
- * boxes picked when the filter last changed stay listed after those, so a pick
- * is never out of the list, and one put back stays under the focus. The picker
- * goes away when another diagram is shown. Escape and Cancel put either away
- * and hand focus back.
+ * box carries a check beside the element's name. For Add existing element each
+ * box is a toggle button for an element the diagram on screen does not place,
+ * or after them for a flow it leaves out between two it does, which the same
+ * again puts back, and Add places the ones picked at the centre of the view, a
+ * flow where its ends are. While flows connect the elements picked, one more
+ * box under the list, picked from the start, says how many and whether they
+ * come too. For Merge an element into this one each box is filled by a native
+ * radio button, for every other element of the kind of the one kept, so the
+ * arrow keys choose as they move, and Merge merges the one picked into it,
+ * focus going to the element kept even where the merge is refused. While the
+ * open file's format does not keep an element on several diagrams, Merge lists
+ * only the elements whose merge keeps it on one, and one line names what is
+ * left out beside Convert. Each list is a group the picker's heading names, and
+ * one Tab stop, under a filter that lists the boxes matching what is typed, the
+ * closest first. The boxes picked when the filter last changed stay listed
+ * after those, so a pick is never out of the list, and one put back stays under
+ * the focus. The picker goes away when another diagram is shown. Escape and
+ * Cancel put either away and hand focus back.
  */
 export function AddExistingPicker() {
   const mode = usePickerMode();
@@ -185,18 +186,10 @@ function AddPicker() {
 
 function MergePicker({ into }: { readonly into: ElementId }) {
   const model = useModelStore((state) => state.present);
-  const shown = useModelStore(activeDiagramId);
-  const [openedOn] = useState(shown);
   const [chosen, setChosen] = useState<ElementId | undefined>(undefined);
   const headingId = useId();
   const group = useId();
   const { t } = useTranslator();
-
-  useEffect(() => {
-    if (shown !== openedOn) {
-      closeAddExisting();
-    }
-  }, [shown, openedOn]);
 
   const sharing = useKeeps('shared-elements');
   const kept = model.elements.find(({ id }) => id === into);
@@ -269,12 +262,19 @@ function PickerFrame({
   readonly ready: boolean;
   readonly unready: string;
 }) {
+  const shown = useModelStore(activeDiagramId);
+  const [openedOn] = useState(shown);
   const reasonId = useId();
   const { t } = useTranslator();
 
   useEffect(() => {
     focusAddExisting();
   }, []);
+  useEffect(() => {
+    if (shown !== openedOn) {
+      closeAddExisting();
+    }
+  }, [shown, openedOn]);
 
   return (
     <section
@@ -326,7 +326,7 @@ function listedEntries(
       ...labelledElement(element, elements, t),
       detail: t('tools.existing-detail', {
         what:
-          element.kind === 'flow'
+          element.kind === 'flow' && !isEmptyName(element.name)
             ? flowEndsText(flowEnds(element, elements), t)
             : t(kindMessages[element.kind]),
         diagrams: diagrams.map(({ title }) => diagramTitle(title, t)),

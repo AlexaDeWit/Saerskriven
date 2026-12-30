@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { ElementId } from '@saerskriven/model';
@@ -7,7 +7,8 @@ import { initialState } from '../store/state.js';
 import { actorElement, processElement } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { button } from '../ui/ui.fixtures.js';
-import { canvasModel, requestFlow } from './canvas.fixtures.js';
+import { canvasModel, openCanvas, requestFlow } from './canvas.fixtures.js';
+import { DiagramCanvas } from './diagram-canvas.js';
 import { SelectionToolbar } from './selection-toolbar.js';
 import { resetTools, selectTool } from './tools.js';
 
@@ -30,6 +31,10 @@ describe('SelectionToolbar', () => {
         <SelectionToolbar panelCover={0} />
       </ReactFlowProvider>,
     );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('shows while several are selected with the Select tool, and says how many', () => {
@@ -71,6 +76,44 @@ describe('SelectionToolbar', () => {
     const before = modelStore.getState().present;
     await user.keyboard('{Enter}');
     expect(modelStore.getState().present).not.toBe(before);
+  });
+
+  it('keeps Duplicate in its menu, which hands focus to the first copy however late it is drawn', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      openCanvas([actorElement, processElement]);
+    });
+    cleanup();
+    render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
+    vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((draw) =>
+      Number(
+        setTimeout(() => {
+          draw(performance.now());
+        }, 50),
+      ),
+    );
+
+    await user.click(button('Actions for the selection'));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Duplicate' }),
+    );
+
+    const [copy] = modelStore.getState().selection;
+    expect(copy).not.toBe(actorElement);
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute('data-id')).toBe(copy);
+    });
+  });
+
+  it('hands focus back to the button of its menu where nothing was chosen', async () => {
+    const user = userEvent.setup();
+    selecting([actorElement, processElement]);
+    await user.click(button('Actions for the selection'));
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button('Actions for the selection'));
+    });
   });
 
   it('keeps the other commands on the selection in its menu', async () => {

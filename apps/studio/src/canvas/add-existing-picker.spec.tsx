@@ -15,7 +15,11 @@ import {
 import { Action } from '../store/actions.js';
 import { initialState } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
-import { closeAddExisting, openAddExisting } from './add-existing.js';
+import {
+  addExisting,
+  closeAddExisting,
+  openAddExisting,
+} from './add-existing.js';
 import { AddExistingPicker } from './add-existing-picker.js';
 import { openMergeInto } from './merge-into.js';
 import { currentTool, resetTools } from './tools.js';
@@ -198,6 +202,52 @@ describe('the Add existing element picker', () => {
     expect(placedOn(score)).toEqual(['overview', 'payments']);
   });
 
+  it('lists a flow left out between two elements on the diagram after the elements, not picked, with its ends, and adds it by itself', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      addExisting([fraudCheck], { x: 0, y: 0 }, false);
+    });
+    mounted();
+    act(openAddExisting);
+
+    expect(namesIn(entries(), 'button')).toEqual(['Card vault', 'Score']);
+    const flow = entryBox('Score');
+    expect(flow.getAttribute('aria-pressed')).toBe('false');
+    expect(describedBy(flow)).toBe(
+      'from Fraud check to Payments API, on Payments',
+    );
+    await user.click(flow);
+    expect(flowsBox()).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add 1' }));
+
+    expect(placedOn(score)).toEqual(['overview', 'payments']);
+    expect(modelStore.getState().selection).toEqual([score]);
+  });
+
+  it('says the ends of a flow left unlabelled once, in its name', () => {
+    modelStore.setState(
+      {
+        ...initialState({
+          ...sharedModel,
+          elements: sharedModel.elements.map((element) =>
+            element.id === score ? { ...element, name: '' } : element,
+          ),
+        }),
+        activeDiagram: overview,
+      },
+      true,
+    );
+    act(() => {
+      addExisting([fraudCheck], { x: 0, y: 0 }, false);
+    });
+    mounted();
+    act(openAddExisting);
+
+    expect(describedBy(entryBox('Flow from Fraud check to Payments API'))).toBe(
+      'flow, on Payments',
+    );
+  });
+
   it('is one Tab stop between the filter and Add, on the box the arrow keys, Home and End left it on', async () => {
     const user = userEvent.setup();
     mounted();
@@ -351,6 +401,24 @@ describe('the Add existing element picker', () => {
 
     expect(picker()).not.toBeNull();
     expect(modelStore.getState().past).toEqual([]);
+  });
+
+  it('goes away when another diagram is shown, with nothing left picked', async () => {
+    const user = userEvent.setup();
+    mounted();
+    act(openAddExisting);
+    await user.click(entryBox('Card vault'));
+
+    act(() => {
+      dispatch(Action.SelectDiagram({ diagramId: diagramId('payments') }));
+    });
+    expect(picker()).toBeNull();
+    act(() => {
+      dispatch(Action.SelectDiagram({ diagramId: overview }));
+    });
+    act(openAddExisting);
+
+    expect(entryBox('Card vault').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('closes on Escape with nothing added and hands focus back to where it was', async () => {
