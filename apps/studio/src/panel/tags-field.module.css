@@ -64,11 +64,6 @@
   min-inline-size: 0;
 }
 
-.fieldName {
-  color: var(--saer-colour-text-muted);
-  font-weight: 600;
-}
-
 .input {
   min-inline-size: 0;
   padding: var(--saer-space-2) var(--saer-space-3);

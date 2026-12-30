@@ -15,6 +15,7 @@ import { OptionDetail, OptionLabel, optionName } from '../ui/option-text.js';
 import { refusedText } from '../ui/text-field.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
 import { ownKeys, type Unadded } from './adding.js';
+import fieldLabel from '../ui/field-label.module.css';
 import styles from './record-finder.module.css';
 
 type RecordFinderProps<Id extends string> = {
@@ -102,7 +103,7 @@ export function RecordFinder<Id extends string>({
       className={styles.finder}
       data-record-finder={noun}
     >
-      <label className={styles.label} htmlFor={fieldId}>
+      <label className={fieldLabel.label} htmlFor={fieldId}>
         {label}
       </label>
       <input

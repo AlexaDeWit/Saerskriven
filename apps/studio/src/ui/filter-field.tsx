@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useTranslator } from '../messages/locale.js';
+import fieldLabel from './field-label.module.css';
 import styles from './filter-field.module.css';
 import { enterList, filteredList } from './filtered-list.js';
 import { LiveRegion } from './live-region.js';
@@ -24,7 +25,7 @@ export function FilterField({
   return (
     <div>
       <div className={styles.field}>
-        <label className={styles.name} htmlFor={inputId}>
+        <label className={fieldLabel.label} htmlFor={inputId}>
           {t('fields.filter')}
         </label>
         <input

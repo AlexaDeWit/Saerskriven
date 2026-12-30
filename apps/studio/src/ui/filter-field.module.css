@@ -4,11 +4,6 @@
   gap: var(--saer-space-2);
 }
 
-.name {
-  color: var(--saer-colour-text-muted);
-  font-weight: 600;
-}
-
 .input {
   flex: 1;
   box-sizing: border-box;
