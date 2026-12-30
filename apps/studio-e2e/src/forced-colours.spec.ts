@@ -374,9 +374,9 @@ for (const state of states) {
       await closeThreats(page);
       if (state === 'bend') {
         await page.keyboard.press('+');
-        await expect(page.locator('[data-chosen="true"]')).toHaveCount(1);
+        await expect(page.locator('[data-chosen-segment]')).toHaveCount(1);
         await expectPaint(
-          page.locator('[data-chosen="true"]'),
+          page.locator('[data-chosen-segment]'),
           colours.Highlight,
         );
       }

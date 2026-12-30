@@ -61,11 +61,6 @@ export function FlowBendControls({
               className={styles.segment}
               d={polylinePath([point, points[index + 1]])}
               data-bend-segment={index}
-              data-chosen={
-                mode?.kind === 'choose' && mode.index === index
-                  ? 'true'
-                  : undefined
-              }
               key={
                 index === inserted + 1
                   ? 'preview'
@@ -109,6 +104,14 @@ export function FlowBendControls({
               strokeWidth={24 / zoom}
             />
           ))}
+          {mode?.kind === 'choose' && (
+            <path
+              className={styles.chosen}
+              d={polylinePath(points.slice(mode.index, mode.index + 2))}
+              data-chosen-segment={mode.index}
+              strokeWidth={6 / zoom}
+            />
+          )}
         </svg>
       </ViewportPortal>
       <ViewportPortal>

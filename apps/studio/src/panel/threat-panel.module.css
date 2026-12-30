@@ -80,10 +80,17 @@
   margin-block-end: -1px;
   padding: var(--saer-space-2) var(--saer-space-3);
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 2px solid var(--saer-quiet-border);
   background: none;
   color: var(--saer-colour-text-muted);
   font: inherit;
+}
+
+/* The quiet border has a colour here, which would break the list's line. */
+@media (forced-colors: active) {
+  .tab {
+    margin-block-end: 0;
+  }
 }
 
 .tab[data-state='active'] {
@@ -114,9 +121,13 @@
   display: none;
 }
 
+/* A heading of one line stands level with the buttons beside it, and a longer
+   one starts where that line would. */
 .heading {
   margin: 0;
+  margin-block-start: calc((2rem - 1lh) / 2);
   font-size: 1rem;
+  font-weight: 600;
   flex: 1;
   min-inline-size: 0;
   max-block-size: 3lh;
@@ -147,7 +158,11 @@
   text-decoration-thickness: 2px;
 }
 
-.instruction,
+.instruction {
+  margin: 0;
+  color: var(--saer-colour-text-muted);
+}
+
 .recordAction {
   padding: var(--saer-space-2) var(--saer-space-3);
 }
@@ -419,6 +434,12 @@
   gap: var(--saer-space-2);
 }
 
+/* An open record is told from the ones around it by the space between them. */
+.record:not(:has([data-folded])) + .record,
+.record + .record:not(:has([data-folded])) {
+  margin-block-start: var(--saer-space-3);
+}
+
 .recordFields {
   display: flex;
   flex-direction: column;
@@ -463,7 +484,7 @@
   gap: var(--saer-space-1);
   min-inline-size: 0;
   padding: var(--saer-space-1) 0;
-  border: 1px solid transparent;
+  border: 1px solid var(--saer-quiet-border);
   border-radius: var(--saer-radius);
   background: none;
   color: var(--saer-colour-text);
@@ -523,7 +544,7 @@
 
 .unlink {
   padding: var(--saer-space-2) var(--saer-space-3);
-  border: 1px solid transparent;
+  border: 1px solid var(--saer-quiet-border);
   border-radius: var(--saer-radius);
   background: none;
   color: var(--saer-colour-text-muted);
@@ -613,7 +634,7 @@
   align-items: center;
   gap: var(--saer-space-1);
   padding: var(--saer-space-1);
-  border: 1px solid transparent;
+  border: 1px solid var(--saer-quiet-border);
   border-radius: var(--saer-radius);
   background: none;
   color: var(--saer-colour-text);
@@ -666,6 +687,7 @@
 .groupHeading {
   margin: 0;
   font-size: inherit;
+  font-weight: 600;
 }
 
 .headingField {
@@ -675,6 +697,7 @@
 
 .headingField textarea {
   inline-size: 100%;
+  font-size: 1rem;
 }
 
 /* The way to the register, which reads as a line of text that leads there. */
@@ -725,6 +748,18 @@
   justify-content: end;
   gap: var(--saer-space-1);
   min-inline-size: 0;
+}
+
+/* A text value ends beside its Remove, as the others end beside their arrow,
+   and grows from there. The end inset stays its own, so the outline an edited
+   one takes is clear of the button. */
+.factValue > * > input {
+  field-sizing: content;
+  min-inline-size: 8rem;
+  max-inline-size: 100%;
+  margin-inline-end: 0;
+  padding-inline-end: var(--saer-space-1);
+  text-align: end;
 }
 
 .factClear {

@@ -46,6 +46,7 @@ import {
   setElementDetails,
   setElementProperties,
   unresolvedReferences,
+  withinGeometryLimits,
   sideSchema,
   sizeSchema,
   threatIdSchema,
@@ -379,7 +380,10 @@ function appliedTo(
   edit: ModelEdit,
   index: number,
 ): Result.Result<RunningBatch, RefusedEdit> {
-  return Result.mapBoth(applyEdit(batch.model, edit), {
+  const applied = Result.flatMap(applyEdit(batch.model, edit), (next) =>
+    withinLimits(batch.model, next),
+  );
+  return Result.mapBoth(applied, {
     onFailure: (failure) => ({ index, failure }),
     onSuccess: (next) => ({
       model: next,
@@ -400,6 +404,28 @@ function appliedTo(
       stored: storedBy(batch.stored, next, index),
     }),
   });
+}
+
+/** `after`, unless a placement `before` does not hold lies past the geometry limits. */
+function withinLimits(
+  before: Model,
+  after: Model,
+): Result.Result<Model, EditFailure> {
+  const held = new Set(before.diagrams.flatMap(({ placements }) => placements));
+  for (const diagram of after.diagrams) {
+    if (before.diagrams.includes(diagram)) {
+      continue;
+    }
+    const past = diagram.placements.find(
+      (placement) => !held.has(placement) && !withinGeometryLimits(placement),
+    );
+    if (past !== undefined) {
+      return Result.fail(
+        EditFailure.PastLimits({ element: past.element, diagram: diagram.id }),
+      );
+    }
+  }
+  return Result.succeed(after);
 }
 
 type RunningBatch = Omit<AppliedBatch, 'newThreats'> & {

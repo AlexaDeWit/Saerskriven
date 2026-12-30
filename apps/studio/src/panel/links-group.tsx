@@ -13,6 +13,7 @@ import { announce } from '../canvas/announcements.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
+import fieldLabel from '../ui/field-label.module.css';
 import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
 import { ownKeys, type Adding, type Unadded } from './adding.js';
@@ -321,7 +322,7 @@ function LinkForm({
       ref={form}
     >
       <label className={styles.field} htmlFor={labelId}>
-        <span className={styles.fieldName}>{t('panel.link-label')}</span>
+        <span className={fieldLabel.label}>{t('panel.link-label')}</span>
         <input
           {...fieldProps('label')}
           id={labelId}
@@ -333,7 +334,7 @@ function LinkForm({
         />
       </label>
       <label className={styles.field} htmlFor={urlId}>
-        <span className={styles.fieldName}>{t('panel.link-address')}</span>
+        <span className={fieldLabel.label}>{t('panel.link-address')}</span>
         <input
           {...fieldProps('url')}
           autoCapitalize="off"

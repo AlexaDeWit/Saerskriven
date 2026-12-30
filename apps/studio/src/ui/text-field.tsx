@@ -14,6 +14,7 @@ import {
 import { useTranslator } from '../messages/locale.js';
 import { sentences, type Said } from '../messages/said.js';
 import { growUnlessResized, sizesFieldsToContent } from './grow-to-content.js';
+import fieldLabel from './field-label.module.css';
 import styles from './text-field.module.css';
 import { forgetTyping, holdDraft } from './typed-text.js';
 
@@ -177,7 +178,7 @@ function Labelled({
   return (
     <div className={styles.field}>
       {shownLabel !== '' && (
-        <label className={styles.label} htmlFor={fieldId}>
+        <label className={fieldLabel.label} htmlFor={fieldId}>
           {shownLabel ?? label}
         </label>
       )}

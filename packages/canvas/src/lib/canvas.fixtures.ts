@@ -6,7 +6,12 @@ import {
   modelWith,
   threatOf,
 } from '@saerskriven/model/fixtures';
-import { badgeBox, placedBadgeAnchor, type BadgeMarks } from './badges.js';
+import {
+  badgeBox,
+  badgeStackOf,
+  placedBadgeAnchor,
+  type BadgeMarks,
+} from './badges.js';
 import {
   boxesOverlap,
   boxMeetsEllipse,
@@ -157,7 +162,11 @@ export const elementBadges = (layout: CanvasLayout): Drawn[] =>
       : [
           {
             of: `${node.name} badge`,
-            box: badgeBox(placedBadgeAnchor(node), node.badge),
+            box: badgeBox(
+              placedBadgeAnchor(node),
+              node.badge,
+              badgeStackOf(node),
+            ),
           },
         ],
   );

@@ -135,7 +135,7 @@ const expectHandlesOnCornersClearOfBadge = async (
 };
 
 test(
-  'a short element keeps every corner handle clear of the flag stacked under its selected badge, at low zoom as well',
+  'a short element keeps every corner handle clear of the flag stacked beside its selected badge, at low zoom as well',
   { tag: '@phone' },
   async ({ page }) => {
     const node = await selectClear(
@@ -178,9 +178,10 @@ for (const [badge, element, name, counts] of cases) {
 
       await test.step('the badge steps out past the top right corner and its resize target, and takes the pointer there', async () => {
         const frame = await screenBoxOf(node);
-        const ink = await badgeInk(node);
-        expect(ink.x).toBeGreaterThan(frame.x + frame.width);
-        expect(ink.y).toBeLessThan(frame.y);
+        const face = await screenBoxOf(badgeFace(node));
+        expect(face.x).toBeGreaterThan(frame.x + frame.width);
+        expect(face.y).toBeLessThan(frame.y);
+        expect(boxesOverlap(frame, await badgeInk(node))).toBe(false);
         await expectBadgeClearOfCornerTarget(node);
         expect(
           await reachesAt(

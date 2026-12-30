@@ -128,7 +128,7 @@ export function badgeStepsOut(node: CanvasNode): boolean {
  * {@link badgeStepsOut} moves out along the top-right corner's diagonal by
  * its reach, ring included, the gap between its stacked marks and the
  * thickness of the frame of resize targets for the view's pointer, so all of
- * it lies clear of the corner's target just outside that corner and takes a
+ * it lies clear of the element and of the corner's target, and it takes a
  * press at its centre. Like the frame, the step keeps its length on screen
  * when the view is zoomed out, so the badge stands as far from the target
  * there as at full zoom. A view left out is full zoom on a fine pointer. The
@@ -162,6 +162,20 @@ export function selectedBadgeAnchorAt(
   return shiftedBy(corner, { x: step, y: -step });
 }
 
+/** The way a badge's marks stack from the point it hangs on. */
+export type BadgeStack = 'left' | 'down';
+
+/**
+ * The way a node's marks stack: `left` along its top edge, clear of a flow
+ * that ends on its right side, or `down` for a trust boundary and a text
+ * note, whose words run along the top and which no edit ends a flow on.
+ */
+export function badgeStackOf({ kind }: Pick<CanvasNode, 'kind'>): BadgeStack {
+  return kind === 'actor' || kind === 'process' || kind === 'store'
+    ? 'left'
+    : 'down';
+}
+
 /** How far a badge reaches from the point it hangs on. */
 export type BadgeExtent = {
   readonly radius: number;
@@ -169,9 +183,8 @@ export type BadgeExtent = {
 };
 
 /**
- * How far a badge reaches from the point it hangs on: `radius` to either
- * side and above, `depth` below, where a secondary badge and a flag mark
- * stack.
+ * How far a badge reaches from the point it hangs on: `depth` the way a
+ * secondary badge and a flag mark stack, and `radius` every other way.
  */
 export function badgeExtent(badge: ThreatBadge): BadgeExtent {
   if (badge.kind === 'flag-only') {
@@ -186,13 +199,17 @@ export function badgeExtent(badge: ThreatBadge): BadgeExtent {
 }
 
 /** The box a badge fills when it hangs on `at`, in the coordinates of `at`. */
-export function badgeBox(at: Point, badge: ThreatBadge): Box {
-  const extent = badgeExtent(badge);
+export function badgeBox(
+  at: Point,
+  badge: ThreatBadge,
+  stack: BadgeStack,
+): Box {
+  const { radius, depth } = badgeExtent(badge);
   return {
-    minX: at.x - extent.radius,
-    minY: at.y - extent.radius,
-    maxX: at.x + extent.radius,
-    maxY: at.y + extent.depth,
+    minX: at.x - (stack === 'left' ? depth : radius),
+    minY: at.y - radius,
+    maxX: at.x + radius,
+    maxY: at.y + (stack === 'down' ? depth : radius),
   };
 }
 
@@ -203,24 +220,26 @@ export function badgeBox(at: Point, badge: ThreatBadge): Box {
  * `markOffset` keep the two far enough apart that a mark carrying a diacritic,
  * such as the fr-CA high-severity `É`, clears the count above it at the
  * default export size, and both clear of the ring, which is the lettering's
- * own colour in the studio. The secondary sits beneath the
- * primary and is left out where the model gives the two nothing to say
- * apart, and the flag mark sits beneath both. A flag-only badge is the flag
- * mark alone, centred on `at`.
+ * own colour in the studio. The secondary comes after the
+ * primary, the way of `stack`, and is left out where the model gives the two
+ * nothing to say apart, and the flag mark comes after both. A flag-only badge
+ * is the flag mark alone, centred on `at`.
  */
 export function ThreatBadgeGlyph({
   badge,
   at,
+  stack,
   marks,
 }: {
   readonly badge: ThreatBadge;
   readonly at: Point;
+  readonly stack: BadgeStack;
   readonly marks: BadgeMarks;
 }): ReactElement {
   return (
     <g className={canvasClassNames.badge} transform={translate(at)}>
       {badge.kind === 'flag-only' ? (
-        <FlagMarkGlyph centre={0} mark={marks.flag} />
+        <FlagMarkGlyph at={{ x: 0, y: 0 }} mark={marks.flag} />
       ) : (
         <>
           <g className={canvasClassNames.badgePrimary}>
@@ -244,7 +263,7 @@ export function ThreatBadgeGlyph({
           {badge.secondary === 0 ? null : (
             <g
               className={canvasClassNames.badgeSecondary}
-              transform={translate({ x: 0, y: secondaryCentre })}
+              transform={translate(stacked(stack, secondaryCentre))}
             >
               <circle
                 className={severityToneClass.undecided}
@@ -256,7 +275,10 @@ export function ThreatBadgeGlyph({
             </g>
           )}
           {badge.flagged ? (
-            <FlagMarkGlyph centre={flagCentre(badge)} mark={marks.flag} />
+            <FlagMarkGlyph
+              at={stacked(stack, flagCentre(badge))}
+              mark={marks.flag}
+            />
           ) : null}
         </>
       )}
@@ -264,19 +286,20 @@ export function ThreatBadgeGlyph({
   );
 }
 
+function stacked(stack: BadgeStack, by: number): Point {
+  return stack === 'left' ? { x: -by, y: 0 } : { x: 0, y: by };
+}
+
 function FlagMarkGlyph({
-  centre,
+  at,
   mark,
 }: {
-  readonly centre: number;
+  readonly at: Point;
   readonly mark: string;
 }): ReactElement {
   const reach = badgeRadius.flag;
   return (
-    <g
-      className={canvasClassNames.badgeFlag}
-      transform={translate({ x: 0, y: centre })}
-    >
+    <g className={canvasClassNames.badgeFlag} transform={translate(at)}>
       <path
         className={canvasClassNames.toneFlag}
         d={`${polylinePath([

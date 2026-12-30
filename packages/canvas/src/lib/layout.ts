@@ -148,6 +148,38 @@ export function layoutDiagram(diagram: Diagram, model: Model): CanvasLayout {
   };
 }
 
+/** A diagram and the model it is drawn from. */
+export type Drawing = {
+  readonly diagram: Diagram;
+  readonly model: Model;
+};
+
+/**
+ * Whether two drawings look the same, badges and flags included. Everything a
+ * layout adds to its nodes and flows, the place of a flow's name among them,
+ * follows from those, so nothing past them is laid out.
+ */
+export function drawnAlike(one: Drawing, other: Drawing): boolean {
+  return (
+    (one.diagram === other.diagram &&
+      drawnFrom.every((held) => one.model[held] === other.model[held])) ||
+    outlineOf(one) === outlineOf(other)
+  );
+}
+
+/** What of a model a drawing reads beside its diagram. */
+const drawnFrom = [
+  'elements',
+  'threats',
+  'mitigations',
+  'assumptions',
+] as const satisfies readonly (keyof Model)[];
+
+function outlineOf({ diagram, model }: Drawing): string {
+  const { nodes, edges } = laidOutFlows(diagram, model);
+  return JSON.stringify([nodes, edges]);
+}
+
 /**
  * The nodes of one diagram in diagram order and its flows with their ends
  * spread along their sides, as {@link layoutDiagram} draws them but with no
