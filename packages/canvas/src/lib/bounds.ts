@@ -88,5 +88,5 @@ function drawnEdgePoints(edge: CanvasEdge): Point[] {
 }
 
 function badgePoints(at: Point, badge: ThreatBadge | undefined): Point[] {
-  return badge === undefined ? [] : cornersOfBox(badgeBox(at, badge));
+  return badge === undefined ? [] : cornersOfBox(badgeBox(at, badge, 'left'));
 }

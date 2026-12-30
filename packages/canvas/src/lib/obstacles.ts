@@ -97,7 +97,7 @@ export const nodeOutline = memoizedByIdentity((node: CanvasNode): Solids => {
 export const ownBadgeBox = memoizedByIdentity((node: CanvasNode): Box[] =>
   node.badge === undefined
     ? []
-    : [badgeBox(placedBadgeAnchor(node), node.badge)],
+    : [badgeBox(placedBadgeAnchor(node), node.badge, 'left')],
 );
 
 /** Every node's outline and badge, with no lines of their own beyond those. */

@@ -593,6 +593,7 @@ function BadgeLayer({
           <ThreatBadgeGlyph
             badge={node.badge}
             at={badgeAnchor(node.size)}
+            stack="left"
             marks={marks}
           />
         )}
@@ -616,6 +617,7 @@ function SteppedOutBadge({
     <ThreatBadgeGlyph
       badge={badge}
       at={selectedBadgeAnchorAt(node, scale, coarse)}
+      stack="left"
       marks={marks}
     />
   );

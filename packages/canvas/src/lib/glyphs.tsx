@@ -95,6 +95,7 @@ export function ElementGlyph({
         <ThreatBadgeGlyph
           badge={node.badge}
           at={badgeAnchor(node.size)}
+          stack="left"
           marks={marks}
         />
       )}
@@ -191,6 +192,7 @@ export function flowBlockGlyph({
         <ThreatBadgeGlyph
           badge={edge.badge}
           at={edge.label.badge}
+          stack="down"
           marks={marks}
         />
       )}
