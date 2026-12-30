@@ -417,7 +417,7 @@ describe('lay_out_diagram told what each boundary is to hold', () => {
       const outcome = applyBatch(edited(drawn([]), [first]), [second]);
       expect(
         Result.isFailure(outcome) ? outcome.failure.failure._tag : 'accepted',
-      ).toBe('RefusedChange');
+      ).toBe('PastLimits');
     },
   );
 
