@@ -10,9 +10,6 @@ import {
   workspaceRoot,
 } from '../tools.fixtures.mts';
 
-// Answers as the REST API does, from the world file. `breaks` names the query
-// to fail after its answer is written, and `moves` a branch that takes a push
-// once it has been judged.
 const fakeGh = `#!/usr/bin/env node
 const { execFileSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
@@ -31,51 +28,55 @@ if (path !== 'activity' && !args.includes('--paginate')) throw new Error(path + 
 const answers = {
   branches: () => world.branches,
   pulls: () => world.pulls.filter((pull) =>
-    (head === undefined || head === 'owner:' + pull.head.ref) &&
-    (base === undefined || base === pull.base.ref) &&
-    (state === 'all' || state === pull.state)),
+    (world.ignoredFilter === 'head' || head === undefined || head === 'owner:' + pull.head.ref) &&
+    (world.ignoredFilter === 'base' || base === undefined || base === pull.base.ref) &&
+    (world.ignoredFilter === 'base' || state === 'all' || state === pull.state)),
   activity: () => world.pushes.filter((push) => push.ref === ref),
 };
 const input = JSON.stringify(answers[path]());
 process.stdout.write(execFileSync('jq', ['-c', args[args.indexOf('--jq') + 1]], { input }));
-if (path === 'activity' && ref === 'refs/heads/' + world.moves)
+if (path === 'activity' && ref === 'refs/heads/' + world.pushedDuringRun)
   execFileSync('git', ['--git-dir', world.remote, 'update-ref', ref, 'refs/heads/main']);
 const query = path + (head === undefined ? '' : ':head') + (base === undefined ? '' : ':base');
-if (query === world.breaks) process.exit(1);
+if (query === world.failingQuery) process.exit(1);
 `;
 
 const elsewhere = '0'.repeat(40);
 
 type Pull = Readonly<{
   number: number;
-  state: 'open' | 'closed' | 'merged';
+  state: 'open' | 'closed' | 'merged' | null;
   base?: string;
   sha?: string | null;
-  fork?: boolean;
+  headRepo?: { id: number } | null;
+  baseRepo?: { id: number } | null;
 }>;
 type Branch = Readonly<{
   name: string;
-  /** Days since the last push. */
-  idle?: number;
+  idleDays?: number;
   protected?: boolean;
   pulls?: readonly Pull[];
-  /** What GitHub reports as the last push, when it is not this commit. */
-  lastPush?: string | null;
+  reportedPush?: string | null;
 }>;
 type Fault = Readonly<{
-  /** A query that fails part way through. */
-  breaks?: string;
-  /** A branch that takes a push during the run. */
-  moves?: string;
-  /** What the branch list becomes. */
+  failingQuery?: string;
+  ignoredFilter?: 'head' | 'base';
+  pushedDuringRun?: string;
   list?: (branches: readonly object[]) => readonly object[];
-  /** The repository variable that turns deletion on. */
   variable?: string;
+  mainProtected?: boolean;
 }>;
 
 const prune = (
   branches: readonly Branch[],
-  { breaks, moves, list = (all) => all, variable = 'true' }: Fault = {},
+  {
+    failingQuery,
+    ignoredFilter,
+    pushedDuringRun,
+    list = (all) => all,
+    variable = 'true',
+    mainProtected = true,
+  }: Fault = {},
 ) => {
   const directory = temporaryWorkspace();
   const bin = join(directory, 'bin');
@@ -99,7 +100,7 @@ const prune = (
   execFileSync('git', ['init', '--quiet', '--bare', remote]);
   const tree = git('hash-object', '-t', 'tree', '-w', '/dev/null');
 
-  const placed = [{ name: 'main', protected: true }, ...branches].map(
+  const placed = [{ name: 'main', protected: mainProtected }, ...branches].map(
     (branch: Branch) => {
       const sha = git('commit-tree', tree, '-m', branch.name);
       git('update-ref', `refs/heads/${branch.name}`, sha);
@@ -108,8 +109,9 @@ const prune = (
   );
   const world = {
     remote,
-    breaks,
-    moves,
+    failingQuery,
+    ignoredFilter,
+    pushedDuringRun,
     branches: list(
       placed.map(({ branch, sha }) => ({
         name: branch.name,
@@ -120,24 +122,29 @@ const prune = (
     pulls: placed.flatMap(({ branch, sha }) =>
       (branch.pulls ?? []).map((pull) => ({
         number: pull.number,
-        state: pull.state === 'open' ? 'open' : 'closed',
+        state: pull.state === 'merged' ? 'closed' : pull.state,
         merged_at: pull.state === 'merged' ? '2026-01-01T00:00:00Z' : null,
         head: {
           ref: branch.name,
           sha: pull.sha === undefined ? sha : pull.sha,
-          repo: { id: pull.fork ? 2 : 1 },
+          repo: pull.headRepo === undefined ? { id: 1 } : pull.headRepo,
         },
-        base: { ref: pull.base ?? 'main', repo: { id: 1 } },
+        base: {
+          ref: pull.base ?? 'main',
+          repo: pull.baseRepo === undefined ? { id: 1 } : pull.baseRepo,
+        },
       })),
     ),
     pushes: placed.flatMap(({ branch, sha }) =>
-      branch.lastPush === null
+      branch.reportedPush === null
         ? []
         : [
             {
               ref: `refs/heads/${branch.name}`,
-              after: branch.lastPush ?? sha,
-              timestamp: new Date(Date.now() - (branch.idle ?? 90) * 86_400_000)
+              after: branch.reportedPush ?? sha,
+              timestamp: new Date(
+                Date.now() - (branch.idleDays ?? 90) * 86_400_000,
+              )
                 .toISOString()
                 .replace(/\.\d+/u, ''),
             },
@@ -179,8 +186,7 @@ const prune = (
   return { result, left, verdicts, summary: readFileSync(summary, 'utf8') };
 };
 
-// Legal as a branch name, and never to be evaluated by a shell.
-const hostile = 'experiment/$(touch${IFS}pwned)`id`&base=x';
+const nameAShellWouldEvaluate = 'experiment/$(touch${IFS}pwned)`id`&base=x';
 const merged = (number: number, rest: Partial<Pull> = {}): Pull => ({
   number,
   state: 'merged',
@@ -192,7 +198,7 @@ const cases: readonly (Branch &
   {
     rule: 'merged, and on the merged commit',
     name: 'fix/merged',
-    idle: 0,
+    idleDays: 0,
     pulls: [merged(10)],
     verdict: 'deleted',
     reason: '#10 merged this commit',
@@ -249,7 +255,7 @@ const cases: readonly (Branch &
   {
     rule: "a fork's branch of the same name",
     name: 'fix/namesake',
-    pulls: [merged(21, { fork: true })],
+    pulls: [merged(21, { headRepo: { id: 2 } })],
     verdict: 'undecided',
     reason: 'no pull request',
   },
@@ -262,14 +268,14 @@ const cases: readonly (Branch &
   {
     rule: 'a throwaway idle past the limit',
     name: 'experiment/old',
-    idle: 15,
+    idleDays: 15,
     verdict: 'deleted',
     reason: 'throwaway, last pushed 15 days ago',
   },
   {
     rule: 'a throwaway on day 14',
     name: 'probe/old',
-    idle: 14,
+    idleDays: 14,
     verdict: 'deleted',
     reason: 'throwaway, last pushed 14 days ago',
   },
@@ -282,7 +288,7 @@ const cases: readonly (Branch &
   {
     rule: 'a throwaway pushed on day 13',
     name: 'experiment/new',
-    idle: 13,
+    idleDays: 13,
     verdict: 'keep',
     reason: 'throwaway, pushed in the last 14 days',
   },
@@ -303,14 +309,14 @@ const cases: readonly (Branch &
   {
     rule: 'a throwaway with no known push',
     name: 'experiment/unpushed',
-    lastPush: null,
+    reportedPush: null,
     verdict: 'undecided',
     reason: 'its last push is unknown',
   },
   {
     rule: 'a throwaway whose last push is another commit',
     name: 'experiment/skewed',
-    lastPush: elsewhere,
+    reportedPush: elsewhere,
     verdict: 'undecided',
     reason: 'its last push is unknown',
   },
@@ -341,7 +347,7 @@ const cases: readonly (Branch &
   },
   {
     rule: 'a name a shell would evaluate',
-    name: hostile,
+    name: nameAShellWouldEvaluate,
     verdict: 'deleted',
     reason: 'throwaway, last pushed 90 days ago',
   },
@@ -383,24 +389,78 @@ void test('without the repository variable set to true, a run only lists', () =>
 });
 
 void test('a failed answer about a branch keeps it and fails the run', () => {
-  for (const breaks of ['pulls:head', 'pulls:base', 'activity']) {
-    const { result, left, verdicts } = prune([idle], { breaks });
+  for (const failingQuery of ['pulls:head', 'pulls:base', 'activity']) {
+    const { result, left, verdicts } = prune([idle], { failingQuery });
     assert.equal(result.status, 1);
     assert.deepEqual(left, [idle.name, 'main']);
     assert.equal(verdicts.get(idle.name)?.verdict, 'undecided');
   }
 });
 
+const incomplete = {
+  verdict: 'undecided',
+  reason: 'a pull request came back incomplete',
+};
+
 void test('an incomplete pull request keeps its branch', () => {
-  const { left, verdicts } = prune([
-    { name: 'fix/merged', pulls: [merged(10, { sha: null })] },
-  ]);
-  assert.deepEqual(left, ['fix/merged', 'main']);
-  assert.equal(verdicts.get('fix/merged')?.verdict, 'undecided');
+  const pulls: readonly Pull[] = [
+    merged(10, { sha: null }),
+    ...(['open', 'closed', 'merged'] as const).flatMap((state) => [
+      { number: 11, state, headRepo: null },
+      { number: 12, state, headRepo: null, baseRepo: null },
+    ]),
+  ];
+  const branches = pulls.map((pull, index) => ({
+    name: `experiment/${index}`,
+    pulls: [pull],
+  }));
+  const { left, verdicts } = prune(branches);
+  assert.equal(left.length, branches.length + 1);
+  for (const { name } of branches)
+    assert.deepEqual(verdicts.get(name), incomplete);
+});
+
+void test('an incomplete pull request keeps the branch it targets', () => {
+  const { left, verdicts } = prune(
+    [
+      { name: 'fix/base', pulls: [merged(10)] },
+      {
+        name: 'fix/top',
+        pulls: [{ number: 11, state: null, base: 'fix/base' }],
+      },
+    ],
+    { ignoredFilter: 'base' },
+  );
+  assert.deepEqual(left, ['fix/base', 'fix/top', 'main']);
+  assert.deepEqual(verdicts.get('fix/base'), incomplete);
+});
+
+void test('pull requests of other branches do not count when GitHub ignores a filter', () => {
+  for (const ignoredFilter of ['head', 'base'] as const) {
+    const { verdicts } = prune(
+      [
+        { name: 'chore-none' },
+        { name: 'fix/other', pulls: [{ number: 10, state: 'open' }] },
+      ],
+      { ignoredFilter },
+    );
+    assert.deepEqual(verdicts.get('chore-none'), {
+      verdict: 'undecided',
+      reason: 'no pull request',
+    });
+  }
+});
+
+void test('main stays without its protection', () => {
+  const { left, verdicts } = prune([], { mainProtected: false });
+  assert.deepEqual(left, ['main']);
+  assert.deepEqual(verdicts.get('main'), never);
 });
 
 void test('a branch pushed to after it was judged stays', () => {
-  const { result, left, verdicts } = prune([idle], { moves: idle.name });
+  const { result, left, verdicts } = prune([idle], {
+    pushedDuringRun: idle.name,
+  });
   assert.equal(result.status, 1);
   assert.deepEqual(left, [idle.name, 'main']);
   assert.equal(verdicts.get(idle.name)?.verdict, 'undecided');
@@ -408,7 +468,7 @@ void test('a branch pushed to after it was judged stays', () => {
 
 void test('an incomplete branch list stops the run before any delete', () => {
   const faults: readonly Fault[] = [
-    { breaks: 'branches' },
+    { failingQuery: 'branches' },
     { list: () => [] },
     { list: (branches) => branches.slice(1) },
     {
