@@ -767,7 +767,9 @@ takes `kind` (`actor`, `process`, `store`, `flow`, `trust-boundary` or `text`),
 store or text note takes a `placement`: a `position` and `size`, `"auto"` for
 the next place on the shared grid clear of every box drawn, or `{"beside":
 "element-id"}` for the nearest place to that element with room for a flow and
-its label between them, clear of every box, flow and curve drawn. A trust
+its label between them, clear of every box, flow and curve drawn. That place is
+on the grid too, but where the two are in line their middles meet, so that a
+flow between them runs straight. A trust
 boundary takes a `shape`: a box with a `position` and a `size`, a curve through
 at least two `waypoints`, or an empty box for `lay_out_diagram` to fill,
 `"auto"` above everything the diagram draws or `{"beside": "element-id"}` near

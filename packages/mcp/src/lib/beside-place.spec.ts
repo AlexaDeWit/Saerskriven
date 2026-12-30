@@ -1,3 +1,9 @@
+import {
+  boxesShareArea,
+  lineEntersBox,
+  nodeBox,
+  type NodeBox,
+} from '@saerskriven/canvas';
 import { drawnElements, type Model } from '@saerskriven/model';
 import {
   boxAt,
@@ -7,10 +13,12 @@ import {
 } from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { applyBatch, type EditInput } from './batch.fixtures.js';
-import { crosses, overlap } from './canvas-geometry.js';
 import { drawingChecks } from './drawing-checks.js';
 import { boxesOf } from './element-edits.js';
 import { describeEditRefusal } from './operation-failure.js';
+
+const overlap = (one: NodeBox, other: NodeBox): boolean =>
+  boxesShareArea(nodeBox(one), nodeBox(other));
 
 const drawing = modelWith({
   elements: [
@@ -62,12 +70,12 @@ describe('a place beside an element', () => {
       ).toEqual([]);
       expect(
         box === undefined ||
-          crosses(
+          lineEntersBox(
             [
               { x: 300, y: 200 },
               { x: 300, y: 700 },
             ],
-            box,
+            nodeBox(box),
           ),
       ).toBe(false);
     }
@@ -107,6 +115,47 @@ describe('a place beside an element', () => {
     const model = added([adding('cache', 'api')]);
     const cache = boxesIn(model).get('cache');
     expect((cache?.position.x ?? 0) + (cache?.size.width ?? 0) / 2).toBe(460);
+  });
+
+  it('is on the grid but where it is in line, with the room a layout keeps', () => {
+    const offGrid = modelWith({
+      elements: [boxAt('api', 7, 13), boxAt('worker', 260, 13)],
+    });
+    const boxes = boxesIn(
+      Result.getOrThrow(
+        applyBatch(offGrid, [adding('cache', 'api'), adding('log', 'api')]),
+      ).model,
+    );
+    const middle = ({ position, size }: NodeBox) => ({
+      x: position.x + size.width / 2,
+      y: position.y + size.height / 2,
+    });
+    const [api, ...others] = ['api', 'worker', 'cache', 'log'].map(
+      (id) => boxes.get(id) ?? boxAt(id, 0, 0),
+    );
+    for (const box of others.slice(1)) {
+      for (const axis of ['x', 'y'] as const) {
+        expect(
+          middle(box)[axis] === middle(api)[axis] ||
+            box.position[axis] % 25 === 0,
+        ).toBe(true);
+      }
+    }
+    const [worker, cache, log] = others.map(nodeBox);
+    for (const [one, other] of [
+      [worker, cache],
+      [worker, log],
+      [cache, log],
+    ]) {
+      expect(
+        boxesShareArea(other, {
+          minX: one.minX - 50,
+          minY: one.minY - 50,
+          maxX: one.maxX + 50,
+          maxY: one.maxY + 50,
+        }),
+      ).toBe(false);
+    }
   });
 
   it('puts an empty box for a boundary there', () => {

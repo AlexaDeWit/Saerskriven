@@ -563,6 +563,24 @@ describe('a layout of the elements just added to a drawing', () => {
     expect(drawingChecks(next).crossed).toEqual([]);
   });
 
+  it.each<EditInput>([
+    { op: 'lay_out_diagram', diagram: 'd', elements: ['aa'], pinned: ['aa'] },
+    { op: 'route_flows', diagram: 'd' },
+  ])('takes a flow round a box over part of its end, by $op', (edit) => {
+    const covered = modelWith({
+      elements: [
+        boxAt('aa', 0, 0, 'store', size),
+        boxAt('over', 115, 0, 'store', size),
+        boxAt('bb', 500, 0, 'store', size),
+        flowFrom('through', 'aa', 'bb'),
+      ],
+    });
+    const next = edited(covered, [edit]);
+    expect(drawingChecks(covered).crossed).toHaveLength(1);
+    expect(drawingChecks(next).crossed).toEqual([]);
+    expect(edited(next, [edit])).toEqual(next);
+  });
+
   const byHand = modelWith({
     elements: [
       boxAt('one', 0, 60),

@@ -1,51 +1,5 @@
-import {
-  holdsPoint,
-  type CanvasEdge,
-  type CanvasNode,
-} from '@saerskriven/canvas';
+import { sameCoordinate, samePoint } from '@saerskriven/canvas';
 import type { Point } from '@saerskriven/model';
-
-/** An axis-aligned box, as a laid-out node gives its position and size. */
-export type Box = {
-  readonly position: Point;
-  readonly size: CanvasNode['size'];
-};
-
-/** The points a laid-out flow is drawn through, from its source to its target. */
-export function routeOf(edge: CanvasEdge): readonly Point[] {
-  return [edge.source, ...edge.waypoints, edge.target];
-}
-
-/** Whether two boxes overlap. Boxes that only touch do not. */
-export function overlap(first: Box, second: Box): boolean {
-  return (
-    first.position.x < second.position.x + second.size.width &&
-    second.position.x < first.position.x + first.size.width &&
-    first.position.y < second.position.y + second.size.height &&
-    second.position.y < first.position.y + first.size.height
-  );
-}
-
-/** Whether `inner` lies wholly inside `outer`, its edges included. */
-export function inside(inner: Box, outer: Box): boolean {
-  return (
-    holdsPoint(outer, inner.position) &&
-    holdsPoint(outer, {
-      x: inner.position.x + inner.size.width,
-      y: inner.position.y + inner.size.height,
-    })
-  );
-}
-
-/**
- * Whether some segment of `route` runs through the inside of `box`. A route
- * that only touches its edge does not.
- */
-export function crosses(route: readonly Point[], box: Box): boolean {
-  return route
-    .slice(1)
-    .some((end, index) => segmentEnters(route[index] ?? end, end, box));
-}
 
 /**
  * Whether the polylines `first` and `second` cross: some segment of one
@@ -159,7 +113,7 @@ function partedFromStart(
     }
     const reach = distance(start, end);
     const otherReach = distance(start, otherEnd);
-    if (Math.abs(reach - otherReach) <= pointTolerance) {
+    if (sameCoordinate(reach, otherReach)) {
       one = one.slice(1);
       other = other.slice(1);
     } else if (reach < otherReach) {
@@ -180,7 +134,7 @@ function sameHeading(from: Point, to: Point, other: Point): boolean {
   return (
     along > 0 &&
     Math.abs(across) <=
-      pointTolerance * distance(from, to) * distance(from, other)
+      headingTolerance * distance(from, to) * distance(from, other)
   );
 }
 
@@ -223,42 +177,7 @@ function meetingPoint(
     : undefined;
 }
 
-function samePoint(one: Point, other: Point): boolean {
-  return (
-    Math.abs(one.x - other.x) <= pointTolerance &&
-    Math.abs(one.y - other.y) <= pointTolerance
-  );
-}
-
-const pointTolerance = 1e-6;
-
-function segmentEnters(from: Point, to: Point, box: Box): boolean {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const limits: readonly (readonly [number, number])[] = [
-    [-dx, from.x - box.position.x],
-    [dx, box.position.x + box.size.width - from.x],
-    [-dy, from.y - box.position.y],
-    [dy, box.position.y + box.size.height - from.y],
-  ];
-  let enter = 0;
-  let leave = 1;
-  for (const [p, q] of limits) {
-    if (p === 0) {
-      if (q <= 0) {
-        return false;
-      }
-    } else {
-      const t = q / p;
-      if (p < 0) {
-        enter = Math.max(enter, t);
-      } else {
-        leave = Math.min(leave, t);
-      }
-    }
-  }
-  return enter < leave;
-}
+const headingTolerance = 1e-6;
 
 function segmentsMeet(a: Point, b: Point, c: Point, d: Point): boolean {
   const first = turn(a, b, c);

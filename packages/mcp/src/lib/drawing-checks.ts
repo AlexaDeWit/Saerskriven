@@ -1,21 +1,18 @@
 import {
+  boxesShareArea,
+  boxHolds,
+  edgePoints,
   holdsPoint,
   layoutDiagram,
-  type CanvasEdge,
+  lineEntersBox,
+  nodeBox,
   type CanvasLayout,
   type CanvasNode,
 } from '@saerskriven/canvas';
 import { quotedForTerminal } from '@saerskriven/formats';
 import type { Diagram, ElementId, Model } from '@saerskriven/model';
 import { z } from 'zod';
-import {
-  crosses,
-  inside,
-  overlap,
-  routeOf,
-  routesCross,
-  type Box,
-} from './canvas-geometry.js';
+import { routesCross } from './canvas-geometry.js';
 
 const overlapSchema = z.object({
   diagram: z.string(),
@@ -197,7 +194,7 @@ function overlapsOn(
   return nodes.flatMap((node, index) =>
     nodes
       .slice(index + 1)
-      .filter((other) => overlap(node, other))
+      .filter((other) => boxesShareArea(nodeBox(node), nodeBox(other)))
       .map((other) => ({
         diagram: diagram.id,
         first: node.id,
@@ -216,9 +213,11 @@ function crossingsOn(
       edge.sourceElement,
       edge.targetElement,
     ]);
-    const route = routeOf(edge);
+    const route = edgePoints(edge);
     return nodes
-      .filter((node) => !ends.has(node.id) && crosses(route, node))
+      .filter(
+        (node) => !ends.has(node.id) && lineEntersBox(route, nodeBox(node)),
+      )
       .map((node) => ({
         diagram: diagram.id,
         flow: edge.id,
@@ -249,11 +248,14 @@ function outsideOn(
           const node = nodes.get(id);
           const edge = edges.get(id);
           if (node !== undefined) {
-            return node.kind !== 'boundary-curve' && !inside(node, boundary);
+            return (
+              node.kind !== 'boundary-curve' &&
+              !boxHolds(nodeBox(boundary), nodeBox(node))
+            );
           }
           return (
             edge !== undefined &&
-            !routeOf(edge).every((point) => holdsPoint(boundary, point))
+            !edgePoints(edge).every((point) => holdsPoint(boundary, point))
           );
         })
         .map((element) => ({
@@ -269,7 +271,7 @@ function flowCrossingsOn(
   layout: CanvasLayout,
 ): z.infer<typeof flowCrossingSchema>[] {
   const routes = layout.edges.map((edge, index) => {
-    const route = routeOf(edge);
+    const route = edgePoints(edge);
     const xs = route.map((point) => point.x);
     const ys = route.map((point) => point.y);
     return {
@@ -318,7 +320,7 @@ function labelOverlapsOn(
 ): z.infer<typeof labelOverlapSchema>[] {
   const nodes = boxedNodes(layout);
   const labelled = layout.edges.flatMap((edge) => {
-    const backing = labelBox(edge);
+    const { backing } = edge.label;
     return backing === undefined ? [] : [{ edge, backing }];
   });
   return labelled.flatMap(({ edge, backing }, index) => {
@@ -329,7 +331,7 @@ function labelOverlapsOn(
     return [
       ...labelled
         .slice(index + 1)
-        .filter((other) => overlap(backing, other.backing))
+        .filter((other) => boxesShareArea(backing, other.backing))
         .map((other) => ({
           diagram: diagram.id,
           flow: edge.id,
@@ -337,7 +339,10 @@ function labelOverlapsOn(
           other: other.edge.id,
         })),
       ...nodes
-        .filter((node) => !ends.has(node.id) && overlap(backing, node))
+        .filter(
+          (node) =>
+            !ends.has(node.id) && boxesShareArea(backing, nodeBox(node)),
+        )
         .map((node) => ({
           diagram: diagram.id,
           flow: edge.id,
@@ -346,17 +351,4 @@ function labelOverlapsOn(
         })),
     ];
   });
-}
-
-function labelBox(edge: CanvasEdge): Box | undefined {
-  const { backing } = edge.label;
-  return backing === undefined
-    ? undefined
-    : {
-        position: { x: backing.minX, y: backing.minY },
-        size: {
-          width: backing.maxX - backing.minX,
-          height: backing.maxY - backing.minY,
-        },
-      };
 }

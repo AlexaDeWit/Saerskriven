@@ -143,6 +143,64 @@ export function boxesOverlap(one: Box, other: Box): boolean {
   );
 }
 
+/** Whether two boxes share some area. Boxes that only touch do not. */
+export function boxesShareArea(one: Box, other: Box): boolean {
+  return (
+    one.minX < other.maxX &&
+    other.minX < one.maxX &&
+    one.minY < other.maxY &&
+    other.minY < one.maxY
+  );
+}
+
+/** Whether `inner` lies wholly inside `outer`, its edges included. */
+export function boxHolds(outer: Box, inner: Box): boolean {
+  return (
+    outer.minX <= inner.minX &&
+    inner.maxX <= outer.maxX &&
+    outer.minY <= inner.minY &&
+    inner.maxY <= outer.maxY
+  );
+}
+
+/**
+ * Whether some straight run of the line through `points` passes through the
+ * inside of `box`. A line that only touches its edge does not.
+ */
+export function lineEntersBox(points: readonly Point[], box: Box): boolean {
+  return points
+    .slice(1)
+    .some((to, index) => segmentEntersBox(points[index], to, box));
+}
+
+function segmentEntersBox(from: Point, to: Point, box: Box): boolean {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const limits: readonly (readonly [number, number])[] = [
+    [-dx, from.x - box.minX],
+    [dx, box.maxX - from.x],
+    [-dy, from.y - box.minY],
+    [dy, box.maxY - from.y],
+  ];
+  let enter = 0;
+  let leave = 1;
+  for (const [p, q] of limits) {
+    if (p === 0) {
+      if (q <= 0) {
+        return false;
+      }
+    } else {
+      const t = q / p;
+      if (p < 0) {
+        enter = Math.max(enter, t);
+      } else {
+        leave = Math.min(leave, t);
+      }
+    }
+  }
+  return enter < leave;
+}
+
 /**
  * Whether a box shares any point with an ellipse, its edge and the ellipse's
  * own included. Measuring each axis in its own radius turns the ellipse into

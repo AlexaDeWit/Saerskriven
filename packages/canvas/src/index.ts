@@ -6,7 +6,9 @@ export {
 export { drawnBounds, type CanvasBounds } from './lib/bounds.js';
 export { type FlowLabelPlacement } from './lib/flow-blocks.js';
 export { type SideSpread } from './lib/flow-spread.js';
-export { routeFlows } from './lib/flow-routes.js';
+export { placeBeside } from './lib/beside-place.js';
+export { edgePoints } from './lib/flow-anchors.js';
+export { boxesInTheWay, routeFlows } from './lib/flow-routes.js';
 export {
   placeElements,
   type LayoutDirection,
@@ -14,7 +16,12 @@ export {
 } from './lib/element-placement.js';
 export {
   boxesOverlap,
+  boxesShareArea,
+  boxHolds,
   boxOfPoints,
+  lineEntersBox,
+  sameCoordinate,
+  samePoint,
   shiftedBy,
   type Box,
 } from './lib/geometry.js';
@@ -27,6 +34,7 @@ export {
 export {
   holdsPoint,
   nearestHandleSide,
+  nodeBox,
   sameNodeBox,
   type HandleSide,
   type NodeBox,

@@ -18,13 +18,17 @@ import {
 } from './box-index.js';
 import { routeClearance, spreadCorridors } from './corridor-spread.js';
 import { flowEndSpacing, pointOnSide, sideSlots } from './flow-spread.js';
+import { edgePoints } from './flow-anchors.js';
 import {
+  boxesShareArea,
+  boxHolds,
   coordinateTolerance,
+  lineEntersBox,
   samePoint,
   turningPoints,
   type Box,
 } from './geometry.js';
-import { centreOf, nodeBoxesOf, type NodeBox } from './handles.js';
+import { centreOf, nodeBox, nodeBoxesOf, type NodeBox } from './handles.js';
 import {
   laidOutFlows,
   processIds,
@@ -288,26 +292,13 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
   const boxed = layout.nodes.filter((node) => boxedKinds.has(node.kind));
   const boxes = nodeBoxesOf(boxed);
   const ellipses = processIds(layout.nodes);
-  const rects = boxed.map((node) => ({
-    id: node.id,
-    minX: node.position.x,
-    minY: node.position.y,
-    maxX: node.position.x + node.size.width,
-    maxY: node.position.y + node.size.height,
-  }));
-  const endOf = (edge: CanvasEdgeGeometry, end: FlowEnd): RouteEnd => {
-    const element = end === 'source' ? edge.sourceElement : edge.targetElement;
-    const box = element === undefined ? undefined : boxes.get(element);
-    return element === undefined || box === undefined
-      ? { kind: 'point', point: end === 'source' ? edge.source : edge.target }
-      : { kind: 'box', element, box, ellipse: ellipses.has(element) };
-  };
+  const rects = boxed.map((node) => ({ id: node.id, ...nodeBox(node) }));
   const index = boxIndexOf(rects);
   const jobs = layout.edges
     .filter((edge) => flows.has(edge.id))
     .map((edge) => {
-      const source = endOf(edge, 'source');
-      const target = endOf(edge, 'target');
+      const source = routeEndOf(edge, 'source', boxes, ellipses);
+      const target = routeEndOf(edge, 'target', boxes, ellipses);
       return {
         id: edge.id,
         source,
@@ -366,19 +357,52 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
   };
 }
 
+function routeEndOf(
+  edge: CanvasEdgeGeometry,
+  end: FlowEnd,
+  boxes: ReadonlyMap<ElementId, NodeBox>,
+  ellipses: ReadonlySet<ElementId>,
+): RouteEnd {
+  const element = end === 'source' ? edge.sourceElement : edge.targetElement;
+  const box = element === undefined ? undefined : boxes.get(element);
+  return element === undefined || box === undefined
+    ? { kind: 'point', point: end === 'source' ? edge.source : edge.target }
+    : { kind: 'box', element, box, ellipse: ellipses.has(element) };
+}
+
 function holding(rect: IndexedBox, end: RouteEnd): boolean {
   if (end.kind === 'point') {
-    const { x, y } = end.point;
-    return rect.minX < x && x < rect.maxX && rect.minY < y && y < rect.maxY;
+    return boxesShareArea(rect, extentOf(end));
   }
-  const { position, size } = end.box;
-  return (
-    rect.id !== end.element &&
-    rect.minX <= position.x &&
-    position.x + size.width <= rect.maxX &&
-    rect.minY <= position.y &&
-    position.y + size.height <= rect.maxY
+  return rect.id !== end.element && boxHolds(rect, nodeBox(end.box));
+}
+
+/**
+ * The actors, processes, stores and notes among `nodes` that `edge` runs
+ * through and {@link routeFlows} would take it round where it can. Those are
+ * neither its own ends nor a box that holds the whole of one, such as a note
+ * behind the drawing.
+ */
+export function boxesInTheWay(
+  edge: CanvasEdgeGeometry,
+  nodes: readonly CanvasNode[],
+): ElementId[] {
+  const boxed = nodes.filter((node) => boxedKinds.has(node.kind));
+  const boxes = nodeBoxesOf(boxed);
+  const ends = flowEnds.map((end) =>
+    routeEndOf(edge, end, boxes, new Set<ElementId>()),
   );
+  const points = edgePoints(edge);
+  return boxed.flatMap(({ id, ...node }) => {
+    const rect = { id, ...nodeBox(node) };
+    return lineEntersBox(points, rect) &&
+      !ends.some(
+        (end) =>
+          (end.kind === 'box' && end.element === id) || holding(rect, end),
+      )
+      ? [id]
+      : [];
+  });
 }
 
 function extentOf(end: RouteEnd): Box {
@@ -386,13 +410,7 @@ function extentOf(end: RouteEnd): Box {
     const { x, y } = end.point;
     return { minX: x, minY: y, maxX: x, maxY: y };
   }
-  const { position, size } = end.box;
-  return {
-    minX: position.x,
-    minY: position.y,
-    maxX: position.x + size.width,
-    maxY: position.y + size.height,
-  };
+  return nodeBox(end.box);
 }
 
 function headingOf(
@@ -730,12 +748,7 @@ function walledOff(end: BoxEnd, side: Side, rects: BoxIndex): boolean {
   return nearby(rects, { minX: x, minY: y, maxX: x, maxY: y }).some(
     (rect) =>
       rect.id !== end.element &&
-      !(
-        rect.minX < own.maxX &&
-        own.minX < rect.maxX &&
-        rect.minY < own.maxY &&
-        own.minY < rect.maxY
-      ) &&
+      !boxesShareArea(rect, own) &&
       rect.minX < x &&
       x < rect.maxX &&
       rect.minY < y &&
@@ -1866,13 +1879,7 @@ function holderOf(grid: Grid, end: RouteEnd): Holder {
       clear: undefined,
     };
   }
-  const rect = {
-    id: end.element,
-    minX: end.box.position.x,
-    minY: end.box.position.y,
-    maxX: end.box.position.x + end.box.size.width,
-    maxY: end.box.position.y + end.box.size.height,
-  };
+  const rect = { id: end.element, ...nodeBox(end.box) };
   return {
     ...rect,
     strict: false,

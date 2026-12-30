@@ -1,9 +1,12 @@
 import {
   boxesOverlap,
+  boxesShareArea,
+  boxHolds,
   boxMeetsEllipse,
   boxOfPoints,
   boxSegmentGap,
   cornersOfBox,
+  lineEntersBox,
   segmentMeetsBox,
   segmentsOfBox,
   segmentsOfPolyline,
@@ -242,5 +245,38 @@ describe('boxSegmentGap', () => {
         to: { x: 300, y: 140 },
       }),
     ).toBe(50);
+  });
+});
+
+const shifted = (by: number) => ({
+  minX: by,
+  minY: by,
+  maxX: 10 + by,
+  maxY: 10 + by,
+});
+
+const line = (y: number, end = y) => [
+  { x: -5, y },
+  { x: 15, y: end },
+];
+
+describe('one box against another, or against a line', () => {
+  const box = { minX: 0, minY: 0, maxX: 10, maxY: 10 };
+
+  it('counts area shared, but not an edge or a corner', () => {
+    expect(boxesShareArea(box, shifted(9))).toBe(true);
+    expect(boxesShareArea(box, shifted(10))).toBe(false);
+  });
+
+  it('counts a box held by another only where it lies wholly within it', () => {
+    expect(boxHolds(box, { ...box, minX: 2, minY: 2 })).toBe(true);
+    expect(boxHolds(box, shifted(1))).toBe(false);
+  });
+
+  it('counts a line through a box, slanted or straight, but not one along its edge', () => {
+    expect(lineEntersBox(line(5), box)).toBe(true);
+    expect(lineEntersBox(line(-5, 8), box)).toBe(true);
+    expect(lineEntersBox(line(-15, 2), box)).toBe(false);
+    expect(lineEntersBox(line(0), box)).toBe(false);
   });
 });
