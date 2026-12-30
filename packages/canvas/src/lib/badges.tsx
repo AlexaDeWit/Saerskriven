@@ -128,7 +128,7 @@ export function badgeStepsOut(node: CanvasNode): boolean {
  * {@link badgeStepsOut} moves out along the top-right corner's diagonal by
  * its reach, ring included, the gap between its stacked marks and the
  * thickness of the frame of resize targets for the view's pointer, so all of
- * it lies clear of the corner's target just outside that corner and takes a
+ * it lies clear of the element and of the corner's target, and it takes a
  * press at its centre. Like the frame, the step keeps its length on screen
  * when the view is zoomed out, so the badge stands as far from the target
  * there as at full zoom. A view left out is full zoom on a fine pointer. The
@@ -162,12 +162,19 @@ export function selectedBadgeAnchorAt(
   return shiftedBy(corner, { x: step, y: -step });
 }
 
-/**
- * The way a badge's marks stack from the point it hangs on. An element's run
- * `left` along its top edge, clear of a flow that ends on its right side. A
- * flow's run `down`, beside its name.
- */
+/** The way a badge's marks stack from the point it hangs on. */
 export type BadgeStack = 'left' | 'down';
+
+/**
+ * The way a node's marks stack: `left` along its top edge, clear of a flow
+ * that ends on its right side, or `down` for a trust boundary and a text
+ * note, which no flow ends on and whose words run along the top.
+ */
+export function badgeStackOf({ kind }: Pick<CanvasNode, 'kind'>): BadgeStack {
+  return kind === 'actor' || kind === 'process' || kind === 'store'
+    ? 'left'
+    : 'down';
+}
 
 /** How far a badge reaches from the point it hangs on. */
 export type BadgeExtent = {

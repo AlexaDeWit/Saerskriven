@@ -1,6 +1,6 @@
 import type { Point } from '@saerskriven/model';
 import { awayEndLabels } from './away-ends.js';
-import { badgeAnchor, badgeBox, type ThreatBadge } from './badges.js';
+import { badgeAnchor, badgeBox, badgeStackOf } from './badges.js';
 import { edgePoints } from './flow-anchors.js';
 import { boxOfPoints, cornersOfBox, shiftedBy } from './geometry.js';
 import { nodeBox } from './handles.js';
@@ -60,7 +60,15 @@ function drawnNodePoints(node: CanvasNode, badgeAt: Point): Point[] {
     ...cornersOfBox(nodeBox(node)),
     ...placedTextCorners(node),
     ...outlinePoints(node),
-    ...badgePoints(shiftedBy(badgeAt, node.position), node.badge),
+    ...(node.badge === undefined
+      ? []
+      : cornersOfBox(
+          badgeBox(
+            shiftedBy(badgeAt, node.position),
+            node.badge,
+            badgeStackOf(node),
+          ),
+        )),
   ];
 }
 
@@ -85,8 +93,4 @@ function drawnEdgePoints(edge: CanvasEdge): Point[] {
       : cornersOfBox(edge.label.backing)),
     ...awayEndLabels(edge).flatMap(({ frame }) => cornersOfBox(frame)),
   ];
-}
-
-function badgePoints(at: Point, badge: ThreatBadge | undefined): Point[] {
-  return badge === undefined ? [] : cornersOfBox(badgeBox(at, badge, 'left'));
 }

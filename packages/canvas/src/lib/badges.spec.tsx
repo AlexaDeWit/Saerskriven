@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   badgeAnchor,
   badgeBox,
+  badgeStackOf,
   badgeExtent,
   badgesByElement,
   badgeStepsOut,
@@ -320,6 +321,12 @@ describe('badgeExtent', () => {
 });
 
 describe("an element's badge", () => {
+  it('runs along the top edge of what a flow can end on, and down beside words along the top', () => {
+    expect(badgeStackOf(nodeNamed('el-api'))).toBe('left');
+    expect(badgeStackOf(nodeNamed('el-zone'))).toBe('down');
+    expect(badgeStackOf({ kind: 'text' })).toBe('down');
+  });
+
   it('leaves the arrowhead of a flow that ends in the middle of any side clear', () => {
     const size = { width: 160, height: 80 };
     const badge = badgeBox(
@@ -375,8 +382,11 @@ describe('selectedBadgeAnchor', () => {
         const view = { zoom: 1, coarse };
         const at = selectedBadgeAnchor(node, view);
         const ring = strokeWidths.badgeRing / 2;
-        const drawn = badgeBox(at, node.badge, 'left');
-        const clearance = -drawn.maxY - ring - frameReachAt(1, coarse);
+        const drawn = badgeBox(at, node.badge, badgeStackOf(node));
+        const clearance =
+          Math.max(-drawn.maxY, drawn.minX - node.size.width) -
+          ring -
+          frameReachAt(1, coarse);
 
         expect(badgeStepsOut(node)).toBe(true);
         expect(at.x - node.size.width).toBe(-at.y);
@@ -538,7 +548,7 @@ describe('ThreatBadgeGlyph', () => {
     expect(markup).toContain(`>${specMarks.severity.high}</text>`);
   });
 
-  it('stacks the undecided count under the primary badge', () => {
+  it('carries the undecided count in a second badge', () => {
     const markup = renderToStaticMarkup(
       <ThreatBadgeGlyph
         marks={specMarks}

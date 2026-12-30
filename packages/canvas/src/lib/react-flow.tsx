@@ -23,6 +23,7 @@ import {
 } from 'react';
 import {
   badgeAnchor,
+  badgeStackOf,
   badgeStepsOut,
   selectedBadgeAnchorAt,
   ThreatBadgeGlyph,
@@ -593,7 +594,7 @@ function BadgeLayer({
           <ThreatBadgeGlyph
             badge={node.badge}
             at={badgeAnchor(node.size)}
-            stack="left"
+            stack={badgeStackOf(node)}
             marks={marks}
           />
         )}
@@ -617,7 +618,7 @@ function SteppedOutBadge({
     <ThreatBadgeGlyph
       badge={badge}
       at={selectedBadgeAnchorAt(node, scale, coarse)}
-      stack="left"
+      stack={badgeStackOf(node)}
       marks={marks}
     />
   );

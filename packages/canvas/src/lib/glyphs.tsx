@@ -1,7 +1,12 @@
 import { accentParts, type Accent, type Size } from '@saerskriven/model';
 import type { CSSProperties, ReactElement, SVGProps } from 'react';
 import { awayEndLabels } from './away-ends.js';
-import { badgeAnchor, ThreatBadgeGlyph, type BadgeMarks } from './badges.js';
+import {
+  badgeAnchor,
+  badgeStackOf,
+  ThreatBadgeGlyph,
+  type BadgeMarks,
+} from './badges.js';
 import { edgePoints } from './flow-anchors.js';
 import type { Box } from './geometry.js';
 import { WrappedText } from './labels.js';
@@ -95,7 +100,7 @@ export function ElementGlyph({
         <ThreatBadgeGlyph
           badge={node.badge}
           at={badgeAnchor(node.size)}
-          stack="left"
+          stack={badgeStackOf(node)}
           marks={marks}
         />
       )}

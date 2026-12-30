@@ -282,6 +282,10 @@ const editing = () => {
 
 describe('an edit at the edge of what a file holds', () => {
   const edge = geometryLimits.bound;
+  const appliedOrPastLimits = new RegExp(
+    `^applied$|past ${String(edge)} units`,
+    'u',
+  );
   const element = 'element-db';
   const diagram = 'diagram-main';
   const sides = [
@@ -308,8 +312,10 @@ describe('an edit at the edge of what a file holds', () => {
     (_side, position) => {
       const { edit, readsBack } = editing();
 
-      edit({ op: 'move_element', element, diagram, position });
-      edit({
+      expect(edit({ op: 'move_element', element, diagram, position })).toBe(
+        'applied',
+      );
+      const added = edit({
         op: 'add_element',
         diagram,
         element: {
@@ -319,8 +325,11 @@ describe('an edit at the edge of what a file holds', () => {
           placement: { beside: element },
         },
       });
+      expect(added).toMatch(appliedOrPastLimits);
       expect(readsBack()).toBe(true);
-      edit({ op: 'lay_out_diagram', diagram, pinned: [element] });
+      expect(
+        edit({ op: 'lay_out_diagram', diagram, pinned: [element] }),
+      ).toMatch(appliedOrPastLimits);
       expect(readsBack()).toBe(true);
     },
   );

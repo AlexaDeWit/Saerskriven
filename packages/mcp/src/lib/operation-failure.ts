@@ -70,7 +70,7 @@ export function describeEditRefusal(
     return `No layout draws ${failure.elements.map((id) => quotedForTerminal(id)).join(', ')} inside boundary ${quotedForTerminal(failure.boundary)}: something is kept in place or leaves no room. Look for a \`pinned\` element, an \`elements\` list that leaves out a boundary around this one, boundaries whose edges overlap, a curve boundary or a loose flow end in the way, a boundary named inside one it holds, or an element named for two boundaries when neither holds the other.`;
   }
   if (EditFailure.$is('PastLimits')(failure)) {
-    return `The change leaves element ${quotedForTerminal(failure.element)} on diagram ${quotedForTerminal(failure.diagram)} past ${String(geometryLimits.bound)} units from the origin, where a file does not open again. Place it nearer the middle.`;
+    return `The change leaves element ${quotedForTerminal(failure.element)} on diagram ${quotedForTerminal(failure.diagram)} past ${String(geometryLimits.bound)} units from the origin, where a file does not open again. Place it nearer the middle, with a \`position\` of its own if it had none.`;
   }
   if (EditFailure.$is('RefusedChange')(failure)) {
     return `The change does not apply: ${failure.reason.replace(/\.$/u, '')}.`;
