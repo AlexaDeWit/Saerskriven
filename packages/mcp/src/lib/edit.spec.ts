@@ -265,6 +265,21 @@ const heldModel = (attempted: ReturnType<typeof attempt>, file = modelFile) =>
   Result.getOrUndefined(readAnyFormat(attempted.bytes(file).toString('utf8')))
     ?.model;
 
+const editing = () => {
+  const attempted = attempt();
+  return {
+    edit: (edit: EditInput): string =>
+      Result.match(
+        attempted.edit(modelFile, revisionIn(attempted, modelFile), [edit]),
+        {
+          onFailure: (lines) => lines.join(' '),
+          onSuccess: () => 'applied',
+        },
+      ),
+    readsBack: () => heldModel(attempted) !== undefined,
+  };
+};
+
 describe('an edit at the edge of what a file holds', () => {
   const edge = geometryLimits.bound;
   const element = 'element-db';
@@ -276,37 +291,22 @@ describe('an edit at the edge of what a file holds', () => {
     ['bottom', { x: 0, y: edge }, { x: 0, y: 1 }],
   ] as const;
 
-  const editing = () => {
-    const attempted = attempt();
-    return (edit: EditInput): string => {
-      const outcome = attempted.edit(
-        modelFile,
-        revisionIn(attempted, modelFile),
-        [edit],
-      );
-      expect(modelIn(attempted).elements).not.toEqual([]);
-      return Result.match(outcome, {
-        onFailure: (lines) => lines.join(' '),
-        onSuccess: () => 'applied',
-      });
-    };
-  };
-
   it.each(sides)(
     'keeps an element on the %s one, and refuses to move it past, naming it',
     (_side, position, offset) => {
-      const edit = editing();
+      const { edit, readsBack } = editing();
       const move = { op: 'move_element', element, diagram } as const;
 
       expect(edit({ ...move, position })).toBe('applied');
       expect(edit({ ...move, offset })).toContain(element);
+      expect(readsBack()).toBe(true);
     },
   );
 
   it.each(sides)(
     'writes only what reads back for a new element beside one on the %s one, and for a layout around it',
     (_side, position) => {
-      const edit = editing();
+      const { edit, readsBack } = editing();
 
       edit({ op: 'move_element', element, diagram, position });
       edit({
@@ -319,7 +319,9 @@ describe('an edit at the edge of what a file holds', () => {
           placement: { beside: element },
         },
       });
+      expect(readsBack()).toBe(true);
       edit({ op: 'lay_out_diagram', diagram, pinned: [element] });
+      expect(readsBack()).toBe(true);
     },
   );
 });
