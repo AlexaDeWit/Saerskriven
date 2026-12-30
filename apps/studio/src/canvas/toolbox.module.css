@@ -55,11 +55,6 @@
   outline-offset: calc(-1 * var(--saer-focus-ring-offset));
 }
 
-.flowTrigger:focus-visible {
-  outline: var(--saer-focus-ring);
-  outline-offset: var(--saer-focus-ring-offset);
-}
-
 .control[aria-pressed='true']:focus-visible {
   outline-color: var(--saer-colour-accent-text);
 }

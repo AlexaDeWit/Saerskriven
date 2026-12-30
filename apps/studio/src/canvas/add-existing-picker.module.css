@@ -18,6 +18,7 @@
 
 .none {
   margin: 0;
+  color: var(--saer-colour-text-muted);
 }
 
 .filtered {

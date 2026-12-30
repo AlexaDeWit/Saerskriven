@@ -50,7 +50,7 @@
   max-inline-size: 11rem;
   block-size: 2rem;
   padding-inline: var(--saer-space-1);
-  border: 1px solid transparent;
+  border: 1px solid var(--saer-quiet-border);
   border-radius: var(--saer-radius);
   background: none;
   color: var(--saer-colour-text);

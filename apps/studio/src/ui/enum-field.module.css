@@ -29,7 +29,7 @@
 .quiet {
   gap: var(--saer-space-1);
   padding: var(--saer-space-1);
-  border-color: transparent;
+  border-color: var(--saer-quiet-border);
   background: none;
 }
 

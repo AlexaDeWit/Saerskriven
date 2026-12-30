@@ -97,10 +97,8 @@
   position: absolute;
   top: var(--saer-space-1);
   right: var(--saer-space-1);
-  width: var(--saer-space-2);
-  height: var(--saer-space-2);
+  border: calc(var(--saer-space-2) / 2) solid var(--saer-colour-accent);
   border-radius: 50%;
-  background: var(--saer-colour-accent);
 }
 
 /* The border box has to fit the height and the width Radix reports as
@@ -185,9 +183,8 @@
 }
 
 .rule {
-  height: 1px;
   margin: var(--saer-space-1) 0;
-  background: var(--saer-colour-border);
+  border-block-start: 1px solid var(--saer-colour-border);
 }
 
 .about {

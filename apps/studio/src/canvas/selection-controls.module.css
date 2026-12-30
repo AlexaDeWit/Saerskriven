@@ -79,7 +79,7 @@
   padding: var(--saer-space-1) var(--saer-space-3);
 }
 .actions button[type='button'] {
-  border-color: transparent;
+  border-color: var(--saer-quiet-border);
   background: none;
 }
 .actions button[type='button']:hover {

@@ -22,7 +22,7 @@ export function FilterField({
   const { t } = useTranslator();
   const inputId = useId();
   return (
-    <div className={styles.filter}>
+    <div>
       <div className={styles.field}>
         <label className={styles.name} htmlFor={inputId}>
           {t('fields.filter')}

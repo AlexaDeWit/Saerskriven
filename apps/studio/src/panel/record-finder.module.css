@@ -6,6 +6,7 @@
 
 .label {
   color: var(--saer-colour-text-muted);
+  font-weight: 600;
 }
 
 .input {

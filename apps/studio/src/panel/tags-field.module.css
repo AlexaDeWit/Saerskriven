@@ -32,7 +32,7 @@
   min-inline-size: 2rem;
   min-block-size: 2rem;
   padding: var(--saer-space-1);
-  border: 1px solid transparent;
+  border: 1px solid var(--saer-quiet-border);
   border-radius: var(--saer-radius);
   background: none;
   color: var(--saer-colour-text-muted);
