@@ -1003,24 +1003,30 @@ function compareAcross(
 type Grid = {
   readonly xs: Float64Array;
   readonly ys: Float64Array;
-  readonly across: Float64Array;
-  readonly down: Float64Array;
-  readonly acrossLength: Float64Array;
-  readonly downLength: Float64Array;
-  readonly acrossBoxes: Uint32Array;
-  readonly downBoxes: Uint32Array;
-  readonly acrossClear: Uint32Array;
-  readonly downClear: Uint32Array;
-  readonly boxHull: Hull | undefined;
-  readonly clearHull: Hull | undefined;
-  readonly acrossOpen: Uint8Array;
-  readonly downOpen: Uint8Array;
+  readonly across: Lanes;
+  readonly down: Lanes;
   readonly junction: Uint8Array;
-  readonly acrossUse: Int32Array;
-  readonly downUse: Int32Array;
-  readonly nodeAcross: Int32Array;
-  readonly nodeDown: Int32Array;
   readonly scratch: Scratch;
+};
+
+/**
+ * The stretches of the grid that run one way: a lane for each line of the
+ * other axis, and in it a step from each line of its own to the next. What it
+ * holds of a stretch is at `lane * steps + step`, `node` alone being kept by
+ * grid point: how many stretches in use end there.
+ */
+type Lanes = {
+  readonly lanes: number;
+  readonly steps: number;
+  readonly lengths: Float64Array;
+  readonly weight: Float64Array;
+  readonly boxes: Uint32Array;
+  readonly clear: Uint32Array;
+  readonly boxHull: Float64Array | undefined;
+  readonly clearHull: Float64Array | undefined;
+  readonly open: Uint8Array;
+  readonly use: Int32Array;
+  readonly node: Int32Array;
 };
 
 type Scratch = {
@@ -1056,29 +1062,13 @@ function gridOf(scene: Scene, anchors: readonly Anchor[], work: Work): Grid {
   const width = xs.length;
   const height = ys.length;
   work.points = Math.max(work.points, width * height);
-  const acrossCount = Math.max(width - 1, 0) * height;
-  const downCount = width * Math.max(height - 1, 0);
   const anyHeld = scene.jobs.some((job) => job.held.length > 0);
   const grid: Grid = {
     xs,
     ys,
-    across: new Float64Array(acrossCount).fill(1),
-    down: new Float64Array(downCount).fill(1),
-    acrossLength: xs.slice(1).map((x, index) => x - xs[index]),
-    downLength: ys.slice(1).map((y, index) => y - ys[index]),
-    acrossBoxes: new Uint32Array(acrossCount),
-    downBoxes: new Uint32Array(downCount),
-    acrossClear: new Uint32Array(acrossCount),
-    downClear: new Uint32Array(downCount),
-    boxHull: anyHeld ? hullOf(acrossCount, downCount) : undefined,
-    clearHull: anyHeld ? hullOf(acrossCount, downCount) : undefined,
-    acrossOpen: new Uint8Array(acrossCount),
-    downOpen: new Uint8Array(downCount),
+    across: lanesOf(xs, height, anyHeld),
+    down: lanesOf(ys, width, anyHeld),
     junction: new Uint8Array(width * height),
-    acrossUse: new Int32Array(acrossCount),
-    downUse: new Int32Array(downCount),
-    nodeAcross: new Int32Array(width * height),
-    nodeDown: new Int32Array(width * height),
     scratch: {
       cost: new Float64Array(width * height * 4),
       parent: new Int32Array(width * height * 4),
@@ -1096,29 +1086,45 @@ function gridOf(scene: Scene, anchors: readonly Anchor[], work: Work): Grid {
   opened(grid, ySeeds, rects, false);
   for (let row = 0; row < height; row += 1) {
     for (let column = 0; column < width; column += 1) {
-      const across =
-        (column > 0 && grid.acrossOpen[row * (width - 1) + column - 1] > 0) ||
-        (column + 1 < width && grid.acrossOpen[row * (width - 1) + column] > 0);
-      const down =
-        (row > 0 && grid.downOpen[column * (height - 1) + row - 1] > 0) ||
-        (row + 1 < height && grid.downOpen[column * (height - 1) + row] > 0);
-      grid.junction[row * width + column] = across && down ? 1 : 0;
+      grid.junction[row * width + column] =
+        opensAt(grid.across, row, column) && opensAt(grid.down, column, row)
+          ? 1
+          : 0;
     }
   }
   for (const anchor of anchors) {
     grid.junction[nodeAt(grid, anchor.port)] = 1;
   }
   coverage(grid, rects);
-  grid.across.forEach((_, edge) => {
-    grid.across[edge] = weightOf(
-      grid.acrossBoxes[edge],
-      grid.acrossClear[edge],
-    );
-  });
-  grid.down.forEach((_, edge) => {
-    grid.down[edge] = weightOf(grid.downBoxes[edge], grid.downClear[edge]);
-  });
+  for (const { weight, boxes, clear } of [grid.across, grid.down]) {
+    weight.forEach((_, edge) => {
+      weight[edge] = weightOf(boxes[edge], clear[edge]);
+    });
+  }
   return grid;
+}
+
+function lanesOf(along: Float64Array, lanes: number, held: boolean): Lanes {
+  const steps = Math.max(along.length - 1, 0);
+  const count = steps * lanes;
+  return {
+    lanes,
+    steps,
+    lengths: along.slice(1).map((at, index) => at - along[index]),
+    weight: new Float64Array(count).fill(1),
+    boxes: new Uint32Array(count),
+    clear: new Uint32Array(count),
+    boxHull: held ? unbounded(count) : undefined,
+    clearHull: held ? unbounded(count) : undefined,
+    open: new Uint8Array(count),
+    use: new Int32Array(count),
+    node: new Int32Array(along.length * lanes),
+  };
+}
+
+function opensAt({ open, steps }: Lanes, lane: number, place: number): boolean {
+  const at = lane * steps + place;
+  return (place > 0 && open[at - 1] > 0) || (place < steps && open[at] > 0);
 }
 
 function seedWithinLimits(seed: Seed): Seed {
@@ -1128,12 +1134,6 @@ function seedWithinLimits(seed: Seed): Seed {
   return at === seed.at && from === seed.from && to === seed.to
     ? seed
     : { at, from, to };
-}
-
-type Hull = { readonly across: Float64Array; readonly down: Float64Array };
-
-function hullOf(acrossCount: number, downCount: number): Hull {
-  return { across: unbounded(acrossCount), down: unbounded(downCount) };
 }
 
 function unbounded(count: number): Float64Array {
@@ -1343,18 +1343,13 @@ function openSpan(
   from: number,
   to: number,
 ): void {
-  const width = grid.xs.length;
-  const height = grid.ys.length;
+  const { open, steps } = vertical ? grid.down : grid.across;
   for (
     let step = firstAbove(along, from - coordinateTolerance);
     step + 1 < along.length && along[step + 1] <= to + coordinateTolerance;
     step += 1
   ) {
-    if (vertical) {
-      grid.downOpen[line * (height - 1) + step] = 1;
-    } else {
-      grid.acrossOpen[line * (width - 1) + step] = 1;
-    }
+    open[line * steps + step] = 1;
   }
 }
 
@@ -1543,31 +1538,7 @@ function grown(rect: IndexedBox, by: number): IndexedBox {
   };
 }
 
-type Span = {
-  readonly rowFrom: number;
-  readonly rowTo: number;
-  readonly columnFrom: number;
-  readonly columnTo: number;
-  readonly downColumnFrom: number;
-  readonly downColumnTo: number;
-  readonly downRowFrom: number;
-  readonly downRowTo: number;
-};
-
-function spanOf(grid: Grid, rect: IndexedBox): Span {
-  const { xs, ys } = grid;
-  return {
-    rowFrom: firstAbove(ys, rect.minY),
-    rowTo: firstFrom(ys, rect.maxY),
-    columnFrom: Math.max(firstAbove(xs, rect.minX) - 1, 0),
-    columnTo: Math.min(firstFrom(xs, rect.maxX), xs.length - 1),
-    downColumnFrom: firstAbove(xs, rect.minX),
-    downColumnTo: firstFrom(xs, rect.maxX),
-    downRowFrom: Math.max(firstAbove(ys, rect.minY) - 1, 0),
-    downRowTo: Math.min(firstFrom(ys, rect.maxY), ys.length - 1),
-  };
-}
-
+/** The lanes and the steps of them that a box covers, each up to but not at its last. */
 type Stretch = {
   readonly laneFrom: number;
   readonly laneTo: number;
@@ -1575,36 +1546,45 @@ type Stretch = {
   readonly stepTo: number;
 };
 
+type Span = { readonly across: Stretch; readonly down: Stretch };
+
+function spanOf({ xs, ys }: Grid, rect: IndexedBox): Span {
+  return {
+    across: stretchOf(xs, rect.minX, rect.maxX, ys, rect.minY, rect.maxY),
+    down: stretchOf(ys, rect.minY, rect.maxY, xs, rect.minX, rect.maxX),
+  };
+}
+
+function stretchOf(
+  along: Float64Array,
+  low: number,
+  high: number,
+  lines: Float64Array,
+  lowLine: number,
+  highLine: number,
+): Stretch {
+  return {
+    laneFrom: firstAbove(lines, lowLine),
+    laneTo: firstFrom(lines, highLine),
+    stepFrom: Math.max(firstAbove(along, low) - 1, 0),
+    stepTo: Math.min(firstFrom(along, high), along.length - 1),
+  };
+}
+
 function coverage(grid: Grid, rects: readonly IndexedBox[]): void {
-  const width = grid.xs.length;
-  const height = grid.ys.length;
-  for (const box of [true, false]) {
-    const spans = rects.map((rect) =>
-      spanOf(grid, box ? rect : grown(rect, routeClearance)),
-    );
-    const across = spans.map((span) => ({
-      laneFrom: span.rowFrom,
-      laneTo: span.rowTo,
-      stepFrom: span.columnFrom,
-      stepTo: span.columnTo,
-    }));
-    const down = spans.map((span) => ({
-      laneFrom: span.downColumnFrom,
-      laneTo: span.downColumnTo,
-      stepFrom: span.downRowFrom,
-      stepTo: span.downRowTo,
-    }));
-    summed(
-      box ? grid.acrossBoxes : grid.acrossClear,
-      across,
-      height,
-      width - 1,
-    );
-    summed(box ? grid.downBoxes : grid.downClear, down, width, height - 1);
-    const hull = box ? grid.boxHull : grid.clearHull;
-    if (hull !== undefined) {
-      hulled(hull.across, across, rects, height, width - 1);
-      hulled(hull.down, down, rects, width, height - 1);
+  const boxes = rects.map((rect) => spanOf(grid, rect));
+  const clear = rects.map((rect) => spanOf(grid, grown(rect, routeClearance)));
+  for (const way of ['across', 'down'] as const) {
+    const lanes = grid[way];
+    for (const [counts, hull, spans] of [
+      [lanes.boxes, lanes.boxHull, boxes],
+      [lanes.clear, lanes.clearHull, clear],
+    ] as const) {
+      const stretches = spans.map((span) => span[way]);
+      summed(counts, stretches, lanes.lanes, lanes.steps);
+      if (hull !== undefined) {
+        hulled(hull, stretches, rects, lanes.lanes, lanes.steps);
+      }
     }
   }
 }
@@ -1696,21 +1676,13 @@ function unpainted(next: Int32Array, base: number, step: number): number {
   return at;
 }
 
-function inSpan(
-  span: Span,
-  across: boolean,
-  lane: number,
-  step: number,
-): boolean {
-  return across
-    ? lane >= span.rowFrom &&
-        lane < span.rowTo &&
-        step >= span.columnFrom &&
-        step < span.columnTo
-    : lane >= span.downColumnFrom &&
-        lane < span.downColumnTo &&
-        step >= span.downRowFrom &&
-        step < span.downRowTo;
+function covers(stretch: Stretch, lane: number, step: number): boolean {
+  return (
+    lane >= stretch.laneFrom &&
+    lane < stretch.laneTo &&
+    step >= stretch.stepFrom &&
+    step < stretch.stepTo
+  );
 }
 
 function firstFrom(values: Float64Array, value: number): number {
@@ -1914,7 +1886,7 @@ function heldAt(
   edge: number,
   holders: readonly Holder[],
   box: boolean,
-  across: boolean,
+  way: 'across' | 'down',
   lane: number,
   step: number,
 ): boolean {
@@ -1925,7 +1897,7 @@ function heldAt(
   const maxY = bounds[at + 3];
   for (const holder of holders) {
     const own = box ? holder.box : holder.clear;
-    if (own !== undefined && inSpan(own, across, lane, step)) {
+    if (own !== undefined && covers(own[way], lane, step)) {
       continue;
     }
     const inside = holder.strict
@@ -2084,14 +2056,10 @@ function searched(
       const lineLength = across ? width : height;
       let place = across ? node % width : Math.floor(node / width);
       const lane = across ? Math.floor(node / width) : node % width;
-      const edges = across ? grid.across : grid.down;
-      const boxes = across ? grid.acrossBoxes : grid.downBoxes;
-      const boxHull = across ? grid.boxHull?.across : grid.boxHull?.down;
-      const clearHull = across ? grid.clearHull?.across : grid.clearHull?.down;
-      const uses = across ? grid.acrossUse : grid.downUse;
-      const opens = across ? grid.acrossOpen : grid.downOpen;
-      const lengths = across ? grid.acrossLength : grid.downLength;
-      const crossings = across ? grid.nodeDown : grid.nodeAcross;
+      const way = across ? 'across' : 'down';
+      const lanes = across ? grid.across : grid.down;
+      const { weight: weights, use, open, lengths } = lanes;
+      const crossings = across ? grid.down.node : grid.across.node;
       const laneStart = lane * (lineLength - 1);
       let current = node;
       let at = -1;
@@ -2102,29 +2070,30 @@ function searched(
           break;
         }
         const edge = laneStart + (forward ? place : nextPlace);
-        if (sparse && opens[edge] === 0) {
+        if (sparse && open[edge] === 0) {
           break;
         }
         const next = current + stride;
-        let weight = edges[edge];
+        let weight = weights[edge];
         if (
           holders.length > 0 &&
           weight > 1 &&
-          boxHull !== undefined &&
-          clearHull !== undefined
+          lanes.boxHull !== undefined &&
+          lanes.clearHull !== undefined
         ) {
+          const { boxes, boxHull, clearHull } = lanes;
           const step = forward ? place : nextPlace;
           weight = weightOf(
             boxes[edge] > 0 &&
-              !heldAt(boxHull, edge, holders, true, across, lane, step)
+              !heldAt(boxHull, edge, holders, true, way, lane, step)
               ? 1
               : 0,
-            heldAt(clearHull, edge, holders, false, across, lane, step) ? 0 : 1,
+            heldAt(clearHull, edge, holders, false, way, lane, step) ? 0 : 1,
           );
         }
         walked +=
           lengths[forward ? place : nextPlace] *
-            (weight + sharingFactor * uses[edge]) +
+            (weight + sharingFactor * use[edge]) +
           (crossings[next] > 0 ? crossingCost : 0);
         if (guide !== undefined && allowed[next] !== search) {
           break;
@@ -2218,22 +2187,16 @@ function turnsLeft(
 
 function commit(grid: Grid, nodes: readonly number[]): void {
   const width = grid.xs.length;
-  const height = grid.ys.length;
   nodes.slice(1).forEach((node, index) => {
     const previous = nodes[index];
-    const column = previous % width;
-    const row = Math.floor(previous / width);
-    const nextColumn = node % width;
-    const nextRow = Math.floor(node / width);
-    if (row === nextRow) {
-      grid.acrossUse[row * (width - 1) + Math.min(column, nextColumn)] += 1;
-      grid.nodeAcross[previous] += 1;
-      grid.nodeAcross[node] += 1;
-    } else {
-      grid.downUse[column * (height - 1) + Math.min(row, nextRow)] += 1;
-      grid.nodeDown[previous] += 1;
-      grid.nodeDown[node] += 1;
-    }
+    const low = Math.min(previous, node);
+    const column = low % width;
+    const row = Math.floor(low / width);
+    const across = row === Math.floor(Math.max(previous, node) / width);
+    const { use, steps, node: ends } = across ? grid.across : grid.down;
+    use[across ? row * steps + column : column * steps + row] += 1;
+    ends[previous] += 1;
+    ends[node] += 1;
   });
 }
 
