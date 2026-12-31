@@ -395,6 +395,25 @@ describe('a pinned flow with no bends whose ends are nearly in line', () => {
     expect(slope(edge)).toBeGreaterThanOrEqual(9);
   });
 
+  it('stays straight while a box is dragged within ten units, and lets go past them', () => {
+    const settled = offBy(0, facingFlow('el-a', 'el-one', 'el-two'));
+    const draggedTo = (y: number): CanvasEdge =>
+      edgeOf(
+        layoutDuringMove(
+          settled,
+          new Map([[elementId('el-two'), { position: { x: 300, y }, size }]]),
+          new Set(),
+          { x: 0, y: 0 },
+        ),
+        'el-a',
+      );
+    expect(slope(draggedTo(9))).toBeCloseTo(0);
+    expect(draggedTo(12)).toMatchObject({
+      source: { x: 120, y: 40 },
+      target: { x: 300, y: 52 },
+    });
+  });
+
   it('keeps them where the ends beside them leave no room', () => {
     const crowd = Array.from(
       { length: 3 },

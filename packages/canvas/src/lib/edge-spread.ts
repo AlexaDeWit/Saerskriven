@@ -7,7 +7,12 @@ import {
   type SideSpread,
   type SpreadEnd,
 } from './flow-spread.js';
-import { centreOf, type HandleSide, type NodeBox } from './handles.js';
+import {
+  centreOf,
+  oppositeSide,
+  type HandleSide,
+  type NodeBox,
+} from './handles.js';
 import type { CanvasEdgeGeometry } from './layout.js';
 
 /**
@@ -76,19 +81,13 @@ type IndexedEnd = SpreadEnd & { readonly index: number };
 
 const largestRound = 16;
 
-const facing: Record<HandleSide, HandleSide> = {
-  left: 'right',
-  right: 'left',
-  top: 'bottom',
-  bottom: 'top',
-};
-
 /**
  * `spreads` with one end of each bendless flow that is all but straight moved
  * along its side, level with the other. The end that moves is the one on the
  * element whose id sorts last, so that a flow and its reply move alike, or the
  * other where that one has no room: it stays {@link flowEndSpacing} from the
- * corners of its side and the other ends there.
+ * corners of its side and the other ends there. Boxes the flow may then run
+ * through are not looked at, which {@link routeFlows} does for its routes.
  */
 function linedUp(
   edges: readonly CanvasEdgeGeometry[],
@@ -157,7 +156,7 @@ function nearlyStraight(
       edge.waypoints.length > 0 ||
       edge.sourcePin === undefined ||
       edge.targetPin === undefined ||
-      facing[source.side] !== target.side
+      oppositeSide[source.side] !== target.side
     ) {
       return;
     }

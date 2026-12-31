@@ -430,9 +430,9 @@ flows whose drawn routes cross, touch or run along each other anywhere but at a
 point where both end and the stretch they run together from it before they part
 (`flowCrossings`), and a flow's label over another flow's label or over the box
 of an actor, process, store or note that is not one of the flow's ends
-(`labelOverlaps`). A note with another of these boxes drawn wholly on it is
-taken as a backdrop: neither that overlap nor a flow or a label over the note is
-a problem, while a box the note covers only in part still is. Boxes that only
+(`labelOverlaps`). A note with a smaller one of these boxes drawn wholly on it
+is taken as a backdrop: neither that overlap nor a flow or a label over the note
+is a problem, while a box the note covers only in part still is. Boxes that only
 touch, and a route that runs along an edge, are no problem, and a curve boundary
 has no inside to check. Each element is checked by its bounding box, so a
 process, which the studio draws as an ellipse, can be reported where a flow or

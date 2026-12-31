@@ -31,7 +31,13 @@ import {
   turningPoints,
   type Box,
 } from './geometry.js';
-import { centreOf, nodeBox, nodeBoxesOf, type NodeBox } from './handles.js';
+import {
+  centreOf,
+  nodeBox,
+  nodeBoxesOf,
+  oppositeSide,
+  type NodeBox,
+} from './handles.js';
 import {
   laidOutFlows,
   processIds,
@@ -273,8 +279,10 @@ type HeldEnd = {
 
 /**
  * A flow seen from one of its ends: the element at the far end, the middle of
- * the side it takes there, and the first point past its first turn on the way
- * a first search found.
+ * the side it takes there, and the first point past its first turn, on the way
+ * a first search found or by the bends of a flow that is not routed. A flow
+ * with no bends has none, as the layout draws its ends by where the flows
+ * beside it end, which would let the last route sway the next.
  */
 type Across = {
   readonly flow: ElementId;
@@ -467,7 +475,7 @@ function heldAcross(
         element,
         middle: pointOnSide(box, side, undefined),
         turned:
-          own === undefined
+          own === undefined || edge.waypoints.length === 0
             ? undefined
             : firstTurn(
                 [edge.source, ...edge.waypoints, edge.target],
@@ -548,7 +556,8 @@ function movedEnds(
  * between their two ends, which the layout brings in line for a flow it holds
  * no bends for. A flow keeps its step where its ends would not come in line,
  * where the straight line would not keep clear of what the bent one did, and
- * where an end of another flow on a side it shares would move.
+ * where an end of another flow on a side it shares would move, unless that is a
+ * routed flow that still runs straight and clear.
  */
 function straightened(
   diagram: Diagram,
@@ -573,8 +582,20 @@ function straightened(
       ]),
     );
     const drawn = laidOutFlows(withRoutes(diagram, next), model).edges;
+    const traced = drawn.map((edge) => tracedLine(edgePoints(edge)));
+    const clear = drawn.map(
+      (edge, at) =>
+        next.get(edge.id)?.waypoints.length === 0 &&
+        (sameCoordinate(edge.source.x, edge.target.x) ||
+          sameCoordinate(edge.source.y, edge.target.y)) &&
+        keepsClear(traced[at], lines[at], at, traced, scene.index, [
+          edge.sourceElement,
+          edge.targetElement,
+        ]),
+    );
     const disturbed = new Set(
       drawn.flatMap((edge, at) =>
+        clear[at] ||
         straight.has(edge.id) ||
         (samePoint(edge.source, edges[at].source) &&
           samePoint(edge.target, edges[at].target))
@@ -582,16 +603,10 @@ function straightened(
           : sidesOfFlow(edge),
       ),
     );
-    const traced = drawn.map((edge) => tracedLine(edgePoints(edge)));
     const fits = drawn.flatMap((edge, at) =>
       straight.has(edge.id) &&
-      (sameCoordinate(edge.source.x, edge.target.x) ||
-        sameCoordinate(edge.source.y, edge.target.y)) &&
-      !sidesOfFlow(edge).some((side) => disturbed.has(side)) &&
-      keepsClear(traced[at], lines[at], at, traced, scene.index, [
-        edge.sourceElement,
-        edge.targetElement,
-      ])
+      clear[at] &&
+      !sidesOfFlow(edge).some((side) => disturbed.has(side))
         ? [edge.id]
         : [],
     );
@@ -614,7 +629,7 @@ function stepsBetweenEnds({
   return (
     waypoints.length === 2 &&
     sourceSide !== undefined &&
-    targetSide === opposite[sourceSide] &&
+    targetSide === oppositeSide[sourceSide] &&
     (sourceSide === 'left' || sourceSide === 'right'
       ? Math.abs(from.y - to.y)
       : Math.abs(from.x - to.x)) < smallStep
@@ -835,16 +850,9 @@ function openFacing(
   const down: Side = dy < 0 ? 'top' : 'bottom';
   const [first, second]: readonly Side[] =
     Math.abs(dx) >= Math.abs(dy) ? [across, down] : [down, across];
-  const order = [first, second, opposite[second], opposite[first]];
+  const order = [first, second, oppositeSide[second], oppositeSide[first]];
   return order.find((side) => !walledOff(end, side, rects)) ?? first;
 }
-
-const opposite: Record<Side, Side> = {
-  top: 'bottom',
-  right: 'left',
-  bottom: 'top',
-  left: 'right',
-};
 
 function walledOff(end: BoxEnd, side: Side, rects: BoxIndex): boolean {
   const middle = pointOnSide(end.box, side, undefined);

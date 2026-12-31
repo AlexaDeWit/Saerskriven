@@ -193,6 +193,15 @@ describe.each([
   });
 });
 
+const pinned = (id: string, source: string, target: string, side: string) => ({
+  ...flowBetween(
+    { ...attached(source), side },
+    { ...attached(target), side: side === 'right' ? 'left' : 'right' },
+    [],
+  ),
+  id,
+});
+
 describe('a route between two elements', () => {
   it('runs straight where the ends face each other, through a boundary between them', () => {
     const model = modelWith({
@@ -237,6 +246,39 @@ describe('a route between two elements', () => {
       expect(edge.source.y).toBeCloseTo(edge.target.y);
     }
     expect(routed(once)).toEqual(once);
+  });
+
+  it('takes the small steps out of two flows that must trade places for it', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-store', 32, 171, 'store', { width: 119, height: 71 }),
+        boxAt('el-actor', 244, 174, 'actor', { width: 109, height: 62 }),
+        flowFrom('el-one', 'el-store', 'el-actor'),
+        flowFrom('el-two', 'el-store', 'el-actor'),
+      ],
+    });
+    const { edges } = laid(routed(model));
+    expect(edges.map(({ waypoints }) => waypoints)).toEqual([[], []]);
+    expect(edges.map(({ source, target }) => target.y - source.y)).toEqual([
+      expect.closeTo(0),
+      expect.closeTo(0),
+    ]);
+  });
+
+  it('gives one flow the same route on every run beside a straight one it leaves alone', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('aa', 0, 0, 'store', { width: 120, height: 80 }),
+        boxAt('bb', 200, 1, 'store', { width: 120, height: 60 }),
+        pinned('el-one', 'aa', 'bb', 'right'),
+        pinned('el-two', 'bb', 'aa', 'left'),
+      ],
+    });
+    const one = new Set([elementId('el-one')]);
+    const once = routed(model, one);
+    const twice = routed(once, one);
+    expect(twice).toEqual(once);
+    expect(routed(twice, one)).toEqual(once);
   });
 
   it('keeps a small step that takes it clear of a box', () => {

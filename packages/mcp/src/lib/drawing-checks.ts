@@ -50,12 +50,12 @@ export const drawingChecksSchema = z.object({
   overlapping: z
     .array(overlapSchema)
     .describe(
-      'Two actors, processes, stores or notes whose boxes overlap on a diagram, but not a note and a box drawn wholly on it.',
+      'Two actors, processes, stores or notes whose boxes overlap on a diagram, but not a note and a smaller box drawn wholly on it.',
     ),
   crossed: z
     .array(crossingSchema)
     .describe(
-      "A flow whose drawn route runs through the box of an actor, process, store or note that is not one of the flow's ends, nor a note another box is drawn wholly on.",
+      "A flow whose drawn route runs through the box of an actor, process, store or note that is not one of the flow's ends, nor a note a smaller box is drawn wholly on.",
     ),
   outside: z
     .array(outsideSchema)
@@ -70,7 +70,7 @@ export const drawingChecksSchema = z.object({
   labelOverlaps: z
     .array(labelOverlapSchema)
     .describe(
-      "A flow's label over the label of flow `other` (`over` `label`), or over the box of an actor, process, store or note `other` that is not one of the flow's ends, nor a note another box is drawn wholly on (`over` `box`).",
+      "A flow's label over the label of flow `other` (`over` `label`), or over the box of an actor, process, store or note `other` that is not one of the flow's ends, nor a note a smaller box is drawn wholly on (`over` `box`).",
     ),
 });
 
@@ -88,7 +88,7 @@ const boxedKinds: ReadonlySet<CanvasNode['kind']> = new Set([
  * out: boxes that overlap, flows drawn through a box that is not one of
  * their ends, elements a box boundary contains that it is drawn without,
  * flows whose routes cross, and flow labels over another label or a box.
- * A note that wholly holds another of these boxes is taken as drawn behind it
+ * A note that wholly holds a smaller one of these boxes is taken as drawn behind it
  * on purpose, so neither that overlap nor a flow or a label over the note is
  * listed, while a box the note covers only in part still is.
  * Touching edges are not an overlap or a crossing of boxes, while two routes
