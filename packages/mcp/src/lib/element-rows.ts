@@ -11,6 +11,7 @@ import {
   elementOf,
   elementsById,
   firstDrawings,
+  threatCountByElement,
   flowEndName,
   flowEnds,
   unlabelledFlow,
@@ -49,6 +50,11 @@ const elementContextSchema = z.object({
       'Every diagram the element is on, in diagram order, where it is on more than one.',
     ),
   threats: z.int().nonnegative(),
+  openThreats: z
+    .int()
+    .positive()
+    .optional()
+    .describe('How many of `threats` are open, where any is.'),
   namedFromEnds: acceptedTextSchema
     .optional()
     .describe(
@@ -196,10 +202,27 @@ function crossedBy(
   };
 }
 
+/** How many threats reference each element of a model, and how many of those are open. */
+export type ThreatCounts = {
+  readonly all: ReadonlyMap<string, number>;
+  readonly open: ReadonlyMap<string, number>;
+};
+
+/** The {@link ThreatCounts} of `model`. */
+export function threatCountsOf(model: Model): ThreatCounts {
+  return {
+    all: threatCountByElement(model),
+    open: threatCountByElement({
+      ...model,
+      threats: model.threats.filter(({ status }) => status === 'open'),
+    }),
+  };
+}
+
 /** The identifying fields of one element, and its count in `counts`. */
 export function elementRow(
   placed: ElementOnDiagram,
-  counts: ReadonlyMap<string, number>,
+  counts: ThreatCounts,
 ): ElementRow {
   const { element, elements } = placed;
   return {
@@ -210,7 +233,7 @@ export function elementRow(
     ...(element.outOfScope ? { outOfScope: true } : {}),
     ...flowFacts(placed),
     ...accentField(element),
-    threats: threatsOn(element, counts),
+    ...threatsOn(element, counts),
     ...namedFromEnds(element, elements),
     ...linkCount(element),
     ...tagsField(element),
@@ -220,7 +243,7 @@ export function elementRow(
 /** One element's whole record, geometry included, and its count in `counts`. */
 export function elementDetail(
   placed: ElementOnDiagram,
-  counts: ReadonlyMap<string, number>,
+  counts: ThreatCounts,
 ): ElementDetail {
   const { element, elements } = placed;
   const { outOfScope, description, reasonOutOfScope, ...recorded } = element;
@@ -230,7 +253,7 @@ export function elementDetail(
     ...(description === '' ? {} : { description }),
     ...(reasonOutOfScope === '' ? {} : { reasonOutOfScope }),
     ...drawnOn(placed),
-    threats: threatsOn(element, counts),
+    ...threatsOn(element, counts),
     ...namedFromEnds(element, elements),
   };
 }
@@ -328,6 +351,9 @@ function headingFacts(row: ElementDetail | ElementRow): readonly string[] {
           `${row.diagram === undefined ? 'on' : 'also on'} ${others.join(' and ')}`,
         ]),
     `threats ${String(row.threats)}`,
+    ...(row.openThreats === undefined
+      ? []
+      : [`open ${String(row.openThreats)}`]),
     ...(row.accent === undefined ? [] : [`accent ${row.accent}`]),
     ...(row.outOfScope === true ? ['out of scope'] : []),
     ...('linkCount' in row && row.linkCount !== undefined
@@ -401,29 +427,45 @@ function namedFromEnds(
   element: DrawnElement,
   elements: ReadonlyMap<ElementId, Element>,
 ): { readonly namedFromEnds?: string } {
+  const name = nameFromEnds(elementOf(element), elements);
+  return name === undefined ? {} : { namedFromEnds: name };
+}
+
+function nameFromEnds(
+  element: Element,
+  elements: ReadonlyMap<ElementId, Element>,
+): string | undefined {
   const flow = unlabelledFlow(element);
   if (flow === undefined) {
-    return {};
+    return undefined;
   }
-  const facts = elementOf(flow);
-  if (facts.kind !== 'flow') {
-    return {};
-  }
-  const { source, target, bidirectional } = flowEnds(facts, elements);
+  const { source, target, bidirectional } = flowEnds(flow, elements);
   const from = flowEndName(source, 'a free point');
   const to = flowEndName(target, 'a free point');
-  return {
-    namedFromEnds: bidirectional
-      ? `Flow between ${from} and ${to}`
-      : `Flow from ${from} to ${to}`,
-  };
+  return bidirectional
+    ? `Flow between ${from} and ${to}`
+    : `Flow from ${from} to ${to}`;
+}
+
+/** An element's name on one line, a flow left unlabelled named from its ends, and nothing for any other element without one. */
+export function shownName(
+  element: Element,
+  elements: ReadonlyMap<ElementId, Element>,
+): string | undefined {
+  const name = nameFromEnds(element, elements) ?? element.name;
+  const shown = name.replace(/\s+/gu, ' ').trim();
+  return shown === '' ? undefined : shown;
 }
 
 function threatsOn(
   element: DrawnElement,
-  counts: ReadonlyMap<string, number>,
-): number {
-  return counts.get(element.id) ?? 0;
+  counts: ThreatCounts,
+): Pick<ElementRow, 'threats' | 'openThreats'> {
+  const open = counts.open.get(element.id) ?? 0;
+  return {
+    threats: counts.all.get(element.id) ?? 0,
+    ...(open === 0 ? {} : { openThreats: open }),
+  };
 }
 
 function renderEndpoint(endpoint: DrawnFlowEndpoint): string {

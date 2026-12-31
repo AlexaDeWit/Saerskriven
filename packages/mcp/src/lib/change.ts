@@ -120,6 +120,22 @@ export const categoryTextSchema = z
     return z.NEVER;
   });
 
+const appendedSchema = z
+  .looseObject({ append: acceptedTextSchema.min(1) })
+  .refine((part) => !('replace' in part || 'with' in part));
+
+const replacedSchema = z
+  .looseObject({
+    replace: acceptedTextSchema.min(1),
+    with: acceptedTextSchema,
+  })
+  .refine((part) => !('append' in part));
+
+const proseSchema = z.union(
+  [acceptedTextSchema, appendedSchema, replacedSchema],
+  { error: 'Expected a text, `{append}` or `{replace, with}`.' },
+);
+
 const putBase = z.object({ op: z.literal('put') });
 
 const putThreatSchema = putBase.extend({
@@ -129,7 +145,7 @@ const putThreatSchema = putBase.extend({
   category: categoryTextSchema.optional(),
   severity: severitySchema.optional(),
   status: threatStatusSchema.optional(),
-  description: acceptedTextSchema.optional(),
+  description: proseSchema.optional(),
   elements: z.array(elementIdSchema).optional(),
   appliesToModel: z.boolean().optional(),
   links: linksField.optional(),
@@ -140,7 +156,7 @@ const putMitigationSchema = putBase.extend({
   record: z.literal('mitigation'),
   id: mitigationIdSchema,
   title: acceptedTextSchema.optional(),
-  prose: acceptedTextSchema.optional(),
+  prose: proseSchema.optional(),
   status: mitigationStatusSchema.optional(),
   threats: z.array(threatIdSchema).optional(),
   links: linksField.optional(),
@@ -149,7 +165,7 @@ const putMitigationSchema = putBase.extend({
 const putAssumptionSchema = putBase.extend({
   record: z.literal('assumption'),
   id: assumptionIdSchema,
-  prose: acceptedTextSchema.optional(),
+  prose: proseSchema.optional(),
   status: assumptionStatusSchema.optional(),
   threats: z.array(threatIdSchema).optional(),
   elements: z.array(elementIdSchema).optional(),
@@ -165,7 +181,8 @@ const putDiagramSchema = putBase.extend({
 
 const putMetadataSchema = putBase
   .extend({ record: z.literal('metadata') })
-  .extend(modelMetadataChangeSchema.shape);
+  .extend(modelMetadataChangeSchema.shape)
+  .extend({ description: proseSchema.optional() });
 
 const elementFieldEntries: readonly (readonly [string, z.ZodType])[] =
   addedElementSchema.options
@@ -221,6 +238,11 @@ const kindFields: ReadonlyMap<string, ReadonlySet<string>> = new Map(
  */
 const putElementFieldsSchema = putElementBaseSchema
   .extend(elementFields)
+  .extend({
+    description: proseSchema.optional(),
+    reasonOutOfScope: proseSchema.optional(),
+    text: proseSchema.optional(),
+  })
   .extend(putElementKeys);
 
 /**
@@ -488,7 +510,9 @@ type Expanded = Result.Result<readonly ModelEdit[], EditFailure>;
 
 function editsFor(model: Model, change: Change): Expanded {
   if (change.op === 'put') {
-    return putEdits(model, change);
+    return Result.flatMap(withWholeTexts(model, change), (whole) =>
+      putEdits(model, whole),
+    );
   }
   if (change.op === 'remove') {
     return asEdit(removal(change), change, '');
@@ -501,10 +525,76 @@ function editsFor(model: Model, change: Change): Expanded {
   return Result.succeed([change]);
 }
 
-function putEdits(
+const proseFields = ['description', 'prose', 'reasonOutOfScope', 'text'];
+
+type PutChange = Extract<Change, { op: 'put' }>;
+
+function withWholeTexts(
   model: Model,
-  change: Extract<Change, { op: 'put' }>,
-): Expanded {
+  change: PutChange,
+): Result.Result<PutChange, EditFailure> {
+  const held = new Map<string, unknown>(
+    Object.entries(heldBy(model, change) ?? {}),
+  );
+  let whole = change;
+  for (const [name, given] of Object.entries(change)) {
+    const part = z.union([appendedSchema, replacedSchema]).safeParse(given);
+    if (!proseFields.includes(name) || !part.success) {
+      continue;
+    }
+    const text = held.get(name);
+    if (typeof text !== 'string') {
+      return refused(
+        change,
+        `there is no \`${name}\` yet to add to or replace words in: give it whole`,
+      );
+    }
+    const changed = changedText(text, part.data);
+    if (typeof changed === 'number') {
+      return refused(
+        change,
+        `\`${name}\` holds the words to \`replace\` ${changed === 0 ? 'nowhere' : `${String(changed)} times`}, and they have to occur in it once`,
+      );
+    }
+    whole = { ...whole, [name]: changed };
+  }
+  return Result.succeed(whole);
+}
+
+function heldBy(model: Model, change: PutChange): object | undefined {
+  switch (change.record) {
+    case 'element':
+      return model.elements.find(({ id }) => id === change.id);
+    case 'threat':
+      return model.threats.find(({ id }) => id === change.id);
+    case 'mitigation':
+      return model.mitigations.find(({ id }) => id === change.id);
+    case 'assumption':
+      return model.assumptions.find(({ id }) => id === change.id);
+    case 'metadata':
+      return model.metadata;
+    case 'diagram':
+    default:
+      return undefined;
+  }
+}
+
+function changedText(
+  text: string,
+  part:
+    | { readonly append: string }
+    | { readonly replace: string; readonly with: string },
+): string | number {
+  if ('append' in part) {
+    return text.trim() === ''
+      ? part.append
+      : `${text.trimEnd()}\n\n${part.append}`;
+  }
+  const around = text.split(part.replace);
+  return around.length === 2 ? around.join(part.with) : around.length - 1;
+}
+
+function putEdits(model: Model, change: PutChange): Expanded {
   switch (change.record) {
     case 'threat':
       return threatPut(model, change);
@@ -534,7 +624,7 @@ function putEdits(
       const fields = fieldsOf(change);
       return Object.keys(definedOnly(fields)).length === 0
         ? namesNoField(change, 'the model')
-        : Result.succeed([{ op: 'set_model_metadata', ...fields }]);
+        : asEdit({ op: 'set_model_metadata', ...fields }, change, '');
     }
   }
 }
@@ -869,7 +959,7 @@ function asEdit(
 function refused(
   change: { readonly record: string },
   reason: string,
-): Expanded {
+): Result.Result<never, EditFailure> {
   return Result.fail(
     EditFailure.RefusedChange({ reason: `put ${change.record}: ${reason}` }),
   );

@@ -38,6 +38,9 @@ const model = answerOf(readNamed(workspace, undefined)).model;
 const search = (args: Parameters<typeof searchElements>[1]) =>
   answerOf(searchElements(workspace, args));
 
+const matching = (query: string | string[]) =>
+  search({ query, response_format: 'concise' }).elements.map(({ id }) => id);
+
 const renderedKind = (
   tree: ModelWorkspace,
   kind: Parameters<typeof searchElements>[1]['kind'],
@@ -63,6 +66,26 @@ describe('what saer_find finds among elements', () => {
     const found = search({ response_format: 'concise' });
     expect(new Map(found.elements.map((row) => [row.id, row.threats]))).toEqual(
       threatCountByElement(model),
+    );
+  });
+
+  it('counts those still open, and says nothing where none is', () => {
+    const found = search({ response_format: 'concise' });
+    const open = threatCountByElement({
+      ...model,
+      threats: model.threats.filter(({ status }) => status === 'open'),
+    });
+    expect(open.size).toBeGreaterThan(0);
+    expect(
+      found.elements.map(({ id, openThreats }) => [id, openThreats]),
+    ).toEqual(found.elements.map(({ id }) => [id, open.get(id) || undefined]));
+  });
+
+  it('matches any one of several texts', () => {
+    const [one, other] = [matching('shopper'), matching('catalogue')];
+    expect(one.length * other.length).toBeGreaterThan(0);
+    expect(new Set(matching(['Shopper', 'catalogue']))).toEqual(
+      new Set([...one, ...other]),
     );
   });
 
@@ -313,7 +336,7 @@ describe('the row of a flow left unlabelled', () => {
         namedFromEnds: 'Flow from Customer to a free point',
       });
       expect(renderElementSearch(flows(format))).toContain(
-        `  element-order-flow (flow, ${format === 'concise' ? 'from element-customer to a free point, crosses element-perimeter, ' : ''}threats 1): Flow from Customer to a free point`,
+        `  element-order-flow (flow, ${format === 'concise' ? 'from element-customer to a free point, crosses element-perimeter, ' : ''}threats 1, open 1): Flow from Customer to a free point`,
       );
     },
   );

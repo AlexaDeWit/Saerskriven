@@ -1,5 +1,10 @@
 import type { Model } from '@saerskriven/model';
-import { sharedModel } from '@saerskriven/model/fixtures';
+import {
+  boxAt,
+  flowFrom,
+  modelWith,
+  sharedModel,
+} from '@saerskriven/model/fixtures';
 import { Result } from 'effect';
 import { changeSteps, readChanges } from './change.js';
 import { changedDrawings } from './changed-drawings.js';
@@ -48,9 +53,29 @@ describe('the drawings a batch changed', () => {
     expect(moved?.diagram).toBe('diagram-main');
     expect(moved?.problems).toBeGreaterThan(0);
     expect(moved?.first?.[0]).toBe(
-      'the boxes of "element-api" and "element-db" overlap',
+      'the boxes of "element-api" (Order API) and "element-db" (Order database) overlap',
     );
     expect(others).toEqual([]);
+  });
+
+  it('names a flow left unlabelled from its ends', () => {
+    const crossing = modelWith({
+      elements: [
+        boxAt('el-a', 0, 0, 'actor', undefined, 'Clerk'),
+        boxAt('el-b', 600, 400, 'process', undefined, 'Desk'),
+        boxAt('el-c', 0, 400),
+        boxAt('el-d', 600, 0),
+        flowFrom('el-one', 'el-a', 'el-b', ''),
+        flowFrom('el-two', 'el-c', 'el-d', 'Return'),
+      ],
+    });
+    const [drawn] = drawingsAfter(
+      [{ op: 'move_element', element: 'el-a', offset: { x: 1, y: 0 } }],
+      crossing,
+    );
+    expect(drawn?.first).toEqual([
+      'flows "el-one" (Flow from Clerk to Desk) and "el-two" (Return) cross',
+    ]);
   });
 
   it('names five problems and says how many more there are and where', () => {

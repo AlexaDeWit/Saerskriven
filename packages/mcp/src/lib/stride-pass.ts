@@ -1,6 +1,5 @@
 import {
   strideCategorySchema,
-  threatCountByElement,
   type DrawnElement,
   type Element,
   type StrideCategory,
@@ -12,6 +11,7 @@ import {
   elementsOnDiagrams,
   renderElement,
   type ElementOnDiagram,
+  threatCountsOf,
 } from './element-rows.js';
 import { flowsOf, namedElement, storesReached } from './neighbourhood.js';
 import { fileArgumentSchema } from './path-arguments.js';
@@ -130,7 +130,7 @@ function passData(
   chosen: ElementOnDiagram,
   placed: readonly ElementOnDiagram[],
 ): readonly string[] {
-  const counts = threatCountByElement(reading.model);
+  const counts = threatCountsOf(reading.model);
   const rows = (elements: readonly ElementOnDiagram[]) =>
     elements.flatMap((one) => renderElement(elementDetail(one, counts)));
   const flows = flowsOf(chosen, placed);

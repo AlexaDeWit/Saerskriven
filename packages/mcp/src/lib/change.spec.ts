@@ -384,6 +384,106 @@ describe('a put', () => {
     ).toEqual({ ...editableModel.metadata, owner: 'Security team' });
   });
 
+  it.each([
+    ['threat', 'threat-tamper-order', 'description'],
+    ['mitigation', 'mitigation-tls', 'prose'],
+    ['assumption', 'assumption-managed-db', 'prose'],
+    ['element', 'element-note', 'text'],
+  ] as const)(
+    'adds a paragraph to, and replaces words in, a held text of a %s',
+    (record, id, field) => {
+      const put = (value: unknown) => ({
+        op: 'put' as const,
+        record,
+        id,
+        [field]: value,
+      });
+      const after = modelAfter([
+        put('It holds once.'),
+        put({ replace: 'once', with: 'twice' }),
+        put({ append: 'And it ends here.' }),
+      ]);
+      expect(
+        [
+          ...after.threats,
+          ...after.mitigations,
+          ...after.assumptions,
+          ...after.elements,
+        ].find((held) => held.id === id),
+      ).toHaveProperty(field, 'It holds twice.\n\nAnd it ends here.');
+    },
+  );
+
+  it('changes the description of the model the same way, and starts it where it is empty', () => {
+    expect(
+      modelAfter([
+        { op: 'put', record: 'metadata', description: '' },
+        { op: 'put', record: 'metadata', description: { append: 'One.' } },
+        { op: 'put', record: 'metadata', description: { append: 'Two.' } },
+      ]).metadata.description,
+    ).toBe('One.\n\nTwo.');
+  });
+
+  it.each([
+    ['nowhere', { replace: 'absent words', with: 'x' }],
+    ['2 times', { replace: 'one', with: 'x' }],
+  ])('refuses to replace words a text holds %s', (times, description) => {
+    const outcome = applySteps(
+      editableModel,
+      changeSteps(
+        Result.getOrThrow(
+          read([
+            {
+              op: 'put',
+              record: 'threat',
+              id: 'threat-tamper-order',
+              description: 'one and one',
+            },
+            {
+              op: 'put',
+              record: 'threat',
+              id: 'threat-tamper-order',
+              description,
+            },
+          ]),
+        ),
+      ),
+    );
+    expect(Result.isFailure(outcome) && outcome.failure.index).toBe(1);
+    expect(JSON.stringify(outcome)).toContain(times);
+  });
+
+  it('refuses to add to the text of a record it creates', () => {
+    expect(
+      Result.getOrThrow(
+        Result.flip(
+          applied([
+            {
+              op: 'put',
+              record: 'assumption',
+              id: 'assumption-new',
+              prose: { append: 'More.' },
+              appliesToModel: true,
+            },
+          ]),
+        ),
+      ),
+    ).toEqual({ index: 0, lines: ['RefusedChange'] });
+  });
+
+  it('refuses a text given in both ways at once', () => {
+    expect(
+      refusal([
+        {
+          op: 'put',
+          record: 'threat',
+          id: 'threat-tamper-order',
+          description: { append: 'More.', replace: 'one', with: 'x' },
+        },
+      ]).join(' '),
+    ).toContain('description');
+  });
+
   it('creates an assumption with no threats where none are given', () => {
     const model = modelAfter([
       {

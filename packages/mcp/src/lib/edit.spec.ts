@@ -347,12 +347,7 @@ describe('what an applied edit writes', () => {
       savesAsVersion: 2,
       revision: written,
       applied: 1,
-      culled: [],
-      culledThreats: [],
-      merged: [],
-      dropped: [],
       drawings: [{ diagram: 'diagram-main', problems: 0 }],
-      movedToVersion3: false,
       divergences: [],
     });
     expect(written).not.toEqual(quoted);
@@ -455,10 +450,8 @@ describe('what an applied edit writes', () => {
         placement: 'auto',
       },
     ]);
-    expect(Result.getOrUndefined(applied)).toMatchObject({
-      movedToVersion3: false,
-      savesAsVersion: 3,
-    });
+    expect(Result.getOrUndefined(applied)?.savesAsVersion).toBe(3);
+    expect(Result.getOrUndefined(applied)?.movedToVersion3).toBeUndefined();
     expect(
       textOf(applied).some((line) => line.startsWith('format version:')),
     ).toBe(false);
@@ -518,7 +511,7 @@ describe('what an applied edit writes', () => {
       revisionIn(attempted, modelFile),
       [renaming],
     );
-    expect(Result.getOrUndefined(renamed)).not.toHaveProperty('newThreats');
+    expect(Result.getOrUndefined(renamed)?.newThreats).toBeUndefined();
     const again = attempted.edit(modelFile, revisionIn(attempted, modelFile), [
       { op: 'remove_threat', threat: 'threat-new' },
       {
@@ -552,10 +545,8 @@ describe('what an applied edit writes', () => {
         },
       ],
     );
-    expect(Result.getOrUndefined(unplaced)).toMatchObject({
-      movedToVersion3: false,
-      savesAsVersion: 2,
-    });
+    expect(Result.getOrUndefined(unplaced)?.savesAsVersion).toBe(2);
+    expect(Result.getOrUndefined(unplaced)?.movedToVersion3).toBeUndefined();
     expect(
       attempted
         .bytes(modelFile)
@@ -573,12 +564,6 @@ describe('what an applied edit writes', () => {
     );
     expect(textOf(applied)).toEqual([
       'edits applied: 1',
-      'culled:',
-      'No record culled.',
-      'threats culled:',
-      'No threat culled.',
-      'dropped:',
-      'Nothing dropped.',
       'drawing problems on "diagram-main": 0',
       `file: ${modelFile}`,
       'format: saerskriven-yaml',
@@ -1089,7 +1074,7 @@ describe('an assumption applied to the model and unlinked', () => {
   ]);
 
   it('stays in the file and is named nowhere once its last threat link goes', () => {
-    expect(Result.getOrUndefined(applied)?.culled).toEqual([]);
+    expect(Result.getOrUndefined(applied)?.culled).toBeUndefined();
     expect(kept).toMatchObject({ threats: [], appliesToModel: true });
   });
 
@@ -1243,7 +1228,7 @@ describe('the records and threats a batch culls', () => {
       })),
     );
     expect(
-      Result.getOrUndefined(applied)?.culledThreats.map(({ id }) => id),
+      Result.getOrUndefined(applied)?.culledThreats?.map(({ id }) => id),
     ).toEqual(['threat-tamper-order']);
     expect(Result.getOrUndefined(applied)?.culled).toEqual([
       { kind: 'mitigation', id: 'mitigation-tls' },
@@ -1269,7 +1254,7 @@ describe('the records and threats a batch culls', () => {
       })),
     );
     expect(
-      Result.getOrUndefined(applied)?.culledThreats.map(({ id }) => id),
+      Result.getOrUndefined(applied)?.culledThreats?.map(({ id }) => id),
     ).toEqual(['threat-tamper-order']);
   });
 
@@ -1281,7 +1266,7 @@ describe('the records and threats a batch culls', () => {
       [replacedTamperOrder([])],
     );
     expect(
-      Result.getOrUndefined(applied)?.culledThreats.map(({ id }) => id),
+      Result.getOrUndefined(applied)?.culledThreats?.map(({ id }) => id),
     ).toEqual(['threat-tamper-order']);
     expect(Result.getOrUndefined(applied)?.culled).toEqual([
       { kind: 'mitigation', id: 'mitigation-tls' },
@@ -1303,7 +1288,7 @@ describe('the records and threats a batch culls', () => {
       revisionIn(attempted, modelFile),
       [replacedTamperOrder(['element-api'])],
     );
-    expect(Result.getOrUndefined(applied)?.culledThreats).toEqual([]);
+    expect(Result.getOrUndefined(applied)?.culledThreats).toBeUndefined();
     expect(heldModel(attempted)?.threats.map(({ id }) => id)).toContain(
       'threat-tamper-order',
     );
@@ -1338,7 +1323,7 @@ describe('the records and threats a batch culls', () => {
         { op: 'remove_threat', threat: 'threat-tamper-order' },
       ],
     );
-    expect(Result.getOrUndefined(applied)?.culledThreats).toEqual([]);
+    expect(Result.getOrUndefined(applied)?.culledThreats).toBeUndefined();
   });
 
   it('names neither an explicitly removed record nor one the batch added and culled', () => {
@@ -1353,7 +1338,7 @@ describe('the records and threats a batch culls', () => {
         { op: 'remove_threat', threat: 'threat-tamper-order' },
       ],
     );
-    expect(Result.getOrUndefined(applied)?.culled).toEqual([]);
+    expect(Result.getOrUndefined(applied)?.culled).toBeUndefined();
   });
 });
 
@@ -1638,7 +1623,7 @@ describe('what an edit does with what this version cannot read', () => {
         { dropUndeclared: true },
       );
       expect(
-        Result.getOrUndefined(applied)?.dropped.map(
+        Result.getOrUndefined(applied)?.dropped?.map(
           ({ detail }) => detail.code,
         ),
       ).toEqual([code]);
@@ -1671,7 +1656,7 @@ describe('what an edit does with what this version cannot read', () => {
     const applied = attempted.edit(file, revisionIn(attempted, file), [
       { op: 'set_model_metadata', title: 'Saerskriven, migrated' },
     ]);
-    expect(Result.getOrUndefined(applied)?.dropped).toEqual([]);
+    expect(Result.getOrUndefined(applied)?.dropped).toBeUndefined();
     expect(
       attempted.bytes(file).toString('utf8').startsWith('formatVersion: 2\n'),
     ).toBe(true);
@@ -1689,7 +1674,7 @@ describe('what an edit does with what this version cannot read', () => {
     const applied = attempted.edit(file, revisionIn(attempted, file), [
       { op: 'set_model_metadata', title: 'Clinic booking, edited' },
     ]);
-    expect(Result.getOrUndefined(applied)?.movedToVersion3).toBe(false);
+    expect(Result.getOrUndefined(applied)?.movedToVersion3).toBeUndefined();
     expect(
       attempted.bytes(file).toString('utf8').startsWith('formatVersion: 2\n'),
     ).toBe(true);

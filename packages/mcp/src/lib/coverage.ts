@@ -2,7 +2,6 @@ import { escapedForTerminal, quotedForTerminal } from '@saerskriven/formats';
 import {
   openThreatsBySeverity,
   severitySchema,
-  threatCountByElement,
   threatsOnDiagrams,
   type Diagram,
   type Model,
@@ -25,6 +24,7 @@ import {
   elementsOnDiagrams,
   renderElement,
   type ElementRow,
+  threatCountsOf,
 } from './element-rows.js';
 import { readBudget } from './budget.js';
 import { fileArgumentSchema } from './path-arguments.js';
@@ -282,7 +282,7 @@ function covered(
   diagrams: readonly Diagram[],
   scoped: boolean,
 ): Covered {
-  const counts = threatCountByElement(model);
+  const counts = threatCountsOf(model);
   const placed = elementsOnDiagrams(model, diagrams);
   const rows = placed.map((one) => elementRow(one, counts));
   const threats = scoped ? threatsOnDiagrams(model, diagrams) : model.threats;

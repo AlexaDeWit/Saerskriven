@@ -46,6 +46,9 @@ const shortestId = 'An `id` has at least two characters.';
 
 const lists = 'A list given replaces the held one, and `[]` empties it.';
 
+const wholeOrPart =
+  'On a held record a text takes `{append}` for a new paragraph, or `{replace, with}` for words it holds once, so a long one need not be sent again.';
+
 const culling =
   "A record goes with its last reference: a threat's are its `elements` and `appliesToModel`, a mitigation's its `threats`, an assumption's its `threats`, `elements` and `appliesToModel`. `culled` and `culledThreats` list what went this way.";
 
@@ -68,6 +71,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
     'A box boundary holds what is drawn wholly inside it, and a curve nothing; `containedElements`, `crossingFlows` and `trustBoundaryIds` add what the drawing does not show.',
     'A held element takes any field its kind has but `placement`, `source` and `target`: move it with place_element, move_element, reconnect_flow or set_flow_end_position. Its kind and id never change. False and empty values are recorded.',
     lists,
+    wholeOrPart,
     '`accent` `none` clears it.',
     accents,
     elementRemoval,
@@ -77,6 +81,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
     shortestId,
     'A new threat takes `title`, `category`, `severity`, `status`, `description` and `elements`, the element ids it attaches to. The model numbers it, for good. A held threat keeps every field left out.',
     lists,
+    wholeOrPart,
     culling,
   ],
   mitigation: [
@@ -84,12 +89,14 @@ const rules: Record<HelpTopic, readonly string[]> = {
     'A new mitigation takes `title`, `prose`, `status` and `threats`, at least one threat id. A held one keeps every field left out.',
     "`proposed` is work on paper, `implemented` is in the system, and `verified` is shown to work. A mitigation status never changes a threat's.",
     lists,
+    wholeOrPart,
     culling,
   ],
   assumption: [
     shortestId,
     'A new assumption takes `prose` and at least one of `threats`, `elements` or `appliesToModel`; its `status` left out is unconfirmed. A held one keeps every field left out.',
     lists,
+    wholeOrPart,
     culling,
   ],
   diagram: [
@@ -97,6 +104,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
   ],
   metadata: [
     'Describes the model and takes no `id`. `contributors` replaces the whole list; a field left out keeps its value.',
+    wholeOrPart,
   ],
   remove: ['Deletes the `record` with that `id`.', elementRemoval, culling],
   place_element: [
@@ -114,7 +122,7 @@ const rules: Record<HelpTopic, readonly string[]> = {
     '`element` merges into `into`, two elements of one kind standing for the same thing. `into` keeps its id, name, details and facts, and takes the links, tags and relationship ids of `element` after its own, once each. Every threat, assumption, flow end and relationship list naming `element` names `into` instead. Each drawing of `element` becomes one of `into`, except on a diagram already drawing `into`, where it is dropped. Nothing is culled. Refuses one id as both, two kinds, a flow joining the two, and two flows not joining the same two elements the same way. `merged` reports what moved.',
   ],
   move_element: [
-    'Moves an element alone, by `offset` or to a `position`: a boundary leaves behind what it holds, and an attached flow end stays on its element.',
+    'Moves an element alone, by `offset` or to a `position`, and sizes it too with `size`: a boundary leaves behind what it holds, and an attached flow end stays on its element.',
     onDiagram,
   ],
   resize_element: [
@@ -150,7 +158,8 @@ const rules: Record<HelpTopic, readonly string[]> = {
     byIdOrTitle,
   ],
   lay_out_diagram: [
-    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction` (default right), inside and outside each box boundary, sizes each to fit, then routes the flows as route_flows does. A boundary named moves with all it holds, and a curve stays. Laying out again changes nothing.',
+    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction`, inside and outside each box boundary, sizes each boundary to fit, then routes the flows as route_flows does. A boundary named moves with all it holds. A curve keeps its place, and is drawn as long as the drawing where all of it is laid out. Laying out again changes nothing.',
+    'It tries several arrangements, both ways where `direction` is left out, and keeps the one with the fewest drawing problems: overlapping boxes, a flow across another or through a box, a label over a label or a box, a listed element outside its boundary. `right` wins a tie, and `down` keeps a long chain from drawing as a wide strip.',
     'With `elements`, all else stays as drawn but the flows this moves, straightens, blocks or pushes aside.',
     '`contain` says which elements each box boundary is to hold: the layout draws them inside it, out of any boundary that does not hold that one, and nothing it does not name moves into or out of a boundary. It changes the drawing alone, never `containedElements`.',
     byIdOrTitle,
