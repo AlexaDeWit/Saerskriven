@@ -120,6 +120,11 @@ When the loop runs through OpenCode Go, every role draws on one shared pool.
   root, and `git worktree remove .agents/worktrees/<branch>` after merge.
 - `node_modules` is per-worktree, so run `pnpm install` inside the flake in
   each new worktree. The flake and direnv resolve per-worktree.
+- [`branch-cleanup.yml`](../.github/workflows/branch-cleanup.yml) prunes
+  finished remote branches weekly, once the variable it names is set.
+  [`prune-branches.sh`](../scripts/branches/prune-branches.sh) holds the rules.
+  Name a throwaway branch `experiment/`, `probe/` or `check/`, and one to spare
+  `keep/`.
 
 ## Compaction
 
