@@ -1141,15 +1141,18 @@ position falls on the studio's grid.
 
 One such layout often leaves flows crossing that another order would not, so the
 change works out up to three each way, each from where the last put what a
-boundary's flows lead to, and routes them all. It keeps the one that loses the
-fewest of the flows that crossed a curve boundary, then the one with the fewest
-drawing problems, as the `drawing` section of the `coverage` report counts them,
-a flow that newly crosses a curve and a flow run through a box boundary that
-holds neither of its ends counted as one each. Of two with as many, one that
-leaves the drawing as it is wins, then `down` where that makes the drawing's
-longer side at least a quarter shorter, so that a long chain does not become a
-strip, then `right`. The same drawing always gives the same layout and routes,
-and laying it out again changes nothing.
+boundary's flows lead to, and routes them all. Of these it keeps the one that
+loses the fewest of the flows that crossed a curve boundary, then the one with
+the fewest drawing problems, as the `drawing` section of the `coverage` report
+counts them, a flow that newly crosses a curve and a flow run through a box
+boundary that holds neither of its ends counted as one each. The `problems` a
+write reports do not include those two. Of two with as many, one that leaves the
+drawing as it is wins, then `down` where that makes the drawing's longer side
+more than a quarter shorter, so that a long chain does not become a strip, then
+`right`. It then starts over from the layout it kept until that changes nothing,
+so that laying out again changes nothing. Beside a curve this can leave more
+problems, or a flow fewer across the curve, than a layout it passed on the way.
+The same drawing always gives the same layout and routes.
 
 A diagram of more than 100 elements, flows included, gets one layout, to the
 right unless `direction` says otherwise, and keeps its curves as they are.
@@ -1195,21 +1198,22 @@ stay on that side, and the two sides are drawn level where flows join them and
 the curve runs between them. A curve boundary keeps its place, and where the
 whole diagram is laid out it is drawn as long as the drawing, its points spread
 along its length alone. It stays as it was where it slants, or where the new
-line would run through a box, or change which flows cross it for the worse. Name
-`elements` to leave a curve as it is drawn. Where no clear place is found within
-the change's work budget, a boundary cannot fit what it holds, or it would need
-a size or place within 1,000 units of the file's coordinate limits or past them,
-that boundary's elements keep their places, so moved boxes never overlap and
-every box stays within those limits. A last check compares what each box
-boundary holds with what it held and puts back whatever changed it, so no case
-moves an element `contain` does not name into or out of a boundary. It refuses
-an empty `elements`, `pinned` or `contain` list, a `boundary` that is no trust
-boundary, an id the diagram does not draw, and a flow or a boundary drawn as a
-curve there, which have no box to move. On Saerskriven's own model and on
-sixteen copies of it, laying out every diagram leaves no overlapping boxes, no
-flow through a box, no slanted segment and no covered label, no crossing flows
-to the right and one in each copy down, and changes nothing a second time. When
-the layout was first built, generated diagrams of 50 to 300 boxes with 80 to 300
+line would run through a box, or change which flows cross it for the worse. With
+`elements` a curve is left as it is drawn, so a flow of a moved element can come
+to run past its end. Where no clear place is found within the change's work
+budget, a boundary cannot fit what it holds, or it would need a size or place
+within 1,000 units of the file's coordinate limits or past them, that boundary's
+elements keep their places, so moved boxes never overlap and every box stays
+within those limits. A last check compares what each box boundary holds with
+what it held and puts back whatever changed it, so no case moves an element
+`contain` does not name into or out of a boundary. It refuses an empty
+`elements`, `pinned` or `contain` list, a `boundary` that is no trust boundary,
+an id the diagram does not draw, and a flow or a boundary drawn as a curve
+there, which have no box to move. On Saerskriven's own model and on sixteen
+copies of it, laying out every diagram leaves no overlapping boxes, no flow
+through a box, no slanted segment and no covered label, no crossing flows to the
+right and one in each copy down, and changes nothing a second time. When the
+layout was first built, generated diagrams of 50 to 300 boxes with 80 to 300
 flows, some boxes overlapping and some inside nested box boundaries, were left
 with no overlapping box and no flow through a box. Crossing flows went from 488
 to 26 with 169 boxes and 80 flows, from 8,504 to 885 with 300 boxes and 300

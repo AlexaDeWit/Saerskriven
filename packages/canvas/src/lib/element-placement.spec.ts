@@ -557,6 +557,31 @@ describe('placeElements', () => {
     );
   });
 
+  it('fits an element taken into a boundary beside those a curve keeps to one side', () => {
+    const [diagram, model] = drawing([
+      boxBoundary('tb-zone', 0, 0, 400, 500),
+      curveBoundary('tb-curve', [
+        { x: 240, y: -50 },
+        { x: 240, y: 550 },
+      ]),
+      boxAt('el-0', 50, 60),
+      boxAt('el-1', 50, 185),
+      boxAt('el-2', 50, 310),
+      boxAt('el-new', 600, 60),
+    ]);
+    const boxes = placeElements(diagram, model, {
+      contain: new Map([
+        [elementId('tb-zone'), new Set([elementId('el-new')])],
+      ]),
+    });
+    const [zone, taken] = ['tb-zone', 'el-new'].map((id) =>
+      boxes.get(elementId(id)),
+    );
+    expect(
+      zone !== undefined && taken !== undefined && within(zone, taken),
+    ).toBe(true);
+  });
+
   it('draws the two sides of a curve level where a flow joins them', () => {
     const boxes = placeElements(
       ...drawing([

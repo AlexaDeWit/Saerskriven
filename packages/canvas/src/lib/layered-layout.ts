@@ -360,7 +360,7 @@ function assignLayers(
   for (let at = 0; at < sizes.length; at += 1) {
     sizes[at] = sizes[at] ?? 0;
   }
-  const cap = Math.max(Math.ceil(Math.sqrt(nodes.length)), ...sizes);
+  const cap = Math.max(Math.ceil(Math.sqrt(count + 2)), ...sizes);
   for (const index of boxes.filter((box) => !linked(box))) {
     let least = -1;
     sizes.forEach((size, at) => {

@@ -63,7 +63,9 @@ export function routed(
  * then has the fewest drawing problems, counting with them each boundary a
  * flow newly crosses or runs through on its way. Of several, the one that
  * leaves the drawing as it is comes first, then a drawing much shorter on its
- * longer side, then `right`. A diagram past {@link mostTried} placements is
+ * longer side, then `right`. The layout is then worked out again from the one
+ * kept until that changes nothing, so beside a curve the last one can hold more
+ * problems than one passed on the way. A diagram past {@link mostTried} placements is
  * laid out once, its curves left as they are.
  */
 export function laidOutDiagram(
