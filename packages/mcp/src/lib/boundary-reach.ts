@@ -151,6 +151,32 @@ export function reachOfBoundary(
   ).get(boundary);
 }
 
+/** The flows drawn across each curve boundary of a layout, by its id, and how many times a flow runs through a box boundary that holds neither of its ends. */
+export type DrawnCrossings = {
+  readonly curves: ReadonlyMap<ElementId, ReadonlySet<ElementId>>;
+  readonly passing: number;
+};
+
+/** The {@link DrawnCrossings} of `layout`, what the file lists aside. */
+export function drawnCrossingsOn(layout: CanvasLayout): DrawnCrossings {
+  const curves = new Map<ElementId, ReadonlySet<ElementId>>();
+  let passing = 0;
+  for (const node of layout.nodes) {
+    if (node.kind === 'boundary-curve') {
+      curves.set(node.id, new Set(drawnCrossings(node, layout, new Set())));
+    }
+    if (node.kind === 'boundary-box') {
+      const held = new Set(drawnHeld(node, layout));
+      passing += layout.edges.filter(
+        (edge) =>
+          !endsInside(node, edge, held, layout).some((end) => end) &&
+          crossing(node, edge, held, layout),
+      ).length;
+    }
+  }
+  return { curves, passing };
+}
+
 function declaredReach(model: Model): ReadonlyMap<ElementId, Reach> {
   const reach = new Map<ElementId, Reach>();
   for (const element of model.elements) {

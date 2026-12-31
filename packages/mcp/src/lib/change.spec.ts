@@ -33,6 +33,11 @@ const applied = (raw: readonly Raw[], model: Model = editableModel) =>
 const modelAfter = (raw: readonly Raw[]): Model =>
   Result.getOrThrow(applied(raw)).model;
 
+const reasonOf = (raw: Raw): string =>
+  JSON.stringify(
+    applySteps(editableModel, changeSteps(Result.getOrThrow(read([raw])))),
+  );
+
 describe('reading a batch of changes', () => {
   it.each([
     ['threat', 'title'],
@@ -427,6 +432,7 @@ describe('a put', () => {
   it.each([
     ['nowhere', { replace: 'absent words', with: 'x' }],
     ['2 times', { replace: 'one', with: 'x' }],
+    ['2 times', { replace: 'aa', with: 'x' }],
   ])('refuses to replace words a text holds %s', (times, description) => {
     const outcome = applySteps(
       editableModel,
@@ -437,7 +443,7 @@ describe('a put', () => {
               op: 'put',
               record: 'threat',
               id: 'threat-tamper-order',
-              description: 'one and one',
+              description: 'one and one aaa',
             },
             {
               op: 'put',
@@ -471,6 +477,23 @@ describe('a put', () => {
     ).toEqual({ index: 0, lines: ['RefusedChange'] });
   });
 
+  it('says what else is wrong with a put before it speaks of the text it changes', () => {
+    const text = { append: 'More.' };
+    expect(
+      reasonOf({ op: 'put', record: 'element', id: 'element-api', text }),
+    ).toBe(
+      reasonOf({
+        op: 'put',
+        record: 'element',
+        id: 'element-api',
+        text: 'More.',
+      }),
+    );
+    expect(
+      reasonOf({ op: 'put', record: 'element', id: 'element-apo', text }),
+    ).not.toContain('add to or replace words');
+  });
+
   it('refuses a text given in both ways at once', () => {
     expect(
       refusal([
@@ -479,6 +502,19 @@ describe('a put', () => {
           record: 'threat',
           id: 'threat-tamper-order',
           description: { append: 'More.', replace: 'one', with: 'x' },
+        },
+      ]).join(' '),
+    ).toContain('description');
+  });
+
+  it('refuses a key a change of a text does not take', () => {
+    expect(
+      refusal([
+        {
+          op: 'put',
+          record: 'threat',
+          id: 'threat-tamper-order',
+          description: { append: 'More.', after: 'one' },
         },
       ]).join(' '),
     ).toContain('description');

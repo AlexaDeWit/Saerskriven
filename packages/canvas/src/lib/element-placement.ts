@@ -1233,16 +1233,12 @@ function staysAlong(
   spot: Point,
 ): boolean {
   return linked.every(({ own, at }) => {
-    const { held, rect } = pieces[own];
     const middle = centreOf({
-      ...rect,
+      ...pieces[own].rect,
       x: spot.x + block.at[at].x,
       y: spot.y + block.at[at].y,
     });
-    return curves.every(
-      (curve) =>
-        runsBeside(curve, middle) || !runsBeside(curve, centreOf(held)),
-    );
+    return curves.every((curve) => runsBeside(curve, middle));
   });
 }
 
@@ -1311,11 +1307,11 @@ function blockOf(
       if (from !== undefined && to !== undefined) {
         return [{ from, to, label: link.label, ports: portsOf(scene, link) }];
       }
-      return scene.seen === undefined ||
-        (from === undefined && to === undefined) ||
-        !besides.has(from === undefined ? link.from : link.to)
-        ? []
-        : [linkBeside(scene, scene.seen, link, local)];
+      return scene.seen !== undefined &&
+        members.includes(from === undefined ? link.to : link.from) &&
+        besides.has(from === undefined ? link.from : link.to)
+        ? [linkBeside(scene, scene.seen, link, local)]
+        : [];
     }),
     scene.direction,
     work,

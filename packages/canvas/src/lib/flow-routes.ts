@@ -410,7 +410,7 @@ function holding(rect: IndexedBox, end: RouteEnd): boolean {
  * The actors, processes, stores and notes among `nodes` that `edge` runs
  * through and {@link routeFlows} would take it round where it can. Those are
  * neither its own ends nor a box that holds the whole of one, such as a note
- * behind the drawing.
+ * behind the drawing. The names of box boundaries are not among them.
  */
 export function boxesInTheWay(
   edge: CanvasEdgeGeometry,

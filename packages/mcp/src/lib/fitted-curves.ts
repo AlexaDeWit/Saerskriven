@@ -8,6 +8,7 @@ import {
 } from '@saerskriven/canvas';
 import {
   drawnElements,
+  geometryLimits,
   setBoundaryShape,
   type Diagram,
   type ElementId,
@@ -15,46 +16,62 @@ import {
   type Point,
 } from '@saerskriven/model';
 import { Result } from 'effect';
-import { boundaryReachOn, curveLine } from './boundary-reach.js';
+import {
+  curveLine,
+  drawnCrossingsOn,
+  type DrawnCrossings,
+} from './boundary-reach.js';
 
 const curveMargin = gridSpacing * 2;
 
-/** The flows that cross each curve boundary of a drawing, by the boundary's id. */
-export type CurveCrossings = ReadonlyMap<ElementId, ReadonlySet<ElementId>>;
+const mostSlant = 0.25;
 
-/** The flows that cross each curve boundary of `diagram` as it is drawn. */
-export function curveCrossings(model: Model, diagram: Diagram): CurveCrossings {
-  const curves = curvesOn(model, diagram);
-  if (curves.length === 0) {
-    return new Map();
-  }
-  const reach = boundaryReachOn(diagram, model, layoutDiagram(diagram, model));
-  return new Map(
-    curves.map(({ id }) => [
-      id,
-      new Set(reach.find(({ boundary }) => boundary === id)?.crosses ?? []),
-    ]),
-  );
+/** The flows across each curve boundary a layout is to keep crossing it, and no others, and the flows left out of the count. */
+export type KeptCrossings = {
+  readonly curves: DrawnCrossings['curves'];
+  readonly uncounted: ReadonlySet<ElementId>;
+};
+
+/** How many of the flows `kept` names a drawing no longer has across their curve, and how many it has across one that did not cross it. */
+export function crossingChange(
+  curves: DrawnCrossings['curves'],
+  kept: KeptCrossings,
+): { readonly lost: number; readonly gained: number } {
+  const counted = (flow: ElementId): boolean => !kept.uncounted.has(flow);
+  const missing = (
+    from: DrawnCrossings['curves'],
+    other: DrawnCrossings['curves'],
+  ): number =>
+    [...from].flatMap(([curve, flows]) =>
+      [...flows].filter(
+        (flow) => counted(flow) && other.get(curve)?.has(flow) !== true,
+      ),
+    ).length;
+  return {
+    lost: missing(kept.curves, curves),
+    gained: missing(curves, kept.curves),
+  };
 }
 
 /**
  * `model` with each curve boundary of `diagram` drawn as long as the rest of
  * the drawing: its points are spread or drawn together along its length, from
  * a little before the first box or flow to a little past the last, and keep
- * their place across it. A curve stays as it is where the new line would cross
- * other flows than `crossed` says it did before the drawing was laid out, or
- * run through a box the old line missed.
+ * their place across it. A slanted curve, which would lean another way, stays
+ * as it is, and so does any where the new line would run
+ * through a box the old one missed, or lose more of the flows `kept` has
+ * across it, or as many and gain more others.
  */
 export function withFittedCurves(
   model: Model,
   diagram: Diagram,
-  crossed: CurveCrossings,
+  kept: KeptCrossings,
 ): Model {
   return curvesOn(model, diagram).reduce((fitted, { id, waypoints }) => {
     const drawn = fitted.diagrams.find((one) => one.id === diagram.id);
     return drawn === undefined
       ? fitted
-      : withFittedCurve(fitted, drawn, id, waypoints, crossed.get(id));
+      : withFittedCurve(fitted, drawn, id, waypoints, kept);
   }, model);
 }
 
@@ -74,7 +91,7 @@ function withFittedCurve(
   diagram: Diagram,
   curve: ElementId,
   waypoints: readonly Point[],
-  crossed: ReadonlySet<ElementId> = new Set(),
+  kept: KeptCrossings,
 ): Model {
   const layout = layoutDiagram(diagram, model);
   const points = fittedPoints(layout, waypoints);
@@ -88,14 +105,15 @@ function withFittedCurve(
     }),
     () => model,
   );
-  const after = redrawn.diagrams.find(({ id }) => id === diagram.id) ?? diagram;
+  const after = layoutDiagram(
+    redrawn.diagrams.find(({ id }) => id === diagram.id) ?? diagram,
+    redrawn,
+  );
   const met = runThrough(layout, curve);
-  const crosses = curveCrossings(redrawn, after).get(curve) ?? new Set();
-  return crosses.size === crossed.size &&
-    [...crosses].every((id) => crossed.has(id)) &&
-    [...runThrough(layoutDiagram(after, redrawn), curve)].every((id) =>
-      met.has(id),
-    )
+  const before = crossingChange(drawnCrossingsOn(layout).curves, kept);
+  const now = crossingChange(drawnCrossingsOn(after).curves, kept);
+  return (now.lost - before.lost || now.gained - before.gained) <= 0 &&
+    [...runThrough(after, curve)].every((id) => met.has(id))
     ? redrawn
     : model;
 }
@@ -123,12 +141,19 @@ function fittedPoints(
       edgePoints(edge).map((point) => point[axis]),
     ),
   ];
-  if (reached.length === 0 || start === end) {
+  if (
+    reached.length === 0 ||
+    start === end ||
+    Math.min(bottom - top, right - left) > (end - start) * mostSlant
+  ) {
     return undefined;
   }
   const [first, last] = spanOf(reached);
   const from = Math.floor(first - curveMargin);
   const reach = Math.ceil(last + curveMargin) - from;
+  if (Math.max(-from, from + reach) > geometryLimits.bound) {
+    return undefined;
+  }
   return waypoints.map((point) => ({
     ...point,
     [axis]: Math.round(from + ((point[axis] - start) / (end - start)) * reach),

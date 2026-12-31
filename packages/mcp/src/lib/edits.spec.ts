@@ -324,6 +324,39 @@ describe('an edit of an element drawn on more than one diagram', () => {
     });
   });
 
+  it.each(['charge', 'payments-zone-curve'])(
+    'refuses a size on %s, which has no box',
+    (element) => {
+      const curved = modelAfter(sharedModel, [
+        {
+          op: 'set_boundary_shape',
+          element: 'payments-zone',
+          diagram: 'payments',
+          shape: {
+            kind: 'curve',
+            waypoints: [
+              { x: 0, y: 0 },
+              { x: 100, y: 0 },
+            ],
+          },
+        },
+      ]);
+      expect(
+        Result.isFailure(
+          applyBatch(curved, [
+            {
+              op: 'move_element',
+              element: element.replace('-curve', ''),
+              diagram: 'payments',
+              offset: { x: 10, y: 0 },
+              size: { width: 200, height: 90 },
+            },
+          ]),
+        ),
+      ).toBe(true);
+    },
+  );
+
   it('moves, resizes and accents it on the diagram an edit names alone', () => {
     const edited = modelAfter(sharedModel, [
       {

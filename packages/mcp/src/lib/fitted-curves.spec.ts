@@ -1,11 +1,13 @@
-import type { Point } from '@saerskriven/model';
+import { layoutDiagram } from '@saerskriven/canvas';
+import { geometryLimits, type Point } from '@saerskriven/model';
 import {
   boxAt,
   curveBoundary,
   flowFrom,
   modelWith,
 } from '@saerskriven/model/fixtures';
-import { curveCrossings, withFittedCurves } from './fitted-curves.js';
+import { drawnCrossingsOn } from './boundary-reach.js';
+import { withFittedCurves } from './fitted-curves.js';
 
 const drawn = (curve: readonly Point[], ...others: readonly unknown[]) =>
   modelWith({
@@ -25,11 +27,10 @@ const long = [
 ];
 
 const fitted = (model: ReturnType<typeof drawn>, before = model) =>
-  withFittedCurves(
-    model,
-    model.diagrams[0],
-    curveCrossings(before, before.diagrams[0]),
-  );
+  withFittedCurves(model, model.diagrams[0], {
+    curves: drawnCrossingsOn(layoutDiagram(before.diagrams[0], before)).curves,
+    uncounted: new Set(),
+  });
 
 const curveOf = (model: ReturnType<typeof drawn>) =>
   model.diagrams[0].placements.flatMap((placement) =>
@@ -55,6 +56,16 @@ describe('a curve fitted to its drawing', () => {
     expect(curveOf(fitted(drawn(short), drawn(long)))[1].y).toBeGreaterThan(
       680,
     );
+  });
+
+  it('stays as it is where it slants, or would run past the limits of a file', () => {
+    const slanted = drawn([
+      { x: 0, y: -100 },
+      { x: 700, y: 900 },
+    ]);
+    expect(fitted(slanted)).toBe(slanted);
+    const far = drawn(long, boxAt('el-far', 0, geometryLimits.bound - 80));
+    expect(fitted(far)).toBe(far);
   });
 
   it('stays as it is where it would then cross another flow, or run through a box', () => {

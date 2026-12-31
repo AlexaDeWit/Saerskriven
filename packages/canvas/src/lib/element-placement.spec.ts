@@ -574,6 +574,22 @@ describe('placeElements', () => {
     );
   });
 
+  it('lays out both sides of a curve through a boundary a flow enters from outside', () => {
+    const [diagram, model] = drawing([
+      boxBoundary('tb-zone', 0, 0, 900, 500),
+      curveBoundary('tb-curve', [
+        { x: 450, y: -50 },
+        { x: 450, y: 550 },
+      ]),
+      boxAt('el-a', 100, 100),
+      boxAt('el-b', 650, 100),
+      boxAt('el-out', 1200, 100),
+      flowFrom('el-f', 'el-out', 'el-a'),
+    ]);
+    const after = placeElements(diagram, model);
+    expect(placeElements(diagram, model, { after }).size).toBe(after.size);
+  });
+
   it('orders what a boundary holds by what its flows lead to, once told where that is', () => {
     const [diagram, model] = drawing([
       boxBoundary('tb-zone', 0, 0, 300, 400),

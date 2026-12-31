@@ -158,8 +158,8 @@ const rules: Record<HelpTopic, readonly string[]> = {
     byIdOrTitle,
   ],
   lay_out_diagram: [
-    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction`, inside and outside each box boundary, sizes each boundary to fit, then routes the flows as route_flows does. A boundary named moves with all it holds. A curve keeps its place, and is drawn as long as the drawing where all of it is laid out. Laying out again changes nothing.',
-    'It tries several arrangements, both ways where `direction` is left out, and keeps the one with the fewest drawing problems: overlapping boxes, a flow across another or through a box, a label over a label or a box, a listed element outside its boundary. `right` wins a tie, and `down` keeps a long chain from drawing as a wide strip.',
+    'Sets the actors, processes, stores, notes and box boundaries of `diagram`, all or the `elements` named less those `pinned`, in layers along `direction`, inside and outside each box boundary, sizes each boundary to fit, then routes the flows as route_flows does. A boundary named moves with all it holds. A curve keeps its place, and an upright or level one is drawn as long as the drawing where all of it is laid out. Laying out again changes nothing.',
+    'It tries several arrangements, both ways where `direction` is left out, and keeps the one with the fewest drawing problems: overlapping boxes, a flow across another or through a box, a label over a label or a box, a listed element outside its boundary. It counts with them a flow run through a boundary that holds neither of its ends. On a tie `down` wins where it makes the drawing much shorter, and otherwise `right`.',
     'With `elements`, all else stays as drawn but the flows this moves, straightens, blocks or pushes aside.',
     '`contain` says which elements each box boundary is to hold: the layout draws them inside it, out of any boundary that does not hold that one, and nothing it does not name moves into or out of a boundary. It changes the drawing alone, never `containedElements`.',
     byIdOrTitle,

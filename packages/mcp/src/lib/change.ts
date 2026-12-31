@@ -122,14 +122,14 @@ export const categoryTextSchema = z
 
 const appendedSchema = z
   .looseObject({ append: acceptedTextSchema.min(1) })
-  .refine((part) => !('replace' in part || 'with' in part));
+  .refine((part) => Object.keys(part).length === 1);
 
 const replacedSchema = z
   .looseObject({
     replace: acceptedTextSchema.min(1),
     with: acceptedTextSchema,
   })
-  .refine((part) => !('append' in part));
+  .refine((part) => Object.keys(part).length === 2);
 
 const proseSchema = z.union(
   [acceptedTextSchema, appendedSchema, replacedSchema],
@@ -537,28 +537,29 @@ function withWholeTexts(
     Object.entries(heldBy(model, change) ?? {}),
   );
   let whole = change;
+  let refusal: string | undefined;
   for (const [name, given] of Object.entries(change)) {
     const part = z.union([appendedSchema, replacedSchema]).safeParse(given);
     if (!proseFields.includes(name) || !part.success) {
       continue;
     }
     const text = held.get(name);
-    if (typeof text !== 'string') {
-      return refused(
-        change,
-        `there is no \`${name}\` yet to add to or replace words in: give it whole`,
-      );
+    const changed =
+      typeof text === 'string' ? changedText(text, part.data) : undefined;
+    if (changed === undefined) {
+      refusal ??= `there is no \`${name}\` yet to add to or replace words in: give it whole`;
     }
-    const changed = changedText(text, part.data);
     if (typeof changed === 'number') {
-      return refused(
-        change,
-        `\`${name}\` holds the words to \`replace\` ${changed === 0 ? 'nowhere' : `${String(changed)} times`}, and they have to occur in it once`,
-      );
+      refusal ??= `\`${name}\` holds the words to \`replace\` ${changed === 0 ? 'nowhere' : `${String(changed)} times`}, and they have to occur in it once`;
     }
-    whole = { ...whole, [name]: changed };
+    whole = {
+      ...whole,
+      [name]: typeof changed === 'string' ? changed : 'as given',
+    };
   }
-  return Result.succeed(whole);
+  return refusal === undefined
+    ? Result.succeed(whole)
+    : Result.flatMap(putEdits(model, whole), () => refused(change, refusal));
 }
 
 function heldBy(model: Model, change: PutChange): object | undefined {
@@ -590,8 +591,19 @@ function changedText(
       ? part.append
       : `${text.trimEnd()}\n\n${part.append}`;
   }
-  const around = text.split(part.replace);
-  return around.length === 2 ? around.join(part.with) : around.length - 1;
+  let times = 0;
+  let at = -1;
+  for (
+    let next = text.indexOf(part.replace);
+    next >= 0;
+    next = text.indexOf(part.replace, next + 1)
+  ) {
+    times += 1;
+    at = next;
+  }
+  return times === 1
+    ? `${text.slice(0, at)}${part.with}${text.slice(at + part.replace.length)}`
+    : times;
 }
 
 function putEdits(model: Model, change: PutChange): Expanded {

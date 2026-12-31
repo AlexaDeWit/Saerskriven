@@ -58,7 +58,7 @@ export const findArgumentsSchema = fileArgumentSchema.extend({
     .string()
     .optional()
     .describe(
-      'What this diagram draws; records: those linked to it or its threats.',
+      'What this diagram draws; records: those linked to that or to a threat on it.',
     ),
   kind: z
     .enum([...elementKindSchema.options, 'mitigation', 'assumption'])
