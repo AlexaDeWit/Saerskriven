@@ -1,9 +1,9 @@
 import {
-  holdsPoint,
+  boxesInTheWay,
+  edgePoints,
   layoutDiagram,
   routeFlows,
   type CanvasEdge,
-  type CanvasNode,
 } from '@saerskriven/canvas';
 import {
   setFlowRoutes,
@@ -14,7 +14,6 @@ import {
   type Point,
 } from '@saerskriven/model';
 import { Result } from 'effect';
-import { crosses, overlap, routeOf } from './canvas-geometry.js';
 
 /**
  * `placed` with the flows of `diagram` routed that a layout of part of it
@@ -40,14 +39,14 @@ export function routedAround(
     const on = endsOf(edge);
     return (
       on.some((end) => moved.has(end)) ||
-      (on.some((end) => named.has(end)) && !atRightAngles(routeOf(edge))) ||
-      inTheWay(edge, nodes).some((id) => moved.has(id))
+      (on.some((end) => named.has(end)) && !atRightAngles(edgePoints(edge))) ||
+      boxesInTheWay(edge, nodes).some((id) => moved.has(id))
     );
   });
   const blocked = edges.filter(
     (edge) =>
       !due.includes(edge) &&
-      inTheWay(edge, nodes).some(
+      boxesInTheWay(edge, nodes).some(
         (id) => named.has(id) || endsOf(edge).some((end) => named.has(end)),
       ),
   );
@@ -75,7 +74,7 @@ function routedWhereOpen(
       const { nodes, edges } = layoutDiagram(drawn ?? diagram, routed);
       const still = new Set(
         edges
-          .filter((edge) => inTheWay(edge, nodes).length > 0)
+          .filter((edge) => boxesInTheWay(edge, nodes).length > 0)
           .map(({ id }) => id),
       );
       const open = blocked.filter((id) => !still.has(id));
@@ -92,39 +91,6 @@ function endsOf({
 }: CanvasEdge): readonly ElementId[] {
   return [sourceElement, targetElement].filter((end) => end !== undefined);
 }
-
-/**
- * The actors, processes, stores and notes `edge` runs through that a route
- * keeps clear of: neither one of its ends, nor over one of them, such as a note
- * behind the drawing.
- */
-function inTheWay(
-  edge: CanvasEdge,
-  nodes: readonly CanvasNode[],
-): readonly ElementId[] {
-  const route = routeOf(edge);
-  const on = endsOf(edge);
-  const ends = nodes.filter(({ id }) => on.includes(id));
-  return nodes
-    .filter(
-      (node) =>
-        boxed.has(node.kind) &&
-        !on.includes(node.id) &&
-        crosses(route, node) &&
-        !ends.some((end) => overlap(end, node)) &&
-        ![route[0], route[route.length - 1]].some((point) =>
-          holdsPoint(node, point),
-        ),
-    )
-    .map(({ id }) => id);
-}
-
-const boxed: ReadonlySet<CanvasNode['kind']> = new Set([
-  'actor',
-  'process',
-  'store',
-  'text',
-]);
 
 function routedWithNeighbours(
   model: Model,
@@ -185,7 +151,10 @@ function drawnRoutes(
   model: Model,
 ): ReadonlyMap<ElementId, readonly Point[]> {
   return new Map(
-    layoutDiagram(diagram, model).edges.map((edge) => [edge.id, routeOf(edge)]),
+    layoutDiagram(diagram, model).edges.map((edge) => [
+      edge.id,
+      edgePoints(edge),
+    ]),
   );
 }
 

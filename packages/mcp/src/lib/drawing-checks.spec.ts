@@ -1,6 +1,16 @@
 import type { DrawnModelInput } from '@saerskriven/model';
-import { drawnFixture, validModel } from '@saerskriven/model/fixtures';
-import { drawingChecks, renderDrawingChecks } from './drawing-checks.js';
+import {
+  drawnFixture,
+  modelWith,
+  validModel,
+} from '@saerskriven/model/fixtures';
+import {
+  checksOf,
+  drawingChecks,
+  problemsOf,
+  problemText,
+  type DrawingChecks,
+} from './drawing-checks.js';
 
 const facts = {
   description: '',
@@ -193,6 +203,12 @@ const tangled: DrawnModelInput = {
   ],
 };
 
+const worded = (checks: DrawingChecks) =>
+  problemsOf(checks).map((problem) => [
+    problem.entry.diagram,
+    problemText(problem),
+  ]);
+
 describe('the drawing problems of a model', () => {
   const checks = drawingChecks(drawnFixture(troubled));
 
@@ -215,14 +231,25 @@ describe('the drawing problems of a model', () => {
     ]);
   });
 
-  it('counts the problems and gives a line to each', () => {
-    expect(renderDrawingChecks(checks)).toEqual([
-      'drawing problems: 4',
-      '  diagram "diagram-troubled": the boxes of "actor" and "overlapping" overlap',
-      '  diagram "diagram-troubled": flow "through" runs through "store"',
-      '  diagram "diagram-bent": flow "dipping" runs through "middle"',
-      '  diagram "diagram-troubled": boundary "zone" contains "far", drawn not wholly inside its box',
+  it('words each problem, with the diagram it is on', () => {
+    expect(worded(checks)).toEqual([
+      ['diagram-troubled', 'the boxes of "actor" and "overlapping" overlap'],
+      ['diagram-troubled', 'flow "through" runs through "store"'],
+      ['diagram-bent', 'flow "dipping" runs through "middle"'],
+      [
+        'diagram-troubled',
+        'boundary "zone" contains "far", drawn not wholly inside its box',
+      ],
     ]);
+  });
+
+  it('lists a page of the problems as the checks list them', () => {
+    const problems = problemsOf(checks);
+    expect(checksOf(problems)).toEqual(checks);
+    expect(checksOf(problems.slice(1, 3))).toEqual({
+      ...checksOf([]),
+      crossed: checks.crossed,
+    });
   });
 
   it('names no crossing flow and no label over anything where there is none', () => {
@@ -230,9 +257,7 @@ describe('the drawing problems of a model', () => {
   });
 
   it('finds nothing in a drawing with no problem', () => {
-    expect(renderDrawingChecks(drawingChecks(validModel))).toEqual([
-      'drawing problems: 0',
-    ]);
+    expect(worded(drawingChecks(validModel))).toEqual([]);
   });
 });
 
@@ -270,17 +295,67 @@ describe('the crossing flows and overlapping labels of a model', () => {
     ).toBe(true);
   });
 
-  it('counts them among the drawing problems, a line each', () => {
-    const lines = renderDrawingChecks(checks);
-    expect(lines[0]).toBe(`drawing problems: ${String(lines.length - 1)}`);
-    expect(lines).toEqual(
-      expect.arrayContaining([
-        '  diagram "diagram-tangled": flow "swimming" runs through "pond"',
-        '  diagram "diagram-tangled": flows "down" and "across" cross',
-        '  diagram "diagram-tangled": flows "along-a" and "along-b" cross',
-        '  diagram "diagram-tangled": the label of flow "swimming" lies over the box of "pond"',
-      ]),
+  it('words each of them', () => {
+    const problems = worded(checks);
+    expect(problems).toEqual(
+      expect.arrayContaining(
+        [
+          'flow "swimming" runs through "pond"',
+          'flows "down" and "across" cross',
+          'flows "along-a" and "along-b" cross',
+          'the label of flow "swimming" lies over the box of "pond"',
+        ].map((words) => ['diagram-tangled', words]),
+      ),
     );
-    expect(lines.length).toBe(4 + checks.labelOverlaps.length);
+    expect(problems).toHaveLength(3 + checks.labelOverlaps.length);
+  });
+});
+
+const checksOver = (note: {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}): DrawingChecks =>
+  drawingChecks(
+    modelWith({
+      elements: [
+        {
+          ...facts,
+          kind: 'text',
+          id: 'note',
+          name: 'note',
+          text: 'Runs in the office',
+          position: { x: note.x, y: note.y },
+          size: { width: note.width, height: note.height },
+        },
+        node('store', 'near', 200, 0),
+        freeFlow('over', { x: 0, y: 200 }, { x: 600, y: 200 }),
+      ],
+    }),
+  );
+
+describe('a note drawn behind others', () => {
+  it('is no problem where a box lies wholly on it, nor are a flow and a label over it', () => {
+    const checks = checksOver({
+      x: -400,
+      y: -400,
+      width: 1500,
+      height: 1200,
+    });
+    expect(problemsOf(checks)).toEqual([]);
+  });
+
+  it.each([
+    ['covers a box in part', { x: 250, y: -50, width: 250, height: 300 }],
+    ['is the size of the box', { x: 200, y: 0, width: 100, height: 60 }],
+  ])('is still named where it %s', (_name, note) => {
+    expect(checksOver(note).overlapping).toHaveLength(1);
+  });
+
+  it('is still named where a flow and its label lie over it and no box is on it', () => {
+    const checks = checksOver({ x: -400, y: 70, width: 1500, height: 800 });
+    expect(checks.crossed.map(({ element }) => element)).toEqual(['note']);
+    expect(checks.labelOverlaps.map(({ other }) => other)).toEqual(['note']);
   });
 });

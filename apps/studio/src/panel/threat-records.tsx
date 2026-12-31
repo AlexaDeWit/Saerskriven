@@ -1,11 +1,5 @@
 import { excerpt, withLinks } from '@saerskriven/model';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { announce, recordQuoteLength } from '../canvas/announcements.js';
 import { useKeeps } from '../files/capabilities.js';
 import { NotKept } from '../files/not-kept.js';
@@ -13,6 +7,7 @@ import { useTranslator } from '../messages/locale.js';
 import { dispatch, modelStore, useModelStore } from '../store/store.js';
 import type { RefusedDraft } from '../ui/text-field.js';
 import type { Adding } from './adding.js';
+import { useFocusHome } from './focus-home.js';
 import { marked, markedWithin } from './marked.js';
 import { RecordFinder } from './record-finder.js';
 import { RecordRow, type HeldText } from './record-row.js';
@@ -92,7 +87,6 @@ export function RecordGroup<Held extends ThreatRecord>({
   });
   const [added, setAdded] = useState<ReadonlySet<string>>(() => new Set());
   const focus = useRef<FocusRequest | undefined>(undefined);
-  const focusedRow = useRef<string | undefined>(undefined);
   const rows = useShownOrder(records);
   const shown = new Set<string>(rows.map(({ id }) => id));
   const refused = new Set(
@@ -132,16 +126,8 @@ export function RecordGroup<Held extends ThreatRecord>({
     } else {
       control?.focus();
     }
-    const lost = focusedRow.current;
-    if (
-      lost !== undefined &&
-      markedWithin(group.current, 'recordRow', lost) === undefined &&
-      !(group.current?.contains(document.activeElement) ?? false)
-    ) {
-      focusedRow.current = undefined;
-      adding.home();
-    }
   });
+  const tracked = useFocusHome(group, adding.home, 'recordRow');
 
   const commit =
     (record: Held, part: RecordPart) =>
@@ -185,19 +171,6 @@ export function RecordGroup<Held extends ThreatRecord>({
         ? speak('canvas.record-unlinked', { record: named })
         : speak('canvas.record-removed', { record: named });
     });
-  };
-
-  const tracked = (event: FocusEvent<HTMLDivElement>): void => {
-    if (event.type === 'focus') {
-      focusedRow.current = document.activeElement?.closest<HTMLElement>(
-        marked.recordRow,
-      )?.dataset['recordRow'];
-    } else if (
-      event.target.isConnected &&
-      !event.currentTarget.contains(event.relatedTarget)
-    ) {
-      focusedRow.current = undefined;
-    }
   };
 
   const link = (id: string): void => {
@@ -255,7 +228,7 @@ export function RecordGroup<Held extends ThreatRecord>({
         {t(target.heading)}{' '}
         <span className={styles.count}>{records.length}</span>
       </legend>
-      <div className={styles.recordBody} onBlur={tracked} onFocus={tracked}>
+      <div className={styles.recordBody} {...tracked}>
         {rows.map((record, index) => (
           <RecordRow
             added={added.has(record.id)}

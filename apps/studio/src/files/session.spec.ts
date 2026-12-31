@@ -6,7 +6,7 @@ import {
 } from '@saerskriven/formats';
 import { committedText } from '@saerskriven/model/fixtures';
 import type { Locale } from '@saerskriven/i18n';
-import { lossGroups, lossLines } from '../messages/divergence/text.js';
+import { lossGroups } from '../messages/divergence/text.js';
 import { inLocale } from '../messages/messages.fixtures.js';
 import { Action } from '../store/actions.js';
 import { FileLifecycle } from '../store/state.js';
@@ -673,7 +673,9 @@ describe('reportSections', () => {
     (folder, conversion) => {
       const report = reportOfFile(folder, 'example.json');
       const [converted, notShown, ...rest] = reportSections(t, report);
-      const every = lossLines(t, report.model, report.losses);
+      const every = lossGroups(t, report.model, report.losses).flatMap(
+        ({ lines }) => lines,
+      );
       const convertedLines = converted.groups.flatMap(({ lines }) => lines);
       const notShownLines = notShown.groups.flatMap(({ lines }) => lines);
 

@@ -1,5 +1,6 @@
 import {
   openThreatsBySeverity,
+  severityRank,
   severitySchema,
   threatFlags,
   type ElementId,
@@ -32,19 +33,6 @@ const markOffset = 6.25;
 const flagMarkOffset = 4;
 
 const secondaryCentre = badgeRadius.primary + badgeGap + badgeRadius.secondary;
-
-/**
- * Order of the severities, worst last. `undecided` ranks zero because it is
- * the absence of an assessment, so the rank also says whether a severity has
- * been assessed at all.
- */
-export const severityRank = {
-  undecided: 0,
-  low: 1,
-  medium: 2,
-  high: 3,
-  critical: 4,
-} as const satisfies Record<Severity, number>;
 
 /**
  * The marks a threat badge letters, which the app drawing it supplies in its

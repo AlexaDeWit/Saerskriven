@@ -138,6 +138,26 @@ export function sideSlots(
     : undefined;
 }
 
+/**
+ * The spread that puts an end on one side of a box at `along` on the axis the
+ * side runs on, or undefined closer than {@link flowEndSpacing} to a corner.
+ */
+export function spreadAt(
+  box: NodeBox,
+  side: HandleSide,
+  along: number,
+  ellipse: boolean,
+): SideSpread | undefined {
+  const across = side === 'top' || side === 'bottom';
+  const start = across ? box.position.x : box.position.y;
+  const length = across ? box.size.width : box.size.height;
+  const span = ellipse ? arcSpan(length) : length;
+  const from = along - start - (length - span) / 2;
+  return from < flowEndSpacing || span - from < flowEndSpacing
+    ? undefined
+    : { fraction: from / span, ellipse };
+}
+
 function arcSpan(length: number): number {
   return length / Math.SQRT2;
 }

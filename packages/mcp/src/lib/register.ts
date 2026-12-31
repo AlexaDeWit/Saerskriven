@@ -1,4 +1,5 @@
 import {
+  inNumberOrder,
   severitySchema,
   taggedThreats,
   threatStatusSchema,
@@ -236,10 +237,4 @@ function keptThreats(
           threat.elements.some((id) => id === filters.element)),
     ),
   );
-}
-
-function inNumberOrder(threats: readonly Threat[]): readonly Threat[] {
-  const ordered = [...threats];
-  ordered.sort((one, other) => one.number - other.number);
-  return ordered;
 }

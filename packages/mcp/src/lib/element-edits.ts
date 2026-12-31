@@ -1,4 +1,10 @@
-import { sampledCurve } from '@saerskriven/canvas';
+import {
+  boxesShareArea,
+  nodeBox,
+  placeBeside,
+  sampledCurve,
+  type NodeBox,
+} from '@saerskriven/canvas';
 import { quotedForTerminal } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
@@ -32,8 +38,6 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { placeBeside } from './beside-place.js';
-import { overlap, type Box } from './canvas-geometry.js';
 import { EditFailure } from './operation-failure.js';
 
 /** The `links` an added element, threat, mitigation or assumption takes. */
@@ -245,14 +249,14 @@ export function editedProperties(
   );
 }
 
-function placeAt(index: number): Box {
+function placeAt(index: number): NodeBox {
   return { position: autoPlacement(index), size: autoExtent };
 }
 
 function besideBox(
   beside: ElementId,
   { drawn, routes }: AutoPlace,
-): Result.Result<Box, EditFailure> {
+): Result.Result<NodeBox, EditFailure> {
   const [target] = drawn.filter(({ id }) => id === beside).flatMap(boxesOf);
   if (target === undefined) {
     return Result.fail(
@@ -298,7 +302,7 @@ function boundaryShape(
 function nodeGeometry(
   choice: z.infer<typeof nodeGeometrySchema>,
   place: AutoPlace,
-): Result.Result<Box, EditFailure> {
+): Result.Result<NodeBox, EditFailure> {
   if (choice !== 'auto') {
     return 'beside' in choice
       ? besideBox(choice.beside, place)
@@ -309,14 +313,14 @@ function nodeGeometry(
   taken.sort((one, other) => other.size.height - one.size.height);
   for (let at = index; ; at += 1) {
     const next = placeAt(at);
-    if (!taken.some((box) => overlap(box, next))) {
+    if (!taken.some((box) => boxesShareArea(nodeBox(box), nodeBox(next)))) {
       return Result.succeed(next);
     }
   }
 }
 
 /** The box an element is drawn as, or none for a flow or a curve boundary. */
-export function boxesOf(element: DrawnElement): readonly Box[] {
+export function boxesOf(element: DrawnElement): readonly NodeBox[] {
   if (element.kind === 'flow') {
     return [];
   }

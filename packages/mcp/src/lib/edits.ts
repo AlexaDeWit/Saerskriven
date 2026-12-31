@@ -1,4 +1,11 @@
-import { layoutDiagram, placeElements, routeFlows } from '@saerskriven/canvas';
+import {
+  boxHolds,
+  edgePoints,
+  layoutDiagram,
+  nodeBox,
+  placeElements,
+  routeFlows,
+} from '@saerskriven/canvas';
 import {
   OperationFailure,
   acceptedTextSchema,
@@ -62,7 +69,6 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { inside, routeOf } from './canvas-geometry.js';
 import {
   addedElement,
   addedElementSchema,
@@ -664,7 +670,7 @@ function autoPlaceOn(model: Model, diagramId: string): AutoPlace {
     routes: () =>
       diagram === undefined
         ? []
-        : layoutDiagram(diagram, model).edges.map(routeOf),
+        : layoutDiagram(diagram, model).edges.map(edgePoints),
   };
 }
 
@@ -833,7 +839,7 @@ function holdingAll(
         element === boundary ||
         outer === undefined ||
         inner === undefined ||
-        !inside(inner, outer)
+        !boxHolds(nodeBox(outer), nodeBox(inner))
       );
     });
     if (left.length > 0) {

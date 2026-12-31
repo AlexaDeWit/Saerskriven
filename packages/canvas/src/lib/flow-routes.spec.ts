@@ -21,6 +21,7 @@ import {
   largeRoutingTimeout,
 } from './flow-routes.fixtures.js';
 import {
+  boxesInTheWay,
   gridPoints,
   routeFlows,
   routingBudget,
@@ -192,6 +193,15 @@ describe.each([
   });
 });
 
+const pinned = (id: string, source: string, target: string, side: string) => ({
+  ...flowBetween(
+    { ...attached(source), side },
+    { ...attached(target), side: side === 'right' ? 'left' : 'right' },
+    [],
+  ),
+  id,
+});
+
 describe('a route between two elements', () => {
   it('runs straight where the ends face each other, through a boundary between them', () => {
     const model = modelWith({
@@ -219,6 +229,87 @@ describe('a route between two elements', () => {
       targetSide: 'left',
       waypoints: [],
     });
+  });
+
+  it('runs straight rather than step aside by a few units, and does so again', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-from', 0, 0),
+        boxAt('el-to', 400, 6, 'process'),
+        flowFrom('el-out', 'el-from', 'el-to'),
+        flowFrom('el-back', 'el-to', 'el-from'),
+      ],
+    });
+    const once = routed(model);
+    for (const edge of laid(once).edges) {
+      expect(edge.waypoints).toEqual([]);
+      expect(edge.source.y).toBeCloseTo(edge.target.y);
+    }
+    expect(routed(once)).toEqual(once);
+  });
+
+  it('takes the small steps out of two flows that must trade places for it', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-store', 32, 171, 'store', { width: 119, height: 71 }),
+        boxAt('el-actor', 244, 174, 'actor', { width: 109, height: 62 }),
+        flowFrom('el-one', 'el-store', 'el-actor'),
+        flowFrom('el-two', 'el-store', 'el-actor'),
+      ],
+    });
+    const { edges } = laid(routed(model));
+    expect(edges.map(({ waypoints }) => waypoints)).toEqual([[], []]);
+    expect(edges.map(({ source, target }) => target.y - source.y)).toEqual([
+      expect.closeTo(0),
+      expect.closeTo(0),
+    ]);
+  });
+
+  it('lines up a reply first where that makes the room for the flow', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-process', 39, 188, 'process', { width: 148, height: 76 }),
+        boxAt('el-store', 256, 191, 'store', { width: 151, height: 61 }),
+        flowFrom('el-one', 'el-process', 'el-store'),
+        flowFrom('el-two', 'el-store', 'el-process'),
+      ],
+    });
+    expect(laid(routed(model)).edges.map(({ waypoints }) => waypoints)).toEqual(
+      [[], []],
+    );
+  });
+
+  it('gives one flow the same route on every run beside a straight one it leaves alone', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('aa', 0, 0, 'store', { width: 120, height: 80 }),
+        boxAt('bb', 200, 1, 'store', { width: 120, height: 60 }),
+        pinned('el-one', 'aa', 'bb', 'right'),
+        pinned('el-two', 'bb', 'aa', 'left'),
+      ],
+    });
+    const one = new Set([elementId('el-one')]);
+    const once = routed(model, one);
+    const twice = routed(once, one);
+    expect(twice).toEqual(once);
+    expect(routed(twice, one)).toEqual(once);
+  });
+
+  it('keeps a small step that takes it clear of a box', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-from', 0, 0),
+        boxAt('el-to', 400, 4),
+        boxAt('el-above', 160, -56, 'store', { width: 100, height: 90 }),
+        boxAt('el-below', 270, 54, 'store', { width: 100, height: 90 }),
+        flowFrom('el-between', 'el-from', 'el-to'),
+      ],
+    });
+    const { nodes, edges } = laid(routed(model));
+    expect(edges[0].waypoints).toHaveLength(2);
+    expect(edges[0].target.y - edges[0].source.y).toBe(4);
+    expect(boxesInTheWay(edges[0], nodes)).toEqual([]);
+    expect(segmentsOf(edges[0]).every(axisAligned)).toBe(true);
   });
 
   it('goes around a box that stands between its ends', () => {

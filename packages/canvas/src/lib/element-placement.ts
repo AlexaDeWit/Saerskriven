@@ -11,6 +11,8 @@ import { badgesByElement } from './badges.js';
 import { flowBlocks } from './flow-blocks.js';
 import {
   boxesOverlap,
+  boxesShareArea,
+  boxHolds,
   segmentMeetsBox,
   segmentsOfPolyline,
   type Box,
@@ -246,7 +248,8 @@ const noLabel = { w: 0, h: 0 };
 
 const boundaryPadding = gridSpacing * 2;
 
-const keptClear = gridSpacing * 2;
+/** The room a layout keeps between two boxes that share a corridor. */
+export const keptClear = gridSpacing * 2;
 
 const curveClearance = gridSpacing * 2;
 
@@ -590,7 +593,7 @@ function tangledBoxes(pieces: readonly Piece[]): {
       steps += 1;
       const other = boxes[next];
       if (
-        overlaps(one.piece.held, other.piece.held) &&
+        rectsShareArea(one.piece.held, other.piece.held) &&
         !holdsWhole(one.piece.held, other.piece.held) &&
         !holdsWhole(other.piece.held, one.piece.held)
       ) {
@@ -748,7 +751,7 @@ function blocksPlaced(
   const obstacles = [
     ...kept.map((child) => grown(pieces[child].rect, keptClear)),
     ...around
-      .filter((rect) => overlaps(rect, pieces[level].rect))
+      .filter((rect) => rectsShareArea(rect, pieces[level].rect))
       .map((rect) => grown(rect, keptClear)),
     ...fixedObstacles(scene, region, work),
   ];
@@ -862,14 +865,14 @@ function clashesAmong(
   const items = sortedBy(
     [
       ...children
-        .filter((child) => overlaps(pieces[child].rect, reach))
+        .filter((child) => rectsShareArea(pieces[child].rect, reach))
         .map((child) => ({
           key: child,
           rect: pieces[child].rect,
           changed: shifted(pieces[child]),
         })),
       ...around
-        .filter((rect) => overlaps(rect, reach))
+        .filter((rect) => rectsShareArea(rect, reach))
         .map((rect) => ({ key: outside, rect, changed: false })),
     ],
     (one, other) =>
@@ -889,7 +892,10 @@ function clashesAmong(
     ) {
       work.steps += 1;
       const other = items[next];
-      if ((one.changed || other.changed) && overlaps(one.rect, other.rect)) {
+      if (
+        (one.changed || other.changed) &&
+        rectsShareArea(one.rect, other.rect)
+      ) {
         clashes.push([one.key, other.key]);
       }
     }
@@ -1092,7 +1098,7 @@ function grownToFit(
   const held = fixedWithin(scene.fixed, piece.rect);
   work.steps += around.length + scene.curves.length + ends.steps + held.steps;
   const outgrown =
-    around.some((other) => overlaps(rect, other)) ||
+    around.some((other) => rectsShareArea(rect, other)) ||
     curved ||
     ends.points.length !== held.points.length ||
     rect.x + rect.w > unbounded ||
@@ -1146,7 +1152,7 @@ function clearSpot(
     const rect = { x, y, w: size.w, h: size.h };
     return (
       holdsWhole(region, rect) &&
-      obstacles.every((obstacle) => !overlaps(rect, obstacle)) &&
+      obstacles.every((obstacle) => !rectsShareArea(rect, obstacle)) &&
       curves.every((curve, index) => keptBeside(curve, rect, sides[index]))
     );
   };
@@ -1460,13 +1466,12 @@ function grown(rect: Rect, by: number): Rect {
   };
 }
 
-function overlaps(one: Rect, other: Rect): boolean {
-  return (
-    one.x < other.x + other.w &&
-    other.x < one.x + one.w &&
-    one.y < other.y + other.h &&
-    other.y < one.y + one.h
-  );
+function rectsShareArea(one: Rect, other: Rect): boolean {
+  return boxesShareArea(boxOf(one), boxOf(other));
+}
+
+function holdsWhole(outer: Rect, inner: Rect): boolean {
+  return boxHolds(boxOf(outer), boxOf(inner));
 }
 
 function boxOf(rect: Rect): Box {
@@ -1476,15 +1481,6 @@ function boxOf(rect: Rect): Box {
     maxX: rect.x + rect.w,
     maxY: rect.y + rect.h,
   };
-}
-
-function holdsWhole(outer: Rect, inner: Rect): boolean {
-  return (
-    inner.x >= outer.x &&
-    inner.y >= outer.y &&
-    inner.x + inner.w <= outer.x + outer.w &&
-    inner.y + inner.h <= outer.y + outer.h
-  );
 }
 
 function sameRect(one: Rect, other: Rect): boolean {

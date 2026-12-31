@@ -44,6 +44,19 @@ export const severitySchema = z.enum([
 export type Severity = z.infer<typeof severitySchema>;
 
 /**
+ * Order of the severities, worst last. `undecided` ranks zero because it is
+ * the absence of an assessment, so the rank also says whether a severity has
+ * been assessed at all.
+ */
+export const severityRank = {
+  undecided: 0,
+  low: 1,
+  medium: 2,
+  high: 3,
+  critical: 4,
+} as const satisfies Record<Severity, number>;
+
+/**
  * One threat. It applies to the model, to the elements it names by id, or to
  * both. `appliesToModel` is a stored reference, never inferred from an empty
  * `elements` list. `description` is markdown prose, `links` point outside
