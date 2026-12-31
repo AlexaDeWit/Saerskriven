@@ -222,7 +222,7 @@ function crossing(
 ): boolean {
   const route = edgePoints(edge);
   if (boundary.kind === 'boundary-curve') {
-    return polylinesMeet(route, curveOf(boundary));
+    return polylinesMeet(route, curveLine(boundary));
   }
   const ends = endsInside(boundary, edge, held, layout);
   const within = ends.filter((end) => end).length;
@@ -248,7 +248,8 @@ function endsInside(
   ];
 }
 
-function curveOf(
+/** The line of a curve boundary as it is drawn, in the diagram's own units. */
+export function curveLine(
   boundary: Extract<CanvasBoundaryNode, { readonly kind: 'boundary-curve' }>,
 ): readonly Point[] {
   return sampledCurve(

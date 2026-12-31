@@ -1,11 +1,4 @@
-import {
-  boxHolds,
-  edgePoints,
-  layoutDiagram,
-  nodeBox,
-  placeElements,
-  routeFlows,
-} from '@saerskriven/canvas';
+import { edgePoints, layoutDiagram } from '@saerskriven/canvas';
 import {
   OperationFailure,
   acceptedTextSchema,
@@ -24,8 +17,6 @@ import {
   editNote,
   elementDetailsChangeSchema,
   elementIdSchema,
-  elementsToPlace,
-  flowsToRoute,
   givenTagsSchema,
   mergeElements,
   mergeOutcome,
@@ -44,10 +35,8 @@ import {
   reverseFlow,
   setAccent,
   setBoundaryShape,
-  setElementBoxes,
   setFlowDirection,
   setFlowEndPosition,
-  setFlowRoutes,
   setFlowWaypoints,
   setModelMetadata,
   setElementDetails,
@@ -69,6 +58,7 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
+import { laidOutDiagram, routed } from './diagram-layout.js';
 import {
   addedElement,
   addedElementSchema,
@@ -87,7 +77,6 @@ import {
   unappliedEdit,
   type ReferenceHolder,
 } from './operation-failure.js';
-import { routedAround } from './partial-routes.js';
 import {
   applyRegisterEdit,
   isRegisterEdit,
@@ -157,6 +146,9 @@ export const modelEditSchema = z.discriminatedUnion('op', [
       offset: pointSchema
         .optional()
         .describe('How far to move it from where it is: any element.'),
+      size: sizeSchema
+        .optional()
+        .describe('Its new size, taken before it moves: a box alone.'),
     })
     .refine(
       ({ position, offset }) =>
@@ -574,7 +566,12 @@ function edited(
       return mergeElements(model, edit.element, edit.into);
     case 'move_element':
       return onItsDiagram(model, edit, (diagram) =>
-        movedElement(model, diagram, edit),
+        Result.flatMap(
+          edit.size === undefined
+            ? Result.succeed(model)
+            : resizeElement(model, diagram, edit.element, edit.size),
+          (sized) => movedElement(sized, diagram, edit),
+        ),
       );
     case 'resize_element':
       return onItsDiagram(model, edit, (diagram) =>
@@ -758,97 +755,6 @@ function movedElement(
         x: position.x - box.position.x,
         y: position.y - box.position.y,
       });
-}
-
-function routed(
-  model: Model,
-  diagramId: DiagramId,
-  named: Parameters<typeof flowsToRoute>[2],
-): Result.Result<Model, OperationFailure> {
-  return Result.flatMap(
-    flowsToRoute(model, diagramId, named),
-    (flows): Result.Result<Model, OperationFailure> => {
-      const diagram = model.diagrams.find(({ id }) => id === diagramId);
-      return diagram === undefined
-        ? Result.succeed(model)
-        : setFlowRoutes(model, diagram.id, routeFlows(diagram, model, flows));
-    },
-  );
-}
-
-function laidOutDiagram(
-  model: Model,
-  edit: Extract<ModelEdit, { op: 'lay_out_diagram' }>,
-): Result.Result<Model, OperationFailure | EditFailure> {
-  return Result.flatMap(
-    elementsToPlace(model, edit.diagram, edit),
-    ({
-      elements,
-      pinned,
-      contain,
-    }): Result.Result<Model, OperationFailure | EditFailure> => {
-      const diagram = model.diagrams.find(({ id }) => id === edit.diagram);
-      if (diagram === undefined) {
-        return Result.succeed(model);
-      }
-      const boxes = placeElements(diagram, model, {
-        elements,
-        pinned,
-        contain,
-        direction: edit.direction,
-      });
-      return Result.flatMap(
-        Result.flatMap(setElementBoxes(model, diagram.id, boxes), (placed) =>
-          holdingAll(placed, diagram.id, contain),
-        ),
-        (placed): Result.Result<Model, OperationFailure> =>
-          elements === undefined
-            ? routed(placed, diagram.id, {})
-            : routedAround(
-                diagram,
-                placed,
-                placed.diagrams.find(({ id }) => id === diagram.id) ?? diagram,
-                new Set([
-                  ...elements,
-                  ...[...contain.values()].flatMap((held) => [...held]),
-                ]),
-              ),
-      );
-    },
-  );
-}
-
-function holdingAll(
-  model: Model,
-  diagramId: DiagramId,
-  contain: ReadonlyMap<ElementId, ReadonlySet<ElementId>>,
-): Result.Result<Model, EditFailure> {
-  const boxes = new Map(
-    model.diagrams
-      .filter(({ id }) => id === diagramId)
-      .flatMap((diagram) => drawnElements(model, diagram))
-      .flatMap((drawn) =>
-        boxesOf(drawn).map((box) => [drawn.id, box] as const),
-      ),
-  );
-  for (const [boundary, elements] of contain) {
-    const outer = boxes.get(boundary);
-    const left = [...elements].filter((element) => {
-      const inner = boxes.get(element);
-      return (
-        element === boundary ||
-        outer === undefined ||
-        inner === undefined ||
-        !boxHolds(nodeBox(outer), nodeBox(inner))
-      );
-    });
-    if (left.length > 0) {
-      return Result.fail(
-        EditFailure.NotContained({ boundary, elements: left }),
-      );
-    }
-  }
-  return Result.succeed(model);
 }
 
 function accented(

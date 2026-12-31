@@ -303,6 +303,27 @@ describe('an edit of an element drawn on more than one diagram', () => {
     },
   );
 
+  it('sizes and moves a box in one edit', () => {
+    expect(
+      drawnOn(
+        modelAfter(sharedModel, [
+          {
+            op: 'move_element',
+            element: 'payments-api',
+            diagram: 'payments',
+            position: { x: 10, y: 20 },
+            size: { width: 200, height: 90 },
+          },
+        ]),
+        payments,
+        'payments-api',
+      ),
+    ).toMatchObject({
+      position: { x: 10, y: 20 },
+      size: { width: 200, height: 90 },
+    });
+  });
+
   it('moves, resizes and accents it on the diagram an edit names alone', () => {
     const edited = modelAfter(sharedModel, [
       {
