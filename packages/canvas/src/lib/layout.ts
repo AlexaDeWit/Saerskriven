@@ -66,9 +66,9 @@ export type CanvasBoundaryNode = Extract<
  * A laid-out flow before its label is placed. An end drawn away from an
  * element the diagram does not place is drawn at its own point, as a free end
  * is, and `sourceAway` or `targetAway` names the element it attaches to. An
- * attached end that shares its side with other ends holds its place along
- * that side in `sourceSpread` or `targetSpread`, and an end without one sits
- * at the side's middle.
+ * attached end that shares its side with other ends, or is brought in line with
+ * the flow's other end, holds its place along that side in `sourceSpread` or
+ * `targetSpread`, and an end without one sits at the side's middle.
  */
 export type CanvasEdgeGeometry = {
   readonly id: ElementId;

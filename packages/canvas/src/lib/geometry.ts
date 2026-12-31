@@ -133,6 +133,52 @@ export function turningPoints(points: readonly Point[]): Point[] {
   return kept;
 }
 
+/**
+ * Whether two lines of horizontal and vertical runs meet anywhere, or come
+ * within `gap` of each other on both axes.
+ */
+export function rightAngledLinesMeet(
+  one: readonly Point[],
+  other: readonly Point[],
+  gap = 0,
+): boolean {
+  const reach = gap + coordinateTolerance;
+  return one
+    .slice(1)
+    .some((to, at) =>
+      other
+        .slice(1)
+        .some(
+          (end, index) =>
+            stretchesMeet(one[at].x, to.x, other[index].x, end.x, reach) &&
+            stretchesMeet(one[at].y, to.y, other[index].y, end.y, reach),
+        ),
+    );
+}
+
+function stretchesMeet(
+  from: number,
+  to: number,
+  start: number,
+  end: number,
+  reach: number,
+): boolean {
+  return (
+    Math.min(from, to) <= Math.max(start, end) + reach &&
+    Math.min(start, end) <= Math.max(from, to) + reach
+  );
+}
+
+/** `box` with `by` added on every side. */
+export function grownBox({ minX, minY, maxX, maxY }: Box, by: number): Box {
+  return {
+    minX: minX - by,
+    minY: minY - by,
+    maxX: maxX + by,
+    maxY: maxY + by,
+  };
+}
+
 /** Whether two boxes share any area, an edge or a corner. */
 export function boxesOverlap(one: Box, other: Box): boolean {
   return (

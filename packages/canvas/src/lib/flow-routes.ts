@@ -18,12 +18,15 @@ import {
 } from './box-index.js';
 import { routeClearance, spreadCorridors } from './corridor-spread.js';
 import { flowEndSpacing, pointOnSide, sideSlots } from './flow-spread.js';
+import { smallStep } from './edge-spread.js';
 import { edgePoints } from './flow-anchors.js';
 import {
   boxesShareArea,
   boxHolds,
   coordinateTolerance,
+  grownBox,
   lineEntersBox,
+  sameCoordinate,
   samePoint,
   turningPoints,
   type Box,
@@ -37,6 +40,7 @@ import {
   type LaidOutFlows,
 } from './layout.js';
 import { pointerDecimals } from './resizing.js';
+import { keepsClear, tracedLine, withoutSmallSteps } from './small-steps.js';
 import { uncrossedTwins, type RouteSide } from './twin-routes.js';
 
 /**
@@ -58,11 +62,14 @@ import { uncrossedTwins, type RouteSide } from './twin-routes.js';
  * shorter flows first. A box that overlaps the box of one of its ends is no
  * wall to it, though crossing it still costs, and one that holds a whole end,
  * such as a note behind the drawing, costs nothing to cross, except where it
- * overlaps a box that does not hold that end. Routes that share a corridor
- * are then moved apart, as far as the boxes beside the corridor allow; a
- * route the move would take into a box it kept clear of keeps its place.
- * Trust boundaries are no obstacle. Flows `flows` leaves out keep their
- * bends, and their ends count toward the spread of a side they share.
+ * overlaps a box that does not hold that end. Routes that share a corridor are
+ * then moved apart, as far as the boxes beside the corridor allow; a route the
+ * move would take into a box it kept clear of keeps its place. A route that
+ * would step aside by less than {@link smallStep} and run on the same way runs
+ * on in line instead, unless that takes it into, or close to, a box or a route
+ * it kept clear of. Trust boundaries are no obstacle. Flows `flows` leaves out
+ * keep their bends, and their ends count toward the spread of a side they
+ * share.
  *
  * The searches are bounded, so that past a few hundred flows a call gives
  * plainer routes rather than longer searches: one call takes up at most the
@@ -166,7 +173,12 @@ export function routingWork(
   };
   const choice = chosenSides(scene, portioned(work, sidesShare));
   let overrides = new Map<string, Point>();
-  let routed = routedScene(scene, choice, overrides, portioned(work, 3 / 4));
+  let routed: ReadonlyMap<ElementId, RoutedJob> = routedScene(
+    scene,
+    choice,
+    overrides,
+    portioned(work, 3 / 4),
+  );
   for (let round = 0; round < verifyRounds; round += 1) {
     const drawn = laidOutFlows(withRoutes(diagram, routed), model);
     const moved = movedEnds(drawn, scene, routed);
@@ -176,6 +188,7 @@ export function routingWork(
     overrides = new Map([...overrides, ...moved]);
     routed = routedScene(scene, choice, overrides, portioned(work, 3 / 4));
   }
+  routed = straightened(diagram, model, scene, routed);
   return {
     routes: new Map(
       scene.jobs.flatMap((job) => {
@@ -213,6 +226,8 @@ function storedRoute(routed: RoutedJob): FlowRoute {
 }
 
 const verifyRounds = 4;
+
+const straightRounds = 8;
 
 const sidesShare = 1 / 4;
 
@@ -528,6 +543,94 @@ function movedEnds(
   return moved;
 }
 
+/**
+ * `routed` with the flows drawn straight whose one bend aside is a small step
+ * between their two ends, which the layout brings in line for a flow it holds
+ * no bends for. A flow keeps its step where its ends would not come in line,
+ * where the straight line would not keep clear of what the bent one did, and
+ * where an end of another flow on a side it shares would move.
+ */
+function straightened(
+  diagram: Diagram,
+  model: Model,
+  scene: Scene,
+  routed: ReadonlyMap<ElementId, RoutedJob>,
+): ReadonlyMap<ElementId, RoutedJob> {
+  let open = [...routed].flatMap(([id, route]) =>
+    stepsBetweenEnds(route) ? [id] : [],
+  );
+  if (open.length === 0) {
+    return routed;
+  }
+  const { edges } = laidOutFlows(withRoutes(diagram, routed), model);
+  const lines = edges.map((edge) => tracedLine(edgePoints(edge)));
+  for (let round = 0; round < straightRounds && open.length > 0; round += 1) {
+    const straight = new Set(open);
+    const next = new Map(
+      [...routed].map(([id, route]) => [
+        id,
+        straight.has(id) ? { ...route, waypoints: [] } : route,
+      ]),
+    );
+    const drawn = laidOutFlows(withRoutes(diagram, next), model).edges;
+    const disturbed = new Set(
+      drawn.flatMap((edge, at) =>
+        straight.has(edge.id) ||
+        (samePoint(edge.source, edges[at].source) &&
+          samePoint(edge.target, edges[at].target))
+          ? []
+          : sidesOfFlow(edge),
+      ),
+    );
+    const traced = drawn.map((edge) => tracedLine(edgePoints(edge)));
+    const fits = drawn.flatMap((edge, at) =>
+      straight.has(edge.id) &&
+      (sameCoordinate(edge.source.x, edge.target.x) ||
+        sameCoordinate(edge.source.y, edge.target.y)) &&
+      !sidesOfFlow(edge).some((side) => disturbed.has(side)) &&
+      keepsClear(traced[at], lines[at], at, traced, scene.index, [
+        edge.sourceElement,
+        edge.targetElement,
+      ])
+        ? [edge.id]
+        : [],
+    );
+    if (fits.length === open.length) {
+      return disturbed.size === 0 ? next : routed;
+    }
+    open = fits;
+  }
+  return routed;
+}
+
+/** Whether `route` turns twice, a small step apart, between ends on facing sides. */
+function stepsBetweenEnds({
+  sourceSide,
+  targetSide,
+  waypoints,
+  from,
+  to,
+}: RoutedJob): boolean {
+  return (
+    waypoints.length === 2 &&
+    sourceSide !== undefined &&
+    targetSide === opposite[sourceSide] &&
+    (sourceSide === 'left' || sourceSide === 'right'
+      ? Math.abs(from.y - to.y)
+      : Math.abs(from.x - to.x)) < smallStep
+  );
+}
+
+function sidesOfFlow(edge: CanvasEdgeGeometry): string[] {
+  return flowEnds.flatMap((end) => {
+    const element = end === 'source' ? edge.sourceElement : edge.targetElement;
+    const side = end === 'source' ? edge.sourceSide : edge.targetSide;
+    return element === undefined || side === undefined
+      ? []
+      : [sideKey(element, side)];
+  });
+}
+
 type RoutedJob = FlowRoute & { readonly from: Point; readonly to: Point };
 
 type Anchor = {
@@ -560,12 +663,15 @@ function routedScene(
     routes.map(({ raw }) => raw),
     scene.index,
   );
-  const lines = uncrossedTwins(
-    routes.map(({ job, from, to }, at) => ({
-      line: spread[at],
-      source: sideOf(job.source, from),
-      target: sideOf(job.target, to),
-    })),
+  const lines = withoutSmallSteps(
+    uncrossedTwins(
+      routes.map(({ job, from, to }, at) => ({
+        line: spread[at],
+        source: sideOf(job.source, from),
+        target: sideOf(job.target, to),
+      })),
+      scene.index,
+    ),
     scene.index,
   );
   return new Map(
@@ -1542,13 +1648,7 @@ function cover(covered: number[][], from: number, to: number): void {
 }
 
 function grown(rect: IndexedBox, by: number): IndexedBox {
-  return {
-    id: rect.id,
-    minX: rect.minX - by,
-    minY: rect.minY - by,
-    maxX: rect.maxX + by,
-    maxY: rect.maxY + by,
-  };
+  return { id: rect.id, ...grownBox(rect, by) };
 }
 
 /** The lanes and the steps of them that a box covers, each up to but not at its last. */

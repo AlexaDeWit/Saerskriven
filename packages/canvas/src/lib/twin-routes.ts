@@ -2,7 +2,7 @@ import type { ElementId, Point, Side } from '@saerskriven/model';
 import { boxesCrossed, type BoxIndex } from './box-index.js';
 import { routeClearance } from './corridor-spread.js';
 import {
-  coordinateTolerance,
+  rightAngledLinesMeet,
   sameCoordinate,
   turningPoints,
 } from './geometry.js';
@@ -76,7 +76,7 @@ function partedPair(
   boxes: BoxIndex,
 ): Pair | undefined {
   const [first, second] = [lines[one], lines[other]];
-  if (!meet(first, second)) {
+  if (!rightAngledLinesMeet(first, second)) {
     return undefined;
   }
   const crossed = (pair: Pair): number =>
@@ -84,7 +84,8 @@ function partedPair(
       (total, line) =>
         total +
         lines.filter(
-          (held, at) => at !== one && at !== other && meet(line, held),
+          (held, at) =>
+            at !== one && at !== other && rightAngledLinesMeet(line, held),
         ).length,
       0,
     );
@@ -103,7 +104,7 @@ function partedPair(
   ];
   return choices.find(
     (pair) =>
-      !meet(...pair) &&
+      !rightAngledLinesMeet(...pair) &&
       !entered(pair[0], first) &&
       !entered(pair[1], second) &&
       crossed(pair) <= crossed([first, second]),
@@ -157,26 +158,4 @@ function inLine(bend: Point, end: Point, side: Side): Point {
   return side === 'top' || side === 'bottom'
     ? { x: end.x, y: bend.y }
     : { x: bend.x, y: end.y };
-}
-
-/** Whether two lines of horizontal and vertical runs meet anywhere. */
-function meet(one: readonly Point[], other: readonly Point[]): boolean {
-  return one
-    .slice(1)
-    .some((to, at) =>
-      other
-        .slice(1)
-        .some(
-          (end, index) =>
-            reach(one[at].x, to.x, other[index].x, end.x) &&
-            reach(one[at].y, to.y, other[index].y, end.y),
-        ),
-    );
-}
-
-function reach(from: number, to: number, start: number, end: number): boolean {
-  return (
-    Math.min(from, to) <= Math.max(start, end) + coordinateTolerance &&
-    Math.min(start, end) <= Math.max(from, to) + coordinateTolerance
-  );
 }

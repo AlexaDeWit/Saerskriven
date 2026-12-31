@@ -1,6 +1,8 @@
 import type { ElementId, Point } from '@saerskriven/model';
 import {
+  flowEndSpacing,
   pointOnSide,
+  spreadAt,
   spreadFlowEnds,
   type SideSpread,
   type SpreadEnd,
@@ -17,8 +19,11 @@ import type { CanvasEdgeGeometry } from './layout.js';
  * places, one side at a time and until no trade helps, wherever a trade makes
  * the flows shorter in all, so no two flows that share a side cross. The two
  * ends of a flow that leaves and comes back to the same side keep their
- * places. A flow whose ends stay where they are comes back
- * as the object it was, so a caller can tell the flows the spread moved.
+ * places. Last, the two ends of a flow with no bends whose sides the model
+ * pins and that face each other come in line where they are less than
+ * {@link smallStep} out of it, so the flow runs straight. A flow whose ends
+ * stay where they are comes back as the object it was, so a caller can tell
+ * the flows the spread moved.
  */
 export function spreadEdges(
   edges: readonly CanvasEdgeGeometry[],
@@ -42,11 +47,12 @@ export function spreadEdges(
           ];
     }),
   );
-  const spreads = shortened(
+  const spreads = linedUp(
     edges,
     ends,
-    spreadFlowEnds(ends, boxes, ellipses),
+    shortened(edges, ends, spreadFlowEnds(ends, boxes, ellipses), boxes),
     boxes,
+    ellipses,
   );
   const spread = [...edges];
   ends.forEach(({ element, side, end, index }, at) => {
@@ -60,9 +66,132 @@ export function spreadEdges(
 
 const flowEnds = ['source', 'target'] as const;
 
+/**
+ * A step aside shorter than this, in diagram units, reads as a slip of the
+ * hand, so a routed flow runs on in line instead where it can.
+ */
+export const smallStep = 10;
+
 type IndexedEnd = SpreadEnd & { readonly index: number };
 
 const largestRound = 16;
+
+const facing: Record<HandleSide, HandleSide> = {
+  left: 'right',
+  right: 'left',
+  top: 'bottom',
+  bottom: 'top',
+};
+
+/**
+ * `spreads` with one end of each bendless flow that is all but straight moved
+ * along its side, level with the other. The end that moves is the one on the
+ * element whose id sorts last, so that a flow and its reply move alike, or the
+ * other where that one has no room: it stays {@link flowEndSpacing} from the
+ * corners of its side and the other ends there.
+ */
+function linedUp(
+  edges: readonly CanvasEdgeGeometry[],
+  ends: readonly IndexedEnd[],
+  spreads: readonly (SideSpread | undefined)[],
+  boxes: ReadonlyMap<ElementId, NodeBox>,
+  ellipses: ReadonlySet<ElementId>,
+): readonly (SideSpread | undefined)[] {
+  const pairs = nearlyStraight(edges, ends, spreads, boxes);
+  if (pairs.length === 0) {
+    return spreads;
+  }
+  const moved = [...spreads];
+  const onSide = new Map<string, number[]>();
+  ends.forEach(({ element, side }, place) => {
+    const key = `${side} ${element}`;
+    onSide.set(key, [...(onSide.get(key) ?? []), place]);
+  });
+  const alongOf = (place: number): number | undefined => {
+    const { element, side } = ends[place];
+    const box = boxes.get(element);
+    return box === undefined
+      ? undefined
+      : pointOnSide(box, side, moved[place])[alongSide(side)];
+  };
+  for (const pair of pairs) {
+    for (const [place, other] of [pair, [pair[1], pair[0]]]) {
+      const { element, side } = ends[place];
+      const box = boxes.get(element);
+      const level = alongOf(other);
+      if (box === undefined || level === undefined) {
+        continue;
+      }
+      const spread = spreadAt(box, side, level, ellipses.has(element));
+      const crowded = (onSide.get(`${side} ${element}`) ?? []).some(
+        (beside) =>
+          beside !== place &&
+          Math.abs((alongOf(beside) ?? level) - level) < flowEndSpacing,
+      );
+      if (spread !== undefined && !crowded) {
+        moved[place] = spread;
+        break;
+      }
+    }
+  }
+  return moved;
+}
+
+/**
+ * The two ends of each flow {@link linedUp} moves one of, that one first, in
+ * the order of the flows' ids.
+ */
+function nearlyStraight(
+  edges: readonly CanvasEdgeGeometry[],
+  ends: readonly IndexedEnd[],
+  spreads: readonly (SideSpread | undefined)[],
+  boxes: ReadonlyMap<ElementId, NodeBox>,
+): (readonly [number, number])[] {
+  const pairs: (readonly [number, number])[] = [];
+  ends.forEach((source, place) => {
+    const target = ends.at(place + 1);
+    const edge = edges[source.index];
+    if (
+      source.end !== 'source' ||
+      target?.index !== source.index ||
+      edge.waypoints.length > 0 ||
+      edge.sourcePin === undefined ||
+      edge.targetPin === undefined ||
+      facing[source.side] !== target.side
+    ) {
+      return;
+    }
+    const from = boxes.get(source.element);
+    const to = boxes.get(target.element);
+    if (from === undefined || to === undefined) {
+      return;
+    }
+    const start = pointOnSide(from, source.side, spreads[place]);
+    const end = pointOnSide(to, target.side, spreads[place + 1]);
+    const along = alongSide(source.side);
+    const across = along === 'x' ? 'y' : 'x';
+    const outward =
+      source.side === 'right' || source.side === 'bottom' ? 1 : -1;
+    const step = Math.abs(start[along] - end[along]);
+    if (
+      step > 0 &&
+      step < smallStep &&
+      (end[across] - start[across]) * outward > 0
+    ) {
+      pairs.push(
+        source.element > target.element
+          ? [place, place + 1]
+          : [place + 1, place],
+      );
+    }
+  });
+  pairs.sort(([one], [other]) => (ends[one].flow < ends[other].flow ? -1 : 1));
+  return pairs;
+}
+
+function alongSide(side: HandleSide): 'x' | 'y' {
+  return side === 'top' || side === 'bottom' ? 'x' : 'y';
+}
 
 function shortened(
   edges: readonly CanvasEdgeGeometry[],

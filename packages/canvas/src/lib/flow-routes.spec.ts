@@ -21,6 +21,7 @@ import {
   largeRoutingTimeout,
 } from './flow-routes.fixtures.js';
 import {
+  boxesInTheWay,
   gridPoints,
   routeFlows,
   routingBudget,
@@ -219,6 +220,39 @@ describe('a route between two elements', () => {
       targetSide: 'left',
       waypoints: [],
     });
+  });
+
+  it('runs straight rather than step aside by a few units, and does so again', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-from', 0, 0),
+        boxAt('el-to', 400, 6, 'process'),
+        flowFrom('el-out', 'el-from', 'el-to'),
+        flowFrom('el-back', 'el-to', 'el-from'),
+      ],
+    });
+    const once = routed(model);
+    for (const edge of laid(once).edges) {
+      expect(edge.waypoints).toEqual([]);
+      expect(edge.source.y).toBeCloseTo(edge.target.y);
+    }
+    expect(routed(once)).toEqual(once);
+  });
+
+  it('keeps a small step that takes it clear of a box', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-from', 0, 0),
+        boxAt('el-to', 400, 8),
+        boxAt('el-above', 160, -52, 'store', { width: 100, height: 90 }),
+        boxAt('el-below', 270, 50, 'store', { width: 100, height: 90 }),
+        flowFrom('el-between', 'el-from', 'el-to'),
+      ],
+    });
+    const { nodes, edges } = laid(routed(model));
+    expect(edges[0].waypoints.length).toBeGreaterThan(0);
+    expect(boxesInTheWay(edges[0], nodes)).toEqual([]);
+    expect(segmentsOf(edges[0]).every(axisAligned)).toBe(true);
   });
 
   it('goes around a box that stands between its ends', () => {

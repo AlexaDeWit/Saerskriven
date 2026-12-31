@@ -1,6 +1,6 @@
 import { autoExtent, type Point } from '@saerskriven/model';
 import { keptClear } from './element-placement.js';
-import { boxesShareArea, lineEntersBox, type Box } from './geometry.js';
+import { boxesShareArea, grownBox, lineEntersBox } from './geometry.js';
 import { centreOf, nodeBox, type NodeBox } from './handles.js';
 import { snapped } from './snapping.js';
 import { gridSpacing } from './tokens.js';
@@ -43,8 +43,8 @@ export function placeBeside(
 ): NodeBox | undefined {
   const around = nodeBox(target);
   const taken = [
-    grown(around, roomForFlow),
-    ...others.map((box) => grown(nodeBox(box), keptClear)),
+    grownBox(around, roomForFlow),
+    ...others.map((box) => grownBox(nodeBox(box), keptClear)),
   ];
   const middle = centreOf(target);
   const x = middle.x - autoExtent.width / 2;
@@ -73,17 +73,8 @@ export function placeBeside(
     const box = nodeBox(at(offset));
     return (
       !taken.some((other) => boxesShareArea(other, box)) &&
-      !lines.some((line) => lineEntersBox(line, grown(box, keptClear / 2)))
+      !lines.some((line) => lineEntersBox(line, grownBox(box, keptClear / 2)))
     );
   });
   return clear === undefined ? undefined : at(clear);
-}
-
-function grown(box: Box, by: number): Box {
-  return {
-    minX: box.minX - by,
-    minY: box.minY - by,
-    maxX: box.maxX + by,
-    maxY: box.maxY + by,
-  };
 }
