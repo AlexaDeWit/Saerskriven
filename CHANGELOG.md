@@ -1,3 +1,35 @@
+## 1.2.0 (2026-12-31)
+
+### 🚀 Features
+
+- connecting flows, boundaries filled by name, and more than one --root ([#1028](https://github.com/AlexaDeWit/Saerskriven/pull/1028))
+- route flows without small steps aside, and treat a note behind others as a backdrop ([#1101](https://github.com/AlexaDeWit/Saerskriven/pull/1101))
+- **mcp:** cost an agent less to read, and tell it more after a change ([#1016](https://github.com/AlexaDeWit/Saerskriven/pull/1016))
+- **mcp:** add to a drawing without coordinates, and say more per row ([#1057](https://github.com/AlexaDeWit/Saerskriven/pull/1057), [#1046](https://github.com/AlexaDeWit/Saerskriven/issues/1046), [#1047](https://github.com/AlexaDeWit/Saerskriven/issues/1047), [#1048](https://github.com/AlexaDeWit/Saerskriven/issues/1048), [#1049](https://github.com/AlexaDeWit/Saerskriven/issues/1049), [#1050](https://github.com/AlexaDeWit/Saerskriven/issues/1050), [#1051](https://github.com/AlexaDeWit/Saerskriven/issues/1051), [#1052](https://github.com/AlexaDeWit/Saerskriven/issues/1052), [#1054](https://github.com/AlexaDeWit/Saerskriven/issues/1054), [#1056](https://github.com/AlexaDeWit/Saerskriven/issues/1056))
+- ⚠️ **mcp:** stop reporting elements with no threat ([#1061](https://github.com/AlexaDeWit/Saerskriven/pull/1061))
+- **render:** show drawn trust boundaries in Mermaid exports ([#1045](https://github.com/AlexaDeWit/Saerskriven/pull/1045))
+- **studio:** show why a copy, cut or paste was refused ([#1027](https://github.com/AlexaDeWit/Saerskriven/pull/1027))
+- **studio:** let the register's Find read mitigations and assumptions ([#1035](https://github.com/AlexaDeWit/Saerskriven/pull/1035))
+- **studio:** offer Paste in the menu and Duplicate on one element ([#1076](https://github.com/AlexaDeWit/Saerskriven/pull/1076))
+- **studio:** list the flows a diagram leaves out in Add existing element ([#1088](https://github.com/AlexaDeWit/Saerskriven/pull/1088))
+- **studio,cli:** delete and move diagrams, and say plainly what to do next ([#1026](https://github.com/AlexaDeWit/Saerskriven/pull/1026))
+- **studio,cli:** keep text being typed, and shorten validate ([#1074](https://github.com/AlexaDeWit/Saerskriven/pull/1074))
+
+### 🩹 Fixes
+
+- readable badges, one name for the unnamed, and a boundary-aware layout ([#1044](https://github.com/AlexaDeWit/Saerskriven/pull/1044))
+- patch pnpm, keep Threat Dragon's new keys, and take the aged updates ([#1085](https://github.com/AlexaDeWit/Saerskriven/pull/1085))
+- keep flags off arrows, refuse edits past the limits, and line the panel up ([#1100](https://github.com/AlexaDeWit/Saerskriven/pull/1100))
+- **cli:** write the MCP files VS Code and Claude Desktop read, and take the aged updates ([#1032](https://github.com/AlexaDeWit/Saerskriven/pull/1032))
+
+### ⚠️ Breaking Changes
+
+- **mcp:** stop reporting elements with no threat ([#1061](https://github.com/AlexaDeWit/Saerskriven/pull/1061))
+
+### ❤️ Thank You
+
+- Alexandra de Wit @AlexaDeWit
+
 ## 1.1.0 (2026-12-23)
 
 ### 🚀 Features
