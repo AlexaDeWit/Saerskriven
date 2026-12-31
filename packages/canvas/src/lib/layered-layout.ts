@@ -20,7 +20,15 @@ export type LayerLink = {
   readonly from: number;
   readonly to: number;
   readonly label: Extent;
+  readonly ports?: LinkPorts | undefined;
 };
+
+/**
+ * Where a link is drawn from and to across the layers: how far from the middle
+ * of the box `from` and of the box `to` its ends lie, and, for an end that is
+ * {@link outside}, where outside it is, on a scale all such ends share.
+ */
+export type LinkPorts = { readonly from: number; readonly to: number };
 
 /** Work counted in steps toward a total, which a layout adds its own to. */
 export type Work = { steps: number; readonly total: number };
@@ -30,8 +38,6 @@ export type LayeredLayout = {
   readonly at: readonly Point[];
   readonly size: Extent;
 };
-
-const unlayered = -1;
 
 const nodeGap = gridSpacing * 2;
 
@@ -65,6 +71,8 @@ type Segment = {
   readonly upper: number;
   readonly lower: number;
   readonly weight: number;
+  readonly upperPort: number;
+  readonly lowerPort: number;
 };
 
 /**
@@ -73,7 +81,9 @@ type Segment = {
  * cross few links, and each box is drawn level with those it is linked to
  * where room allows. A box linked from {@link outside} and from no other box
  * is in the first layer, and one linked to it and to no other box in the last,
- * unless it is linked from outside alone. The rounds that choose the order and
+ * unless it is linked from outside alone. Where links have `ports`, the ends
+ * outside keep the order their ports give, and a box is ordered and drawn
+ * level by the point of the other box its link reaches. The rounds that choose the order and
  * draw boxes level stop once three quarters of the work's total are spent.
  */
 export function layeredLayout(
@@ -82,9 +92,15 @@ export function layeredLayout(
   direction: LayoutDirection,
   work: Work,
 ): LayeredLayout {
-  const source = boxes.length;
-  const sink = source + 1;
-  const count = boxes.length + 2;
+  const entries = beyond(links, 'from');
+  const exits = beyond(links, 'to');
+  const count = boxes.length + entries.length + exits.length;
+  const ends: Ends = {
+    boxes: boxes.length,
+    exits: boxes.length + entries.length,
+    count,
+    placed: links.some(({ ports }) => ports !== undefined),
+  };
   const nodes: LayerNode[] = [
     ...boxes.map((box, index) => ({
       along: direction === 'right' ? box.w : box.h,
@@ -93,7 +109,10 @@ export function layeredLayout(
       key: index,
       layer: 0,
     })),
-    ...[-1, count].map((key) => ({
+    ...[
+      ...entries.map((_, rank) => rank / entries.length - 1),
+      ...exits.map((_, rank) => count + rank),
+    ].map((key) => ({
       along: 0,
       across: 0,
       dummy: true,
@@ -101,20 +120,28 @@ export function layeredLayout(
       layer: 0,
     })),
   ];
+  const entryRank = new Map(entries.map((place, rank) => [place, rank]));
+  const exitRank = new Map(exits.map((place, rank) => [place, rank]));
   const pairs = joinedPairs(
-    links.map(({ from, to, label }) => ({
-      from: from === outside ? source : from,
-      to: to === outside ? sink : to,
+    links.map(({ from, to, label, ports }) => ({
+      from:
+        from === outside
+          ? ends.boxes + (entryRank.get(ports?.from ?? 0) ?? 0)
+          : from,
+      to:
+        to === outside ? ends.exits + (exitRank.get(ports?.to ?? 0) ?? 0) : to,
       label,
+      fromPort: from === outside ? 0 : (ports?.from ?? 0),
+      toPort: to === outside ? 0 : (ports?.to ?? 0),
     })),
     count,
   );
   const edges = acyclic(pairs, count);
-  assignLayers(nodes, edges, source, sink);
+  assignLayers(nodes, edges, ends);
   const { segments, gaps } = withDummies(nodes, edges, direction, work);
   const layers = layerLists(nodes);
   work.steps += nodes.length + segments.length;
-  const orders = orderedLayers(nodes, layers, segments, work);
+  const orders = orderedLayers(nodes, layers, segments, ends, work);
   const across = balanced(nodes, orders, segments, work);
   const thickness = orders.map((order) =>
     Math.max(
@@ -157,14 +184,33 @@ export function layeredLayout(
   };
 }
 
+type Ends = {
+  readonly boxes: number;
+  readonly exits: number;
+  readonly count: number;
+  readonly placed: boolean;
+};
+
+function beyond(links: readonly LayerLink[], end: 'from' | 'to'): number[] {
+  const places = links.flatMap((link) =>
+    link[end] === outside ? [link.ports?.[end] ?? 0] : [],
+  );
+  return sortedBy([...new Set(places)], (one, other) => one - other);
+}
+
 type Pair = {
   readonly from: number;
   readonly to: number;
   readonly weight: number;
   readonly label: Extent;
+  readonly fromPort: number;
+  readonly toPort: number;
 };
 
-function joinedPairs(links: readonly LayerLink[], count: number): Pair[] {
+function joinedPairs(
+  links: readonly Omit<Pair, 'weight'>[],
+  count: number,
+): Pair[] {
   const byKey = new Map<number, Pair>();
   for (const link of links) {
     const [from, to] =
@@ -174,9 +220,10 @@ function joinedPairs(links: readonly LayerLink[], count: number): Pair[] {
     byKey.set(
       key,
       held === undefined
-        ? { from: link.from, to: link.to, weight: 1, label: link.label }
+        ? { ...link, weight: 1 }
         : {
             ...held,
+            ...joinedPorts(held, link),
             weight: held.weight + 1,
             label: {
               w: Math.max(held.label.w, link.label.w),
@@ -188,6 +235,20 @@ function joinedPairs(links: readonly LayerLink[], count: number): Pair[] {
   return sortedBy([...byKey.entries()], ([one], [other]) => one - other).map(
     ([, pair]) => pair,
   );
+}
+
+function joinedPorts(
+  held: Pair,
+  link: Omit<Pair, 'weight'>,
+): Pick<Pair, 'fromPort' | 'toPort'> {
+  const [from, to] =
+    held.from === link.from
+      ? [link.fromPort, link.toPort]
+      : [link.toPort, link.fromPort];
+  return {
+    fromPort: (held.fromPort * held.weight + from) / (held.weight + 1),
+    toPort: (held.toPort * held.weight + to) / (held.weight + 1),
+  };
 }
 
 function acyclic(pairs: readonly Pair[], count: number): Pair[] {
@@ -226,33 +287,41 @@ function acyclic(pairs: readonly Pair[], count: number): Pair[] {
     }
   }
   return pairs.map((pair, index) =>
-    flipped[index] === 1 ? { ...pair, from: pair.to, to: pair.from } : pair,
+    flipped[index] === 1
+      ? {
+          ...pair,
+          from: pair.to,
+          to: pair.from,
+          fromPort: pair.toPort,
+          toPort: pair.fromPort,
+        }
+      : pair,
   );
 }
 
 function assignLayers(
   nodes: LayerNode[],
   edges: readonly Pair[],
-  source: number,
-  sink: number,
+  ends: Ends,
 ): void {
+  const count = ends.boxes;
   const entered = new Set(
-    edges.flatMap(({ from, to }) => (from === source ? [to] : [])),
+    edges.flatMap(({ from, to }) => (from >= count ? [to] : [])),
   );
   const left = new Set(
-    edges.flatMap(({ from, to }) => (to === sink ? [from] : [])),
+    edges.flatMap(({ from, to }) => (to >= count ? [from] : [])),
   );
-  const incoming = Array.from({ length: source }, () => 0);
-  const out = Array.from({ length: source }, () => [] as number[]);
-  const into = Array.from({ length: source }, () => [] as number[]);
+  const incoming = Array.from({ length: count }, () => 0);
+  const out = Array.from({ length: count }, () => [] as number[]);
+  const into = Array.from({ length: count }, () => [] as number[]);
   for (const { from, to } of edges) {
-    if (from !== source && to !== sink) {
+    if (from < count && to < count) {
       incoming[to] += 1;
       out[from].push(to);
       into[to].push(from);
     }
   }
-  const boxes = Array.from({ length: source }, (_, index) => index);
+  const boxes = Array.from({ length: count }, (_, index) => index);
   const sorted = boxes.filter((index) => incoming[index] === 0);
   const layer = boxes.map(() => 0);
   for (let at = 0; at < sorted.length; at += 1) {
@@ -314,8 +383,9 @@ function assignLayers(
       before +
       (at === deepest ? at + opened : at > deepest && opened > 0 ? at - 1 : at);
   }
-  nodes[source].layer = entered.size > 0 ? 0 : unlayered;
-  nodes[sink].layer = left.size > 0 ? before + sizes.length : unlayered;
+  for (let at = count; at < nodes.length; at += 1) {
+    nodes[at].layer = at < ends.exits ? 0 : before + sizes.length;
+  }
 }
 
 function withDummies(
@@ -364,10 +434,22 @@ function withDummies(
         key: nodes[edge.from].key + (layer - nodes[edge.from].layer) / 1024,
         layer,
       });
-      segments.push({ upper, lower: dummy, weight: edge.weight });
+      segments.push({
+        upper,
+        lower: dummy,
+        weight: edge.weight,
+        upperPort: upper === edge.from ? edge.fromPort : 0,
+        lowerPort: 0,
+      });
       upper = dummy;
     }
-    segments.push({ upper, lower: edge.to, weight: edge.weight });
+    segments.push({
+      upper,
+      lower: edge.to,
+      weight: edge.weight,
+      upperPort: upper === edge.from ? edge.fromPort : 0,
+      lowerPort: edge.toPort,
+    });
   });
   return { segments, gaps };
 }
@@ -379,9 +461,7 @@ function layerGap(need: number): number {
 function layerLists(nodes: readonly LayerNode[]): number[][] {
   const layers: number[][] = [];
   nodes.forEach((node, index) => {
-    if (node.layer !== unlayered) {
-      (layers[node.layer] ??= []).push(index);
-    }
+    (layers[node.layer] ??= []).push(index);
   });
   for (let at = 0; at < layers.length; at += 1) {
     layers[at] = layers[at] ?? [];
@@ -398,6 +478,7 @@ function orderedLayers(
   nodes: readonly LayerNode[],
   layers: number[][],
   segments: readonly Segment[],
+  ends: Ends,
   work: Work,
 ): number[][] {
   const above = Array.from({ length: nodes.length }, () => [] as Segment[]);
@@ -407,6 +488,11 @@ function orderedLayers(
     below[segment.upper].push(segment);
   }
   const position = new Float64Array(nodes.length);
+  const kept = (layer: readonly number[]): boolean =>
+    ends.placed &&
+    layer.length > 0 &&
+    layer[0] >= ends.boxes &&
+    layer[0] < ends.count;
   const place = (order: readonly number[]): void => {
     order.forEach((node, at) => {
       position[node] = at;
@@ -422,12 +508,30 @@ function orderedLayers(
       break;
     }
     for (let layer = 1; layer < current.length; layer += 1) {
-      current[layer] = swept(current[layer], above, position, 'upper', work);
-      place(current[layer]);
+      if (!kept(current[layer])) {
+        current[layer] = swept(
+          nodes,
+          current[layer],
+          above,
+          position,
+          'upper',
+          work,
+        );
+        place(current[layer]);
+      }
     }
     for (let layer = current.length - 2; layer >= 0; layer -= 1) {
-      current[layer] = swept(current[layer], below, position, 'lower', work);
-      place(current[layer]);
+      if (!kept(current[layer])) {
+        current[layer] = swept(
+          nodes,
+          current[layer],
+          below,
+          position,
+          'lower',
+          work,
+        );
+        place(current[layer]);
+      }
     }
     const crossed = crossings(current, below, position, work);
     if (crossed < fewest) {
@@ -447,6 +551,7 @@ function orderedLayers(
 }
 
 function swept(
+  nodes: readonly LayerNode[],
   layer: readonly number[],
   links: readonly (readonly Segment[])[],
   position: Float64Array,
@@ -464,7 +569,11 @@ function swept(
     let sum = 0;
     let weight = 0;
     for (const segment of near) {
-      sum += position[segment[end]] * segment.weight;
+      const other = segment[end];
+      const port = end === 'upper' ? segment.upperPort : segment.lowerPort;
+      const reach = nodes[other].across;
+      sum +=
+        (position[other] + (reach > 0 ? port / reach : 0)) * segment.weight;
       weight += segment.weight;
     }
     centre.set(node, sum / weight);
@@ -511,17 +620,19 @@ function crossings(
   return total;
 }
 
+type Pull = { readonly node: number; readonly by: number };
+
 function balanced(
   nodes: readonly LayerNode[],
   orders: readonly (readonly number[])[],
   segments: readonly Segment[],
   work: Work,
 ): Float64Array {
-  const above = Array.from({ length: nodes.length }, () => [] as number[]);
-  const below = Array.from({ length: nodes.length }, () => [] as number[]);
-  for (const segment of segments) {
-    above[segment.lower].push(segment.upper);
-    below[segment.upper].push(segment.lower);
+  const above = Array.from({ length: nodes.length }, () => [] as Pull[]);
+  const below = Array.from({ length: nodes.length }, () => [] as Pull[]);
+  for (const { upper, lower, upperPort, lowerPort } of segments) {
+    above[lower].push({ node: upper, by: upperPort - lowerPort });
+    below[upper].push({ node: lower, by: lowerPort - upperPort });
   }
   const across = new Float64Array(nodes.length);
   for (const order of orders) {
@@ -535,7 +646,7 @@ function balanced(
   }
   const pull = (
     order: readonly number[],
-    near: readonly (readonly number[])[],
+    near: readonly (readonly Pull[])[],
   ) => {
     const wanted = order.map((node) => {
       const links = near[node];
@@ -544,7 +655,7 @@ function balanced(
       }
       let sum = 0;
       for (const other of links) {
-        sum += across[other];
+        sum += across[other.node] + other.by;
       }
       return sum / links.length;
     });
@@ -582,7 +693,7 @@ function balanced(
 function hugged(
   nodes: readonly LayerNode[],
   orders: readonly (readonly number[])[],
-  links: readonly (readonly number[])[],
+  links: readonly (readonly Pull[])[],
   across: Float64Array,
 ): void {
   const linked = (node: number): boolean => links[node].length > 0;

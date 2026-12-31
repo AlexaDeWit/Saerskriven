@@ -22,6 +22,7 @@ import {
   outside,
   type LayerLink,
   type LayeredLayout,
+  type LinkPorts,
   type LayoutDirection,
   type Work,
 } from './layered-layout.js';
@@ -39,14 +40,16 @@ export type { LayoutDirection };
  * `elements` is not given, a box boundary taking everything it holds with
  * it; the elements it keeps where they are whatever `elements` says; the
  * elements each box boundary is to hold, by the boundary's id, which move
- * with that boundary whatever `elements` says; and the way its flows run,
- * `right` unless given.
+ * with that boundary whatever `elements` says; the way its flows run, `right`
+ * unless given; and `after`, the boxes an earlier call with the same options
+ * gave, which this one works from to cross fewer flows ({@link placeElements}).
  */
 export type PlacementOptions = {
   readonly elements?: ReadonlySet<ElementId> | undefined;
   readonly pinned?: ReadonlySet<ElementId> | undefined;
   readonly contain?: ReadonlyMap<ElementId, ReadonlySet<ElementId>> | undefined;
   readonly direction?: LayoutDirection | undefined;
+  readonly after?: ReadonlyMap<ElementId, ElementBox> | undefined;
 };
 
 /**
@@ -99,7 +102,8 @@ export const placementBudget: PlacementBudget = {
  * grows to the right and down where what it holds needs more room, if it may
  * move, and keeps its size if it may not. A curve boundary has no inside and
  * does not move: the elements on each side of it are laid out apart, each
- * block kept on its own side. The block of moved elements in each boundary,
+ * block kept on its own side, and level with the blocks already placed that it
+ * shares flows with, where there is room. The block of moved elements in each boundary,
  * and on the drawing, is put where its elements were, or at the nearest place
  * clear of everything that stays, and where no such place is found within the
  * budget, or a boundary that cannot grow is too small, or growing it would
@@ -118,6 +122,15 @@ export const placementBudget: PlacementBudget = {
  * that differ are put back with all that moved with them, until nothing does,
  * or, after four rounds, every element is; so no case moves an element
  * `contain` does not name into or out of a boundary.
+ *
+ * Without `after`, the inside of a boundary, or of one side of a curve, is
+ * laid out without knowing where the flows that leave it lead. With `after`,
+ * each such flow is taken to end where `after` drew its far end, or where this
+ * call has since put it, so the elements inside are ordered to match, and a
+ * flow into a boundary is drawn to the element inside it that it reaches
+ * rather than to the middle of the box. Neither way always crosses fewer
+ * flows, so a caller calls again with what the last call gave, routes each
+ * and keeps the best.
  *
  * Flows are not routed here: their bends stay as they are, for a caller to
  * route the drawing with `routeFlows` after storing the boxes. The same
@@ -237,9 +250,15 @@ type Scene = {
   readonly top: number[];
   readonly curves: readonly Curve[];
   readonly fixed: readonly Point[];
-  readonly links: ReadonlyMap<number, LayerLink[]>;
+  readonly links: ReadonlyMap<number, SceneLink[]>;
   readonly direction: LayoutDirection;
+  readonly seen: Rect[] | undefined;
   readonly setup: number;
+};
+
+type SceneLink = LayerLink & {
+  readonly source: number;
+  readonly target: number;
 };
 
 const root = -1;
@@ -252,6 +271,8 @@ const boundaryPadding = gridSpacing * 2;
 export const keptClear = gridSpacing * 2;
 
 const curveClearance = gridSpacing * 2;
+
+const besideCurve = curveClearance + 1;
 
 const candidateReach = 40;
 
@@ -361,8 +382,27 @@ function sceneOf(
     fixed,
     links: linksOf(drawn, indexOf, pieces, model),
     direction: options.direction ?? 'right',
+    seen:
+      options.after === undefined ? undefined : seenIn(pieces, options.after),
     setup: setup + pieces.length,
   };
+}
+
+function seenIn(
+  pieces: readonly Piece[],
+  after: ReadonlyMap<ElementId, ElementBox>,
+): Rect[] {
+  return pieces.map(({ id, held }) => {
+    const box = after.get(id);
+    return box === undefined
+      ? held
+      : {
+          x: box.position.x,
+          y: box.position.y,
+          w: box.size.width,
+          h: box.size.height,
+        };
+  });
 }
 
 function fixedEnds(drawn: ReturnType<typeof drawnElements>): Point[] {
@@ -640,9 +680,9 @@ function linksOf(
   indexOf: ReadonlyMap<ElementId, number>,
   pieces: readonly Piece[],
   model: Model,
-): Map<number, LayerLink[]> {
+): Map<number, SceneLink[]> {
   const badges = badgesByElement(model);
-  const links = new Map<number, LayerLink[]>();
+  const links = new Map<number, SceneLink[]>();
   for (const element of drawn) {
     if (
       element.kind !== 'flow' ||
@@ -664,7 +704,7 @@ function linksOf(
     const label = { w: block.halfWidth * 2, h: block.halfHeight * 2 };
     const linked = (at: number, link: LayerLink): void => {
       const held = links.get(at) ?? [];
-      held.push(link);
+      held.push({ ...link, source, target });
       links.set(at, held);
     };
     linked(level, { from, to, label });
@@ -756,24 +796,34 @@ function blocksPlaced(
     ...fixedObstacles(scene, region, work),
   ];
   const groups = sidedGroups(scene, placedFree, curves);
+  const placed = new Set<number>();
   for (const group of groups) {
-    const block = blockOf(scene, level, group.members, work);
-    const anchor = anchorOf(scene, group.members, region);
-    const spot = clearSpot(
-      block.size,
-      anchor,
-      region,
-      obstacles,
-      curves,
-      group.sides,
-      scene.direction,
-      work,
-    );
+    const block = blockOf(scene, level, group.members, placedFree, work);
+    const linked = linksToPlaced(scene, level, group.members, placed);
+    const spotNear = (anchor: Point): Point | undefined =>
+      clearSpot(
+        block.size,
+        anchor,
+        region,
+        obstacles,
+        curves,
+        group.sides,
+        scene.direction,
+        work,
+      );
+    const held = anchorOf(scene, group.members, region);
+    const levelled = levelAnchor(scene, linked, block, held);
+    const beside = levelled === undefined ? undefined : spotNear(levelled);
+    const spot =
+      beside !== undefined && staysAlong(scene, linked, block, curves, beside)
+        ? beside
+        : spotNear(held);
     if (spot === undefined) {
       reverted(scene, level);
       return false;
     }
     group.members.forEach((member, at) => {
+      placed.add(member);
       placedAt(scene, member, {
         x: spot.x + block.at[at].x,
         y: spot.y + block.at[at].y,
@@ -919,7 +969,7 @@ function freeLaidOut(
   if (members.length === 0) {
     return;
   }
-  const block = blockOf(scene, level, members, work);
+  const block = blockOf(scene, level, members, members, work);
   const width = snappedUp(block.size.w + boundaryPadding * 2);
   const top = headroom(piece, width);
   const height = snappedUp(top + block.size.h + boundaryPadding);
@@ -941,6 +991,24 @@ function freeLaidOut(
       y: top + block.at[at].y,
     };
   });
+  seenInside(scene, level);
+}
+
+function seenInside(
+  { pieces, seen }: Pick<Scene, 'pieces' | 'seen'>,
+  level: number,
+): void {
+  if (seen === undefined) {
+    return;
+  }
+  const { x, y } = seen[level];
+  for (const child of pieces[level].children) {
+    const { offset, rect } = pieces[child];
+    if (offset !== undefined) {
+      seen[child] = { ...rect, x: x + offset.x, y: y + offset.y };
+      seenInside({ pieces, seen }, child);
+    }
+  }
 }
 
 function unsettled(scene: Scene, level: number): void {
@@ -1115,26 +1183,184 @@ function grownToFit(
   piece.moved = true;
 }
 
+type PlacedLink = ReturnType<typeof seenFrom> & { readonly at: number };
+
+function linksToPlaced(
+  scene: Scene,
+  level: number,
+  members: readonly number[],
+  placed: ReadonlySet<number>,
+): PlacedLink[] {
+  const local = new Map(members.map((member, at) => [member, at]));
+  return (scene.links.get(level) ?? []).flatMap((link) => {
+    const ends = seenFrom(link, local);
+    const at = local.get(ends.own);
+    return at === undefined || !placed.has(ends.far) ? [] : [{ ...ends, at }];
+  });
+}
+
+function levelAnchor(
+  scene: Scene,
+  linked: readonly PlacedLink[],
+  block: LayeredLayout,
+  held: Point,
+): Point | undefined {
+  const { pieces, direction } = scene;
+  const wanted = sortedBy(
+    linked.map(
+      ({ own, far, ownEnd, farEnd, at }) =>
+        middleAcross(direction, pieces[far].rect) +
+        portWithin(scene, far, farEnd) -
+        middleAcross(direction, { ...pieces[own].rect, ...block.at[at] }) -
+        portWithin(scene, own, ownEnd),
+    ),
+    (one, other) => one - other,
+  );
+  if (wanted.length === 0) {
+    return undefined;
+  }
+  const across = snapped(wanted[(wanted.length - 1) >> 1]);
+  return direction === 'right'
+    ? { x: held.x, y: across }
+    : { x: across, y: held.y };
+}
+
+function staysAlong(
+  { pieces }: Scene,
+  linked: readonly PlacedLink[],
+  block: LayeredLayout,
+  curves: readonly Curve[],
+  spot: Point,
+): boolean {
+  return linked.every(({ own, at }) => {
+    const { held, rect } = pieces[own];
+    const middle = centreOf({
+      ...rect,
+      x: spot.x + block.at[at].x,
+      y: spot.y + block.at[at].y,
+    });
+    return curves.every(
+      (curve) =>
+        runsBeside(curve, middle) || !runsBeside(curve, centreOf(held)),
+    );
+  });
+}
+
+function runsBeside({ reach, upright }: Curve, { x, y }: Point): boolean {
+  return upright
+    ? y >= reach.y && y <= reach.y + reach.h
+    : x >= reach.x && x <= reach.x + reach.w;
+}
+
+function seenFrom(
+  { from, to, source, target }: SceneLink,
+  own: ReadonlyMap<number, unknown>,
+): {
+  readonly own: number;
+  readonly far: number;
+  readonly ownEnd: number;
+  readonly farEnd: number;
+} {
+  return own.has(from)
+    ? { own: from, far: to, ownEnd: source, farEnd: target }
+    : { own: to, far: from, ownEnd: target, farEnd: source };
+}
+
+function middleAcross(direction: LayoutDirection, rect: Rect): number {
+  const { x, y } = centreOf(rect);
+  return direction === 'right' ? y : x;
+}
+
+function middleAlong(direction: LayoutDirection, rect: Rect): number {
+  const { x, y } = centreOf(rect);
+  return direction === 'right' ? x : y;
+}
+
+function portWithin(
+  { pieces, direction }: Scene,
+  box: number,
+  element: number,
+): number {
+  let port = 0;
+  for (let inner = element; inner !== box; inner = pieces[inner].parent) {
+    const { offset, rect, parent } = pieces[inner];
+    const outer = pieces[parent].rect;
+    const at = offset ?? { x: rect.x - outer.x, y: rect.y - outer.y };
+    port +=
+      middleAcross(direction, { ...rect, ...at }) -
+      middleAcross(direction, { ...outer, x: 0, y: 0 });
+  }
+  return port;
+}
+
 function blockOf(
   scene: Scene,
   level: number,
   members: readonly number[],
+  movable: readonly number[],
   work: Work,
 ): LayeredLayout {
   const local = new Map(members.map((member, at) => [member, at]));
   local.set(outside, outside);
+  const besides = new Set(movable.filter((member) => !local.has(member)));
   return layeredLayout(
     members.map((member) => scene.pieces[member].rect),
-    (scene.links.get(level) ?? []).flatMap(({ from, to, label }) => {
-      const source = local.get(from);
-      const target = local.get(to);
-      return source === undefined || target === undefined
+    (scene.links.get(level) ?? []).flatMap((link): LayerLink[] => {
+      const from = local.get(link.from);
+      const to = local.get(link.to);
+      if (from !== undefined && to !== undefined) {
+        return [{ from, to, label: link.label, ports: portsOf(scene, link) }];
+      }
+      return scene.seen === undefined ||
+        (from === undefined && to === undefined) ||
+        !besides.has(from === undefined ? link.from : link.to)
         ? []
-        : [{ from: source, to: target, label }];
+        : [linkBeside(scene, scene.seen, link, local)];
     }),
     scene.direction,
     work,
   );
+}
+
+function portsOf(
+  scene: Scene,
+  { from, to, source, target }: SceneLink,
+): LinkPorts | undefined {
+  const { seen, direction } = scene;
+  if (seen === undefined) {
+    return undefined;
+  }
+  const port = (box: number, element: number): number =>
+    box === outside
+      ? middleAcross(direction, seen[element])
+      : portWithin(scene, box, element);
+  return { from: port(from, source), to: port(to, target) };
+}
+
+function linkBeside(
+  scene: Scene,
+  seen: readonly Rect[],
+  link: SceneLink,
+  local: ReadonlyMap<number, number>,
+): LayerLink {
+  const { direction } = scene;
+  const { own, far, ownEnd, farEnd } = seenFrom(link, local);
+  const at = local.get(own) ?? outside;
+  const near = portWithin(scene, own, ownEnd);
+  const beyond = middleAcross(direction, seen[farEnd]);
+  return middleAlong(direction, seen[far]) < middleAlong(direction, seen[own])
+    ? {
+        from: outside,
+        to: at,
+        label: noLabel,
+        ports: { from: beyond, to: near },
+      }
+    : {
+        from: at,
+        to: outside,
+        label: noLabel,
+        ports: { from: near, to: beyond },
+      };
 }
 
 function clearSpot(
@@ -1169,8 +1395,8 @@ function clearSpot(
         obstacle.x - size.w,
       ]),
       ...curves.flatMap((curve) => [
-        curve.reach.x - curveClearance - size.w,
-        curve.reach.x + curve.reach.w + curveClearance,
+        curve.reach.x - besideCurve - size.w,
+        curve.reach.x + curve.reach.w + besideCurve,
       ]),
     ],
     region.x,
@@ -1186,8 +1412,8 @@ function clearSpot(
         obstacle.y - size.h,
       ]),
       ...curves.flatMap((curve) => [
-        curve.reach.y - curveClearance - size.h,
-        curve.reach.y + curve.reach.h + curveClearance,
+        curve.reach.y - besideCurve - size.h,
+        curve.reach.y + curve.reach.h + besideCurve,
       ]),
     ],
     region.y,

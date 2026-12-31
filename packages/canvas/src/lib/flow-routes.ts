@@ -23,6 +23,7 @@ import { edgePoints } from './flow-anchors.js';
 import {
   boxesShareArea,
   boxHolds,
+  boxOfPoints,
   coordinateTolerance,
   grownBox,
   lineEntersBox,
@@ -47,6 +48,7 @@ import {
 } from './layout.js';
 import { pointerDecimals } from './resizing.js';
 import { keepsClear, tracedLine, withoutSmallSteps } from './small-steps.js';
+import { nodeTextPlacement, textPlacementCorners } from './text-placement.js';
 import { uncrossedTwins, type RouteSide } from './twin-routes.js';
 
 /**
@@ -73,7 +75,8 @@ import { uncrossedTwins, type RouteSide } from './twin-routes.js';
  * move would take into a box it kept clear of keeps its place. A route that
  * would step aside by less than {@link smallStep} and run on the same way runs
  * on in line instead, unless that takes it into, or close to, a box or a route
- * it kept clear of. Trust boundaries are no obstacle. Flows `flows` leaves out
+ * it kept clear of. A trust boundary is no obstacle, but the name at the top of a
+ * box boundary is one, as the box of an element is. Flows `flows` leaves out
  * keep their bends, and their ends count toward the spread of a side they
  * share.
  *
@@ -315,7 +318,10 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
   const boxed = layout.nodes.filter((node) => boxedKinds.has(node.kind));
   const boxes = nodeBoxesOf(boxed);
   const ellipses = processIds(layout.nodes);
-  const rects = boxed.map((node) => ({ id: node.id, ...nodeBox(node) }));
+  const rects = [
+    ...boxed.map((node) => ({ id: node.id, ...nodeBox(node) })),
+    ...layout.nodes.flatMap(boundaryTitle),
+  ];
   const index = boxIndexOf(rects);
   const jobs = layout.edges
     .filter((edge) => flows.has(edge.id))
@@ -426,6 +432,20 @@ export function boxesInTheWay(
       ? [id]
       : [];
   });
+}
+
+function boundaryTitle(node: CanvasNode): IndexedBox[] {
+  if (node.kind !== 'boundary-box' || node.name.trim() === '') {
+    return [];
+  }
+  const { x, y } = node.position;
+  const title = boxOfPoints(
+    textPlacementCorners(nodeTextPlacement(node)).map((corner) => ({
+      x: x + corner.x,
+      y: y + corner.y,
+    })),
+  );
+  return title === undefined ? [] : [{ id: node.id, ...title }];
 }
 
 function extentOf(end: RouteEnd): Box {
