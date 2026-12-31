@@ -4,6 +4,7 @@ import type { Model } from '@saerskriven/model';
 import {
   attached,
   boxAt,
+  curveBoundary,
   flowBetween,
   flowFrom,
   modelWith,
@@ -11,7 +12,7 @@ import {
 import { Result } from 'effect';
 import { boundaryReachOn } from './boundary-reach.js';
 import { applyBatch, type EditInput } from './batch.fixtures.js';
-import { drawingChecks } from './drawing-checks.js';
+import { drawingChecks, problemsOf } from './drawing-checks.js';
 import { editableModel } from './edit.fixtures.js';
 import { modelEditSchema } from './edits.js';
 import { largeModel, ownModel } from './large-model.fixtures.js';
@@ -50,6 +51,20 @@ const holdings = (model: Model): unknown[] =>
       new Set(holds),
     ]),
   );
+
+const zone = (id: string, x: number, y: number) => ({
+  kind: 'trust-boundary',
+  id,
+  name: id,
+  description: '',
+  outOfScope: false,
+  reasonOutOfScope: '',
+  shape: {
+    kind: 'box',
+    position: { x, y },
+    size: { width: 300, height: 500 },
+  },
+});
 
 const nodePlacements = (model: Model, id: string): unknown =>
   model.diagrams
@@ -137,6 +152,278 @@ describe('a layout too large for the file', () => {
     expect(nodePlacements(after, 'el-wide')).toBe(
       nodePlacements(model, 'el-wide'),
     );
+  });
+});
+
+const problems = (model: Model): number =>
+  problemsOf(drawingChecks(model)).length;
+
+const crossing = (model: Model): ReadonlySet<string> =>
+  new Set(
+    model.diagrams.flatMap((diagram) =>
+      boundaryReachOn(diagram, model).flatMap(({ crosses }) => crosses),
+    ),
+  );
+
+const curveOn = (model: Model): readonly { x: number; y: number }[] =>
+  model.diagrams[0].placements.flatMap((placement) =>
+    'shape' in placement && placement.shape.kind === 'curve'
+      ? placement.shape.waypoints
+      : [],
+  );
+
+const rowsOf = (
+  sources: readonly number[],
+  targets: readonly number[],
+  flows: readonly (readonly [number, number])[],
+  ...others: readonly unknown[]
+): Model =>
+  modelWith({
+    elements: [
+      ...others,
+      ...sources.map((y, at) => boxAt(`el-${String(at)}`, 100, y)),
+      ...targets.map((y, at) =>
+        boxAt(`el-${String(sources.length + at)}`, 600, y),
+      ),
+      ...flows.map(([from, to]) =>
+        flowFrom(
+          `el-f-${String(from)}-${String(to)}`,
+          `el-${String(from)}`,
+          `el-${String(to)}`,
+        ),
+      ),
+    ],
+  });
+
+const upright = (top: number, bottom: number) =>
+  curveBoundary('tb-curve', [
+    { x: 400, y: top },
+    { x: 400, y: bottom },
+  ]);
+
+const rowsIn = (laid: Model): number =>
+  new Set(
+    laid.diagrams[0].placements.flatMap((placement) =>
+      'position' in placement ? [placement.position.y] : [],
+    ),
+  ).size;
+
+describe('the layout lay_out_diagram keeps', () => {
+  it('leaves no flows crossing where another order of a boundary avoids it', () => {
+    const model = modelWith({
+      elements: [
+        zone('tb-one', 0, 0),
+        zone('tb-two', 700, 0),
+        ...['a', 'b', 'c'].map((id, at) =>
+          boxAt(`el-${id}`, 50, 60 + at * 150),
+        ),
+        ...['c', 'a', 'b'].map((id, at) =>
+          boxAt(`el-to-${id}`, 750, 60 + at * 150),
+        ),
+        ...['a', 'b', 'c'].map((id) =>
+          flowFrom(`el-f-${id}`, `el-${id}`, `el-to-${id}`),
+        ),
+      ],
+    });
+    expect(problems(edited(model, everyDiagram(model, 'right')))).toBe(0);
+  });
+
+  it('runs the way that leaves the fewest problems where the call names none', () => {
+    const model = ownModel();
+    for (const { id } of model.diagrams) {
+      const laid = (direction?: 'right' | 'down'): number =>
+        problems(
+          edited(model, [{ op: 'lay_out_diagram', diagram: id, direction }]),
+        ) - problems(model);
+      expect(laid()).toBeLessThanOrEqual(Math.min(laid('right'), laid('down')));
+    }
+  });
+
+  it('draws a curve as long as the drawing and level across it, and keeps every flow crossing it', () => {
+    const rows = [0, 1, 2, 3];
+    const model = modelWith({
+      elements: [
+        curveBoundary('tb-curve', [
+          { x: 400, y: 0 },
+          { x: 420, y: 300 },
+        ]),
+        ...rows.map((row) => boxAt(`el-left-${String(row)}`, 100, row * 70)),
+        ...rows.map((row) =>
+          boxAt(`el-right-${String(row)}`, 600, 500 + row * 70),
+        ),
+        ...rows.map((row) =>
+          flowFrom(
+            `el-f-${String(row)}`,
+            `el-left-${String(row)}`,
+            `el-right-${String(row)}`,
+          ),
+        ),
+      ],
+    });
+    const seen = {
+      ...model,
+      diagrams: edited(model, [
+        {
+          op: 'set_boundary_shape',
+          element: 'tb-curve',
+          shape: {
+            kind: 'curve',
+            waypoints: [
+              { x: 400, y: -50 },
+              { x: 420, y: 900 },
+            ],
+          },
+        },
+      ]).diagrams,
+    };
+    const after = edited(seen, everyDiagram(seen, 'right'));
+    const heights = after.diagrams[0].placements.flatMap((placement) =>
+      'position' in placement && 'size' in placement
+        ? [placement.position.y, placement.position.y + placement.size.height]
+        : [],
+    );
+    const along = curveOn(after).map(({ y }) => y);
+    expect(problems(after)).toBe(0);
+    expect(crossing(seen).size).toBe(rows.length);
+    expect(crossing(after)).toEqual(crossing(seen));
+    expect(Math.min(...along)).toBeLessThan(Math.min(...heights));
+    expect(Math.max(...along)).toBeGreaterThan(Math.max(...heights));
+    expect(Math.max(...along)).toBeLessThan(900);
+    expect(edited(after, everyDiagram(after, 'right'))).toEqual(after);
+  });
+
+  it.each([
+    [
+      'a slanted curve',
+      modelWith({
+        elements: [
+          curveBoundary('tb-curve', [
+            { x: 0, y: 0 },
+            { x: 476, y: 159 },
+          ]),
+          boxAt('el-0', 20, 60),
+          boxAt('el-1', 270, 60),
+          boxAt('el-2', 520, 60),
+          flowFrom('el-f1', 'el-0', 'el-1'),
+          flowFrom('el-f2', 'el-0', 'el-2'),
+          flowFrom('el-f3', 'el-1', 'el-2'),
+        ],
+      }),
+      {},
+    ],
+    [
+      'an element taken across a curve into a boundary',
+      rowsOf(
+        [60],
+        [60, 260],
+        [
+          [0, 1],
+          [1, 2],
+        ],
+        zone('tb-zone', 0, 0),
+        upright(-50, 350),
+      ),
+      { contain: [{ boundary: 'tb-zone', elements: ['el-1'] }] },
+    ],
+    [
+      'a curve through a boundary with flows from outside',
+      rowsOf(
+        [0, 150, 300],
+        [0, 150, 300],
+        [
+          [0, 4],
+          [1, 3],
+          [2, 3],
+          [5, 1],
+          [4, 2],
+        ],
+        {
+          ...zone('tb-zone', 0, -50),
+          shape: {
+            kind: 'box',
+            position: { x: 0, y: -50 },
+            size: { width: 800, height: 300 },
+          },
+        },
+        upright(-100, 500),
+      ),
+      {},
+    ],
+  ])('changes nothing a second time with %s', (_name, model, asked) => {
+    const edit: EditInput = {
+      op: 'lay_out_diagram',
+      diagram: 'd',
+      ...asked,
+    };
+    const after = edited(model, [edit]);
+    expect(edited(after, [edit])).toEqual(after);
+  });
+
+  it('draws a short curve on past a flow that would no longer cross it', () => {
+    const model = rowsOf(
+      [0, 200, 400],
+      [0, 200],
+      [
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [1, 2],
+        [2, 4],
+        [3, 4],
+      ],
+      upright(0, 300),
+    );
+    const before = crossing(model);
+    const after = crossing(edited(model, everyDiagram(model)));
+    expect(before.size).toBeGreaterThan(0);
+    expect([...before].filter((flow) => !after.has(flow))).toEqual([]);
+  });
+
+  it('keeps a flow out of a boundary that holds neither of its ends', () => {
+    const model = rowsOf(
+      [0, 600],
+      [300],
+      [
+        [0, 1],
+        [0, 2],
+      ],
+      {
+        ...zone('tb-zone', 550, 200),
+        shape: {
+          kind: 'box',
+          position: { x: 550, y: 200 },
+          size: { width: 250, height: 250 },
+        },
+      },
+    );
+    expect(crossing(edited(model, everyDiagram(model)))).toEqual(
+      new Set(['el-f-0-2']),
+    );
+  });
+
+  it('lays a long chain out down the page rather than as a strip, unless told which way', () => {
+    const model = rowsOf(
+      [0, 100, 200, 300],
+      [],
+      [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+      ],
+    );
+    expect(rowsIn(edited(model, everyDiagram(model)))).toBe(4);
+    expect(rowsIn(edited(model, everyDiagram(model, 'right')))).toBe(1);
+  });
+
+  it('gives a diagram of more than a hundred elements one layout, its curve left alone', () => {
+    const rows = Array.from({ length: 40 }, (_, at) => at * 100);
+    const model = rowsOf(
+      rows,
+      rows,
+      rows.map((_, at) => [at, 40 + ((at * 7) % 40)] as const),
+      upright(0, 300),
+    );
+    expect(curveOn(edited(model, everyDiagram(model)))).toEqual(curveOn(model));
   });
 });
 
@@ -446,7 +733,7 @@ const boxesBut = (model: Model, added: string) =>
 
 describe('a layout of the elements just added to a drawing', () => {
   const [diagram] = ownModel().diagrams;
-  const before = edited(ownModel(), everyDiagram(ownModel()));
+  const before = edited(ownModel(), everyDiagram(ownModel(), 'right'));
   const added: EditInput[] = [
     {
       op: 'add_element',

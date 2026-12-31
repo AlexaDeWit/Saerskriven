@@ -269,10 +269,11 @@ A search of `elements` takes `element`, `elements`, `diagram`, `kind`, `tag`,
 diagram the row draws it from (`diagram`) where the search covers more than one,
 every diagram it is on where there are several (`diagrams`), its kind, its name,
 `outOfScope` where it is out of scope, its `accent` where it holds one, its
-`tags` where it carries any, and how many threats reference it. The row of a
-flow also says what the flow is: the ids of its two ends (`source` and `target`,
-an end attached to nothing left out), `bidirectional` where it runs both ways,
-its `protocol` and `isEncrypted` where the file records them, and the ids of the
+`tags` where it carries any, how many threats reference it (`threats`), and how
+many of those are open where any is (`openThreats`). The row of a flow also says
+what the flow is: the ids of its two ends (`source` and `target`, an end
+attached to nothing left out), `bidirectional` where it runs both ways, its
+`protocol` and `isEncrypted` where the file records them, and the ids of the
 trust boundaries it crosses there (`crosses`), worked out as `saer_overview`'s
 outline does. An element on more than one diagram is one match, drawn as the
 first diagram the search covers draws it, and its text line names the others, as
@@ -317,30 +318,33 @@ text, and its protocol, privilege level and declared relationship ids, and a
 threat's in its id, title and description and the text of the mitigations and
 assumptions linked to it.
 
-The structural filters match exact ids, where `query` matches a substring and
-so finds `el-read-s1` and `el-reader` for `el-read`. `elements` keeps several
-ids in one call, and in a search of threats the threats that reference any of
-them. `touches` keeps the flows with an end on one element. `within` keeps
-what a trust boundary holds and `crosses` the flows that cross it, drawn as
-`saer_overview`'s outline works them out on the diagrams the search covers,
-together with the ids the file lists for the boundary: every one of them, or
-with `diagram` those the named diagram draws; in a search of threats, `within`
-keeps the threats that reference an element the boundary holds. An id that is
-no trust boundary matches nothing.
+The structural filters match exact ids, where `query` matches a substring and so
+finds `el-read-s1` and `el-reader` for `el-read`. `query` also takes a list of
+texts, any one of which matches, so one call looks for several words. `elements`
+keeps several ids in one call, and in a search of threats the threats that
+reference any of them. `touches` keeps the flows with an end on one element.
+`within` keeps what a trust boundary holds and `crosses` the flows that cross
+it, drawn as `saer_overview`'s outline works them out on the diagrams the search
+covers, together with the ids the file lists for the boundary: every one of
+them, or with `diagram` those the named diagram draws; in a search of threats,
+`within` keeps the threats that reference an element the boundary holds. An id
+that is no trust boundary matches nothing.
 
 A search of `records` finds the mitigations and assumptions of a model,
 including a record linked to nothing, which no other tool shows. It takes `kind`
-(`mitigation` or `assumption`), `id`, `status`, `threat`, `element`, `unlinked`
-and `query`, and carries the record kind and id, its status, the ids of the
-threats it links, the ids of the elements an assumption links, a mitigation's
-title or an assumption's prose, `appliesToModel` where an assumption applies to
-the model, and `unlinked`, given as true where the record is linked to nothing.
-A mitigation's links are its threat links, and an assumption's are its threat
-links, its element links and its model link, so `unlinked: true` keeps a
-mitigation linking no threat and an assumption linking no threat and no element
-that does not apply to the model, and `unlinked: false` keeps the rest.
-`element` keeps the assumptions linking that element id, and an id no element
-carries matches nothing. `threat` names a threat by id or number, as `saer_get`
+(`mitigation` or `assumption`), `id`, `status`, `threat`, `element`, `diagram`,
+`unlinked` and `query`, and carries the record kind and id, its status, the ids
+of the threats it links, the ids of the elements an assumption links, a
+mitigation's title or an assumption's prose, `appliesToModel` where an
+assumption applies to the model, and `unlinked`, given as true where the record
+is linked to nothing. A mitigation's links are its threat links, and an
+assumption's are its threat links, its element links and its model link, so
+`unlinked: true` keeps a mitigation linking no threat and an assumption linking
+no threat and no element that does not apply to the model, and `unlinked: false`
+keeps the rest. `element` keeps the assumptions linking that element id, and an
+id no element carries matches nothing. `diagram` keeps the records behind one
+diagram: those linked to a threat on an element it draws, and the assumptions
+linking such an element. `threat` names a threat by id or number, as `saer_get`
 takes it, and a threat the model does not hold is refused. A `status` belongs to
 one kind, so it keeps records of that kind alone. `query` looks in the id, the
 title and the prose. The matches come mitigations first, then assumptions, each
@@ -582,7 +586,10 @@ version 2 holds the model, and as version 3 once it does not ([which version a
 save writes](saerskriven-yaml.md#which-version-a-save-writes)). A batch that
 moves a file read as version 1 or 2 to version 3 says so in the result under
 `movedToVersion3` and in a line of its text, since a release that reads only
-versions 1 and 2 refuses the file from then on. The batch is all or nothing: the
+versions 1 and 2 refuses the file from then on. Each list of the result
+(`culled`, `culledThreats`, `newThreats`, `merged`, `dropped` and `drawings`) is
+left out where it has nothing in it, and `movedToVersion3` where the version did
+not move. The batch is all or nothing: the
 changes go onto one parsed model in the order given, and the first one the model
 refuses stops the batch, so nothing is written and the result names the index of
 the change that was refused and what the model said. A change that takes a
@@ -602,7 +609,9 @@ the file held before the batch that the batch culled, and leave out what a
 under `newThreats`, each by its id and the number the model gave it, one removed
 and created again included. A batch that redrew a diagram names it under
 `drawings` with how many drawing problems it has now and the first five of them
-in words, such as `flows "push" and "pull" cross`, with a last line saying how
+in words, each element by its id and its name, a flow left unlabelled named from
+its ends, such as `flows "f-1" (Push) and "f-2" (Pull) cross`, with a last line
+saying how
 many more the `coverage` report lists with section `drawing`. A diagram counts
 as redrawn where an element, a line, a label or a text on it moved, changed or
 went, or where a box boundary lists other elements of it under
@@ -696,7 +705,8 @@ since it needs no conversion. It is written as version 3 where the converted
 model has an element, a dataflow included, on more than one diagram ([which
 version](saerskriven-yaml.md#which-version-a-save-writes)), and says so under
 `movedToVersion3` and in a line, as `saer_change` does. Both actions refuse a
-path that is already taken.
+path that is already taken. The result of an import carries the `totals` of the
+model it wrote, as `saer_overview` gives them.
 
 A read refuses a file past 8 MiB in UTF-8, and `saer_change` and `saer_new`
 both refuse a write whose output would be past that size, leaving the file as
@@ -734,14 +744,19 @@ reads no file, and every topic together fits in one result. The description of
 #### Put and remove
 
 A `put` names a `record`, `element`, `threat`, `mitigation`, `assumption`,
-`diagram` or `metadata`, and, for every record but the metadata, its `id`.
-Where the model does not hold a record of that kind under the id, the put
-creates it, with the fields a new record of its kind takes. Where it does, the
-put patches only the fields given and keeps every other: a list given, such as
-a threat's `elements` or a record's `links` or `tags`, replaces the list held,
-and `[]` empties it. A put is worked out against the model as the changes
-before it in the batch left it, so it may patch a record an earlier change of
-the same batch created.
+`diagram` or `metadata`, and, for every record but the metadata, its `id`. Where
+the model does not hold a record of that kind under the id, the put creates it,
+with the fields a new record of its kind takes. Where it does, the put patches
+only the fields given and keeps every other: a list given, such as a threat's
+`elements` or a record's `links` or `tags`, replaces the list held, and `[]`
+empties it. A long text of a record the model holds (a `description`, a `prose`,
+a note's `text` or a `reasonOutOfScope`) can be given as its change, so the rest
+of it need not be sent again: `{"append": "..."}` adds a paragraph at its end,
+and `{"replace": "...", "with": "..."}` replaces words it holds once. Words it
+holds nowhere or more than once are refused, saying how many times, and so is
+either form on a record the put creates. A put is worked out against the model
+as the changes before it in the batch left it, so it may patch a record an
+earlier change of the same batch created.
 
 A `remove` names a `record`, `element`, `threat`, `mitigation`, `assumption`
 or `diagram`, and its `id`, and deletes that record, culling what it was the
@@ -755,6 +770,12 @@ last reference of. The metadata cannot be removed.
     "id": "threat-2",
     "description": "A replayed order is accepted a second time.",
     "appliesToModel": true
+  },
+  {
+    "op": "put",
+    "record": "assumption",
+    "id": "assumption-hosting",
+    "prose": { "append": "The second region is due next year." }
   },
   { "op": "remove", "record": "mitigation", "id": "mitigation-old" }
 ]
@@ -1001,9 +1022,10 @@ left corner of an actor, process, store, text note or box boundary goes, and a
 flow or a curve boundary, which has no box, refuses it. `offset` translates any
 element relative to where it is: the position of a box, every point of a curve
 boundary, or a flow's bends and free ends. A boundary moves alone, leaving what
-it holds. An attached flow end names its element rather than a point, so it
-stays on that element whichever of the two moves, and moving an element leaves
-the bends of its flows where they were.
+it holds. A `size` beside either sizes a box first, as `resize_element` does, so
+one change moves and sizes it. An attached flow end names its element rather
+than a point, so it stays on that element whichever of the two moves, and moving
+an element leaves the bends of its flows where they were.
 
 `resize_element` sets the `size` of an actor, process, store, text note or box
 boundary and keeps its position. A flow and a curve boundary have no size, and
@@ -1065,37 +1087,38 @@ studio, the SVG and the PNG draw the same right angles. Ends that share a side
 are spread along it in the order their routes leave, so a flow and its reply run
 side by side rather than cross, and each first segment runs straight out of its
 side. A route keeps clear of every actor, process, store and note that is not
-one of its ends wherever the drawing leaves a way around, prefers few bends,
-avoids crossing the routes made before it, shorter flows first, and is moved
-apart from a route that shares its corridor as far as the boxes beside it allow,
-never into a box it kept clear of. Where a route would step aside by less than
-ten units and run on the same way, it runs on in line instead if that stays
-clear. A box that overlaps an end's box, or a note behind the drawing, does not
-stop a route leaving the end. The search is bounded by one count of search steps
-for the whole change, 2,000,000 and 60,000 for each flow it routes but at most
-20,000,000, and by the size of the grid it searches, whose lines are merged past
-360,000 points, so the answer is the same every time: a flow whose search runs
-out keeps the cheapest route found so far or takes a plain route of one or two
-bends. The steps a change needs grow with the number of flows and the size of
-the drawing. On boxes that do not overlap and cover about an eighth of the
-drawing, 300 flows among 300 boxes on a drawing 6,000 by 3,600 or 8,000 by
-4,800, and 400 among 400 on 8,000 by 4,800, routed with no flow through a box;
-past the bound, as with 400 flows among 400 boxes packed on a grid 4,800 by
-3,600 or 500 among 500 on 9,000 by 5,400, searches run out and some routes go
-through boxes. Laying out the drawing and building the grid are outside that
-bound and grow with its boxes and flows: on one machine the largest drawings
-tried, up to 6,000 piled boxes, two overlapping columns of 3,000 boxes or 20,000
-flows, routed in under 8 seconds. Trust boundaries are no obstacle, so a flow
-crosses one as it did. A free end, and an end drawn away from an element the
-diagram does not place, keep their points. The change alters no element, id,
-name, position or size, and no boundary's contents, and the flows it does not
-route keep their bends. Every bend stays within the file's geometry limits, so a
-route around a box that reaches past them runs along the limit instead of past
-it. The same drawing routes the same way every time, so running it again changes
-nothing. It does not move elements, which `lay_out_diagram` does: a drawing
-whose boxes leave no way around keeps the crossings that routing cannot avoid,
-and the `drawing` section of the `coverage` report counts what is left, flows
-that cross and labels over labels or boxes included.
+one of its ends, and of the name a box boundary draws at its top, wherever the
+drawing leaves a way around, prefers few bends, avoids crossing the routes made
+before it, shorter flows first, and is moved apart from a route that shares its
+corridor as far as the boxes beside it allow, never into a box it kept clear of.
+Where a route would step aside by less than ten units and run on the same way,
+it runs on in line instead if that stays clear. A box that overlaps an end's
+box, or a note behind the drawing, does not stop a route leaving the end. The
+search is bounded by one count of search steps for the whole change, 2,000,000
+and 60,000 for each flow it routes but at most 20,000,000, and by the size of
+the grid it searches, whose lines are merged past 360,000 points, so the answer
+is the same every time: a flow whose search runs out keeps the cheapest route
+found so far or takes a plain route of one or two bends. The steps a change
+needs grow with the number of flows and the size of the drawing. On boxes that
+do not overlap and cover about an eighth of the drawing, 300 flows among 300
+boxes on a drawing 6,000 by 3,600 or 8,000 by 4,800, and 400 among 400 on 8,000
+by 4,800, routed with no flow through a box; past the bound, as with 400 flows
+among 400 boxes packed on a grid 4,800 by 3,600 or 500 among 500 on 9,000 by
+5,400, searches run out and some routes go through boxes. Laying out the drawing
+and building the grid are outside that bound and grow with its boxes and flows:
+on one machine the largest drawings tried, up to 6,000 piled boxes, two
+overlapping columns of 3,000 boxes or 20,000 flows, routed in under 8 seconds.
+Trust boundaries, their names aside, are no obstacle, so a flow crosses one as
+it did. A free end, and an end drawn away from an element the diagram does not
+place, keep their points. The change alters no element, id, name, position or
+size, and no boundary's contents, and the flows it does not route keep their
+bends. Every bend stays within the file's geometry limits, so a route around a
+box that reaches past them runs along the limit instead of past it. The same
+drawing routes the same way every time, so running it again changes nothing. It
+does not move elements, which `lay_out_diagram` does: a drawing whose boxes
+leave no way around keeps the crossings that routing cannot avoid, and the
+`drawing` section of the `coverage` report counts what is left, flows that cross
+and labels over labels or boxes included.
 
 ```json
 { "op": "route_flows", "diagram": "diagram-id", "elements": ["element-id"] }
@@ -1106,15 +1129,33 @@ direction, then routes the flows there as `route_flows` does, so an agent need
 not pick positions or bends itself. It moves every actor, process, store, note
 and box boundary the diagram draws, or, where `elements` is given, those it
 names, a box boundary with everything it holds, and keeps those `pinned` names
-where they are. `direction` is `right`, the default, or `down`. Inside each box
+where they are. `direction` is `right` or `down`, and where it is left out the
+layout tries both. Inside each box
 boundary, from the innermost out, and outside them all, where each box boundary
 moves as one block, it puts the elements in layers so that most flows run from
 one layer to a later one, orders each layer to cross few flows, draws each
 element level with those it shares flows with where there is room, and leaves
 room between layers for the labels of the flows that cross them. Each box
 boundary it moves is sized to fit what it holds, its name included, and every
-position falls on the studio's grid. The same drawing always gives the same
-layout and routes, so running it again changes nothing.
+position falls on the studio's grid.
+
+One such layout often leaves flows crossing that another order would not, so the
+change works out up to three each way, each from where the last put what a
+boundary's flows lead to, and routes them all. Of these it keeps the one that
+loses the fewest of the flows that crossed a curve boundary, then the one with
+the fewest drawing problems, as the `drawing` section of the `coverage` report
+counts them, a flow that newly crosses a curve and a flow run through a box
+boundary that holds neither of its ends counted as one each. The `problems` a
+write reports do not include those two. Of two with as many, one that leaves the
+drawing as it is wins, then `down` where that makes the drawing's longer side
+more than a quarter shorter, so that a long chain does not become a strip, then
+`right`. It then starts over from the layout it kept until that changes nothing,
+so that laying out again changes nothing. Beside a curve this can leave more
+problems, or a flow fewer across the curve, than a layout it passed on the way.
+The same drawing always gives the same layout and routes.
+
+A diagram of more than 100 elements, flows included, gets one layout, to the
+right unless `direction` says otherwise, and keeps its curves as they are.
 
 Left without `elements`, it routes every flow afterwards, which replaces bends
 the moves left pointing at old places. With `elements`, it routes only the flows
@@ -1152,29 +1193,35 @@ Free flow ends and ends drawn away keep their points, and the moved boxes keep
 50 units clear of them too, so each box boundary holds the same ends as before.
 A box boundary holding such an element or such an end, or crossed by a curve
 boundary, keeps its top left corner and grows right and down to fit, or keeps
-its size where it may not move. A curve boundary does not move, and the elements
-on each side of it stay on that side. Where no clear place is found within the
-change's work budget, a boundary cannot fit what it holds, or it would need a
-size or place within 1,000 units of the file's coordinate limits or past them,
-that boundary's elements keep their places, so moved boxes never overlap and
-every box stays within those limits. A last check compares what each box
-boundary holds with what it held and puts back whatever changed it, so no case
-moves an element `contain` does not name into or out of a boundary. It refuses
-an empty `elements`, `pinned` or `contain` list, a `boundary` that is no trust
-boundary, an id the diagram does not draw, and a flow or a boundary drawn as a
-curve there, which have no box to move. On Saerskriven's own model and on
-sixteen copies of it, laying out every diagram leaves no overlapping boxes, no
-flow through a box, no slanted segment and no covered label, no crossing flows
-to the right and one in each copy down, and changes nothing a second time. On
-generated diagrams of 50 to 300 boxes with 80 to 300 flows, some boxes
-overlapping and some inside nested box boundaries, it left no overlapping box
-and no flow through a box. Crossing flows went from 488 to 26 with 169 boxes and
-80 flows, from 8,504 to 885 with 300 boxes and 300 flows, and from 9,899 to
-6,502 with 300 boxes, a fifth of them in each of four box boundaries, and 300
-flows, but from 6,592 to 6,851 with 50 boxes and 300 flows. The change with its
-routing took up to about 4 to 5 seconds on those on one machine, the slowest
-case varying with the machine's load. The `drawing` section of the `coverage`
-report counts what is left.
+its size where it may not move. The elements on each side of a curve boundary
+stay on that side, and the two sides are drawn level where flows join them and
+the curve runs between them. A curve boundary keeps its place, and where the
+whole diagram is laid out it is drawn as long as the drawing, its points spread
+along its length alone. It stays as it was where it slants, or where the new
+line would run through a box, or change which flows cross it for the worse. With
+`elements` a curve is left as it is drawn, so a flow of a moved element can come
+to run past its end. Where no clear place is found within the change's work
+budget, a boundary cannot fit what it holds, or it would need a size or place
+within 1,000 units of the file's coordinate limits or past them, that boundary's
+elements keep their places, so moved boxes never overlap and every box stays
+within those limits. A last check compares what each box boundary holds with
+what it held and puts back whatever changed it, so no case moves an element
+`contain` does not name into or out of a boundary. It refuses an empty
+`elements`, `pinned` or `contain` list, a `boundary` that is no trust boundary,
+an id the diagram does not draw, and a flow or a boundary drawn as a curve
+there, which have no box to move. On Saerskriven's own model and on sixteen
+copies of it, laying out every diagram leaves no overlapping boxes, no flow
+through a box, no slanted segment and no covered label, no crossing flows to the
+right and one in each copy down, and changes nothing a second time. When the
+layout was first built, generated diagrams of 50 to 300 boxes with 80 to 300
+flows, some boxes overlapping and some inside nested box boundaries, were left
+with no overlapping box and no flow through a box. Crossing flows went from 488
+to 26 with 169 boxes and 80 flows, from 8,504 to 885 with 300 boxes and 300
+flows, and from 9,899 to 6,502 with 300 boxes, a fifth of them in each of four
+box boundaries, and 300 flows, but from 6,592 to 6,851 with 50 boxes and 300
+flows. The change with its routing took up to about 4 to 5 seconds on those on
+one machine, the slowest case varying with the machine's load. The `drawing`
+section of the `coverage` report counts what is left.
 
 ```json
 {

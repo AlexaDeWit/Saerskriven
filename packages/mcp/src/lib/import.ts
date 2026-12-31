@@ -11,10 +11,12 @@ import {
 import type { Model } from '@saerskriven/model';
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
+import { countList, totalsOf, totalsSchema } from './inspect.js';
 import { pathReach } from './path-arguments.js';
 import {
   createdModel,
   movedToVersion3Lines,
+  movedToVersion3Schema,
   renderWriteReport,
   writeReportSchema,
 } from './write.js';
@@ -45,11 +47,10 @@ const convertedFormatSchema = z.enum([
 
 export const importResultSchema = writeReportSchema.extend({
   source: z.object({ file: z.string(), format: convertedFormatSchema }),
-  movedToVersion3: z
-    .boolean()
-    .describe(
-      'Whether the converted model was written as Saerskriven YAML version 3, because it holds what version 2 cannot, such as an element on more than one diagram. A release that reads only versions 1 and 2 refuses the file whole.',
-    ),
+  totals: totalsSchema.describe('What the converted model holds.'),
+  movedToVersion3: movedToVersion3Schema.describe(
+    'Given where the converted model was written as Saerskriven YAML version 3, because it holds what version 2 cannot, such as an element on more than one diagram. A release that reads only versions 1 and 2 refuses the file whole.',
+  ),
 });
 
 export type ImportResult = z.infer<typeof importResultSchema>;
@@ -83,7 +84,10 @@ export function importIntoModel(
         (report): ImportResult => ({
           ...report,
           source: { file: args.file, format: imported.format },
-          movedToVersion3: writtenSaerskrivenYamlVersion(imported.model) === 3,
+          totals: totalsOf(imported.model),
+          ...(writtenSaerskrivenYamlVersion(imported.model) === 3
+            ? { movedToVersion3: true }
+            : {}),
         }),
       ),
     ),
@@ -133,6 +137,7 @@ function converted(text: string): Result.Result<Converted, readonly string[]> {
 export function renderImport(result: ImportResult): readonly string[] {
   return [
     `converted: ${escapedForTerminal(result.source.file)} (${result.source.format})`,
+    `totals: ${countList(result.totals)}`,
     ...movedToVersion3Lines(result.movedToVersion3),
     ...renderWriteReport(result),
     ...(groupsAny(result.divergences)

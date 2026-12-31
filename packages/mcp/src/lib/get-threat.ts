@@ -3,7 +3,6 @@ import {
   assumptionSchema,
   mitigationSchema,
   recordsLinkedTo,
-  threatCountByElement,
   threatFlagSchema,
   threatFlags,
   type Threat,
@@ -15,6 +14,7 @@ import {
   elementRowSchema,
   elementsOnDiagrams,
   renderElement,
+  threatCountsOf,
 } from './element-rows.js';
 import { fileArgumentSchema } from './path-arguments.js';
 import {
@@ -117,7 +117,7 @@ export function renderThreatRecord(result: GetThreatResult): readonly string[] {
 function recorded(reading: ModelReading, threat: Threat): GetThreatResult {
   const { model } = reading;
   const attached = new Set<string>(threat.elements);
-  const counts = threatCountByElement(model);
+  const counts = threatCountsOf(model);
   const flags = threatFlags(model, threat);
   return {
     ...reportedReading(reading),

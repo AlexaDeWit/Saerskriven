@@ -1,5 +1,13 @@
 import { saerskrivenYamlCodec } from '@saerskriven/formats';
-import { committedText, parsedFixture } from '@saerskriven/model/fixtures';
+import {
+  assumptionOf,
+  boxAt,
+  committedText,
+  mitigationOf,
+  modelWith,
+  parsedFixture,
+  threatOf,
+} from '@saerskriven/model/fixtures';
 import { editableModel } from './edit.fixtures.js';
 import {
   answerOf,
@@ -14,6 +22,27 @@ import {
 import { renderRecordSearch, searchRecords } from './search-records.js';
 
 const workspace = recordLinksTree();
+
+const twoSided = modelWith({
+  diagrams: [
+    { id: 'left', title: 'Left side', elements: [boxAt('el-left', 0, 0)] },
+    { id: 'right', title: 'Right side', elements: [boxAt('el-right', 0, 0)] },
+  ],
+  threats: [
+    threatOf({ number: 1, elements: ['el-left'] }),
+    threatOf({ number: 2, elements: ['el-right'] }),
+    threatOf({ number: 3, appliesToModel: true }),
+  ],
+  mitigations: [
+    mitigationOf({ id: 'mitigation-left', threats: ['threat-1'] }),
+    mitigationOf({ id: 'mitigation-right', threats: ['threat-2'] }),
+    mitigationOf({ id: 'mitigation-model', threats: ['threat-3'] }),
+  ],
+  assumptions: [
+    assumptionOf({ id: 'assumption-left', threats: [], elements: ['el-left'] }),
+    assumptionOf({ id: 'assumption-model', threats: [], appliesToModel: true }),
+  ],
+});
 
 const search = (args: Parameters<typeof searchRecords>[1]) =>
   answerOf(searchRecords(workspace, args));
@@ -298,6 +327,31 @@ describe('a record listing past its limit', () => {
     const steering = renderRecordSearch(crowded).join('\n');
     expect(steering).toContain('`offset` 50 for the next page');
     expect(steering).toContain('Narrow it with `kind`');
+  });
+});
+
+describe('the records behind a diagram', () => {
+  const shared = treeHolding(saerskrivenYamlCodec.write(twoSided).output);
+
+  const behind = (diagram: string) =>
+    answerOf(
+      searchRecords(shared, { diagram, response_format: 'concise' }),
+    ).records.map(({ id }) => id);
+
+  it('keeps those linked to a threat on an element it draws, and the assumptions linking such an element', () => {
+    expect(behind('left')).toEqual(['mitigation-left', 'assumption-left']);
+    expect(behind('Right side')).toEqual(['mitigation-right']);
+  });
+
+  it('refuses a diagram the model does not hold', () => {
+    expect(
+      refusalOf(
+        searchRecords(shared, {
+          diagram: 'no-such-diagram',
+          response_format: 'concise',
+        }),
+      ).join(' '),
+    ).toContain('no-such-diagram');
   });
 });
 

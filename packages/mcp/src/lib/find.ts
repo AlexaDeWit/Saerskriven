@@ -9,7 +9,7 @@ import {
 import { Result } from 'effect';
 import { z } from 'zod';
 import { fileArgumentSchema } from './path-arguments.js';
-import { responseFormatSchema } from './search.js';
+import { querySchema, responseFormatSchema } from './search.js';
 import {
   renderElementSearch,
   searchElements,
@@ -36,10 +36,9 @@ type FindType = (typeof findTypes)[number];
 
 export const findArgumentsSchema = fileArgumentSchema.extend({
   type: z.enum(findTypes),
-  query: z
-    .string()
+  query: querySchema
     .optional()
-    .describe('A substring of ids, names, titles and prose, any case.'),
+    .describe('A substring of ids, names, titles and prose, or any of a list.'),
   id: z.string().optional().describe('records: this exact id.'),
   element: z
     .string()
@@ -58,7 +57,9 @@ export const findArgumentsSchema = fileArgumentSchema.extend({
   diagram: z
     .string()
     .optional()
-    .describe('elements and threats: what this diagram draws.'),
+    .describe(
+      'What this diagram draws; records: those linked to that or to a threat on it.',
+    ),
   kind: z
     .enum([...elementKindSchema.options, 'mitigation', 'assumption'])
     .optional()

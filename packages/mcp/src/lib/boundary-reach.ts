@@ -151,6 +151,32 @@ export function reachOfBoundary(
   ).get(boundary);
 }
 
+/** The flows drawn across each curve boundary of a layout, by its id, and how many times a flow runs through a box boundary that holds neither of its ends. */
+export type DrawnCrossings = {
+  readonly curves: ReadonlyMap<ElementId, ReadonlySet<ElementId>>;
+  readonly passing: number;
+};
+
+/** The {@link DrawnCrossings} of `layout`, what the file lists aside. */
+export function drawnCrossingsOn(layout: CanvasLayout): DrawnCrossings {
+  const curves = new Map<ElementId, ReadonlySet<ElementId>>();
+  let passing = 0;
+  for (const node of layout.nodes) {
+    if (node.kind === 'boundary-curve') {
+      curves.set(node.id, new Set(drawnCrossings(node, layout, new Set())));
+    }
+    if (node.kind === 'boundary-box') {
+      const held = new Set(drawnHeld(node, layout));
+      passing += layout.edges.filter(
+        (edge) =>
+          !endsInside(node, edge, held, layout).some((end) => end) &&
+          crossing(node, edge, held, layout),
+      ).length;
+    }
+  }
+  return { curves, passing };
+}
+
 function declaredReach(model: Model): ReadonlyMap<ElementId, Reach> {
   const reach = new Map<ElementId, Reach>();
   for (const element of model.elements) {
@@ -222,7 +248,7 @@ function crossing(
 ): boolean {
   const route = edgePoints(edge);
   if (boundary.kind === 'boundary-curve') {
-    return polylinesMeet(route, curveOf(boundary));
+    return polylinesMeet(route, curveLine(boundary));
   }
   const ends = endsInside(boundary, edge, held, layout);
   const within = ends.filter((end) => end).length;
@@ -248,7 +274,8 @@ function endsInside(
   ];
 }
 
-function curveOf(
+/** The line of a curve boundary as it is drawn, in the diagram's own units. */
+export function curveLine(
   boundary: Extract<CanvasBoundaryNode, { readonly kind: 'boundary-curve' }>,
 ): readonly Point[] {
   return sampledCurve(

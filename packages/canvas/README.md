@@ -73,7 +73,7 @@ format has no field to hold it.
 computes right-angled routes for the flows named, for a caller to store with
 the model's `setFlowRoutes`, as the MCP server's `route_flows` edit does and a
 studio command could. It searches lines kept clear of every actor, process,
-store and note, with a cost for each bend, for running near or through a box,
+store and note, and of the name of every box boundary, with a cost for each bend, for running near or through a box,
 and for crossing or sharing the routes found before it, shorter flows first. A
 line runs beside each box, between two boxes too close for both, and out of
 each end, and is open only along the free stretch it starts in, between the
@@ -119,36 +119,39 @@ grid over the drawing, a channel runs from a box to the nearest eight boxes
 facing it and past those only to a box no nearer one hides, and each line is
 opened by a sweep that keeps the boxes it crosses in order.
 
-[`element-placement.ts`](src/lib/element-placement.ts):
-`placeElements(diagram, model, options)` computes new boxes for the actors,
-processes, stores, notes and box boundaries of one diagram, for a caller to
-store with the model's `setElementBoxes` and then route with `routeFlows`, as
-the MCP server's `lay_out_diagram` edit does and a studio command could. It
-is a layered layout ([`layered-layout.ts`](src/lib/layered-layout.ts)) run once
-per box boundary, from the innermost out, and once for what lies outside them
-all, where each box boundary is one block.
-Flows give the edges between the blocks at each level: a cycle is broken by a
-depth-first walk in diagram order, each block takes the layer after the
-latest block a flow reaches it from, a block with flows only out of it moves
-up to just before the first it reaches, and a block with no flow fills the
-shortest layer, up to the square root of the blocks or the longest layer. A
-flow that spans layers passes through a point in each layer between, so the
-order of each layer, chosen by sweeping the layers down and up and sorting
+[`element-placement.ts`](src/lib/element-placement.ts): `placeElements(diagram,
+model, options)` computes new boxes for the actors, processes, stores, notes and
+box boundaries of one diagram, for a caller to store with the model's
+`setElementBoxes` and then route with `routeFlows`, as the MCP server's
+`lay_out_diagram` edit does and a studio command could. It is a layered layout
+([`layered-layout.ts`](src/lib/layered-layout.ts)) run once per box boundary,
+from the innermost out, and once for what lies outside them all, where each box
+boundary is one block. Flows give the edges between the blocks at each level: a
+cycle is broken by a depth-first walk in diagram order, each block takes the
+layer after the latest block a flow reaches it from, a block with flows only out
+of it moves up to just before the first it reaches, and a block with no flow
+fills the shortest layer, up to the square root of the blocks or the longest
+layer. A flow that spans layers passes through a point in each layer between, so
+the order of each layer, chosen by sweeping the layers down and up and sorting
 each by the mean place of its neighbours, keeps the best of up to 24 sweeps by
-count of crossings, stopping after three without a better count. Each block
-is then pulled toward the mean of its neighbours across the layers, keeping
-the order and the gaps, by pooling adjacent blocks that would cross, and a
-block with no flow at either end of a layer closes up to its neighbour. The
-gap between two layers is 100 units, or the widest label of the flows across
-it with 50 either side, up to 300, and blocks in a layer stand 50 apart. Inside
-a boundary, a block that only a flow from outside reaches is in the first layer
+count of crossings, stopping after three without a better count. Each block is
+then pulled toward the mean of its neighbours across the layers, keeping the
+order and the gaps, by pooling adjacent blocks that would cross, and a block
+with no flow at either end of a layer closes up to its neighbour. The gap
+between two layers is 100 units, or the widest label of the flows across it with
+50 either side, up to 300, and blocks in a layer stand 50 apart. Inside a
+boundary, a block that only a flow from outside reaches is in the first layer
 and one that only a flow to outside leaves is in the last, a block with those
-two alone counting as the first, and those flows join
-a point before the first layer and one after the last, so flows enter at the
-start and leave at the end. A box boundary is then sized to fit its
-blocks with 50 units around them and its wrapped name above them, and every
-position is rounded to the studio's grid of 25. An element `contain` names for
-a box boundary is nested in it before any of this.
+two alone counting as the first, and those flows join a point before the first
+layer and one after the last, so flows enter at the start and leave at the end.
+With `after`, the boxes an earlier call gave, each of those flows joins a point
+of its own, where `after` drew its far end, so the blocks inside are ordered to
+match what they lead to outside, and a flow into a boundary is drawn to the
+element inside it that it reaches. Neither way always crosses fewer flows, so
+`lay_out_diagram` routes several and keeps the best. A box boundary is then
+sized to fit its blocks with 50 units around them and its wrapped name above
+them, and every position is rounded to the studio's grid of 25. An element
+`contain` names for a box boundary is nested in it before any of this.
 
 Only `contain` changes what a boundary holds. An element inside a box boundary
 is laid out with the other blocks of that boundary, and the block of what one
@@ -166,7 +169,9 @@ crosses, keeps its top left corner and grows to the right and down to fit, where
 it may move, and keeps its size where it may not. A curve boundary has no inside
 and does not move: the blocks on each side of it, by where their centres lie,
 are laid out apart, and each block must stay on its side, 50 units clear of the
-curve and of the lines that continue it from its ends. Where no clear place is
+curve and of the lines that continue it from its ends. A block that shares flows
+with one already placed is put level with it, unless that would take an element
+those flows join past the end of the curve they cross. Where no clear place is
 found, a boundary that may not grow is too small, growing one would cover
 something outside it, a box reaching into it across its edge or a free or away
 end included, or reach a curve boundary it did not, or a boundary would need a

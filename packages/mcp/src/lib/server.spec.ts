@@ -639,8 +639,8 @@ for (const era of eras) {
             ],
             dataNotInstructions,
           ],
-          ['remove_mitigation', [], dataNotInstructions],
-          ['rename_element', [], dataNotInstructions],
+          ['remove_mitigation', undefined, dataNotInstructions],
+          ['rename_element', undefined, dataNotInstructions],
         ]);
       });
     });

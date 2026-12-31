@@ -9,12 +9,14 @@ export const responseFormatSchema = z.enum(['concise', 'detailed']);
 
 export type ResponseFormat = z.infer<typeof responseFormatSchema>;
 
+/** The text a search looks for, or several, any one of which matches. */
+export const querySchema = z.union([z.string(), z.array(z.string()).min(1)]);
+
 export const searchArgumentsSchema = fileArgumentSchema.extend({
-  query: z
-    .string()
+  query: querySchema
     .optional()
     .describe(
-      'Case-insensitive substring of the fields this tool searches. Omit to match every record kept by the other filters.',
+      'Case-insensitive substring of the fields this tool searches, or a list of them, any one of which matches. Omit to match every record kept by the other filters.',
     ),
   response_format: responseFormatSchema
     .default('concise')
@@ -170,16 +172,19 @@ export function diagramsOf(
 }
 
 /**
- * Whether the query occurs in any of the texts, compared without case. An
- * absent query matches every record.
+ * Whether the query, or one of several, occurs in any of the texts, compared
+ * without case. An absent query matches every record.
  */
 export function matchesQuery(
-  query: string | undefined,
+  query: z.infer<typeof querySchema> | undefined,
   texts: readonly string[],
 ): boolean {
   if (query === undefined) {
     return true;
   }
-  const wanted = query.toLowerCase();
-  return texts.some((text) => text.toLowerCase().includes(wanted));
+  const wanted = [query].flat().map((text) => text.toLowerCase());
+  return texts.some((text) => {
+    const searched = text.toLowerCase();
+    return wanted.some((one) => searched.includes(one));
+  });
 }

@@ -77,12 +77,12 @@ catalog:
   # PDF's bytes, so a bump is a reviewed change. 0.7.0 carries Typst 0.14.2,
   # which the PDF's own Creator field records.
   '@myriaddreamin/typst-ts-web-compiler': 0.7.0
-  '@nx/esbuild': 24.1.1
-  '@nx/eslint-plugin': 24.1.1
-  '@nx/js': 24.1.1
-  '@nx/playwright': 24.1.1
-  '@nx/vite': 24.1.1
-  '@nx/vitest': 24.1.1
+  '@nx/esbuild': 24.2.1
+  '@nx/eslint-plugin': 24.2.1
+  '@nx/js': 24.2.1
+  '@nx/playwright': 24.2.1
+  '@nx/vite': 24.2.1
+  '@nx/vitest': 24.2.1
   # Pinned exactly to the nixpkgs playwright-driver version: the browsers come
   # from the flake, and a driver of one version cannot run browsers installed
   # for another. The version-equality test in apps/studio-e2e reds a mismatch,
@@ -138,7 +138,7 @@ catalog:
   fast-check: ^5.0.1
   jiti: 2.7.0
   jsdom: ^31.0.0
-  nx: 24.1.1
+  nx: 24.2.1
   # Pinned exactly: a pre-1.0 oxfmt bump may reformat the tree, so it happens
   # only in a reviewed PR. Renovate proposes the bumps.
   oxfmt: 0.84.0
@@ -171,7 +171,7 @@ catalog:
   # TypeScript stays on 6.x: nx's @nx/js/typescript plugin drives the compiler
   # through the programmatic API, which the Go-native 7.0 line did not ship
   # (`ts.readConfigFile is not a function` under 7.0.2). 7.1 ships it, but Nx
-  # 24.1 declares a typescript peer of ^5.8 || ^6 and @typescript-eslint/parser
+  # 24.2 declares a typescript peer of ^5.9 || ^6 and @typescript-eslint/parser
   # 8.x one of <6.1.0, so the move waits on both ranges (#972). Type-aware lint
   # speed comes from oxlint's tsgolint, which carries its own Go checker.
   typescript: ~6.0.3

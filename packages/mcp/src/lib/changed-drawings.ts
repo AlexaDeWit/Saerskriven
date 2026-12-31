@@ -5,11 +5,14 @@ import {
 } from '@saerskriven/canvas';
 import {
   diagramIdSchema,
+  elementsById,
   type Diagram,
+  type Element,
   type ElementId,
   type Model,
 } from '@saerskriven/model';
 import { z } from 'zod';
+import { shownName } from './element-rows.js';
 import { drawingChecks, problemsOf, problemText } from './drawing-checks.js';
 
 const listedProblems = 5;
@@ -51,9 +54,15 @@ export function changedDrawings(
       drawn.get(diagram.id) !== shownOn(diagram, after),
   );
   const problems = problemsOf(drawingChecks({ ...after, diagrams: changed }));
+  const elements = elementsById(after.elements);
+  const byId: ReadonlyMap<string, Element> = elements;
+  const named = (id: string): string | undefined => {
+    const element = byId.get(id);
+    return element === undefined ? undefined : shownName(element, elements);
+  };
   return changed.map(({ id }) => {
     const on = problems.flatMap((problem) =>
-      problem.entry.diagram === id ? [problemText(problem)] : [],
+      problem.entry.diagram === id ? [problemText(problem, named)] : [],
     );
     return {
       diagram: id,
