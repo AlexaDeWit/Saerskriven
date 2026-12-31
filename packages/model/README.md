@@ -117,7 +117,7 @@ Operations are pure functions returning new models: graph edits (add, remove,
 move, resize, rename, edit Note text, set description and scope, reconnect,
 set flow route and direction, free or move one flow end, reverse a flow, set a
 trust boundary's shape, set an accent, set security properties), diagram
-edits (add, rename, remove), a metadata edit, fragment edits (copy, remap,
+edits (add, rename, move, remove), a metadata edit, fragment edits (copy, remap,
 insert), and register edits for threats (add, remove, replace, attach, detach,
 link to the model, unlink from it), mitigations and assumptions (add, replace,
 remove, link, unlink, set status, and for an assumption link to or unlink from

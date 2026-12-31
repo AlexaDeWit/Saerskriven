@@ -179,9 +179,13 @@ test('a shortcut waits while a name is being typed, and saving and undo do not',
   await title.focus();
   await page.keyboard.press(await commandChord(page, registeredChords.undo[0]));
 
-  await expectFileShown(page, 'threat-model.yaml', 'Saerskriven YAML');
+  await expect(title).toHaveValue('actor?');
   await expect(menuButton(page)).toHaveAccessibleName(/unsaved changes/u);
+  await title.focus();
+  await page.keyboard.press(await commandChord(page, registeredChords.undo[0]));
+
   await expect(title).toHaveCount(0);
+  await expectFileShown(page, 'threat-model.yaml', 'Saerskriven YAML');
 });
 
 test('every control says which key runs it: beside a menu item, and as a note beside a bare button', async ({

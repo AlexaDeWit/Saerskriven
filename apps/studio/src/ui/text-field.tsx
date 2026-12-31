@@ -1,6 +1,7 @@
 import { firstRefusedCharacter, isEmptyName } from '@saerskriven/model';
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -13,11 +14,20 @@ import {
 import { useTranslator } from '../messages/locale.js';
 import { sentences, type Said } from '../messages/said.js';
 import { growUnlessResized, sizesFieldsToContent } from './grow-to-content.js';
+import fieldLabel from './field-label.module.css';
 import styles from './text-field.module.css';
+import { forgetTyping, holdDraft } from './typed-text.js';
+
+const asTyped = (text: string): string => text;
 
 type Draft = { readonly shown: string; readonly text: string };
 
-/** State and validation shared by the studio's controlled text editors. */
+/**
+ * State and validation shared by the studio's controlled text editors. A draft
+ * not yet committed is lent to `commitTypedText` while it is
+ * mounted. Where the model keeps a text in another form, `stored` gives that
+ * form, and a value that is only the form of what is typed leaves it as typed.
+ */
 export function useTextDraft(
   label: Said,
   value: string,
@@ -25,6 +35,7 @@ export function useTextDraft(
   onCommit: (text: string) => void,
   onRefused: (refused: RefusedDraft | undefined) => void,
   refuse: (label: Said, text: string) => TextRefusal | undefined = refusedText,
+  stored: (text: string) => string = asTyped,
 ): {
   readonly text: string;
   readonly refusal: TextRefusal | undefined;
@@ -41,7 +52,10 @@ export function useTextDraft(
   const reported = useRef<TextRefusal | undefined>(undefined);
 
   if (draft.shown !== value) {
-    setDraft({ shown: value, text: value });
+    setDraft({
+      shown: value,
+      text: stored(draft.text) === value ? draft.text : value,
+    });
     setRefusal(undefined);
   }
 
@@ -56,21 +70,36 @@ export function useTextDraft(
     }
   }, [draft.text, refusal, onRefused]);
 
+  const commit = (): boolean => {
+    const refused = refuse(label, draft.text);
+    setRefusal(refused);
+    if (refused === undefined) {
+      forgetTyping();
+      onCommit(draft.text);
+      return true;
+    }
+    return false;
+  };
+  const commitUnsaved = useEffectEvent((): void => {
+    if (draft.text !== value) {
+      commit();
+    }
+  });
+  useEffect(
+    () =>
+      holdDraft(() => {
+        commitUnsaved();
+      }),
+    [],
+  );
+
   return {
     text: draft.text,
     refusal,
     change: (text) => {
       setDraft({ shown: value, text });
     },
-    commit: () => {
-      const refused = refuse(label, draft.text);
-      setRefusal(refused);
-      if (refused === undefined) {
-        onCommit(draft.text);
-        return true;
-      }
-      return false;
-    },
+    commit,
   };
 }
 
@@ -149,7 +178,7 @@ function Labelled({
   return (
     <div className={styles.field}>
       {shownLabel !== '' && (
-        <label className={styles.label} htmlFor={fieldId}>
+        <label className={fieldLabel.label} htmlFor={fieldId}>
           {shownLabel ?? label}
         </label>
       )}
@@ -246,6 +275,7 @@ export function TextField({
 type ProseFieldProps = Omit<TextFieldProps, 'ref' | 'quiet'> & {
   readonly compact?: boolean;
   readonly look?: 'field' | 'text' | 'title';
+  readonly stored?: (text: string) => string;
   readonly ref?: RefObject<HTMLTextAreaElement | null>;
 };
 
@@ -256,7 +286,8 @@ type ProseFieldProps = Omit<TextFieldProps, 'ref' | 'quiet'> & {
  * and grows with its content without a bound, so it never scrolls on its own.
  * A `look` of `text` draws it as the text it holds until it has focus. One of
  * `title` does so in bold and holds a single line that wraps: Enter commits
- * it, and a line break pasted in becomes a space.
+ * it, and a line break pasted in becomes a space. `stored` gives the form the
+ * model keeps a text in, which the field takes on once it is left.
  */
 export function ProseField({
   label,
@@ -266,6 +297,7 @@ export function ProseField({
   held,
   compact = false,
   look = 'field',
+  stored = asTyped,
   onChange,
   onCommit,
   onRefused,
@@ -285,6 +317,8 @@ export function ProseField({
     held,
     onCommit,
     onRefused,
+    refusedText,
+    stored,
   );
 
   useLayoutEffect(() => {
@@ -311,7 +345,12 @@ export function ProseField({
         ]
           .filter((name) => name !== false)
           .join(' ')}
-        onBlur={commit}
+        onBlur={() => {
+          const kept = stored(text);
+          if (commit() && text !== value && kept !== text) {
+            change(kept);
+          }
+        }}
         onChange={(event) => {
           onChange?.();
           change(

@@ -1,5 +1,4 @@
 import { accentParts, type Accent } from '@saerskriven/model';
-import { announce } from '../canvas/announcements.js';
 import { arrangeSelected } from '../canvas/arrangement.js';
 import { startBendInsertion } from '../canvas/bend-insertion.js';
 import {
@@ -28,19 +27,15 @@ import {
   toggleBoundaryShape,
   toggleFlowDirection,
 } from '../canvas/edits.js';
+import { stepThrough } from '../canvas/history.js';
+import { keepingFocus } from '../canvas/lost-focus.js';
 import { openSelectionControl } from '../canvas/selection-control.js';
 import { toggleSnap } from '../canvas/snap.js';
 import { selectTool, type Tool } from '../canvas/tools.js';
-import {
-  focusThreatPanel,
-  stepHistory,
-  toggleModelPanel,
-} from '../panel/panel-focus.js';
+import { focusThreatPanel, toggleModelPanel } from '../panel/panel-focus.js';
 import { openThreatRegister } from '../panel/threat-register-state.js';
-import { Action } from '../store/actions.js';
 import { severalDiagrams } from '../store/selectors.js';
 import type { State } from '../store/state.js';
-import { dispatch, modelStore } from '../store/store.js';
 import {
   bare,
   character,
@@ -53,10 +48,14 @@ import {
 import type { Situation } from './situations.js';
 import type { CommandSurface, FileCommands, ViewCommands } from './surface.js';
 
-/** One registered command, before its id narrows to a known one. */
+/**
+ * One registered command, before its id narrows to a known one.
+ * `inTextFields` says whether its chord acts while focus is in a form field:
+ * `until-typed` gives it up once the field has been typed in.
+ */
 export type CommandEntry = Omit<ShortcutEntry, 'when'> & {
   readonly situation: Situation;
-  readonly inTextFields: boolean;
+  readonly inTextFields: boolean | 'until-typed';
   readonly available?: (state: State) => boolean;
   readonly run: (surface: CommandSurface) => void;
 };
@@ -67,7 +66,7 @@ const command = <const Id extends string>({
   inTextFields = false,
   ...entry
 }: Omit<Built<Id>, 'inTextFields'> & {
-  readonly inTextFields?: boolean;
+  readonly inTextFields?: CommandEntry['inTextFields'];
 }): Built<Id> => ({ ...entry, inTextFields });
 
 const editCommand = <const Id extends string>(
@@ -143,18 +142,6 @@ const accentCommand = <const Id extends string>({
       accentSelected(accent);
     },
   });
-
-const history =
-  (action: Action, message: 'canvas.undo-done' | 'canvas.redo-done') =>
-  (): void => {
-    const before = modelStore.getState().present;
-    stepHistory(() => {
-      dispatch(action);
-    });
-    if (modelStore.getState().present !== before) {
-      announce((t) => t(message));
-    }
-  };
 
 /** Every command the studio offers, named once. */
 export const commandTable = {
@@ -381,30 +368,42 @@ export const commandTable = {
     label: 'commands.label-undo',
     situation: 'anywhere',
     shortcuts: [mod('z')],
-    inTextFields: true,
-    run: history(Action.Undo(), 'canvas.undo-done'),
+    inTextFields: 'until-typed',
+    run: () => {
+      keepingFocus(() => {
+        stepThrough('undo');
+      });
+    },
   }),
   redo: command({
     id: 'redo',
     label: 'commands.label-redo',
     situation: 'anywhere',
     shortcuts: [modShift('z'), mod('y', 'other')],
-    inTextFields: true,
-    run: history(Action.Redo(), 'canvas.redo-done'),
+    inTextFields: 'until-typed',
+    run: () => {
+      keepingFocus(() => {
+        stepThrough('redo');
+      });
+    },
   }),
   delete: command({
     id: 'delete',
     label: 'commands.label-delete',
     situation: 'element',
     shortcuts: [bare('Delete'), bare('Backspace')],
-    run: removeSelected,
+    run: () => {
+      keepingFocus(removeSelected);
+    },
   }),
   'delete-from-model': command({
     id: 'delete-from-model',
     label: 'commands.label-delete-from-model',
     situation: 'element',
     shortcuts: [shift('Delete'), shift('Backspace')],
-    run: removeSelectedFromModel,
+    run: () => {
+      keepingFocus(removeSelectedFromModel);
+    },
   }),
   'add-existing': command({
     id: 'add-existing',

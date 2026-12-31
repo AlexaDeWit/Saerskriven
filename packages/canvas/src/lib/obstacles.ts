@@ -1,5 +1,5 @@
 import type { Point, Size } from '@saerskriven/model';
-import { badgeBox, placedBadgeAnchor } from './badges.js';
+import { badgeBox, badgeStackOf, placedBadgeAnchor } from './badges.js';
 import {
   boxesOverlap,
   boxMeetsEllipse,
@@ -97,7 +97,7 @@ export const nodeOutline = memoizedByIdentity((node: CanvasNode): Solids => {
 export const ownBadgeBox = memoizedByIdentity((node: CanvasNode): Box[] =>
   node.badge === undefined
     ? []
-    : [badgeBox(placedBadgeAnchor(node), node.badge)],
+    : [badgeBox(placedBadgeAnchor(node), node.badge, badgeStackOf(node))],
 );
 
 /** Every node's outline and badge, with no lines of their own beyond those. */

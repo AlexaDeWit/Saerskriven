@@ -38,7 +38,9 @@ entry carries:
   that explains it in the canvas's description, and in the reference for
   placing and drawing, typing and lists.
 - **The shortcuts**, zero or more chords, in the order they are offered.
-- **`inTextFields`**, whether the chord still fires while a person is typing.
+- **`inTextFields`**, whether the chord still fires in a text field: always,
+  never, or `'until-typed'`, which gives the chord back to the browser once the
+  person has typed in the field and what they typed is not in the model yet.
 - **`available`**, where given, the state in which the command is the studio's
   at all.
 - **The run**, which it calls with the `CommandSurface`.
@@ -120,7 +122,10 @@ wherever a person is. Three rules decide whether a press is the studio's:
   command is exempt: a text field, a closed listbox trigger, whose typeahead is
   the same thing, and the button of a filtered list, which opens on what is
   typed. Save, Save as, Undo and Redo are the exemptions,
-  so naming an element never deletes one and a save mid-sentence still saves.
+  so naming an element never deletes one and a save mid-sentence still saves,
+  that sentence included ([the files](../files/README.md)). Undo and Redo are
+  exempt only until the field is typed in, since the browser's own undo takes
+  the typing back where the model's would keep it and undo the edit before it.
   Escape is not among them: the threat panel takes it from inside a field,
   closes and hands focus back to the element, and the second Escape runs Select
   and clears the selection ([the panel](../panel/README.md)). A refused draft

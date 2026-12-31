@@ -29,11 +29,13 @@ import { studioCatalogues } from '../catalogues.js';
 import { inLocale } from '../messages.fixtures.js';
 import {
   lossGroups,
-  lossLines,
   openSectionOf,
   reportedDivergence,
   type Loss,
 } from './text.js';
+
+const lossLines = (...given: Parameters<typeof lossGroups>) =>
+  lossGroups(...given).flatMap(({ lines }) => lines);
 
 const confirmed = 'A booking changes after it is confirmed';
 

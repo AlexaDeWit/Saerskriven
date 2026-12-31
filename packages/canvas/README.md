@@ -23,7 +23,8 @@ diagram into `nodes`, `edges`, `unplaced` and `bounds`. Paint `nodes` and then
 `edges`: boundaries come first so they sit behind what they enclose. A flow
 end naming an element the canvas draws as no box leaves that flow out of the
 layout and in `unplaced`. `canvasNodeOf` converts a single element and
-`isBoundary` tells a trust boundary node apart.
+`isBoundary` tells a trust boundary node apart. `drawnAlike` says whether two
+drawings look the same, flags included, without laying either out in full.
 
 [`away-ends.ts`](src/lib/away-ends.ts): a flow end attached to an element the
 diagram does not place is drawn at the point its placement holds, as a free
@@ -85,19 +86,25 @@ where every box over the stretch holds that end.
 
 A first search per flow picks the sides; the second, from the places the spread
 gives the ends, keeps within `flowEndSpacing` times ten of the first route, and
-searches the rest only where that finds no way. Each end on an element is
-pinned to a side, ends that share a side are given the places the spread draws
-them at, in the order their routes leave, and the first bend stands straight
-out from the end, so the spread keeps it there. Routes sharing a corridor are
-then moved apart as far as the boxes beside it allow
-([`corridor-spread.ts`](src/lib/corridor-spread.ts)). Two flows between the
-same sides of the same two elements that still cross trade corridors, or turn a
+searches the rest only where that finds no way. Each end on an element is pinned
+to a side, ends that share a side are given the places the spread draws them at,
+in the order their routes leave, and the first bend stands straight out from the
+end, so the spread keeps it there. Routes sharing a corridor are then moved
+apart as far as the boxes beside it allow
+([`corridor-spread.ts`](src/lib/corridor-spread.ts)). Two flows between the same
+sides of the same two elements that still cross trade corridors, or turn a
 little apart, unless more than twelve flows share those sides
-([`twin-routes.ts`](src/lib/twin-routes.ts)). The router lays the result out
-again, without placing labels, and routes again, up to four more times, from
-any end the spread drew elsewhere, which only an end sharing a side with a flow
-it did not route can be. It depends on the diagram alone, not on the bends the
-flows held, so a second run gives the same routes.
+([`twin-routes.ts`](src/lib/twin-routes.ts)). Where a route would step aside by
+less than ten units and run on the same way, one of the two runs moves in line
+with the other, as long as it stays clear of the boxes and routes it was clear
+of ([`small-steps.ts`](src/lib/small-steps.ts)). A step between the two ends
+themselves goes by the layout: [`edge-spread.ts`](src/lib/edge-spread.ts) draws
+the ends of a flow with no bends, pinned to sides that face each other, level
+where they are less than ten units out, so the router stores no bends for it.
+The router lays the result out again, without placing labels, and routes again,
+up to four more times, from any end the spread drew elsewhere, which only an end
+sharing a side with a flow it did not route can be. It depends on the diagram
+alone, not on the bends the flows held, so a second run gives the same routes.
 
 Searches count the states they take up against one budget for the whole call,
 `routingBudget`, so they are bounded and the same on every machine. Picking the
@@ -211,11 +218,14 @@ painting order with no root element, so the `<svg>`, its viewBox and its
 
 [`badges.tsx`](src/lib/badges.tsx) counts open threats on the model's own
 definition of open and marks any flagged threat, so a badge, the register and
-the CLI count one set. A badge letters the `BadgeMarks` its caller passes as
-`marks`, one per severity and one for the flag, since a mark abbreviates a
-word in the reader's language. `DiagramGlyphs`, `ElementGlyph` and the React
-Flow bodies each require them, and `@saerskriven/render` supplies them from
-its catalogues.
+the CLI count one set. An element's badge hangs on its top right corner and
+stacks its marks to the left along the top edge, clear of the arrow of a flow
+that ends on the right side. A trust boundary's and a text note's stack down,
+clear of the words along the top, and so does a flow's. A badge letters the
+`BadgeMarks` its caller passes as `marks`, one per severity and one for the
+flag, since a mark abbreviates a word in the reader's language.
+`DiagramGlyphs`, `ElementGlyph` and the React Flow bodies each require them,
+and `@saerskriven/render` supplies them from its catalogues.
 
 [`handles.ts`](src/lib/handles.ts): every box element exposes four handles at
 its side midpoints. An attached flow end takes its pinned side, or else

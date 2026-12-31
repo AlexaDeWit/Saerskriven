@@ -17,8 +17,8 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   'subject-store-named': 'Store "{name}"',
   'subject-flow': 'Flow',
   'subject-flow-named': 'Flow "{name}"',
-  'subject-text': 'Text',
-  'subject-text-named': 'Text "{name}"',
+  'subject-text': 'Note',
+  'subject-text-named': 'Note "{name}"',
   'subject-trust-boundary': 'Trust boundary',
   'subject-trust-boundary-named': 'Trust boundary "{name}"',
   'subject-mitigation': 'Mitigation "{title}"',
@@ -57,8 +57,8 @@ export const divergenceEnCA = catalogue(divergenceMessages)('en-CA')({
   },
   'size-raised':
     'its size {width} × {height}, now {writtenWidth} × {writtenHeight}',
-  'threat-attachment-stray-text': 'its attachment to the text',
-  'threat-attachment-stray-text-named': 'its attachment to the text "{name}"',
+  'threat-attachment-stray-text': 'its attachment to the note',
+  'threat-attachment-stray-text-named': 'its attachment to the note "{name}"',
   'threat-attachment-stray-trust-boundary':
     'its attachment to the trust boundary',
   'threat-attachment-stray-trust-boundary-named':

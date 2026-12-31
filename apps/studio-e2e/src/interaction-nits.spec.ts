@@ -183,7 +183,7 @@ for (const placement of notePlacements) {
     await expect(editor).toBeFocused();
     await editor.fill('First line\nSecond line');
     await editor.press(await commandChord(page, 'ControlOrMeta+Enter'));
-    const note = nodeNamed(page, /^Note, text/u);
+    const note = nodeNamed(page, /^(First line\sSecond line|New note), note/u);
     const drawnText = async (): Promise<string> =>
       (
         await note

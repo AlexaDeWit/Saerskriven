@@ -21,8 +21,8 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   'subject-store-named': 'Magasin de données « {name} »',
   'subject-flow': 'Flux',
   'subject-flow-named': 'Flux « {name} »',
-  'subject-text': 'Texte',
-  'subject-text-named': 'Texte « {name} »',
+  'subject-text': 'Note',
+  'subject-text-named': 'Note « {name} »',
   'subject-trust-boundary': 'Frontière de confiance',
   'subject-trust-boundary-named': 'Frontière de confiance « {name} »',
   'subject-mitigation': 'Mesure « {title} »',
@@ -75,8 +75,8 @@ export const divergenceFrCA = catalogue(divergenceMessages)('fr-CA')({
   },
   'size-raised':
     'sa taille de {width} × {height}, désormais {writtenWidth} × {writtenHeight}',
-  'threat-attachment-stray-text': 'son rattachement au texte',
-  'threat-attachment-stray-text-named': 'son rattachement au texte « {name} »',
+  'threat-attachment-stray-text': 'son rattachement à la note',
+  'threat-attachment-stray-text-named': 'son rattachement à la note « {name} »',
   'threat-attachment-stray-trust-boundary':
     'son rattachement à la frontière de confiance',
   'threat-attachment-stray-trust-boundary-named':

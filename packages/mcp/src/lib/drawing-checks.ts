@@ -1,21 +1,19 @@
 import {
+  boxesShareArea,
+  boxHolds,
+  edgePoints,
   holdsPoint,
   layoutDiagram,
-  type CanvasEdge,
+  lineEntersBox,
+  nodeBox,
+  sameNodeBox,
   type CanvasLayout,
   type CanvasNode,
 } from '@saerskriven/canvas';
 import { quotedForTerminal } from '@saerskriven/formats';
 import type { Diagram, ElementId, Model } from '@saerskriven/model';
 import { z } from 'zod';
-import {
-  crosses,
-  inside,
-  overlap,
-  routeOf,
-  routesCross,
-  type Box,
-} from './canvas-geometry.js';
+import { routesCross } from './canvas-geometry.js';
 
 const overlapSchema = z.object({
   diagram: z.string(),
@@ -52,12 +50,12 @@ export const drawingChecksSchema = z.object({
   overlapping: z
     .array(overlapSchema)
     .describe(
-      'Two actors, processes, stores or notes whose boxes overlap on a diagram.',
+      'Two actors, processes, stores or notes whose boxes overlap on a diagram, but not a note and a smaller box drawn wholly on it.',
     ),
   crossed: z
     .array(crossingSchema)
     .describe(
-      "A flow whose drawn route runs through the box of an actor, process, store or note that is not one of the flow's ends.",
+      "A flow whose drawn route runs through the box of an actor, process, store or note that is not one of the flow's ends, nor a note a smaller box is drawn wholly on.",
     ),
   outside: z
     .array(outsideSchema)
@@ -72,7 +70,7 @@ export const drawingChecksSchema = z.object({
   labelOverlaps: z
     .array(labelOverlapSchema)
     .describe(
-      "A flow's label over the label of flow `other` (`over` `label`), or over the box of an actor, process, store or note `other` that is not one of the flow's ends (`over` `box`).",
+      "A flow's label over the label of flow `other` (`over` `label`), or over the box of an actor, process, store or note `other` that is not one of the flow's ends, nor a note a smaller box is drawn wholly on (`over` `box`).",
     ),
 });
 
@@ -90,6 +88,9 @@ const boxedKinds: ReadonlySet<CanvasNode['kind']> = new Set([
  * out: boxes that overlap, flows drawn through a box that is not one of
  * their ends, elements a box boundary contains that it is drawn without,
  * flows whose routes cross, and flow labels over another label or a box.
+ * A note that wholly holds a smaller one of these boxes is taken as drawn behind it
+ * on purpose, so neither that overlap nor a flow or a label over the note is
+ * listed, while a box the note covers only in part still is.
  * Touching edges are not an overlap or a crossing of boxes, while two routes
  * that touch cross unless they only share a point where both end. Each
  * element is checked by its bounding box, a process's ellipse included. A
@@ -116,48 +117,96 @@ export function drawingChecks(model: Model): DrawingChecks {
   };
 }
 
-/** The checks as the lines a text result carries, after a heading with their count. */
-export function renderDrawingChecks(checks: DrawingChecks): readonly string[] {
-  const problems = drawingProblems(checks);
-  return [
-    `drawing problems: ${String(problems.length)}`,
-    ...problems.map(
-      ({ diagram, problem }) =>
-        `  diagram ${quotedForTerminal(diagram)}: ${problem}`,
-    ),
-  ];
+type ProblemKind = keyof DrawingChecks;
+
+type Entries = {
+  readonly [Kind in ProblemKind]: DrawingChecks[Kind][number];
+};
+
+/** One drawing problem, by the kind it is listed under. */
+export type DrawingProblem<Kind extends ProblemKind = ProblemKind> = {
+  [Listed in Kind]: { readonly kind: Listed; readonly entry: Entries[Listed] };
+}[Kind];
+
+const wordings: {
+  readonly [Kind in ProblemKind]: (entry: Entries[Kind]) => string;
+} = {
+  overlapping: ({ first, second }) =>
+    `the boxes of ${quotedForTerminal(first)} and ${quotedForTerminal(second)} overlap`,
+  crossed: ({ flow, element }) =>
+    `flow ${quotedForTerminal(flow)} runs through ${quotedForTerminal(element)}`,
+  outside: ({ boundary, element }) =>
+    `boundary ${quotedForTerminal(boundary)} contains ${quotedForTerminal(element)}, drawn not wholly inside its box`,
+  flowCrossings: ({ first, second }) =>
+    `flows ${quotedForTerminal(first)} and ${quotedForTerminal(second)} cross`,
+  labelOverlaps: ({ flow, over, other }) =>
+    `the label of flow ${quotedForTerminal(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${quotedForTerminal(other)}`,
+};
+
+/** Every problem of `checks`, in the order the schema lists their kinds. */
+export function problemsOf(checks: DrawingChecks): readonly DrawingProblem[] {
+  return drawingChecksSchema
+    .keyof()
+    .options.flatMap((kind) => problemsOfKind(checks, kind));
 }
 
-/** Each problem of `checks` in words that name what it is between, with the diagram it is on. */
-export function drawingProblems(
-  checks: DrawingChecks,
-): readonly { readonly diagram: string; readonly problem: string }[] {
-  return [
-    ...checks.overlapping.map(({ diagram, first, second }) => ({
-      diagram,
-      problem: `the boxes of ${quotedForTerminal(first)} and ${quotedForTerminal(second)} overlap`,
-    })),
-    ...checks.crossed.map(({ diagram, flow, element }) => ({
-      diagram,
-      problem: `flow ${quotedForTerminal(flow)} runs through ${quotedForTerminal(element)}`,
-    })),
-    ...checks.outside.map(({ diagram, boundary, element }) => ({
-      diagram,
-      problem: `boundary ${quotedForTerminal(boundary)} contains ${quotedForTerminal(element)}, drawn not wholly inside its box`,
-    })),
-    ...checks.flowCrossings.map(({ diagram, first, second }) => ({
-      diagram,
-      problem: `flows ${quotedForTerminal(first)} and ${quotedForTerminal(second)} cross`,
-    })),
-    ...checks.labelOverlaps.map(({ diagram, flow, over, other }) => ({
-      diagram,
-      problem: `the label of flow ${quotedForTerminal(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${quotedForTerminal(other)}`,
-    })),
-  ];
+function problemsOfKind<Kind extends ProblemKind>(
+  checks: { readonly [Listed in Kind]: readonly Entries[Listed][] },
+  kind: Kind,
+): DrawingProblem<Kind>[] {
+  return checks[kind].map((entry) => ({ kind, entry }));
+}
+
+/** The checks that list `problems` alone, as a page of a report does. */
+export function checksOf(problems: readonly DrawingProblem[]): DrawingChecks {
+  return {
+    overlapping: problems.flatMap((problem) =>
+      problem.kind === 'overlapping' ? [problem.entry] : [],
+    ),
+    crossed: problems.flatMap((problem) =>
+      problem.kind === 'crossed' ? [problem.entry] : [],
+    ),
+    outside: problems.flatMap((problem) =>
+      problem.kind === 'outside' ? [problem.entry] : [],
+    ),
+    flowCrossings: problems.flatMap((problem) =>
+      problem.kind === 'flowCrossings' ? [problem.entry] : [],
+    ),
+    labelOverlaps: problems.flatMap((problem) =>
+      problem.kind === 'labelOverlaps' ? [problem.entry] : [],
+    ),
+  };
+}
+
+/** What a problem is between, in words. The diagram it is on is not among them. */
+export function problemText<Kind extends ProblemKind>({
+  kind,
+  entry,
+}: DrawingProblem<Kind>): string {
+  return wordings[kind](entry);
 }
 
 function boxedNodes(layout: CanvasLayout): readonly CanvasNode[] {
   return layout.nodes.filter((node) => boxedKinds.has(node.kind));
+}
+
+/**
+ * The boxes of `nodes` a flow or its label should keep off: all but the notes
+ * drawn behind others.
+ */
+function withoutBackdrops(nodes: readonly CanvasNode[]): readonly CanvasNode[] {
+  return nodes.filter(
+    (node) => !nodes.some((other) => other !== node && isBehind(node, other)),
+  );
+}
+
+/** Whether `node` is a note with `other`, a smaller box, wholly on it. */
+function isBehind(node: CanvasNode, other: CanvasNode): boolean {
+  return (
+    node.kind === 'text' &&
+    boxHolds(nodeBox(node), nodeBox(other)) &&
+    !sameNodeBox(node, other)
+  );
 }
 
 function overlapsOn(
@@ -168,7 +217,12 @@ function overlapsOn(
   return nodes.flatMap((node, index) =>
     nodes
       .slice(index + 1)
-      .filter((other) => overlap(node, other))
+      .filter(
+        (other) =>
+          boxesShareArea(nodeBox(node), nodeBox(other)) &&
+          !isBehind(node, other) &&
+          !isBehind(other, node),
+      )
       .map((other) => ({
         diagram: diagram.id,
         first: node.id,
@@ -181,15 +235,17 @@ function crossingsOn(
   diagram: Diagram,
   layout: CanvasLayout,
 ): z.infer<typeof crossingSchema>[] {
-  const nodes = boxedNodes(layout);
+  const nodes = withoutBackdrops(boxedNodes(layout));
   return layout.edges.flatMap((edge) => {
     const ends = new Set<ElementId | undefined>([
       edge.sourceElement,
       edge.targetElement,
     ]);
-    const route = routeOf(edge);
+    const route = edgePoints(edge);
     return nodes
-      .filter((node) => !ends.has(node.id) && crosses(route, node))
+      .filter(
+        (node) => !ends.has(node.id) && lineEntersBox(route, nodeBox(node)),
+      )
       .map((node) => ({
         diagram: diagram.id,
         flow: edge.id,
@@ -220,11 +276,14 @@ function outsideOn(
           const node = nodes.get(id);
           const edge = edges.get(id);
           if (node !== undefined) {
-            return node.kind !== 'boundary-curve' && !inside(node, boundary);
+            return (
+              node.kind !== 'boundary-curve' &&
+              !boxHolds(nodeBox(boundary), nodeBox(node))
+            );
           }
           return (
             edge !== undefined &&
-            !routeOf(edge).every((point) => holdsPoint(boundary, point))
+            !edgePoints(edge).every((point) => holdsPoint(boundary, point))
           );
         })
         .map((element) => ({
@@ -240,7 +299,7 @@ function flowCrossingsOn(
   layout: CanvasLayout,
 ): z.infer<typeof flowCrossingSchema>[] {
   const routes = layout.edges.map((edge, index) => {
-    const route = routeOf(edge);
+    const route = edgePoints(edge);
     const xs = route.map((point) => point.x);
     const ys = route.map((point) => point.y);
     return {
@@ -287,9 +346,9 @@ function labelOverlapsOn(
   diagram: Diagram,
   layout: CanvasLayout,
 ): z.infer<typeof labelOverlapSchema>[] {
-  const nodes = boxedNodes(layout);
+  const nodes = withoutBackdrops(boxedNodes(layout));
   const labelled = layout.edges.flatMap((edge) => {
-    const backing = labelBox(edge);
+    const { backing } = edge.label;
     return backing === undefined ? [] : [{ edge, backing }];
   });
   return labelled.flatMap(({ edge, backing }, index) => {
@@ -300,7 +359,7 @@ function labelOverlapsOn(
     return [
       ...labelled
         .slice(index + 1)
-        .filter((other) => overlap(backing, other.backing))
+        .filter((other) => boxesShareArea(backing, other.backing))
         .map((other) => ({
           diagram: diagram.id,
           flow: edge.id,
@@ -308,7 +367,10 @@ function labelOverlapsOn(
           other: other.edge.id,
         })),
       ...nodes
-        .filter((node) => !ends.has(node.id) && overlap(backing, node))
+        .filter(
+          (node) =>
+            !ends.has(node.id) && boxesShareArea(backing, nodeBox(node)),
+        )
         .map((node) => ({
           diagram: diagram.id,
           flow: edge.id,
@@ -317,17 +379,4 @@ function labelOverlapsOn(
         })),
     ];
   });
-}
-
-function labelBox(edge: CanvasEdge): Box | undefined {
-  const { backing } = edge.label;
-  return backing === undefined
-    ? undefined
-    : {
-        position: { x: backing.minX, y: backing.minY },
-        size: {
-          width: backing.maxX - backing.minX,
-          height: backing.maxY - backing.minY,
-        },
-      };
 }

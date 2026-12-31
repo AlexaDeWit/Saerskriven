@@ -114,7 +114,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-when-segment-or-position':
     'Ett segment eller en knäckpunktsposition håller på att väljas',
   'key-when-bend-gesture':
-    'En gest, en insättning eller en åtgärdskontroll för knäckpunkter är aktiv',
+    'En gest, en insättning eller menyn för en knäckpunkt är aktiv',
   'key-when-bend-handle-or-position':
     'Ett knäckpunktshandtag har fokus eller en knäckpunktsposition håller på att väljas',
   'key-when-existing-bend-handle':
@@ -123,7 +123,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-when-free-end-handle': 'Ett handtag för en fri flödesände har fokus',
   'key-when-curve-point-handle': 'Ett kurvpunktshandtag har fokus',
   'key-when-curve-point-gesture':
-    'En dragning eller åtgärderna för en kurvpunkt är aktiva',
+    'En dragning eller menyn för en kurvpunkt är aktiv',
   'key-when-canvas-focus': 'Fokus ligger på arbetsytan',
   'key-when-not-only-selected':
     'Objektet med fokus är inte det enda markerade objektet',
@@ -148,7 +148,7 @@ export const commandsSv = catalogue(commandMessages)('sv')({
   'key-when-inside-add-existing': 'Fokus ligger i objektväljaren',
   'key-when-inside-reference': 'Fokus ligger i genvägslistan',
   'key-when-inside-list':
-    'Fokus ligger i listan i Lägg till befintligt objekt eller i ett fält för befintliga objekt, hot, åtgärder eller antaganden',
+    'Fokus ligger i en lista med filter, som den i Lägg till befintligt objekt',
   'key-when-inside-toolbar':
     'Fokus ligger i verktygen, i accentfältet eller i markeringens verktygsfält',
   'situation-element': 'Ett objekt markerat',

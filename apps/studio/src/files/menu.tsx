@@ -11,6 +11,7 @@ import {
 import { commandById } from '../commands/registry.js';
 import { useTranslator } from '../messages/locale.js';
 import {
+  activeDiagramId,
   canRedo,
   canUndo,
   holdsUnsavedWork,
@@ -18,8 +19,9 @@ import {
   needsCloseGuard,
 } from '../store/selectors.js';
 import { nameOf } from '../store/state.js';
-import { useModelStore } from '../store/store.js';
+import { modelStore, useModelStore } from '../store/store.js';
 import { useCloseFocus } from '../ui/close-focus.js';
+import { commitTypedText } from '../ui/typed-text.js';
 import type { ColourMode } from '../theme-preference.js';
 import { notKeptIn } from './capabilities.js';
 import { DiagramSwitcher } from './diagram-switcher.js';
@@ -72,12 +74,11 @@ export function StudioMenu({
 }: StudioMenuProps) {
   const dirty = useModelStore(isDirty);
   const unsaved = useModelStore(holdsUnsavedWork);
-  const guarded = useModelStore(needsCloseGuard);
   const [open, setOpen] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const { t } = useTranslator();
 
-  useCloseGuard(guarded);
+  useCloseGuard();
   useAsking(session.opening, unsaved, setOpen, session.cancelOpen);
   useAsking(session.closing, unsaved, setOpen, session.cancelClose);
   const cancelRecent = session.recent?.cancel ?? nothingAsked;
@@ -170,7 +171,7 @@ function MenuPanel({
       <DropdownMenu.Separator className={styles.rule} />
       <FileMenu session={session} unsaved={unsaved} />
       <DropdownMenu.Separator className={styles.rule} />
-      <HistoryMenu />
+      <EditMenu />
       <DropdownMenu.Separator className={styles.rule} />
       <DropdownMenu.Group>
         <MenuCommand command="threat-register" />
@@ -299,14 +300,18 @@ function FileMenu({
   );
 }
 
-function HistoryMenu() {
+function EditMenu() {
   const undoable = useModelStore(canUndo);
   const redoable = useModelStore(canRedo);
+  const pasteable = useModelStore(
+    (state) => activeDiagramId(state) !== undefined,
+  );
 
   return (
     <DropdownMenu.Group>
       <MenuCommand command="undo" disabled={!undoable} />
       <MenuCommand command="redo" disabled={!redoable} />
+      <MenuCommand command="paste" disabled={!pasteable} />
     </DropdownMenu.Group>
   );
 }
@@ -374,17 +379,17 @@ function useChoosing(choosing: boolean, show: (open: boolean) => void): void {
   }, [choosing, show]);
 }
 
-function useCloseGuard(guarded: boolean): void {
+function useCloseGuard(): void {
   useEffect(() => {
-    if (!guarded) {
-      return undefined;
-    }
     const guard = (event: BeforeUnloadEvent): void => {
-      event.preventDefault();
+      commitTypedText();
+      if (needsCloseGuard(modelStore.getState())) {
+        event.preventDefault();
+      }
     };
     globalThis.addEventListener('beforeunload', guard);
     return () => {
       globalThis.removeEventListener('beforeunload', guard);
     };
-  }, [guarded]);
+  }, []);
 }

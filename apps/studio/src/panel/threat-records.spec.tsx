@@ -74,7 +74,7 @@ type GroupProps = Pick<
 >;
 
 function AssumptionsWithWord({ held, onHeld }: GroupProps) {
-  const words = useAddingWords();
+  const words = useAddingWords('spec');
   return (
     <>
       <ElementAssumptions

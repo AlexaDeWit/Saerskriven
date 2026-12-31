@@ -515,15 +515,12 @@ test('Add threat writes nothing while a threat holds refused text, and moves foc
   await expect(titleField(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(threatsTab).toHaveText(counted);
 
-  await test.step('from the keyboard, where Focus threats lands on Add threat', async () => {
+  await test.step('from the keyboard, where Focus threats lands on the text not yet added', async () => {
     await titleField(page).press(registeredChords['select-tool'][1]);
     await expect(actor).toBeFocused();
     await page.keyboard.press(registeredChords['focus-threats'][0]);
-    await expect(add).toBeFocused();
-
-    await page.keyboard.press('Enter');
     await expect(threatFinder(page)).toBeFocused();
-    await page.keyboard.type('Job replayed');
+    await expect(threatFinder(page)).toHaveValue('Job replayed');
     await page.keyboard.press('Enter');
 
     await expect(titleField(page)).toBeFocused();

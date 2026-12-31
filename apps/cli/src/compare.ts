@@ -55,6 +55,6 @@ function nativeModel(
 }
 
 function warningsOf(file: string, read: DetectedRead): string {
-  const warning = describeDivergences(read.divergences);
+  const warning = describeDivergences(read.divergences, 'full');
   return warning === '' ? '' : lines(`${escapedForTerminal(file)}:`) + warning;
 }

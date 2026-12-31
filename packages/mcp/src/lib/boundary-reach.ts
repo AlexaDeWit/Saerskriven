@@ -1,6 +1,10 @@
 import {
+  boxHolds,
+  edgePoints,
   holdsPoint,
   layoutDiagram,
+  lineEntersBox,
+  nodeBox,
   sampledCurve,
   type CanvasBoundaryNode,
   type CanvasEdge,
@@ -13,7 +17,7 @@ import {
   type Model,
   type Point,
 } from '@saerskriven/model';
-import { crosses, inside, polylinesMeet, routeOf } from './canvas-geometry.js';
+import { polylinesMeet } from './canvas-geometry.js';
 
 /**
  * What one trust boundary holds and what crosses it, in the order the
@@ -186,7 +190,7 @@ function drawnHeld(
           node.id !== boundary.id &&
           node.kind !== 'boundary-box' &&
           node.kind !== 'boundary-curve' &&
-          inside(node, boundary),
+          boxHolds(nodeBox(boundary), nodeBox(node)),
       )
       .map(({ id }) => id),
   );
@@ -216,13 +220,15 @@ function crossing(
   held: ReadonlySet<ElementId>,
   layout: CanvasLayout,
 ): boolean {
-  const route = routeOf(edge);
+  const route = edgePoints(edge);
   if (boundary.kind === 'boundary-curve') {
     return polylinesMeet(route, curveOf(boundary));
   }
   const ends = endsInside(boundary, edge, held, layout);
   const within = ends.filter((end) => end).length;
-  return within === 1 || (within === 0 && crosses(route, boundary));
+  return (
+    within === 1 || (within === 0 && lineEntersBox(route, nodeBox(boundary)))
+  );
 }
 
 function endsInside(

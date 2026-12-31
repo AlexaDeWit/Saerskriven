@@ -247,13 +247,13 @@ describe('convert', () => {
     expect(outcome.err).not.toContain('in no format');
   });
 
-  it('lists the formats tried where neither a codec nor an import claims the text', () => {
+  it('names the formats read where neither a codec nor an import claims the text', () => {
     const outcome = convert(
       fixtureFile(directory, 'unclaimed.yaml', unclaimedYaml),
       toYaml,
     );
     expect(outcome).toMatchObject({ code: 1, out: '' });
-    expect(outcome.err).toContain('threat-dragon');
+    expect(outcome.err).toContain('in no format Saerskriven reads');
   });
 
   it('leaves a file it refuses to read untouched', () => {

@@ -45,6 +45,10 @@ describe('ElementMenu', () => {
     openCanvas([]);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('opens on a right click with what the menu of the element panel holds, and selects the element', () => {
     render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
 
@@ -58,8 +62,31 @@ describe('ElementMenu', () => {
     expect(items()).toEqual([
       'Rename',
       'Position and size',
+      'Duplicate',
       'Delete from model',
     ]);
+  });
+
+  it('duplicates the one element, and hands focus to the copy however late it is drawn', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((draw) =>
+      Number(
+        setTimeout(() => {
+          draw(performance.now());
+        }, 50),
+      ),
+    );
+    render(<DiagramCanvas />, { wrapper: ReactFlowProvider });
+    fireEvent.contextMenu(node(actorElement));
+
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+
+    const [copy, ...others] = selected();
+    expect(others).toEqual([]);
+    expect(copy).not.toBe(actorElement);
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(node(copy ?? ''));
+    });
   });
 
   it('opens from Shift+F10 on the focused element, and Escape hands focus back to it', async () => {

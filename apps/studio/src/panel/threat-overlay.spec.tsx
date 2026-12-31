@@ -204,6 +204,21 @@ describe('ThreatOverlay', () => {
     expect(description()).toHaveProperty('value', '');
   });
 
+  it('drops what the model panel was adding when another tab opens another file', async () => {
+    const user = userEvent.setup();
+    render(<ThreatOverlay />);
+    showModelPanel();
+    await user.click(screen.getByRole('button', { name: 'Add threat' }));
+    await user.keyboard('Half a tit');
+
+    act(() => {
+      modelStore.setState(({ sitting }) => ({ sitting: sitting + 1 }));
+    });
+
+    expect(modelPanel()).not.toBeNull();
+    expect(screen.queryByDisplayValue('Half a tit')).toBeNull();
+  });
+
   it('drops the draft the panel corrected, so the element opens on the model again', async () => {
     const user = userEvent.setup();
     render(<ThreatOverlay />);

@@ -224,7 +224,7 @@ describe('the flow blocks of a whole diagram', () => {
         const badge =
           edge.badge === undefined || edge.label.badge === undefined
             ? undefined
-            : badgeBox(edge.label.badge, edge.badge);
+            : badgeBox(edge.label.badge, edge.badge, 'down');
         return [name, badge].some(
           (part) => part !== undefined && !holds(block, part),
         )
@@ -281,7 +281,7 @@ describe("a flow's block", () => {
     const badge =
       carry.badge === undefined || carry.label.badge === undefined
         ? undefined
-        : badgeBox(carry.label.badge, carry.badge);
+        : badgeBox(carry.label.badge, carry.badge, 'down');
     expect(name).toBeDefined();
     expect(badge).toBeDefined();
     if (name === undefined || badge === undefined) {

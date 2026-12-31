@@ -144,5 +144,14 @@ export const placementSchema = z.union([
 /** A placement of an element on one diagram. */
 export type Placement = z.infer<typeof placementSchema>;
 
+/**
+ * Whether a read accepts every coordinate and size `placement` holds. An
+ * operation that moves an element, or places one beside another, can leave it
+ * past the geometry limits, and a file written so does not open again.
+ */
+export function withinGeometryLimits(placement: Placement): boolean {
+  return placementSchema.safeParse(placement).success;
+}
+
 /** A placement as {@link placementSchema} accepts it. */
 export type PlacementInput = z.input<typeof placementSchema>;

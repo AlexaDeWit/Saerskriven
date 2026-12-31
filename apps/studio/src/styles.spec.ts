@@ -139,12 +139,17 @@ const darkScheme = '@media (prefers-color-scheme: dark)';
 const colourDeclarations = (block: string): Set<string> =>
   new Set(block.match(/--saer-colour-[\w-]+(?=:)/gu) ?? []);
 
+const studioStylesheet = readFileSync(join(studioTree, 'styles.css'), 'utf8');
+
 const undeclared = (properties: Iterable<string>, sheet: string): string[] =>
   [...properties].filter((property) => !sheet.includes(`${property}:`));
 
 describe('the document theme', () => {
   it('declares every custom property the studio reads, the injected canvas sheet among them, bar the ones read from elsewhere', () => {
-    const missing = undeclared(readProperties, initialPageStylesheet);
+    const missing = undeclared(
+      readProperties,
+      initialPageStylesheet + studioStylesheet,
+    );
     expect(missing).toEqual([]);
   });
 

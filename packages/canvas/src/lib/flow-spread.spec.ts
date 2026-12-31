@@ -308,6 +308,130 @@ describe('ends that share a side in a laid-out diagram', () => {
   });
 });
 
+const facingFlow = (
+  id: string,
+  source: string,
+  target: string,
+  sides: readonly [HandleSide, HandleSide] = ['right', 'left'],
+  waypoints: readonly Point[] = [],
+) => ({
+  ...flowBetween(
+    { ...attached(source), side: sides[0] },
+    { ...attached(target), side: sides[1] },
+    waypoints,
+  ),
+  id,
+});
+
+const slope = ({ source, target }: CanvasEdge): number =>
+  Math.abs(target.y - source.y);
+
+describe('a pinned flow with no bends whose ends are nearly in line', () => {
+  const size = { width: 120, height: 80 };
+  const offBy = (step: number, ...flows: readonly unknown[]): CanvasLayout =>
+    layoutOf(
+      modelWith({
+        elements: [
+          boxAt('el-one', 0, 0, 'actor', size),
+          boxAt('el-two', 300, step, 'process', size),
+          ...flows,
+        ],
+      }),
+    );
+
+  it('runs straight, the end on the process on its outline', () => {
+    const edge = edgeOf(
+      offBy(9, facingFlow('el-a', 'el-one', 'el-two')),
+      'el-a',
+    );
+    expect(slope(edge)).toBeCloseTo(0);
+    expect(edge.source).toEqual({ x: 120, y: 40 });
+    expect(
+      ((edge.target.x - 360) / 60) ** 2 + ((edge.target.y - 49) / 40) ** 2,
+    ).toBeCloseTo(1);
+  });
+
+  it('runs straight beside its reply, a side still shared with room between them', () => {
+    const layout = offBy(
+      5,
+      facingFlow('el-a', 'el-one', 'el-two'),
+      facingFlow('el-b', 'el-two', 'el-one', ['left', 'right']),
+    );
+    const [first, reply] = [edgeOf(layout, 'el-a'), edgeOf(layout, 'el-b')];
+    expect([slope(first), slope(reply)]).toEqual([
+      expect.closeTo(0),
+      expect.closeTo(0),
+    ]);
+    expect(Math.abs(first.source.y - reply.target.y)).toBeGreaterThanOrEqual(
+      flowEndSpacing,
+    );
+  });
+
+  it.each([
+    [
+      'ten units out of line',
+      offBy(10, facingFlow('el-a', 'el-one', 'el-two')),
+    ],
+    ['on no pinned side', offBy(9, flowFrom('el-a', 'el-one', 'el-two'))],
+    [
+      'on sides that face away',
+      offBy(9, facingFlow('el-a', 'el-one', 'el-two', ['left', 'right'])),
+    ],
+    [
+      'with a bend',
+      offBy(
+        9,
+        facingFlow(
+          'el-a',
+          'el-one',
+          'el-two',
+          ['right', 'left'],
+          [{ x: 200, y: 200 }],
+        ),
+      ),
+    ],
+  ])('keeps its ends at the middle of their sides %s', (_name, layout) => {
+    const edge = edgeOf(layout, 'el-a');
+    expect(slope(edge)).toBeGreaterThanOrEqual(9);
+  });
+
+  it('stays straight while a box is dragged within ten units, and lets go past them', () => {
+    const settled = offBy(0, facingFlow('el-a', 'el-one', 'el-two'));
+    const draggedTo = (y: number): CanvasEdge =>
+      edgeOf(
+        layoutDuringMove(
+          settled,
+          new Map([[elementId('el-two'), { position: { x: 300, y }, size }]]),
+          new Set(),
+          { x: 0, y: 0 },
+        ),
+        'el-a',
+      );
+    expect(slope(draggedTo(9))).toBeCloseTo(0);
+    expect(draggedTo(12)).toMatchObject({
+      source: { x: 120, y: 40 },
+      target: { x: 300, y: 52 },
+    });
+  });
+
+  it('keeps them where the ends beside them leave no room', () => {
+    const crowd = Array.from(
+      { length: 3 },
+      (_, index) => `el-${String(index)}`,
+    );
+    const layout = layoutOf(
+      modelWith({
+        elements: [
+          boxAt('el-one', 0, 0, 'actor', { width: 120, height: 68 }),
+          boxAt('el-two', 300, 8, 'actor', { width: 120, height: 68 }),
+          ...crowd.map((id) => facingFlow(id, 'el-one', 'el-two')),
+        ],
+      }),
+    );
+    expect(crowd.map((id) => slope(edgeOf(layout, id)))).toEqual([8, 8, 8]);
+  });
+});
+
 describe('a request and its reply between two elements', () => {
   it.each([
     {
@@ -369,6 +493,8 @@ const seeded = (seed: number) => {
 };
 
 describe('several flows between two elements', () => {
+  // 1,500 layouts take two seconds with coverage on an unloaded machine, and
+  // took ten on a CI runner.
   it('never cross, whatever the sizes, the placement and how many', () => {
     const draw = seeded(925);
     const crossings: string[] = [];
@@ -412,7 +538,7 @@ describe('several flows between two elements', () => {
       });
     }
     expect(crossings).toEqual([]);
-  });
+  }, 60_000);
 
   it('lie side by side across the shared heading, three to a store below and to the left', () => {
     const layout = layoutOf(

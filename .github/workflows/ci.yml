@@ -189,52 +189,6 @@ jobs:
           NIX_SYSTEM: ${{ matrix.system }}
         run: nix build --no-link --print-build-logs --option sandbox true ".#checks.${NIX_SYSTEM}.saerskriven"
 
-  rasterizer:
-    if: ${{ !inputs.deploy_pages }}
-    name: Rasterizer module
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      id-token: write # OIDC for tokenless Codecov upload (no stored token)
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up toolchain
-        uses: $/.github/actions/setup-toolchain
-        with:
-          install-dependencies: 'true'
-          # Restore the shared entry, save nothing: build-test is this
-          # prefix's one writer, and a Rust closure this job did compile
-          # would be 2.7G against the 8.2G of the repository's 10G limit
-          # that the entries every other job restores from already hold.
-          # The restored entry carries the module's output path, so the
-          # build behind this job's test target validates that path rather
-          # than compiling the crate. A change docs/build.md lists (the
-          # builder, its scripts, the module, flake.lock) is what makes it
-          # pay the compile, about a minute on a job nothing waits for.
-          save-nix-store: 'false'
-
-      # The test target depends on the `resvg-wasm` build, so the module is
-      # built here rather than by a step of this job's own, and a green suite
-      # can no longer be a skipped one, so no step checks for the file first
-      # (docs/build.md, The SVG rasterizer).
-      - name: Rasterize a fixture through the module
-        run: >-
-          nix develop .#ci --command
-          pnpm nx test @saerskriven/render -- --coverage.enabled=true
-
-      - name: Upload coverage to Codecov
-        continue-on-error: ${{ github.event_name != 'pull_request' }}
-        timeout-minutes: 2
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          use_oidc: true # tokenless upload via GitHub OIDC, no CODECOV_TOKEN secret
-          fail_ci_if_error: true # Report upload failures even when the step is advisory.
-
   static-checks:
     if: ${{ !inputs.deploy_pages }}
     name: Static checks

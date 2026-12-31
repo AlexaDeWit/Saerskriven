@@ -1,6 +1,7 @@
 import { quotedForTerminal } from '@saerskriven/formats';
 import {
   OperationFailure,
+  geometryLimits,
   issueLine,
   parseIssueText,
   type DiagramId,
@@ -23,7 +24,8 @@ export type ReferenceHolder = {
  * naming their ids, or a reference the edit stored that still names nothing
  * once the batch's last edit has run, its issue's path starting at the
  * holder's field, or elements a layout could not draw inside the boundary it
- * was to hold them in, or a `saer_change` that no edit of the model expresses,
+ * was to hold them in, or an element the edit left past the geometry limits,
+ * where no read accepts it, or a `saer_change` that no edit of the model expresses,
  * such as a new record missing a field it needs.
  */
 export type EditFailure = Data.TaggedEnum<{
@@ -38,6 +40,10 @@ export type EditFailure = Data.TaggedEnum<{
   NotContained: {
     readonly boundary: ElementId;
     readonly elements: readonly ElementId[];
+  };
+  PastLimits: {
+    readonly element: ElementId;
+    readonly diagram: DiagramId;
   };
   RefusedChange: {
     readonly reason: string;
@@ -62,6 +68,9 @@ export function describeEditRefusal(
   }
   if (EditFailure.$is('NotContained')(failure)) {
     return `No layout draws ${failure.elements.map((id) => quotedForTerminal(id)).join(', ')} inside boundary ${quotedForTerminal(failure.boundary)}: something is kept in place or leaves no room. Look for a \`pinned\` element, an \`elements\` list that leaves out a boundary around this one, boundaries whose edges overlap, a curve boundary or a loose flow end in the way, a boundary named inside one it holds, or an element named for two boundaries when neither holds the other.`;
+  }
+  if (EditFailure.$is('PastLimits')(failure)) {
+    return `The change leaves element ${quotedForTerminal(failure.element)} on diagram ${quotedForTerminal(failure.diagram)} past ${String(geometryLimits.bound)} units from the origin, where a file does not open again. Place it nearer the middle, with a \`position\` of its own if it had none.`;
   }
   if (EditFailure.$is('RefusedChange')(failure)) {
     return `The change does not apply: ${failure.reason.replace(/\.$/u, '')}.`;

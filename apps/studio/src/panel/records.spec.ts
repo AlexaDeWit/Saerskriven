@@ -235,20 +235,38 @@ describe('record field names', () => {
 });
 
 describe('recordLabel', () => {
-  it('is the title, else the first line of text that is not blank, else the id', () => {
-    expect(recordLabel(mitigation)).toBe(mitigation.title);
-    expect(recordLabel({ ...mitigation, title: '', prose: 'One\nTwo' })).toBe(
-      'One',
+  it('is the title, else the first line of text that is not blank, else its kind', () => {
+    expect(recordLabel(mitigationKind, mitigation, translator.t)).toBe(
+      mitigation.title,
     );
     expect(
-      recordLabel({ ...mitigation, title: '   ', prose: 'One\nTwo' }),
+      recordLabel(
+        mitigationKind,
+        { ...mitigation, title: '', prose: 'One\nTwo' },
+        translator.t,
+      ),
     ).toBe('One');
     expect(
-      recordLabel({ ...mitigation, title: '', prose: '\n \nTwo\nThree' }),
+      recordLabel(
+        mitigationKind,
+        { ...mitigation, title: '   ', prose: 'One\nTwo' },
+        translator.t,
+      ),
+    ).toBe('One');
+    expect(
+      recordLabel(
+        mitigationKind,
+        { ...mitigation, title: '', prose: '\n \nTwo\nThree' },
+        translator.t,
+      ),
     ).toBe('Two');
-    expect(recordLabel({ ...mitigation, title: '', prose: '' })).toBe(
-      mitigation.id,
-    );
+    expect(
+      recordLabel(
+        mitigationKind,
+        { ...mitigation, title: '', prose: '' },
+        translator.t,
+      ),
+    ).toBe('Mitigation');
   });
 });
 

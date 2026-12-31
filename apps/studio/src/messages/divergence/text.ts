@@ -172,9 +172,14 @@ export type LossGroup = {
 
 /**
  * The losses grouped by code, those saving back keeps apart from the rest, in
- * the order each group first appears and worded as {@link lossLines} words
- * them. A summary counts the losses, not the lines, since several losses can
- * read the same.
+ * the order each group first appears. Each is a line in the reader's language:
+ * its subject as `model` shows it, then what was lost or what it became, and a
+ * sentence where saving back keeps it. Losses that read the same make one line
+ * with their count, and a summary counts the losses, not the lines. An import
+ * names the threat a divergence carries, or the mitigation copy on it, or else
+ * the first record made from the source record it names. A subject `model` does
+ * not hold leaves the line to the detail, which a code about the model alone
+ * words with its own subject.
  */
 export function lossGroups(
   t: Speaker,
@@ -198,23 +203,6 @@ export function lossGroups(
       ? { lines }
       : { summary: kindSummary(t, alike), lines };
   });
-}
-
-/**
- * Each loss as a line in the reader's language: its subject as `model` shows
- * it, then what was lost or what it became, and a sentence where saving back
- * keeps it. Losses that read the same make one line with their count. An
- * import names the threat a divergence carries, or the mitigation copy on it,
- * or else the first record made from the source record it names. A subject
- * `model` does not hold leaves the line to the detail, which a code about
- * the model alone words with its own subject.
- */
-export function lossLines(
-  t: Speaker,
-  model: Model,
-  losses: readonly Loss[],
-): readonly string[] {
-  return wordedLines(t, heldBy(model), losses);
 }
 
 function wordedLines(

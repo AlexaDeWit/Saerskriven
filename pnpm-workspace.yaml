@@ -18,10 +18,8 @@ pmOnFail: error
 # esbuild stays off: its platform binary arrives as an optional dependency, so
 # the script is redundant.
 allowBuilds:
-  '@parcel/watcher': true
   '@swc/core': true
   nx: true
-  unrs-resolver: true
   esbuild: false
 
 # @nx/eslint declares @nx/jest as an optional peer, and pnpm resolves an
@@ -93,7 +91,7 @@ catalog:
   '@playwright/test': 1.65.2
   '@radix-ui/react-icons': ^1.3.2
   '@swc-node/register': 1.12.1
-  '@swc/core': 1.16.31
+  '@swc/core': 1.16.32
   '@swc/helpers': 0.5.24
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
@@ -143,10 +141,10 @@ catalog:
   nx: 24.1.1
   # Pinned exactly: a pre-1.0 oxfmt bump may reformat the tree, so it happens
   # only in a reviewed PR. Renovate proposes the bumps.
-  oxfmt: 0.83.0
+  oxfmt: 0.84.0
   # Pinned exactly: oxlint minors add rules, so a range bump could redden CI
   # outside a reviewed PR. Renovate proposes the bumps.
-  oxlint: 1.98.0
+  oxlint: 1.99.0
   # tsgolint bundles its own typescript-go checker, so it does not care about
   # the catalog's typescript version.
   oxlint-tsgolint: 7.1.2000

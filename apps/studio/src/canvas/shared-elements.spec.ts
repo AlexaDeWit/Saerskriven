@@ -182,6 +182,29 @@ describe('the accessible name of a flow end drawn away from its element', () => 
   const layout = layoutDiagram(sharedModel.diagrams[0], sharedModel);
 
   it.each([
+    ['en-CA', 'to store on another diagram'],
+    ['fr-CA', 'vers magasin de données sur un autre diagramme'],
+    ['sv', 'till datalager i ett annat diagram'],
+  ] as const)(
+    'says what kind an element with no name is, in %s, as for one the diagram draws',
+    (locale, end) => {
+      const unnamed = {
+        ...sharedModel,
+        elements: sharedModel.elements.map((element) =>
+          element.id === 'card-vault' ? { ...element, name: '' } : element,
+        ),
+      };
+      const names = accessibleNames(
+        layoutDiagram(unnamed.diagrams[0], unnamed),
+        unnamed,
+        inLocale(locale),
+      );
+
+      expect(names.get('charge')).toContain(end);
+    },
+  );
+
+  it.each([
     ['en-CA', 'from Payments API to Card vault on another diagram'],
     ['fr-CA', 'depuis Payments API vers Card vault sur un autre diagramme'],
     ['sv', 'från Payments API till Card vault i ett annat diagram'],

@@ -16,6 +16,7 @@ import { initialState } from '../store/state.js';
 import {
   actorElement,
   mainDiagram,
+  newNote,
   otherElement,
   processElement,
   sampleThreat,
@@ -23,13 +24,10 @@ import {
   twoDiagramModel,
 } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
-import {
-  currentAnnouncement,
-  nameQuoteLength,
-  resetAnnouncements,
-} from './announcements.js';
+import { currentAnnouncement, resetAnnouncements } from './announcements.js';
 import { activeTranslator } from '../messages/locale.js';
 import { currentLayout } from './layout.js';
+import { nameQuoteLength } from './names.js';
 import {
   boundaryCurve,
   boundaryElement,
@@ -51,6 +49,7 @@ import {
   placeElement,
   removalCascade,
   removeSelected,
+  renameSelected,
   resizeNode,
   reverseSelectedFlow,
   selectAll,
@@ -303,6 +302,23 @@ describe('describeRemoval', () => {
     );
 
     expect(numbersIn(description)).toEqual([2, 0, 0, 0, 0]);
+  });
+});
+
+describe('renameSelected', () => {
+  it('opens the text of a note, as it opens a name', () => {
+    const note = newNote('note-ask', 'Ask about the token.');
+    openCanvas();
+    placeElement(note, 'pointer');
+    dispatch(Action.InlineEditing({ editor: undefined }));
+    dispatch(Action.Select({ elementIds: [note.id] }));
+
+    renameSelected();
+
+    expect(modelStore.getState().inlineEditor).toEqual({
+      kind: 'note',
+      elementId: note.id,
+    });
   });
 });
 

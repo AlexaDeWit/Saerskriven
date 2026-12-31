@@ -1,4 +1,10 @@
-import { sampledCurve } from '@saerskriven/canvas';
+import {
+  boxesShareArea,
+  nodeBox,
+  placeBeside,
+  sampledCurve,
+  type NodeBox,
+} from '@saerskriven/canvas';
 import { quotedForTerminal } from '@saerskriven/formats';
 import {
   acceptedTextSchema,
@@ -20,7 +26,6 @@ import {
   elementIdSchema,
   elementPropertiesSchema,
   flowPlacementSchema,
-  geometryLimits,
   nodePlacementSchema,
   waypointsSchema,
   type BoundaryShape,
@@ -33,8 +38,6 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { placeBeside } from './beside-place.js';
-import { overlap, type Box } from './canvas-geometry.js';
 import { EditFailure } from './operation-failure.js';
 
 /** The `links` an added element, threat, mitigation or assumption takes. */
@@ -158,8 +161,8 @@ export const placementEditSchema = z.object({
  * many elements the diagram draws, from which a node takes the first place on
  * the shared grid that touches nothing drawn as a box, those elements, which a
  * boundary's box is drawn above, and the routes its flows are drawn along. So
- * none puts an element in a boundary nobody named, and each is refused where
- * the file's geometry limits leave it no place.
+ * none puts an element in a boundary nobody named. A place past the geometry
+ * limits is refused as any edit's is, once the edit is applied.
  */
 export type AutoPlace = {
   readonly index: number;
@@ -213,7 +216,7 @@ export function placementFor(
     }));
   }
   if (placement === 'auto' && boundary) {
-    return Result.map(boxAbove(place), (shape) => ({ ...held, shape }));
+    return Result.succeed({ ...held, shape: boxAbove(place) });
   }
   if (placement === 'auto' || 'position' in placement) {
     return Result.map(nodeGeometry(placement, place), (geometry) => ({
@@ -246,14 +249,14 @@ export function editedProperties(
   );
 }
 
-function placeAt(index: number): Box {
+function placeAt(index: number): NodeBox {
   return { position: autoPlacement(index), size: autoExtent };
 }
 
 function besideBox(
   beside: ElementId,
   { drawn, routes }: AutoPlace,
-): Result.Result<Box, EditFailure> {
+): Result.Result<NodeBox, EditFailure> {
   const [target] = drawn.filter(({ id }) => id === beside).flatMap(boxesOf);
   if (target === undefined) {
     return Result.fail(
@@ -273,7 +276,11 @@ function besideBox(
     [...routes(), ...curves],
   );
   return place === undefined
-    ? noPlace('"auto", or a `position` and `size`')
+    ? Result.fail(
+        EditFailure.RefusedChange({
+          reason: `nothing near ${quotedForTerminal(beside)} is clear, so give the element "auto", or a \`position\` and \`size\``,
+        }),
+      )
     : Result.succeed(place);
 }
 
@@ -282,7 +289,7 @@ function boundaryShape(
   place: AutoPlace,
 ): Result.Result<BoundaryShape, EditFailure> {
   if (shape === 'auto') {
-    return boxAbove(place);
+    return Result.succeed(boxAbove(place));
   }
   return 'beside' in shape
     ? Result.map(besideBox(shape.beside, place), (box) => ({
@@ -295,7 +302,7 @@ function boundaryShape(
 function nodeGeometry(
   choice: z.infer<typeof nodeGeometrySchema>,
   place: AutoPlace,
-): Result.Result<Box, EditFailure> {
+): Result.Result<NodeBox, EditFailure> {
   if (choice !== 'auto') {
     return 'beside' in choice
       ? besideBox(choice.beside, place)
@@ -306,25 +313,14 @@ function nodeGeometry(
   taken.sort((one, other) => other.size.height - one.size.height);
   for (let at = index; ; at += 1) {
     const next = placeAt(at);
-    if (next.position.y > geometryLimits.bound) {
-      return noPlace('a `position` and `size`');
-    }
-    if (!taken.some((box) => overlap(box, next))) {
+    if (!taken.some((box) => boxesShareArea(nodeBox(box), nodeBox(next)))) {
       return Result.succeed(next);
     }
   }
 }
 
-function noPlace(instead: string): Result.Result<never, EditFailure> {
-  return Result.fail(
-    EditFailure.RefusedChange({
-      reason: `the drawing leaves no such place, so give the element ${instead}`,
-    }),
-  );
-}
-
 /** The box an element is drawn as, or none for a flow or a curve boundary. */
-export function boxesOf(element: DrawnElement): readonly Box[] {
+export function boxesOf(element: DrawnElement): readonly NodeBox[] {
   if (element.kind === 'flow') {
     return [];
   }
@@ -336,9 +332,7 @@ export function boxesOf(element: DrawnElement): readonly Box[] {
 
 const boxGap = 80;
 
-function boxAbove({
-  drawn,
-}: AutoPlace): Result.Result<BoundaryShape, EditFailure> {
+function boxAbove({ drawn }: AutoPlace): BoundaryShape {
   const points = drawn.flatMap(pointsOf);
   const { x, y } = autoPlacement(0);
   const position = {
@@ -348,9 +342,7 @@ function boxAbove({
       boxGap -
       autoExtent.height,
   };
-  return position.y < -geometryLimits.bound
-    ? noPlace('a box or a curve as its `shape`')
-    : Result.succeed({ kind: 'box', position, size: autoExtent });
+  return { kind: 'box', position, size: autoExtent };
 }
 
 function pointsOf(element: DrawnElement): readonly Point[] {

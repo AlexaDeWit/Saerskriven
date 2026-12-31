@@ -18,13 +18,26 @@ import {
 } from './box-index.js';
 import { routeClearance, spreadCorridors } from './corridor-spread.js';
 import { flowEndSpacing, pointOnSide, sideSlots } from './flow-spread.js';
+import { smallStep } from './edge-spread.js';
+import { edgePoints } from './flow-anchors.js';
 import {
+  boxesShareArea,
+  boxHolds,
   coordinateTolerance,
+  grownBox,
+  lineEntersBox,
+  sameCoordinate,
   samePoint,
   turningPoints,
   type Box,
 } from './geometry.js';
-import { centreOf, nodeBoxesOf, type NodeBox } from './handles.js';
+import {
+  centreOf,
+  nodeBox,
+  nodeBoxesOf,
+  oppositeSide,
+  type NodeBox,
+} from './handles.js';
 import {
   laidOutFlows,
   processIds,
@@ -33,6 +46,7 @@ import {
   type LaidOutFlows,
 } from './layout.js';
 import { pointerDecimals } from './resizing.js';
+import { keepsClear, tracedLine, withoutSmallSteps } from './small-steps.js';
 import { uncrossedTwins, type RouteSide } from './twin-routes.js';
 
 /**
@@ -54,11 +68,14 @@ import { uncrossedTwins, type RouteSide } from './twin-routes.js';
  * shorter flows first. A box that overlaps the box of one of its ends is no
  * wall to it, though crossing it still costs, and one that holds a whole end,
  * such as a note behind the drawing, costs nothing to cross, except where it
- * overlaps a box that does not hold that end. Routes that share a corridor
- * are then moved apart, as far as the boxes beside the corridor allow; a
- * route the move would take into a box it kept clear of keeps its place.
- * Trust boundaries are no obstacle. Flows `flows` leaves out keep their
- * bends, and their ends count toward the spread of a side they share.
+ * overlaps a box that does not hold that end. Routes that share a corridor are
+ * then moved apart, as far as the boxes beside the corridor allow; a route the
+ * move would take into a box it kept clear of keeps its place. A route that
+ * would step aside by less than {@link smallStep} and run on the same way runs
+ * on in line instead, unless that takes it into, or close to, a box or a route
+ * it kept clear of. Trust boundaries are no obstacle. Flows `flows` leaves out
+ * keep their bends, and their ends count toward the spread of a side they
+ * share.
  *
  * The searches are bounded, so that past a few hundred flows a call gives
  * plainer routes rather than longer searches: one call takes up at most the
@@ -162,7 +179,12 @@ export function routingWork(
   };
   const choice = chosenSides(scene, portioned(work, sidesShare));
   let overrides = new Map<string, Point>();
-  let routed = routedScene(scene, choice, overrides, portioned(work, 3 / 4));
+  let routed: ReadonlyMap<ElementId, RoutedJob> = routedScene(
+    scene,
+    choice,
+    overrides,
+    portioned(work, 3 / 4),
+  );
   for (let round = 0; round < verifyRounds; round += 1) {
     const drawn = laidOutFlows(withRoutes(diagram, routed), model);
     const moved = movedEnds(drawn, scene, routed);
@@ -172,6 +194,7 @@ export function routingWork(
     overrides = new Map([...overrides, ...moved]);
     routed = routedScene(scene, choice, overrides, portioned(work, 3 / 4));
   }
+  routed = straightened(diagram, model, scene, routed);
   return {
     routes: new Map(
       scene.jobs.flatMap((job) => {
@@ -209,6 +232,8 @@ function storedRoute(routed: RoutedJob): FlowRoute {
 }
 
 const verifyRounds = 4;
+
+const straightRounds = 8;
 
 const sidesShare = 1 / 4;
 
@@ -254,8 +279,10 @@ type HeldEnd = {
 
 /**
  * A flow seen from one of its ends: the element at the far end, the middle of
- * the side it takes there, and the first point past its first turn on the way
- * a first search found.
+ * the side it takes there, and the first point past its first turn, on the way
+ * a first search found or by the bends of a flow that is not routed. A flow
+ * with no bends has none, as the layout draws its ends by where the flows
+ * beside it end, which would let the last route sway the next.
  */
 type Across = {
   readonly flow: ElementId;
@@ -288,26 +315,13 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
   const boxed = layout.nodes.filter((node) => boxedKinds.has(node.kind));
   const boxes = nodeBoxesOf(boxed);
   const ellipses = processIds(layout.nodes);
-  const rects = boxed.map((node) => ({
-    id: node.id,
-    minX: node.position.x,
-    minY: node.position.y,
-    maxX: node.position.x + node.size.width,
-    maxY: node.position.y + node.size.height,
-  }));
-  const endOf = (edge: CanvasEdgeGeometry, end: FlowEnd): RouteEnd => {
-    const element = end === 'source' ? edge.sourceElement : edge.targetElement;
-    const box = element === undefined ? undefined : boxes.get(element);
-    return element === undefined || box === undefined
-      ? { kind: 'point', point: end === 'source' ? edge.source : edge.target }
-      : { kind: 'box', element, box, ellipse: ellipses.has(element) };
-  };
+  const rects = boxed.map((node) => ({ id: node.id, ...nodeBox(node) }));
   const index = boxIndexOf(rects);
   const jobs = layout.edges
     .filter((edge) => flows.has(edge.id))
     .map((edge) => {
-      const source = endOf(edge, 'source');
-      const target = endOf(edge, 'target');
+      const source = routeEndOf(edge, 'source', boxes, ellipses);
+      const target = routeEndOf(edge, 'target', boxes, ellipses);
       return {
         id: edge.id,
         source,
@@ -366,19 +380,52 @@ function sceneOf(layout: LaidOutFlows, flows: ReadonlySet<ElementId>): Scene {
   };
 }
 
+function routeEndOf(
+  edge: CanvasEdgeGeometry,
+  end: FlowEnd,
+  boxes: ReadonlyMap<ElementId, NodeBox>,
+  ellipses: ReadonlySet<ElementId>,
+): RouteEnd {
+  const element = end === 'source' ? edge.sourceElement : edge.targetElement;
+  const box = element === undefined ? undefined : boxes.get(element);
+  return element === undefined || box === undefined
+    ? { kind: 'point', point: end === 'source' ? edge.source : edge.target }
+    : { kind: 'box', element, box, ellipse: ellipses.has(element) };
+}
+
 function holding(rect: IndexedBox, end: RouteEnd): boolean {
   if (end.kind === 'point') {
-    const { x, y } = end.point;
-    return rect.minX < x && x < rect.maxX && rect.minY < y && y < rect.maxY;
+    return boxesShareArea(rect, extentOf(end));
   }
-  const { position, size } = end.box;
-  return (
-    rect.id !== end.element &&
-    rect.minX <= position.x &&
-    position.x + size.width <= rect.maxX &&
-    rect.minY <= position.y &&
-    position.y + size.height <= rect.maxY
+  return rect.id !== end.element && boxHolds(rect, nodeBox(end.box));
+}
+
+/**
+ * The actors, processes, stores and notes among `nodes` that `edge` runs
+ * through and {@link routeFlows} would take it round where it can. Those are
+ * neither its own ends nor a box that holds the whole of one, such as a note
+ * behind the drawing.
+ */
+export function boxesInTheWay(
+  edge: CanvasEdgeGeometry,
+  nodes: readonly CanvasNode[],
+): ElementId[] {
+  const boxed = nodes.filter((node) => boxedKinds.has(node.kind));
+  const boxes = nodeBoxesOf(boxed);
+  const ends = flowEnds.map((end) =>
+    routeEndOf(edge, end, boxes, new Set<ElementId>()),
   );
+  const points = edgePoints(edge);
+  return boxed.flatMap(({ id, ...node }) => {
+    const rect = { id, ...nodeBox(node) };
+    return lineEntersBox(points, rect) &&
+      !ends.some(
+        (end) =>
+          (end.kind === 'box' && end.element === id) || holding(rect, end),
+      )
+      ? [id]
+      : [];
+  });
 }
 
 function extentOf(end: RouteEnd): Box {
@@ -386,13 +433,7 @@ function extentOf(end: RouteEnd): Box {
     const { x, y } = end.point;
     return { minX: x, minY: y, maxX: x, maxY: y };
   }
-  const { position, size } = end.box;
-  return {
-    minX: position.x,
-    minY: position.y,
-    maxX: position.x + size.width,
-    maxY: position.y + size.height,
-  };
+  return nodeBox(end.box);
 }
 
 function headingOf(
@@ -434,7 +475,7 @@ function heldAcross(
         element,
         middle: pointOnSide(box, side, undefined),
         turned:
-          own === undefined
+          own === undefined || edge.waypoints.length === 0
             ? undefined
             : firstTurn(
                 [edge.source, ...edge.waypoints, edge.target],
@@ -510,6 +551,101 @@ function movedEnds(
   return moved;
 }
 
+/**
+ * `routed` with the flows drawn straight whose one bend aside is a small step
+ * between their two ends, which the layout brings in line for a flow it holds
+ * no bends for. A flow keeps its step where its ends would not come in line,
+ * where the straight line would not keep clear of what the bent one did, and
+ * where an end of another flow on a side it shares would move, unless that is a
+ * routed flow that still runs straight and clear.
+ */
+function straightened(
+  diagram: Diagram,
+  model: Model,
+  scene: Scene,
+  routed: ReadonlyMap<ElementId, RoutedJob>,
+): ReadonlyMap<ElementId, RoutedJob> {
+  let open = [...routed].flatMap(([id, route]) =>
+    stepsBetweenEnds(route) ? [id] : [],
+  );
+  if (open.length === 0) {
+    return routed;
+  }
+  const { edges } = laidOutFlows(withRoutes(diagram, routed), model);
+  const lines = edges.map((edge) => tracedLine(edgePoints(edge)));
+  for (let round = 0; round < straightRounds && open.length > 0; round += 1) {
+    const straight = new Set(open);
+    const next = new Map(
+      [...routed].map(([id, route]) => [
+        id,
+        straight.has(id) ? { ...route, waypoints: [] } : route,
+      ]),
+    );
+    const drawn = laidOutFlows(withRoutes(diagram, next), model).edges;
+    const traced = drawn.map((edge) => tracedLine(edgePoints(edge)));
+    const clear = drawn.map(
+      (edge, at) =>
+        next.get(edge.id)?.waypoints.length === 0 &&
+        (sameCoordinate(edge.source.x, edge.target.x) ||
+          sameCoordinate(edge.source.y, edge.target.y)) &&
+        keepsClear(traced[at], lines[at], at, traced, scene.index, [
+          edge.sourceElement,
+          edge.targetElement,
+        ]),
+    );
+    const disturbed = new Set(
+      drawn.flatMap((edge, at) =>
+        clear[at] ||
+        straight.has(edge.id) ||
+        (samePoint(edge.source, edges[at].source) &&
+          samePoint(edge.target, edges[at].target))
+          ? []
+          : sidesOfFlow(edge),
+      ),
+    );
+    const fits = drawn.flatMap((edge, at) =>
+      straight.has(edge.id) &&
+      clear[at] &&
+      !sidesOfFlow(edge).some((side) => disturbed.has(side))
+        ? [edge.id]
+        : [],
+    );
+    if (fits.length === open.length) {
+      return disturbed.size === 0 ? next : routed;
+    }
+    open = fits;
+  }
+  return routed;
+}
+
+/** Whether `route` turns twice, a small step apart, between ends on facing sides. */
+function stepsBetweenEnds({
+  sourceSide,
+  targetSide,
+  waypoints,
+  from,
+  to,
+}: RoutedJob): boolean {
+  return (
+    waypoints.length === 2 &&
+    sourceSide !== undefined &&
+    targetSide === oppositeSide[sourceSide] &&
+    (sourceSide === 'left' || sourceSide === 'right'
+      ? Math.abs(from.y - to.y)
+      : Math.abs(from.x - to.x)) < smallStep
+  );
+}
+
+function sidesOfFlow(edge: CanvasEdgeGeometry): string[] {
+  return flowEnds.flatMap((end) => {
+    const element = end === 'source' ? edge.sourceElement : edge.targetElement;
+    const side = end === 'source' ? edge.sourceSide : edge.targetSide;
+    return element === undefined || side === undefined
+      ? []
+      : [sideKey(element, side)];
+  });
+}
+
 type RoutedJob = FlowRoute & { readonly from: Point; readonly to: Point };
 
 type Anchor = {
@@ -542,12 +678,15 @@ function routedScene(
     routes.map(({ raw }) => raw),
     scene.index,
   );
-  const lines = uncrossedTwins(
-    routes.map(({ job, from, to }, at) => ({
-      line: spread[at],
-      source: sideOf(job.source, from),
-      target: sideOf(job.target, to),
-    })),
+  const lines = withoutSmallSteps(
+    uncrossedTwins(
+      routes.map(({ job, from, to }, at) => ({
+        line: spread[at],
+        source: sideOf(job.source, from),
+        target: sideOf(job.target, to),
+      })),
+      scene.index,
+    ),
     scene.index,
   );
   return new Map(
@@ -711,16 +850,9 @@ function openFacing(
   const down: Side = dy < 0 ? 'top' : 'bottom';
   const [first, second]: readonly Side[] =
     Math.abs(dx) >= Math.abs(dy) ? [across, down] : [down, across];
-  const order = [first, second, opposite[second], opposite[first]];
+  const order = [first, second, oppositeSide[second], oppositeSide[first]];
   return order.find((side) => !walledOff(end, side, rects)) ?? first;
 }
-
-const opposite: Record<Side, Side> = {
-  top: 'bottom',
-  right: 'left',
-  bottom: 'top',
-  left: 'right',
-};
 
 function walledOff(end: BoxEnd, side: Side, rects: BoxIndex): boolean {
   const middle = pointOnSide(end.box, side, undefined);
@@ -730,12 +862,7 @@ function walledOff(end: BoxEnd, side: Side, rects: BoxIndex): boolean {
   return nearby(rects, { minX: x, minY: y, maxX: x, maxY: y }).some(
     (rect) =>
       rect.id !== end.element &&
-      !(
-        rect.minX < own.maxX &&
-        own.minX < rect.maxX &&
-        rect.minY < own.maxY &&
-        own.minY < rect.maxY
-      ) &&
+      !boxesShareArea(rect, own) &&
       rect.minX < x &&
       x < rect.maxX &&
       rect.minY < y &&
@@ -1003,24 +1130,30 @@ function compareAcross(
 type Grid = {
   readonly xs: Float64Array;
   readonly ys: Float64Array;
-  readonly across: Float64Array;
-  readonly down: Float64Array;
-  readonly acrossLength: Float64Array;
-  readonly downLength: Float64Array;
-  readonly acrossBoxes: Uint32Array;
-  readonly downBoxes: Uint32Array;
-  readonly acrossClear: Uint32Array;
-  readonly downClear: Uint32Array;
-  readonly boxHull: Hull | undefined;
-  readonly clearHull: Hull | undefined;
-  readonly acrossOpen: Uint8Array;
-  readonly downOpen: Uint8Array;
+  readonly across: Lanes;
+  readonly down: Lanes;
   readonly junction: Uint8Array;
-  readonly acrossUse: Int32Array;
-  readonly downUse: Int32Array;
-  readonly nodeAcross: Int32Array;
-  readonly nodeDown: Int32Array;
   readonly scratch: Scratch;
+};
+
+/**
+ * The stretches of the grid that run one way: a lane for each line of the
+ * other axis, and in it a step from each line of its own to the next. What it
+ * holds of a stretch is at `lane * steps + step`, `node` alone being kept by
+ * grid point: how many stretches in use end there.
+ */
+type Lanes = {
+  readonly lanes: number;
+  readonly steps: number;
+  readonly lengths: Float64Array;
+  readonly weight: Float64Array;
+  readonly boxes: Uint32Array;
+  readonly clear: Uint32Array;
+  readonly boxHull: Float64Array | undefined;
+  readonly clearHull: Float64Array | undefined;
+  readonly open: Uint8Array;
+  readonly use: Int32Array;
+  readonly node: Int32Array;
 };
 
 type Scratch = {
@@ -1056,29 +1189,13 @@ function gridOf(scene: Scene, anchors: readonly Anchor[], work: Work): Grid {
   const width = xs.length;
   const height = ys.length;
   work.points = Math.max(work.points, width * height);
-  const acrossCount = Math.max(width - 1, 0) * height;
-  const downCount = width * Math.max(height - 1, 0);
   const anyHeld = scene.jobs.some((job) => job.held.length > 0);
   const grid: Grid = {
     xs,
     ys,
-    across: new Float64Array(acrossCount).fill(1),
-    down: new Float64Array(downCount).fill(1),
-    acrossLength: xs.slice(1).map((x, index) => x - xs[index]),
-    downLength: ys.slice(1).map((y, index) => y - ys[index]),
-    acrossBoxes: new Uint32Array(acrossCount),
-    downBoxes: new Uint32Array(downCount),
-    acrossClear: new Uint32Array(acrossCount),
-    downClear: new Uint32Array(downCount),
-    boxHull: anyHeld ? hullOf(acrossCount, downCount) : undefined,
-    clearHull: anyHeld ? hullOf(acrossCount, downCount) : undefined,
-    acrossOpen: new Uint8Array(acrossCount),
-    downOpen: new Uint8Array(downCount),
+    across: lanesOf(xs, height, anyHeld),
+    down: lanesOf(ys, width, anyHeld),
     junction: new Uint8Array(width * height),
-    acrossUse: new Int32Array(acrossCount),
-    downUse: new Int32Array(downCount),
-    nodeAcross: new Int32Array(width * height),
-    nodeDown: new Int32Array(width * height),
     scratch: {
       cost: new Float64Array(width * height * 4),
       parent: new Int32Array(width * height * 4),
@@ -1096,29 +1213,45 @@ function gridOf(scene: Scene, anchors: readonly Anchor[], work: Work): Grid {
   opened(grid, ySeeds, rects, false);
   for (let row = 0; row < height; row += 1) {
     for (let column = 0; column < width; column += 1) {
-      const across =
-        (column > 0 && grid.acrossOpen[row * (width - 1) + column - 1] > 0) ||
-        (column + 1 < width && grid.acrossOpen[row * (width - 1) + column] > 0);
-      const down =
-        (row > 0 && grid.downOpen[column * (height - 1) + row - 1] > 0) ||
-        (row + 1 < height && grid.downOpen[column * (height - 1) + row] > 0);
-      grid.junction[row * width + column] = across && down ? 1 : 0;
+      grid.junction[row * width + column] =
+        opensAt(grid.across, row, column) && opensAt(grid.down, column, row)
+          ? 1
+          : 0;
     }
   }
   for (const anchor of anchors) {
     grid.junction[nodeAt(grid, anchor.port)] = 1;
   }
   coverage(grid, rects);
-  grid.across.forEach((_, edge) => {
-    grid.across[edge] = weightOf(
-      grid.acrossBoxes[edge],
-      grid.acrossClear[edge],
-    );
-  });
-  grid.down.forEach((_, edge) => {
-    grid.down[edge] = weightOf(grid.downBoxes[edge], grid.downClear[edge]);
-  });
+  for (const { weight, boxes, clear } of [grid.across, grid.down]) {
+    weight.forEach((_, edge) => {
+      weight[edge] = weightOf(boxes[edge], clear[edge]);
+    });
+  }
   return grid;
+}
+
+function lanesOf(along: Float64Array, lanes: number, held: boolean): Lanes {
+  const steps = Math.max(along.length - 1, 0);
+  const count = steps * lanes;
+  return {
+    lanes,
+    steps,
+    lengths: along.slice(1).map((at, index) => at - along[index]),
+    weight: new Float64Array(count).fill(1),
+    boxes: new Uint32Array(count),
+    clear: new Uint32Array(count),
+    boxHull: held ? unbounded(count) : undefined,
+    clearHull: held ? unbounded(count) : undefined,
+    open: new Uint8Array(count),
+    use: new Int32Array(count),
+    node: new Int32Array(along.length * lanes),
+  };
+}
+
+function opensAt({ open, steps }: Lanes, lane: number, place: number): boolean {
+  const at = lane * steps + place;
+  return (place > 0 && open[at - 1] > 0) || (place < steps && open[at] > 0);
 }
 
 function seedWithinLimits(seed: Seed): Seed {
@@ -1128,12 +1261,6 @@ function seedWithinLimits(seed: Seed): Seed {
   return at === seed.at && from === seed.from && to === seed.to
     ? seed
     : { at, from, to };
-}
-
-type Hull = { readonly across: Float64Array; readonly down: Float64Array };
-
-function hullOf(acrossCount: number, downCount: number): Hull {
-  return { across: unbounded(acrossCount), down: unbounded(downCount) };
 }
 
 function unbounded(count: number): Float64Array {
@@ -1343,18 +1470,13 @@ function openSpan(
   from: number,
   to: number,
 ): void {
-  const width = grid.xs.length;
-  const height = grid.ys.length;
+  const { open, steps } = vertical ? grid.down : grid.across;
   for (
     let step = firstAbove(along, from - coordinateTolerance);
     step + 1 < along.length && along[step + 1] <= to + coordinateTolerance;
     step += 1
   ) {
-    if (vertical) {
-      grid.downOpen[line * (height - 1) + step] = 1;
-    } else {
-      grid.acrossOpen[line * (width - 1) + step] = 1;
-    }
+    open[line * steps + step] = 1;
   }
 }
 
@@ -1534,40 +1656,10 @@ function cover(covered: number[][], from: number, to: number): void {
 }
 
 function grown(rect: IndexedBox, by: number): IndexedBox {
-  return {
-    id: rect.id,
-    minX: rect.minX - by,
-    minY: rect.minY - by,
-    maxX: rect.maxX + by,
-    maxY: rect.maxY + by,
-  };
+  return { id: rect.id, ...grownBox(rect, by) };
 }
 
-type Span = {
-  readonly rowFrom: number;
-  readonly rowTo: number;
-  readonly columnFrom: number;
-  readonly columnTo: number;
-  readonly downColumnFrom: number;
-  readonly downColumnTo: number;
-  readonly downRowFrom: number;
-  readonly downRowTo: number;
-};
-
-function spanOf(grid: Grid, rect: IndexedBox): Span {
-  const { xs, ys } = grid;
-  return {
-    rowFrom: firstAbove(ys, rect.minY),
-    rowTo: firstFrom(ys, rect.maxY),
-    columnFrom: Math.max(firstAbove(xs, rect.minX) - 1, 0),
-    columnTo: Math.min(firstFrom(xs, rect.maxX), xs.length - 1),
-    downColumnFrom: firstAbove(xs, rect.minX),
-    downColumnTo: firstFrom(xs, rect.maxX),
-    downRowFrom: Math.max(firstAbove(ys, rect.minY) - 1, 0),
-    downRowTo: Math.min(firstFrom(ys, rect.maxY), ys.length - 1),
-  };
-}
-
+/** The lanes and the steps of them that a box covers, each up to but not at its last. */
 type Stretch = {
   readonly laneFrom: number;
   readonly laneTo: number;
@@ -1575,36 +1667,45 @@ type Stretch = {
   readonly stepTo: number;
 };
 
+type Span = { readonly across: Stretch; readonly down: Stretch };
+
+function spanOf({ xs, ys }: Grid, rect: IndexedBox): Span {
+  return {
+    across: stretchOf(xs, rect.minX, rect.maxX, ys, rect.minY, rect.maxY),
+    down: stretchOf(ys, rect.minY, rect.maxY, xs, rect.minX, rect.maxX),
+  };
+}
+
+function stretchOf(
+  along: Float64Array,
+  low: number,
+  high: number,
+  lines: Float64Array,
+  lowLine: number,
+  highLine: number,
+): Stretch {
+  return {
+    laneFrom: firstAbove(lines, lowLine),
+    laneTo: firstFrom(lines, highLine),
+    stepFrom: Math.max(firstAbove(along, low) - 1, 0),
+    stepTo: Math.min(firstFrom(along, high), along.length - 1),
+  };
+}
+
 function coverage(grid: Grid, rects: readonly IndexedBox[]): void {
-  const width = grid.xs.length;
-  const height = grid.ys.length;
-  for (const box of [true, false]) {
-    const spans = rects.map((rect) =>
-      spanOf(grid, box ? rect : grown(rect, routeClearance)),
-    );
-    const across = spans.map((span) => ({
-      laneFrom: span.rowFrom,
-      laneTo: span.rowTo,
-      stepFrom: span.columnFrom,
-      stepTo: span.columnTo,
-    }));
-    const down = spans.map((span) => ({
-      laneFrom: span.downColumnFrom,
-      laneTo: span.downColumnTo,
-      stepFrom: span.downRowFrom,
-      stepTo: span.downRowTo,
-    }));
-    summed(
-      box ? grid.acrossBoxes : grid.acrossClear,
-      across,
-      height,
-      width - 1,
-    );
-    summed(box ? grid.downBoxes : grid.downClear, down, width, height - 1);
-    const hull = box ? grid.boxHull : grid.clearHull;
-    if (hull !== undefined) {
-      hulled(hull.across, across, rects, height, width - 1);
-      hulled(hull.down, down, rects, width, height - 1);
+  const boxes = rects.map((rect) => spanOf(grid, rect));
+  const clear = rects.map((rect) => spanOf(grid, grown(rect, routeClearance)));
+  for (const way of ['across', 'down'] as const) {
+    const lanes = grid[way];
+    for (const [counts, hull, spans] of [
+      [lanes.boxes, lanes.boxHull, boxes],
+      [lanes.clear, lanes.clearHull, clear],
+    ] as const) {
+      const stretches = spans.map((span) => span[way]);
+      summed(counts, stretches, lanes.lanes, lanes.steps);
+      if (hull !== undefined) {
+        hulled(hull, stretches, rects, lanes.lanes, lanes.steps);
+      }
     }
   }
 }
@@ -1696,21 +1797,13 @@ function unpainted(next: Int32Array, base: number, step: number): number {
   return at;
 }
 
-function inSpan(
-  span: Span,
-  across: boolean,
-  lane: number,
-  step: number,
-): boolean {
-  return across
-    ? lane >= span.rowFrom &&
-        lane < span.rowTo &&
-        step >= span.columnFrom &&
-        step < span.columnTo
-    : lane >= span.downColumnFrom &&
-        lane < span.downColumnTo &&
-        step >= span.downRowFrom &&
-        step < span.downRowTo;
+function covers(stretch: Stretch, lane: number, step: number): boolean {
+  return (
+    lane >= stretch.laneFrom &&
+    lane < stretch.laneTo &&
+    step >= stretch.stepFrom &&
+    step < stretch.stepTo
+  );
 }
 
 function firstFrom(values: Float64Array, value: number): number {
@@ -1894,13 +1987,7 @@ function holderOf(grid: Grid, end: RouteEnd): Holder {
       clear: undefined,
     };
   }
-  const rect = {
-    id: end.element,
-    minX: end.box.position.x,
-    minY: end.box.position.y,
-    maxX: end.box.position.x + end.box.size.width,
-    maxY: end.box.position.y + end.box.size.height,
-  };
+  const rect = { id: end.element, ...nodeBox(end.box) };
   return {
     ...rect,
     strict: false,
@@ -1914,7 +2001,7 @@ function heldAt(
   edge: number,
   holders: readonly Holder[],
   box: boolean,
-  across: boolean,
+  way: 'across' | 'down',
   lane: number,
   step: number,
 ): boolean {
@@ -1925,7 +2012,7 @@ function heldAt(
   const maxY = bounds[at + 3];
   for (const holder of holders) {
     const own = box ? holder.box : holder.clear;
-    if (own !== undefined && inSpan(own, across, lane, step)) {
+    if (own !== undefined && covers(own[way], lane, step)) {
       continue;
     }
     const inside = holder.strict
@@ -2084,14 +2171,10 @@ function searched(
       const lineLength = across ? width : height;
       let place = across ? node % width : Math.floor(node / width);
       const lane = across ? Math.floor(node / width) : node % width;
-      const edges = across ? grid.across : grid.down;
-      const boxes = across ? grid.acrossBoxes : grid.downBoxes;
-      const boxHull = across ? grid.boxHull?.across : grid.boxHull?.down;
-      const clearHull = across ? grid.clearHull?.across : grid.clearHull?.down;
-      const uses = across ? grid.acrossUse : grid.downUse;
-      const opens = across ? grid.acrossOpen : grid.downOpen;
-      const lengths = across ? grid.acrossLength : grid.downLength;
-      const crossings = across ? grid.nodeDown : grid.nodeAcross;
+      const way = across ? 'across' : 'down';
+      const lanes = across ? grid.across : grid.down;
+      const { weight: weights, use, open, lengths } = lanes;
+      const crossings = across ? grid.down.node : grid.across.node;
       const laneStart = lane * (lineLength - 1);
       let current = node;
       let at = -1;
@@ -2102,29 +2185,30 @@ function searched(
           break;
         }
         const edge = laneStart + (forward ? place : nextPlace);
-        if (sparse && opens[edge] === 0) {
+        if (sparse && open[edge] === 0) {
           break;
         }
         const next = current + stride;
-        let weight = edges[edge];
+        let weight = weights[edge];
         if (
           holders.length > 0 &&
           weight > 1 &&
-          boxHull !== undefined &&
-          clearHull !== undefined
+          lanes.boxHull !== undefined &&
+          lanes.clearHull !== undefined
         ) {
+          const { boxes, boxHull, clearHull } = lanes;
           const step = forward ? place : nextPlace;
           weight = weightOf(
             boxes[edge] > 0 &&
-              !heldAt(boxHull, edge, holders, true, across, lane, step)
+              !heldAt(boxHull, edge, holders, true, way, lane, step)
               ? 1
               : 0,
-            heldAt(clearHull, edge, holders, false, across, lane, step) ? 0 : 1,
+            heldAt(clearHull, edge, holders, false, way, lane, step) ? 0 : 1,
           );
         }
         walked +=
           lengths[forward ? place : nextPlace] *
-            (weight + sharingFactor * uses[edge]) +
+            (weight + sharingFactor * use[edge]) +
           (crossings[next] > 0 ? crossingCost : 0);
         if (guide !== undefined && allowed[next] !== search) {
           break;
@@ -2218,22 +2302,16 @@ function turnsLeft(
 
 function commit(grid: Grid, nodes: readonly number[]): void {
   const width = grid.xs.length;
-  const height = grid.ys.length;
   nodes.slice(1).forEach((node, index) => {
     const previous = nodes[index];
-    const column = previous % width;
-    const row = Math.floor(previous / width);
-    const nextColumn = node % width;
-    const nextRow = Math.floor(node / width);
-    if (row === nextRow) {
-      grid.acrossUse[row * (width - 1) + Math.min(column, nextColumn)] += 1;
-      grid.nodeAcross[previous] += 1;
-      grid.nodeAcross[node] += 1;
-    } else {
-      grid.downUse[column * (height - 1) + Math.min(row, nextRow)] += 1;
-      grid.nodeDown[previous] += 1;
-      grid.nodeDown[node] += 1;
-    }
+    const low = Math.min(previous, node);
+    const column = low % width;
+    const row = Math.floor(low / width);
+    const across = row === Math.floor(Math.max(previous, node) / width);
+    const { use, steps, node: ends } = across ? grid.across : grid.down;
+    use[across ? row * steps + column : column * steps + row] += 1;
+    ends[previous] += 1;
+    ends[node] += 1;
   });
 }
 

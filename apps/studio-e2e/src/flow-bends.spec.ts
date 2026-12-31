@@ -69,8 +69,8 @@ test('keyboard insertion chooses a segment, previews, cancels, and commits one u
   const original = await drawnBy(line);
   const recovery = await recoverySnapshot(page);
   await page.keyboard.press('+');
-  await expect(page.locator('[data-chosen="true"]')).toHaveAttribute(
-    'data-bend-segment',
+  await expect(page.locator('[data-chosen-segment]')).toHaveAttribute(
+    'data-chosen-segment',
     '0',
   );
   await page.keyboard.press('Enter');
@@ -94,8 +94,8 @@ test('keyboard insertion chooses a segment, previews, cancels, and commits one u
   await expect(line).toHaveAttribute('d', oneBend);
   await page.keyboard.press('+');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-chosen="true"]')).toHaveAttribute(
-    'data-bend-segment',
+  await expect(page.locator('[data-chosen-segment]')).toHaveAttribute(
+    'data-chosen-segment',
     '1',
   );
   await page.keyboard.press('Enter');

@@ -24,6 +24,7 @@ and the model's own fields. What a person can do with it is in
 | `record-finder.tsx`, `adding.tsx`                                  | The one field that finds a record or a threat or writes one, the row of words a page or a threat adds with, and what a group is told while its word is open                                         |
 | `threat-attachments.tsx`                                           | The line that names what one threat is on, and the list that changes it                                                                                                                             |
 | `model-panel.tsx`                                                  | The model's one page: its title and description, the way to the register, the threats on the whole model or a register choice, and its assumptions                                                  |
+| `model-people.tsx`                                                 | The model's owner and contributors, each there while it holds something or its word is open                                                                                                         |
 | `threat-register.tsx`, `threat-register-state.ts`                  | The threat register over the canvas, and whether it is open, the R command that opens it, a choice that closes it, and where focus goes as it closes                                                |
 | `register-filters.tsx`                                             | The register's Find, Status, Severity and Tag, the threats they keep and the records Find matched                                                                                                   |
 | `element-properties.tsx`                                           | An element's Details: its description, then only the groups that hold something                                                                                                                     |
@@ -79,17 +80,18 @@ element rather than the panel: it stays closed while it is the selection,
 whatever is then moved, resized or undone on it. The model panel, which clears
 the selection as it opens, closes outright and hands focus to the canvas.
 
-Refused drafts are held per editor context in the overlay, which outlives the panel: an
-element's under its id and the model's under no element (`HeldDrafts`). A draft
-goes when its text is settled, by a correction or an edit landing under it,
-when the threat leaves its element context or is deleted, or when the file
-changes. A model editor retains the draft when the threat's scope changes. A model
-arriving with the same ids is a different sitting and starts on what the model
-says. The file is identified by its name, the state carrying nothing else that
-tells two sittings apart, so a save under another name starts the drafts afresh
-as an open does. Drafts in an element's description, reason and properties use
-the same lifetime, and one also goes when its property is taken out. The overlay
-skips renders its canvas parent makes during a drag.
+Refused drafts are held per editor context in the overlay, which outlives the
+panel: an element's under its id and the model's under no element
+(`HeldDrafts`). A draft goes when its text is settled, by a correction or an
+edit landing under it, when the threat leaves its element context or is deleted,
+or when another model is opened. A model editor retains the draft when the
+threat's scope changes. A model arriving with the same ids is a different
+sitting and starts on what the model says. The state counts those sittings
+(`sitting`), so a save under another name keeps the drafts. A model that arrives
+from another tab is taken for another sitting where its file has another name.
+Drafts in an element's description, reason and properties use the same lifetime,
+and one also goes when its property is taken out. The overlay skips renders its
+canvas parent makes during a drag.
 
 ## The threat register
 
@@ -198,10 +200,13 @@ the group has nothing left to hold it. An empty group draws nothing, so that row
 is the only place that says what can be added. An open threat has a row of its
 own over the page's, so each row is a group named for what it adds to.
 
-`RecordFinder` holds no draft past its closing: what is typed is a
-search until Enter makes it a record, so leaving the field commits nothing and
-closes nothing. Text the model refuses stays in it with the reason, as in a
-link's fields.
+What is typed in one of these fields is no edit until Enter or its button makes
+it one, so leaving the field commits nothing and closes nothing. The overlay
+keeps that text under the page or the threat it was typed on
+(`UnaddedTextProvider`), so a click on another element does not lose it, and a
+group whose field held some mounts open, without taking focus. Its word, Escape
+and folding the threat drop it, and another model drops all of it. Text the
+model refuses stays in it with the reason, as in a link's fields.
 
 A group mounts its rows in the model's record order and holds that order while
 it stays mounted. A record added or linked meanwhile, from this tab or

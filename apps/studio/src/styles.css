@@ -1,6 +1,18 @@
 /* React Flow owns the canvas container, viewport, handles, and controls. */
 @import '@xyflow/react/dist/style.css';
 
+/* The border a control keeps the room for and does not show. Forced colours
+   would draw a transparent one, so there it takes the ground's colour. */
+:root {
+  --saer-quiet-border: transparent;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --saer-quiet-border: Canvas;
+  }
+}
+
 body {
   margin: 0;
   background: var(--saer-colour-canvas);

@@ -91,11 +91,13 @@ Save writes YAML over the Threat Dragon file.
 ## Reading and writing
 
 A read is the size against `readLimits.maxTextBytes` first, since that bound
-keeps the parse finite, then `readOrImport`, then one action: the model, or
-the codec's or the import's own failure, which the notice renders with the
-paths it carries. A model converted from OTM or TM-BOM is `Imported`: new,
-unsaved, and with no document retained for a save to merge onto. A write is
-the codec's own write for the file's format, then the bridge, then one action.
+keeps the parse finite, then `readOrImport`, then one action: the model, or the
+codec's or the import's own failure, which the notice renders with the paths it
+carries. A model converted from OTM or TM-BOM is `Imported`: new, unsaved, and
+with no document retained for a save to merge onto. A write first commits what
+is typed in a field that has not been left (`commitTypedText`, [the
+controls](../ui/README.md)), as the tab closing does. The write is the codec's
+own write for the file's format, then the bridge, then one action.
 
 `formatFiles` is the one table saying how a format appears as a file: its name
 from [`../format-names.ts`](../format-names.ts), the media type a picker files
@@ -165,10 +167,10 @@ keyboard where it was, and adds no second overlay. Whether the platform asks is
 read as the item is drawn, so nothing has to close the menu and open it again
 around an answer.
 
-The burger menu holds what acts on the file and the app. A command that acts on
-one thing goes in that thing's own menu: the diagram's in
-`diagram-switcher.tsx`, an element's and a selection's in an `ActionsMenu`,
-which the panel and the canvas each fill.
+The burger menu holds what acts on the file and the app, and Undo, Redo and
+Paste, which need nothing selected. A command that acts on one thing goes in
+that thing's own menu: the diagram's in `diagram-switcher.tsx`, an element's and
+a selection's in an `ActionsMenu`, which the panel and the canvas each fill.
 
 The burger starts row one of the shell's chrome card
 ([`../app/chrome.tsx`](../app/chrome.tsx)). `submenu.tsx` opens the second

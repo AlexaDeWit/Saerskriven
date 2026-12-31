@@ -19,6 +19,7 @@ person can do with it is in [Using the studio](../../../../docs/studio.md).
 | `item-focus.ts`                                                                                 | Registered modifier commands on canvas items and the Select tool's focus restoration                                                                       |
 | `tools.ts`, `elements.ts`, `placement.tsx`, `placement-preview.tsx`                             | The active mode outside the model store, the elements a tool places, the pointer and Enter gestures, and the draft drawn meanwhile                         |
 | `edits.ts`                                                                                      | One function per edit a control asks for                                                                                                                   |
+| `history.ts`, `lost-focus.ts`                                                                   | Undo and redo with what they say, and focus moved to the canvas when an edit takes the control that held it                                                |
 | `pane-shield.ts`                                                                                | Keeping a double-click's second press out of a pane its first press opened                                                                                 |
 | `connecting.ts`, `flow-target-chooser.tsx`                                                      | The flow a start-flow command holds until a target is chosen, the list beside its source that chooses it, and the flow drawn to the one the list is on     |
 | `add-existing.ts`, `add-existing-picker.tsx`                                                    | Whether the picker under the card is open and for which command, what Add existing element offers and where it places the picks, and the picker            |
@@ -192,9 +193,11 @@ a scheme or holds a mode. The CLI embeds the resolved sheet instead.
   without occupying canvas space. `announceDrawn` also draws a line under the
   chrome card, for a command that did nothing where a person would take it as
   done or could not tell why. A limit or a result the canvas shows, and a
-  refusal a field or a bar draws itself, go through `announce`. The line is
-  hidden from a screen reader, takes no pointer input, and goes with the
-  announcement or after `lineStands`.
+  refusal a field or a bar draws itself, go through `announce`. An undo or a
+  redo that leaves the diagram on screen as it was and changes another draws the
+  line too (`stepThrough` in `history.ts`). The line is hidden from a screen
+  reader, takes no pointer input, and goes with the announcement or after
+  `lineStands`.
 - **The status lives outside the model store**, since it does not belong in the
   undo stacks. The empty host stays mounted, a sequence key makes repeated
   words arrive as separate messages, and the store defines when a message ends

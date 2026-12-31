@@ -23,11 +23,12 @@ what reading a file of that format gives the model.
 
 Whatever is approximate or dropped is reported, as it happens, by the studio's
 Save and Open, by `saer convert` and `saer validate`, and by the MCP tools,
-except where a note says otherwise. The studio, `saer convert`, `saer_new` and
-`saer_change` group what they report by kind, each kind with its count: the
-studio opens a kind to its records, `saer convert --report full` and
-`saer_change` with `report` `full` name every one, and the `divergences`
-report of `saer_report` lists them for a file `saer_new` imports.
+except where a note says otherwise. The studio, `saer convert`, `saer validate`,
+`saer_new` and `saer_change` group what they report by kind, each
+kind with its count. The studio opens a kind to its records, `--report full`
+on `saer convert` and `saer validate` and `saer_change` with `report` `full`
+name every one, and the `divergences` report of `saer_report` lists them for a
+file `saer_new` imports.
 
 Each codec declares the same table in code, and a test checks this one
 against those declarations cell by cell, and Threat Dragon's against what its

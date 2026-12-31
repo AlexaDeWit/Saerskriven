@@ -1,12 +1,20 @@
-import { setAccent, type Model, type Point } from '@saerskriven/model';
+import {
+  moveElement,
+  setAccent,
+  type Model,
+  type Point,
+} from '@saerskriven/model';
 import { Result } from 'effect';
 import {
   attached,
+  boxAt,
   curveBoundary,
   elementId,
   elementIn,
   flowBetween,
+  mitigationOf,
   modelWith,
+  threatOf,
 } from '@saerskriven/model/fixtures';
 import { badgeExtent } from './badges.js';
 import { drawnBounds } from './bounds.js';
@@ -22,7 +30,7 @@ import {
   twoBoxDiagram,
 } from './canvas.fixtures.js';
 import { handlePositions } from './handles.js';
-import type { CanvasNode, CanvasNodeKind } from './layout.js';
+import { drawnAlike, type CanvasNode, type CanvasNodeKind } from './layout.js';
 import { boundaryStrokeWidth } from './stylesheet.js';
 import { noteFrameOffset } from './tokens.js';
 
@@ -418,5 +426,50 @@ describe('layoutDiagram, an end it cannot place', () => {
     expect(placed.edges.map((edge) => edge.id)).toEqual([
       elementId('el-carrier'),
     ]);
+  });
+});
+
+describe('drawnAlike', () => {
+  const model = modelWith({
+    elements: [boxAt('el-one', 0, 0), boxAt('el-two', 300, 0)],
+    threats: [
+      threatOf({ number: 1, status: 'mitigated', elements: ['el-one'] }),
+    ],
+    mitigations: [
+      mitigationOf({
+        id: 'mitigation-one',
+        status: 'verified',
+        threats: ['threat-1'],
+      }),
+    ],
+  });
+  const drawing = (change: Partial<Model> = {}) => {
+    const changed = { ...model, ...change };
+    return { diagram: changed.diagrams[0], model: changed };
+  };
+  const renamed = (field: 'name' | 'description') => ({
+    elements: model.elements.map((element) => ({ ...element, [field]: 'New' })),
+  });
+
+  it('holds for a change no drawing shows', () => {
+    expect(drawnAlike(drawing(), drawing(renamed('description')))).toBe(true);
+  });
+
+  it.each([
+    ['a name', renamed('name')],
+    ['a flag a mitigation held back', { mitigations: [] }],
+    [
+      'a place',
+      {
+        diagrams: Result.getOrThrow(
+          moveElement(model, model.diagrams[0].id, elementId('el-one'), {
+            x: 10,
+            y: 0,
+          }),
+        ).diagrams,
+      },
+    ],
+  ] satisfies [string, Partial<Model>][])('sees %s change', (_, change) => {
+    expect(drawnAlike(drawing(), drawing(change))).toBe(false);
   });
 });

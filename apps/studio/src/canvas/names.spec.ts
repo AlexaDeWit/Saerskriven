@@ -4,6 +4,7 @@ import { diagramId, sharedModel } from '@saerskriven/model/fixtures';
 import {
   canvasModel,
   flaggedCanvasModel,
+  openCanvas,
   probeFlow,
   requestFlow,
 } from './canvas.fixtures.js';
@@ -14,8 +15,11 @@ import {
   actorElement,
   namedElements,
   namelessElements,
+  newNote,
   processElement,
 } from '../store/store.fixtures.js';
+import { modelStore } from '../store/store.js';
+import { placeElement } from './edits.js';
 
 const { t } = activeTranslator();
 
@@ -32,6 +36,16 @@ const namedIn = (model: Model, id: string): string | undefined =>
   accessibleNames(layoutDiagram(model.diagrams[0], model), model, t).get(id);
 
 describe('accessibleNames', () => {
+  it('says a note by its whole text, and its kind', () => {
+    const text = 'Ask who keeps the tokens, and for how long they are kept.';
+    openCanvas();
+    placeElement(newNote('note-ask', text), 'pointer');
+
+    expect(namedIn(modelStore.getState().present, 'note-ask')).toBe(
+      `${text}, note`,
+    );
+  });
+
   it('names an element by what it is called and what kind it is', () => {
     expect(names.get(processElement)).toBe('Studio, process');
   });

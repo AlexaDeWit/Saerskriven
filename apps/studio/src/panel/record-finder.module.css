@@ -4,10 +4,6 @@
   gap: var(--saer-space-1);
 }
 
-.label {
-  color: var(--saer-colour-text-muted);
-}
-
 .input {
   padding: var(--saer-space-2) var(--saer-space-3);
   border: 1px solid var(--saer-colour-border);

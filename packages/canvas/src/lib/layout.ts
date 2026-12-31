@@ -66,9 +66,9 @@ export type CanvasBoundaryNode = Extract<
  * A laid-out flow before its label is placed. An end drawn away from an
  * element the diagram does not place is drawn at its own point, as a free end
  * is, and `sourceAway` or `targetAway` names the element it attaches to. An
- * attached end that shares its side with other ends holds its place along
- * that side in `sourceSpread` or `targetSpread`, and an end without one sits
- * at the side's middle.
+ * attached end that shares its side with other ends, or is brought in line with
+ * the flow's other end, holds its place along that side in `sourceSpread` or
+ * `targetSpread`, and an end without one sits at the side's middle.
  */
 export type CanvasEdgeGeometry = {
   readonly id: ElementId;
@@ -146,6 +146,38 @@ export function layoutDiagram(diagram: Diagram, model: Model): CanvasLayout {
     unplaced,
     bounds: drawnBounds(ordered, edges),
   };
+}
+
+/** A diagram and the model it is drawn from. */
+export type Drawing = {
+  readonly diagram: Diagram;
+  readonly model: Model;
+};
+
+/**
+ * Whether two drawings look the same, badges and flags included. Everything a
+ * layout adds to its nodes and flows, the place of a flow's name among them,
+ * follows from those, so nothing past them is laid out.
+ */
+export function drawnAlike(one: Drawing, other: Drawing): boolean {
+  return (
+    (one.diagram === other.diagram &&
+      drawnFrom.every((held) => one.model[held] === other.model[held])) ||
+    outlineOf(one) === outlineOf(other)
+  );
+}
+
+/** What of a model a drawing reads beside its diagram. */
+const drawnFrom = [
+  'elements',
+  'threats',
+  'mitigations',
+  'assumptions',
+] as const satisfies readonly (keyof Model)[];
+
+function outlineOf({ diagram, model }: Drawing): string {
+  const { nodes, edges } = laidOutFlows(diagram, model);
+  return JSON.stringify([nodes, edges]);
 }
 
 /**

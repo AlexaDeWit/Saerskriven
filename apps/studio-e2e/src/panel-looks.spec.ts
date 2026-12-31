@@ -178,6 +178,15 @@ test(
       picker.getByRole('button', { name: 'Bring 1 connecting flow' }),
     ).toBeVisible();
     await keep('Adding elements and their flow');
+    await picker
+      .getByRole('button', { name: 'Bring 1 connecting flow' })
+      .click();
+    await picker.getByRole('button', { name: 'Add 2' }).click();
+    await page.keyboard.press(registeredChords['add-existing'][0]);
+    await picker
+      .getByRole('button', { name: 'reserve the stock for the order' })
+      .click();
+    await keep('Putting a flow back');
     await page.keyboard.press('Escape');
 
     await openFile(page, tmbomFile);

@@ -1,4 +1,11 @@
-import { layoutDiagram, placeElements, routeFlows } from '@saerskriven/canvas';
+import {
+  boxHolds,
+  edgePoints,
+  layoutDiagram,
+  nodeBox,
+  placeElements,
+  routeFlows,
+} from '@saerskriven/canvas';
 import {
   OperationFailure,
   acceptedTextSchema,
@@ -46,6 +53,7 @@ import {
   setElementDetails,
   setElementProperties,
   unresolvedReferences,
+  withinGeometryLimits,
   sideSchema,
   sizeSchema,
   threatIdSchema,
@@ -61,7 +69,6 @@ import {
 } from '@saerskriven/model';
 import { Result } from 'effect';
 import { z } from 'zod';
-import { inside, routeOf } from './canvas-geometry.js';
 import {
   addedElement,
   addedElementSchema,
@@ -379,7 +386,10 @@ function appliedTo(
   edit: ModelEdit,
   index: number,
 ): Result.Result<RunningBatch, RefusedEdit> {
-  return Result.mapBoth(applyEdit(batch.model, edit), {
+  const applied = Result.flatMap(applyEdit(batch.model, edit), (next) =>
+    withinLimits(batch.model, next),
+  );
+  return Result.mapBoth(applied, {
     onFailure: (failure) => ({ index, failure }),
     onSuccess: (next) => ({
       model: next,
@@ -400,6 +410,28 @@ function appliedTo(
       stored: storedBy(batch.stored, next, index),
     }),
   });
+}
+
+/** `after`, unless a placement `before` does not hold lies past the geometry limits. */
+function withinLimits(
+  before: Model,
+  after: Model,
+): Result.Result<Model, EditFailure> {
+  const held = new Set(before.diagrams.flatMap(({ placements }) => placements));
+  for (const diagram of after.diagrams) {
+    if (before.diagrams.includes(diagram)) {
+      continue;
+    }
+    const past = diagram.placements.find(
+      (placement) => !held.has(placement) && !withinGeometryLimits(placement),
+    );
+    if (past !== undefined) {
+      return Result.fail(
+        EditFailure.PastLimits({ element: past.element, diagram: diagram.id }),
+      );
+    }
+  }
+  return Result.succeed(after);
 }
 
 type RunningBatch = Omit<AppliedBatch, 'newThreats'> & {
@@ -638,7 +670,7 @@ function autoPlaceOn(model: Model, diagramId: string): AutoPlace {
     routes: () =>
       diagram === undefined
         ? []
-        : layoutDiagram(diagram, model).edges.map(routeOf),
+        : layoutDiagram(diagram, model).edges.map(edgePoints),
   };
 }
 
@@ -807,7 +839,7 @@ function holdingAll(
         element === boundary ||
         outer === undefined ||
         inner === undefined ||
-        !inside(inner, outer)
+        !boxHolds(nodeBox(outer), nodeBox(inner))
       );
     });
     if (left.length > 0) {

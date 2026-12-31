@@ -47,7 +47,7 @@ import {
   numbersIn,
   textbox,
 } from '../ui/ui.fixtures.js';
-import { threatId } from '@saerskriven/model/fixtures';
+import { softHyphen, threatId } from '@saerskriven/model/fixtures';
 
 const showPanel = ({
   held,
@@ -178,6 +178,22 @@ const withLooseThreat = (): void => {
   };
   modelStore.setState(initialState(model), true);
 };
+
+const peopled = (owner: string, contributors: string[]): void => {
+  modelStore.setState(
+    initialState({
+      ...recordedModel,
+      metadata: { ...recordedModel.metadata, owner, contributors },
+    }),
+    true,
+  );
+  showPanel();
+};
+
+const owner = () => screen.queryByRole('textbox', { name: 'Model owner' });
+
+const contributors = () =>
+  screen.queryByRole('textbox', { name: 'Model contributors' });
 
 describe(
   'the model panel',
@@ -712,9 +728,11 @@ describe(
         button(`Actions for ${recordedModel.metadata.title}`),
         button('Close model panel'),
         textbox('Model description'),
+        textbox('Model owner'),
         registerLine(),
         addThreat(),
         button('Add assumption'),
+        button('Add contributors'),
       ]) {
         await user.tab();
         expect(document.activeElement).toBe(next);
@@ -756,6 +774,200 @@ describe(
       undo();
       expect(present().metadata.title).toBe(title);
       expect(textbox('Model title')).toHaveProperty('value', title);
+    });
+
+    describe('its owner and contributors', () => {
+      it('shows neither while the model names none, only the words that add them', () => {
+        peopled('', []);
+
+        expect(owner()).toBeNull();
+        expect(contributors()).toBeNull();
+        expect(button('Add owner')).toBeDefined();
+        expect(button('Add contributors')).toBeDefined();
+      });
+
+      it('adds an owner as one undo step, and takes the row away again once it is emptied', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add owner'));
+        expect(document.activeElement).toBe(owner());
+        await user.keyboard('Robin{Enter}');
+        expect(present().metadata.owner).toBe('Robin');
+        expect(undoable()).toBe(1);
+        expect(button('Add owner').getAttribute('aria-expanded')).toBe('true');
+
+        await user.clear(textbox('Model owner'));
+        await user.keyboard('{Enter}');
+        expect(present().metadata.owner).toBe('');
+        expect(owner()).toBeNull();
+        expect(document.activeElement).toBe(button('Add owner'));
+      });
+
+      it('leaves a threat being written where it is when an unchanged field is left', async () => {
+        const user = userEvent.setup();
+        peopled('Robin', ['Sam']);
+
+        await user.click(button('Add threat'));
+        await user.keyboard('Half a tit');
+        await user.click(textbox('Model owner'));
+        await user.click(textbox('Model contributors'));
+        await user.tab();
+
+        expect(screen.getByDisplayValue('Half a tit')).toBeDefined();
+        expect(undoable()).toBe(0);
+      });
+
+      it('takes the word of a filled field off the row once another is pressed', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add owner'));
+        await user.keyboard('Robin');
+        await user.click(button('Add contributors'));
+
+        expect(present().metadata.owner).toBe('Robin');
+        expect(document.activeElement).toBe(contributors());
+        expect(owner()).not.toBeNull();
+        expect(screen.queryByRole('button', { name: 'Add owner' })).toBeNull();
+      });
+
+      it.each(['Escape', 'the word'])(
+        'puts text the model refused away on %s',
+        async (by) => {
+          const user = userEvent.setup();
+          peopled('', []);
+
+          await user.click(button('Add owner'));
+          await user.keyboard(`Ro${softHyphen}bin{Enter}`);
+          expect(textbox('Model owner').getAttribute('aria-invalid')).toBe(
+            'true',
+          );
+          if (by === 'Escape') {
+            await user.keyboard('{Escape}');
+          } else {
+            await user.click(button('Add owner'));
+          }
+
+          expect(owner()).toBeNull();
+          expect(present().metadata.owner).toBe('');
+        },
+      );
+
+      it('keeps text the model refused while another word is pressed', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add contributors'));
+        await user.keyboard(`Ro${softHyphen}bin{Enter}Sam`);
+        await user.click(button('Add owner'));
+
+        expect(contributors()).toHaveProperty(
+          'value',
+          `Ro${softHyphen}bin\nSam`,
+        );
+        expect(document.activeElement).toBe(owner());
+      });
+
+      it.each([
+        ['the owner', 'Add owner', 'Model owner'],
+        ['the title', undefined, 'Model title'],
+      ])(
+        'keeps refused contributors beside %s refused too',
+        async (_, word, field) => {
+          const user = userEvent.setup();
+          peopled('', []);
+
+          await user.click(button('Add contributors'));
+          await user.keyboard(`Ro${softHyphen}bin`);
+          if (word !== undefined) {
+            await user.click(button(word));
+          }
+          await user.type(textbox(field), `No${softHyphen}or{Enter}`);
+
+          expect(textbox(field).getAttribute('aria-invalid')).toBe('true');
+          expect(contributors()).toHaveProperty('value', `Ro${softHyphen}bin`);
+        },
+      );
+
+      it('moves focus into a filled field once its word is pressed and goes', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add owner'));
+        await user.keyboard('Robin{Enter}');
+        await user.click(button('Add owner'));
+
+        expect(screen.queryByRole('button', { name: 'Add owner' })).toBeNull();
+        expect(document.activeElement).toBe(owner());
+      });
+
+      it('closes an empty field on its word, pressed again', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add owner'));
+        await user.click(button('Add owner'));
+
+        expect(owner()).toBeNull();
+      });
+
+      it('reads one contributor from each line that holds one', async () => {
+        const user = userEvent.setup();
+        peopled('', ['Robin']);
+
+        await user.click(textbox('Model contributors'));
+        await user.keyboard('{Enter} Sam {Enter}{Enter}Noor');
+        await user.tab();
+
+        expect(present().metadata.contributors).toEqual([
+          'Robin',
+          'Sam',
+          'Noor',
+        ]);
+        expect(undoable()).toBe(1);
+      });
+
+      it('offers the word for contributors whose one name is empty, and writes over it', async () => {
+        const user = userEvent.setup();
+        peopled('', ['']);
+
+        await user.click(button('Add contributors'));
+        await user.keyboard('Robin');
+        await user.tab();
+
+        expect(present().metadata.contributors).toEqual(['Robin']);
+      });
+
+      it('puts an empty field away on Escape', async () => {
+        const user = userEvent.setup();
+        peopled('', []);
+
+        await user.click(button('Add contributors'));
+        await user.keyboard('No one{Escape}');
+
+        expect(contributors()).toBeNull();
+        expect(present().metadata.contributors).toEqual([]);
+        expect(document.activeElement).toBe(button('Add contributors'));
+      });
+
+      it('keeps text the model refuses in its field', async () => {
+        const user = userEvent.setup();
+        const onHeld = vi.fn<(draft: RefusedField | undefined) => void>();
+        modelStore.setState(initialState(recordedModel), true);
+        showPanel({ onHeld });
+
+        await user.clear(textbox('Model owner'));
+        await user.keyboard(`Ro${softHyphen}bin{Enter}`);
+
+        expect(textbox('Model owner').getAttribute('aria-invalid')).toBe(
+          'true',
+        );
+        expect(present().metadata.owner).toBe(recordedModel.metadata.owner);
+        expect(onHeld).toHaveBeenLastCalledWith(
+          expect.objectContaining({ field: 'Owner' }),
+        );
+      });
     });
 
     it('dispatches nothing for a field left as it was', async () => {

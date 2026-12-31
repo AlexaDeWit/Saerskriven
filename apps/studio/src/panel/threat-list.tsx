@@ -31,7 +31,7 @@ import {
 } from '../store/store.js';
 import { inReviewOrder } from '../ui/review-order.js';
 import { refusedFieldSelector } from '../ui/text-field.js';
-import type { Adding } from './adding.js';
+import { useUnaddedText, wordsKey, type Adding } from './adding.js';
 import { marked, markedWithin } from './marked.js';
 import {
   arrivingThreat,
@@ -83,7 +83,11 @@ export type ThreatListProps = {
   readonly adding: Adding;
 };
 
-/** Edits contextual threats or a Register choice while retaining refused drafts. */
+/**
+ * Edits contextual threats or a Register choice while retaining refused
+ * drafts. It mounts with the threat open that holds one, or that was left
+ * holding text to add, and folding a threat drops that text.
+ */
 export function ThreatList({ element, drafts, adding }: ThreatListProps) {
   const on = element?.id;
   const { home } = adding;
@@ -98,14 +102,20 @@ export function ThreatList({ element, drafts, adding }: ThreatListProps) {
     const asked = element === undefined ? arrivingThreat() : undefined;
     return heldOnAnother(opened, asked?.threatId) ? undefined : asked;
   });
+  const unadded = useUnaddedText();
+  const [resumed] = useState(
+    () =>
+      opened?.threatId ??
+      (arrival === undefined
+        ? threats.find(({ id }) => unadded?.has(wordsKey.threat(on, id)))?.id
+        : undefined),
+  );
   const [expanded, setExpanded] = useState<string>(
-    opened?.threatId ?? arrival?.threatId ?? '',
+    resumed ?? arrival?.threatId ?? '',
   );
   const [chosen, setChosen] = useState<ThreatId | undefined>(
     arrival?.threatId ??
-      (opened !== undefined && !context.some(({ id }) => id === opened.threatId)
-        ? opened.threatId
-        : undefined),
+      (context.some(({ id }) => id === resumed) ? undefined : resumed),
   );
   const show = useCallback((threatId: ThreatId | '') => {
     setExpanded(threatId);
@@ -148,6 +158,14 @@ export function ThreatList({ element, drafts, adding }: ThreatListProps) {
       drafts.set(on, draft);
     }
   }, [draft, drafts, on]);
+
+  useEffect(() => {
+    for (const { id } of threats) {
+      if (id !== expanded) {
+        unadded?.delete(wordsKey.threat(on, id));
+      }
+    }
+  }, [expanded, on, threats, unadded]);
 
   const restore = useCallback(
     (threatId: ThreatId) => {
@@ -408,7 +426,9 @@ function AddThreat({
         adding.home();
       }}
       onPick={pick}
+      onUnadded={adding.onUnadded}
       onWrite={write}
+      unadded={adding.unadded}
     />
   );
 }

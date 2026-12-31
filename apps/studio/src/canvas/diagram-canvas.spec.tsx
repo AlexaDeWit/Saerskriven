@@ -97,7 +97,9 @@ const readerMark = (): string | null | undefined =>
     ?.textContent;
 
 const note = (): HTMLElement =>
-  screen.getByRole('group', { name: /^Note, text/u });
+  screen.getByRole('group', {
+    name: /^The studio opens on this model\., note/u,
+  });
 
 const readerBox = () => {
   const { position, size } = laidOutNode(actorElement);

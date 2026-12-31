@@ -535,6 +535,11 @@ describe('merging a model onto the document it is written over', () => {
       description: 'Richer than the format it is written to.',
     });
     expect(mergedDocument.detail.reviewer).toBe('Jonas Lindqvist');
+    expect(mergedDocument.release_version).toBe('1.4');
+    expect(mergedDocument.released_at).toBe('2026-12-01');
+    expect(mergedDocument.detail.configuration).toEqual({
+      renderMarkdown: true,
+    });
   });
 
   it('numbers the diagram the edit added from the mark the file kept', () => {

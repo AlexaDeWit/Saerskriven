@@ -430,13 +430,15 @@ flows whose drawn routes cross, touch or run along each other anywhere but at a
 point where both end and the stretch they run together from it before they part
 (`flowCrossings`), and a flow's label over another flow's label or over the box
 of an actor, process, store or note that is not one of the flow's ends
-(`labelOverlaps`). Boxes that only touch, and a route that runs along an edge,
-are no problem, and a curve boundary has no inside to check. Each element is
-checked by its bounding box, so a process, which the studio draws as an ellipse,
-can be reported where a flow or another box only meets a corner of its box. A
-drawing problem leaves the file valid, so `saer validate` and the `divergences`
-report do not report them, and the studio, which shows the drawing itself, does
-not either.
+(`labelOverlaps`). A note with a smaller one of these boxes drawn wholly on it
+is taken as a backdrop: neither that overlap nor a flow or a label over the note
+is a problem, while a box the note covers only in part still is. Boxes that only
+touch, and a route that runs along an edge, are no problem, and a curve boundary
+has no inside to check. Each element is checked by its bounding box, so a
+process, which the studio draws as an ellipse, can be reported where a flow or
+another box only meets a corner of its box. A drawing problem leaves the file
+valid, so `saer validate` and the `divergences` report do not report them, and
+the studio, which shows the drawing itself, does not either.
 
 The `register` report carries the Markdown register, which with no filter is
 the document `saer render --format md` writes. `diagram`, `element`,
@@ -767,7 +769,9 @@ takes `kind` (`actor`, `process`, `store`, `flow`, `trust-boundary` or `text`),
 store or text note takes a `placement`: a `position` and `size`, `"auto"` for
 the next place on the shared grid clear of every box drawn, or `{"beside":
 "element-id"}` for the nearest place to that element with room for a flow and
-its label between them, clear of every box, flow and curve drawn. A trust
+its label between them, clear of every box, flow and curve drawn. That place is
+on the grid too, but where the two are in line their middles meet, so that a
+flow between them runs straight. A trust
 boundary takes a `shape`: a box with a `position` and a `size`, a curve through
 at least two `waypoints`, or an empty box for `lay_out_diagram` to fill,
 `"auto"` above everything the diagram draws or `{"beside": "element-id"}` near
@@ -977,7 +981,8 @@ version 3.
 Every `x` and `y` a change passes, an `offset` included, is from -1,000,000 to
 1,000,000, and every `width` and `height` from 1 to 1,000,000
 ([the format's bound](saerskriven-yaml.md#geometry)). A change passing a
-number outside that is refused.
+number outside that is refused, and so is one that would leave an element past
+it, as an offset can.
 
 `move_element`, `resize_element`, `set_boundary_shape`, `set_accent`,
 `set_flow_waypoints`, `reconnect_flow` and `set_flow_end_position`, and a
@@ -1063,33 +1068,34 @@ side. A route keeps clear of every actor, process, store and note that is not
 one of its ends wherever the drawing leaves a way around, prefers few bends,
 avoids crossing the routes made before it, shorter flows first, and is moved
 apart from a route that shares its corridor as far as the boxes beside it allow,
-never into a box it kept clear of. A box that overlaps an end's box, or a note
-behind the drawing, does not stop a route leaving the end. The search is bounded
-by one count of search steps for the whole change, 2,000,000 and 60,000 for each
-flow it routes but at most 20,000,000, and by the size of the grid it searches,
-whose lines are merged past 360,000 points, so the answer is the same every
-time: a flow whose search runs out keeps the cheapest route found so far or
-takes a plain route of one or two bends. The steps a change needs grow with the
-number of flows and the size of the drawing. On boxes that do not overlap and
-cover about an eighth of the drawing, 300 flows among 300 boxes on a drawing
-6,000 by 3,600 or 8,000 by 4,800, and 400 among 400 on 8,000 by 4,800, routed
-with no flow through a box; past the bound, as with 400 flows among 400 boxes
-packed on a grid 4,800 by 3,600 or 500 among 500 on 9,000 by 5,400, searches run
-out and some routes go through boxes. Laying out the drawing and building the
-grid are outside that bound and grow with its boxes and flows: on one machine
-the largest drawings tried, up to 6,000 piled boxes, two overlapping columns of
-3,000 boxes or 20,000 flows, routed in under 8 seconds. Trust boundaries are no
-obstacle, so a flow crosses one as it did. A free end, and an end drawn away
-from an element the diagram does not place, keep their points. The change alters
-no element, id, name, position or size, and no boundary's contents, and the
-flows it does not route keep their bends. Every bend stays within the file's
-geometry limits, so a route around a box that reaches past them runs along the
-limit instead of past it. The same drawing routes the same way every time, so
-running it again changes nothing. It does not move elements, which
-`lay_out_diagram` does: a drawing whose boxes leave no way around keeps the
-crossings that routing cannot avoid, and the `drawing` section of the `coverage`
-report counts what is left, flows that cross and labels over labels or boxes
-included.
+never into a box it kept clear of. Where a route would step aside by less than
+ten units and run on the same way, it runs on in line instead if that stays
+clear. A box that overlaps an end's box, or a note behind the drawing, does not
+stop a route leaving the end. The search is bounded by one count of search steps
+for the whole change, 2,000,000 and 60,000 for each flow it routes but at most
+20,000,000, and by the size of the grid it searches, whose lines are merged past
+360,000 points, so the answer is the same every time: a flow whose search runs
+out keeps the cheapest route found so far or takes a plain route of one or two
+bends. The steps a change needs grow with the number of flows and the size of
+the drawing. On boxes that do not overlap and cover about an eighth of the
+drawing, 300 flows among 300 boxes on a drawing 6,000 by 3,600 or 8,000 by
+4,800, and 400 among 400 on 8,000 by 4,800, routed with no flow through a box;
+past the bound, as with 400 flows among 400 boxes packed on a grid 4,800 by
+3,600 or 500 among 500 on 9,000 by 5,400, searches run out and some routes go
+through boxes. Laying out the drawing and building the grid are outside that
+bound and grow with its boxes and flows: on one machine the largest drawings
+tried, up to 6,000 piled boxes, two overlapping columns of 3,000 boxes or 20,000
+flows, routed in under 8 seconds. Trust boundaries are no obstacle, so a flow
+crosses one as it did. A free end, and an end drawn away from an element the
+diagram does not place, keep their points. The change alters no element, id,
+name, position or size, and no boundary's contents, and the flows it does not
+route keep their bends. Every bend stays within the file's geometry limits, so a
+route around a box that reaches past them runs along the limit instead of past
+it. The same drawing routes the same way every time, so running it again changes
+nothing. It does not move elements, which `lay_out_diagram` does: a drawing
+whose boxes leave no way around keeps the crossings that routing cannot avoid,
+and the `drawing` section of the `coverage` report counts what is left, flows
+that cross and labels over labels or boxes included.
 
 ```json
 { "op": "route_flows", "diagram": "diagram-id", "elements": ["element-id"] }
@@ -1356,9 +1362,8 @@ metadata cannot be removed.
 `packages/model` has no operation for these, so neither `saer_change` nor the
 studio does them:
 
-- Reordering the elements of a diagram or the diagrams of a model. A `put`
-  that creates an element or a diagram, and `place_element`, append, and every
-  other change keeps the order.
+- Reordering the elements of a diagram. A `put` that creates an element, and
+  `place_element`, append, and every other change keeps the order.
 - Changing an element's kind. A `put` naming a `kind` other than the held
   element's is refused.
 - Changing the id of an element, diagram, threat, mitigation or assumption.
@@ -1367,6 +1372,8 @@ studio does them:
 
 - Copying elements. The studio copies, cuts and pastes a selection, and no
   change here does.
+- Reordering the diagrams of a model. The studio moves one up or down the list,
+  and here a `put` that creates one appends it.
 - A dry run. A batch the model accepts is written.
 
 #### What a write reports
@@ -1437,6 +1444,11 @@ On the 2026-07-28 revision every list, every resource read and the discovery
 result carry `ttlMs: 0` and `cacheScope: "private"`, since another process can
 change the file between two calls. A 2025-era client receives neither field.
 
+A Copilot session in VS Code lists no server's prompts and leaves a server's
+resources out of its resource browser
+([MCP support in Copilot](https://code.visualstudio.com/api/extension-guides/ai/mcp)).
+The tools are not affected.
+
 ## Registering the server with a host
 
 `saer mcp install` writes the registration an agent host reads, and says what
@@ -1467,6 +1479,9 @@ entry instead, for pasting anywhere this command cannot write.
 A committed project file gives everyone working on the repository the same
 server. Claude Code asks once, in an interactive session, before it starts a
 server a project file names.
+
+`cursor` is the editor now called Grok Build, which still
+[reads the files under `.cursor`](https://docs.grok.com/build/agents-window/mcp).
 
 Claude Desktop's own directory on Linux is `~/.config/Claude`, or `Claude` in
 `XDG_CONFIG_HOME` where that is set.

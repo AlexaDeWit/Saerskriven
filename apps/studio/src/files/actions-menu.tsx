@@ -1,9 +1,12 @@
+import type { ElementId } from '@saerskriven/model';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { DropdownMenu } from 'radix-ui';
 import { useCallback, useRef, type ReactNode } from 'react';
 import { focusAddExisting } from '../canvas/add-existing.js';
-import { focusCanvas } from '../canvas/edits.js';
+import { focusFirstSelectedOrCanvas } from '../canvas/edits.js';
 import { focusSelectionControl } from '../canvas/selection-control.js';
+import { sameSelection } from '../store/selection.js';
+import { modelStore } from '../store/store.js';
 import { useCloseFocus } from '../ui/close-focus.js';
 import { panelPlacement } from './menu-items.js';
 import styles from './menu.module.css';
@@ -11,8 +14,9 @@ import styles from './menu.module.css';
 /**
  * A menu of what acts on one thing, behind an icon beside that thing's name.
  * Closing it returns focus to the icon, unless an item opened an editor or a
- * picker, which takes it, or took the icon away with the thing, which leaves
- * focus where the item put it, or else to the canvas.
+ * picker, which takes it, or changed the selection or took the icon away with
+ * the thing, which leaves focus where the item put it, or else to the selection
+ * or the canvas.
  */
 export function ActionsMenu({
   label,
@@ -24,20 +28,30 @@ export function ActionsMenu({
   readonly children: ReactNode;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
+  const openedOn = useRef<readonly ElementId[]>([]);
   const elsewhere = useCallback((): boolean => {
     if (focusOpenEditor()) {
       return true;
     }
-    const gone = trigger.current === null;
-    if (gone && !focusPlaced()) {
-      focusCanvas();
+    const { selection } = modelStore.getState();
+    const moved =
+      trigger.current === null || !sameSelection(openedOn.current, selection);
+    if (moved && !focusPlaced()) {
+      focusFirstSelectedOrCanvas();
     }
-    return gone;
+    return moved;
   }, []);
   const closeFocus = useCloseFocus(elsewhere);
 
   return (
-    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root
+      modal={false}
+      onOpenChange={(open) => {
+        if (open) {
+          openedOn.current = modelStore.getState().selection;
+        }
+      }}
+    >
       <DropdownMenu.Trigger
         aria-label={label}
         className={className}

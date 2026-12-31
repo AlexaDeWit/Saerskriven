@@ -5,28 +5,24 @@ import {
   type ElementId,
   type ElementProperties,
 } from '@saerskriven/model';
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { resetAnnouncements } from '../canvas/announcements.js';
+import { ownName, type Called } from '../canvas/names.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Said } from '../messages/said.js';
 import { filteredList, moveInList } from '../ui/filtered-list.js';
 import { ProseField, type RefusedDraft } from '../ui/text-field.js';
 import { ownKeys, type Adding } from './adding.js';
 import { FlagRow, RelationshipRow, TextRow } from './element-fact-rows.js';
+import { useFocusHome } from './focus-home.js';
+import { markedWithin } from './marked.js';
 import finder from './record-finder.module.css';
 import styles from './threat-panel.module.css';
 
 /** The accessible name of an element's description field, worded for its kind, with its name where it has one. */
-export function descriptionLabel(
-  element: Pick<Element, 'name' | 'kind'>,
-): Said {
-  const { name, kind } = element;
+export function descriptionLabel(element: Called): Said {
+  const { kind } = element;
+  const name = ownName(element);
   return (speak) =>
     isEmptyName(name)
       ? speak(`fields.description-of-${kind}`)
@@ -125,39 +121,24 @@ export function ElementFacts({
   const { t } = useTranslator();
   const group = useRef<HTMLFieldSetElement>(null);
   const focus = useRef<string | undefined>(undefined);
-  const focusedRow = useRef<string | undefined>(undefined);
   const facts = factsOf(element);
   const recorded = facts.filter(({ value }) => value !== undefined);
   const reasoned = showsReason(element);
 
   useEffect(() => {
-    const rowOf = (fact: string) =>
-      group.current?.querySelector<HTMLElement>(`[data-fact="${fact}"]`);
     const wanted = focus.current;
-    const lost = focusedRow.current;
     focus.current = undefined;
-    if (wanted !== undefined && rowOf(wanted)) {
-      rowOf(wanted)?.querySelector<HTMLElement>('button, input')?.focus();
-    } else if (
-      wanted !== undefined ||
-      (lost !== undefined &&
-        !rowOf(lost) &&
-        !(group.current?.contains(document.activeElement) ?? false))
-    ) {
-      focusedRow.current = undefined;
+    if (wanted === undefined) {
+      return;
+    }
+    const row = markedWithin(group.current, 'fact', wanted);
+    if (row === undefined) {
       adding.home();
+    } else {
+      row.querySelector<HTMLElement>('button, input')?.focus();
     }
   });
-
-  const tracked = (event: FocusEvent<HTMLElement>): void => {
-    const on = event.type === 'focus' ? event.target : event.relatedTarget;
-    if (event.type === 'focus' || event.target.isConnected) {
-      focusedRow.current =
-        on !== null && event.currentTarget.contains(on)
-          ? on.closest<HTMLElement>('[data-fact]')?.dataset['fact']
-          : undefined;
-    }
-  };
+  const tracked = useFocusHome(group, adding.home, 'fact');
 
   const record = (fact: Fact): void => {
     focus.current = fact.id;
@@ -183,7 +164,7 @@ export function ElementFacts({
   return (
     <fieldset className={styles.records} ref={group}>
       <legend>{t('panel.properties')}</legend>
-      <div className={styles.recordBody} onBlur={tracked} onFocus={tracked}>
+      <div className={styles.recordBody} {...tracked}>
         {recorded.length + (element.outOfScope ? 1 : 0) > 0 && (
           <div className={styles.factRows}>
             {recorded.map((fact) => {

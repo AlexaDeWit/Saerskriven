@@ -15,12 +15,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   badgeAnchor,
   badgeBox,
+  badgeStackOf,
   badgeExtent,
   badgesByElement,
   badgeStepsOut,
   selectedBadgeAnchor,
   selectedBadgeAnchorAt,
-  severityRank,
   ThreatBadgeGlyph,
   type ThreatBadge,
 } from './badges.js';
@@ -30,6 +30,8 @@ import {
   nodeNamed,
   specMarks,
 } from './canvas.fixtures.js';
+import { boxesOverlap, boxOfPoints } from './geometry.js';
+import { arrowheadPoints } from './paths.js';
 import { frameReachAt, zoomedOutScale } from './resize-frame.js';
 import { canvasClassNames, severityToneClass } from './stylesheet.js';
 import {
@@ -82,6 +84,7 @@ const stacked = renderToStaticMarkup(
     marks={specMarks}
     badge={counted(12, 'high', 12)}
     at={{ x: 0, y: 0 }}
+    stack="left"
   />,
 );
 
@@ -110,15 +113,6 @@ const clearanceInsideRing = (
   const corner = Math.hypot(box.width / 2, Math.abs(offset) + box.height / 2);
   return radius - strokeWidths.badgeRing / 2 - corner;
 };
-
-describe('severityRank', () => {
-  it('ranks the assessed severities worst last, undecided below them all', () => {
-    expect(severityRank.undecided).toBe(0);
-    expect(severityRank.low).toBeLessThan(severityRank.medium);
-    expect(severityRank.medium).toBeLessThan(severityRank.high);
-    expect(severityRank.high).toBeLessThan(severityRank.critical);
-  });
-});
 
 describe('badgesByElement', () => {
   it('colours the badge by the worst severity assessed among the open threats', () => {
@@ -279,7 +273,7 @@ describe('the flag on a badge', () => {
 });
 
 describe('badgeExtent', () => {
-  it('reaches its own radius down where there is no second badge', () => {
+  it('reaches its own radius along the stack where there is no second badge', () => {
     const extent = badgeExtent(counted(1, 'low', 0));
     expect(extent.depth).toBe(extent.radius);
   });
@@ -290,7 +284,7 @@ describe('badgeExtent', () => {
     );
   });
 
-  it('reaches past the flag mark stacked under the counts', () => {
+  it('reaches past the flag mark stacked after the counts', () => {
     expect(badgeExtent(counted(3, 'low', 1, true)).depth).toBeGreaterThan(
       badgeExtent(counted(3, 'low', 1)).depth,
     );
@@ -306,13 +300,54 @@ describe('badgeExtent', () => {
     });
   });
 
-  it('reaches the same either side, whatever is stacked below', () => {
+  it('reaches the same every other way, whatever is stacked', () => {
     expect(badgeExtent(counted(3, 'low', 1)).radius).toBe(
       badgeExtent(counted(1, 'low', 0)).radius,
     );
     expect(badgeExtent(counted(3, 'low', 1, true)).radius).toBe(
       badgeExtent(counted(1, 'low', 0)).radius,
     );
+  });
+});
+
+describe("an element's badge", () => {
+  it('runs along the top edge of what a flow can end on, and down beside words along the top', () => {
+    expect(badgeStackOf(nodeNamed('el-api'))).toBe('left');
+    expect(badgeStackOf(nodeNamed('el-zone'))).toBe('down');
+    expect(badgeStackOf({ kind: 'text' })).toBe('down');
+  });
+
+  it('leaves the arrowhead of a flow that ends in the middle of any side clear', () => {
+    const size = { width: 160, height: 80 };
+    const badge = badgeBox(
+      badgeAnchor(size),
+      counted(3, 'low', 1, true),
+      'left',
+    );
+    const ends = [
+      [
+        { x: 80, y: 0 },
+        { x: 80, y: -50 },
+      ],
+      [
+        { x: 160, y: 40 },
+        { x: 210, y: 40 },
+      ],
+      [
+        { x: 80, y: 80 },
+        { x: 80, y: 130 },
+      ],
+      [
+        { x: 0, y: 40 },
+        { x: -50, y: 40 },
+      ],
+    ] as const;
+
+    for (const [tip, from] of ends) {
+      const arrow = boxOfPoints(arrowheadPoints(tip, from));
+      assert.isDefined(arrow);
+      expect(boxesOverlap(badge, arrow)).toBe(false);
+    }
   });
 });
 
@@ -337,9 +372,11 @@ describe('selectedBadgeAnchor', () => {
         const view = { zoom: 1, coarse };
         const at = selectedBadgeAnchor(node, view);
         const ring = strokeWidths.badgeRing / 2;
-        const drawn = badgeBox(at, node.badge);
+        const drawn = badgeBox(at, node.badge, badgeStackOf(node));
         const clearance =
-          drawn.minX - ring - (node.size.width + frameReachAt(1, coarse));
+          Math.max(-drawn.maxY, drawn.minX - node.size.width) -
+          ring -
+          frameReachAt(1, coarse);
 
         expect(badgeStepsOut(node)).toBe(true);
         expect(at.x - node.size.width).toBe(-at.y);
@@ -452,6 +489,7 @@ describe('the space between a badge count and its mark', () => {
         marks={specMarks}
         badge={counted(1, 'high', 0)}
         at={{ x: 0, y: 0 }}
+        stack="left"
       />,
     );
     const countY = Number(
@@ -478,6 +516,7 @@ describe('ThreatBadgeGlyph', () => {
         marks={specMarks}
         badge={counted(4, 'high', 0)}
         at={{ x: 160, y: 0 }}
+        stack="left"
       />,
     );
     expect(markup).toContain('transform="translate(160, 0)"');
@@ -492,18 +531,20 @@ describe('ThreatBadgeGlyph', () => {
         marks={specMarks}
         badge={counted(4, 'high', 0)}
         at={{ x: 0, y: 0 }}
+        stack="left"
       />,
     );
     expect(markup).toContain(canvasClassNames.badgeMark);
     expect(markup).toContain(`>${specMarks.severity.high}</text>`);
   });
 
-  it('stacks the undecided count under the primary badge', () => {
+  it('carries the undecided count in a second badge', () => {
     const markup = renderToStaticMarkup(
       <ThreatBadgeGlyph
         marks={specMarks}
         badge={counted(5, 'critical', 2)}
         at={{ x: 0, y: 0 }}
+        stack="left"
       />,
     );
     expect(markup).toContain(canvasClassNames.badgeSecondary);
@@ -517,6 +558,7 @@ describe('ThreatBadgeGlyph', () => {
         marks={specMarks}
         badge={counted(4, 'high', 2, true)}
         at={{ x: 0, y: 0 }}
+        stack="left"
       />,
     );
     expect(markup).toContain(`class="${canvasClassNames.badgeFlag}"`);
@@ -525,24 +567,40 @@ describe('ThreatBadgeGlyph', () => {
     expect(markup).toContain('>4</text>');
   });
 
-  it('draws the flag mark beneath the counts, inside the box the badge reports', () => {
-    const badge = counted(4, 'high', 2, true);
-    const markup = renderToStaticMarkup(
-      <ThreatBadgeGlyph marks={specMarks} badge={badge} at={{ x: 0, y: 0 }} />,
-    );
-    const centre = Number(
-      new RegExp(
-        `class="${canvasClassNames.badgeFlag}" transform="translate\\(0, ([\\d.]+)\\)"`,
-        'u',
-      ).exec(markup)?.[1],
-    );
-    expect(centre - badgeRadius.flag).toBeGreaterThan(
-      badgeExtent(counted(4, 'high', 2)).depth,
-    );
-    expect(centre + badgeRadius.flag).toBe(
-      badgeBox({ x: 0, y: 0 }, badge).maxY,
-    );
-  });
+  it.each([
+    ['left', 'minX', -1],
+    ['down', 'maxY', 1],
+  ] as const)(
+    'draws the flag mark after the counts, stacked %s, inside the box the badge reports',
+    (stack, edge, sign) => {
+      const badge = counted(4, 'high', 2, true);
+      const markup = renderToStaticMarkup(
+        <ThreatBadgeGlyph
+          marks={specMarks}
+          badge={badge}
+          at={{ x: 0, y: 0 }}
+          stack={stack}
+        />,
+      );
+      const [x, y] = (
+        new RegExp(
+          `class="${canvasClassNames.badgeFlag}" transform="translate\\((-?[\\d.]+), (-?[\\d.]+)\\)"`,
+          'u',
+        )
+          .exec(markup)
+          ?.slice(1) ?? []
+      ).map(Number);
+      const centre = Math.abs(x + y);
+
+      expect(stack === 'left' ? y : x).toBe(0);
+      expect(centre - badgeRadius.flag).toBeGreaterThan(
+        badgeExtent(counted(4, 'high', 2)).depth,
+      );
+      expect((centre + badgeRadius.flag) * sign).toBe(
+        badgeBox({ x: 0, y: 0 }, badge, stack)[edge],
+      );
+    },
+  );
 
   it('draws a flag-only badge as the flag mark with no count or severity', () => {
     const markup = renderToStaticMarkup(
@@ -550,6 +608,7 @@ describe('ThreatBadgeGlyph', () => {
         marks={specMarks}
         badge={flagOnly}
         at={{ x: 0, y: 0 }}
+        stack="left"
       />,
     );
     expect(markup).toContain(canvasClassNames.badgeFlag);
@@ -564,6 +623,7 @@ describe('ThreatBadgeGlyph', () => {
           marks={specMarks}
           badge={counted(4, 'high', 2)}
           at={{ x: 0, y: 0 }}
+          stack="left"
         />,
       ),
     ).not.toContain(canvasClassNames.badgeFlag);

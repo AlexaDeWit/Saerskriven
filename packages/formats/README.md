@@ -104,7 +104,7 @@ links are lost on a Threat Dragon write too, which reports each element, threat
 and mitigation holding any once with their count; an assumption's go with the
 assumption, which the format holds none of. An element's or a threat's tags
 are lost the same way and reported the same way. Reads and
-writes return one list of them, and an empty list is the aligned case.
+writes return one list of them, and an empty list is the aligned case. The
 subjects, the reasons and the terminal escaping of `renderDivergences` are in
 [`divergence.ts`](src/lib/divergence.ts).
 
@@ -171,7 +171,8 @@ beside it:
 - Threat Dragon:
   [`test-data/threat-dragon/feature-complete.json`](../../test-data/threat-dragon/feature-complete.json),
   with `featureCompleteModel` in
-  [`threat-dragon.fixtures.ts`](src/lib/threat-dragon.fixtures.ts).
+  [`threat-dragon.fixtures.ts`](src/lib/threat-dragon.fixtures.ts). It is a
+  2.6.2 file, and the read spec adds the keys Threat Dragon writes after that.
 - Saerskriven YAML version 2:
   [`test-data/saerskriven/feature-complete.yaml`](../../test-data/saerskriven/feature-complete.yaml),
   which states its own model.

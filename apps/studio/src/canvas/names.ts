@@ -9,8 +9,10 @@ import type {
   ThreatBadge,
 } from '@saerskriven/canvas';
 import {
+  elementsById,
   flagsByElement,
   isEmptyName,
+  openingWords,
   type DiagramId,
   type Element,
   type ElementId,
@@ -43,7 +45,7 @@ const elementKindOf = {
 
 /**
  * The accessible name of every element the layout drew, keyed by its React
- * Flow id: its name, kind, badge and raised flags, and for a flow the
+ * Flow id: its name, a note's text in place of one, kind, badge and raised flags, and for a flow the
  * elements its ends attach to, an end drawn away from its element named as
  * on another diagram. Laid out from `shownOn`, an element also on other
  * diagrams ends by naming them. `layout` must be laid out from `model`.
@@ -55,6 +57,7 @@ export function accessibleNames(
   shownOn?: DiagramId,
 ): ReadonlyMap<string, string> {
   const nodes = new Map(layout.nodes.map((node) => [node.id, node]));
+  const known = elementsById(model.elements);
   const flags = flagsByElement(model);
   const trailing = (element: ElementId): string[] => [
     ...(flags.get(element) ?? []).map((flag) => t(flagMessages[flag])),
@@ -65,9 +68,29 @@ export function accessibleNames(
       (node) => [node.id, nodeName(node, trailing(node.id), t)] as const,
     ),
     ...layout.edges.map(
-      (edge) => [edge.id, edgeName(edge, nodes, trailing(edge.id), t)] as const,
+      (edge) =>
+        [edge.id, edgeName(edge, nodes, known, trailing(edge.id), t)] as const,
     ),
   ]);
+}
+
+/** How many grapheme clusters of an element, flow or diagram name, or of a note's text, a sentence quotes. */
+export const nameQuoteLength = 40;
+
+/** What {@link ownName} reads of an element. */
+export type Called = Pick<Element, 'name' | 'kind'> & {
+  readonly text?: string;
+};
+
+/**
+ * What an element is called by before anything stands in for it: its name,
+ * and for a note the opening words of its text, which is what the canvas
+ * shows of it, or its name while it has none.
+ */
+export function ownName({ name, kind, text = '' }: Called): string {
+  return kind === 'text' && !isEmptyName(text)
+    ? openingWords(text, nameQuoteLength)
+    : name;
 }
 
 /**
@@ -139,7 +162,8 @@ export function resizeLabels(
   node: CanvasNode,
   t: StudioTranslator['t'],
 ): ResizeLabels {
-  const element = kindLabel(node.name, elementKindOf[node.kind], t);
+  const kind = elementKindOf[node.kind];
+  const element = kindLabel(ownName({ ...node, kind }), kind, t);
   return {
     top: t('canvas.resize-top', { element }),
     right: t('canvas.resize-right', { element }),
@@ -175,7 +199,7 @@ function nodeName(
   t: StudioTranslator['t'],
 ): string {
   return spoken([
-    node.name,
+    node.kind === 'text' && !isEmptyName(node.text) ? node.text : node.name,
     t(kindMessages[elementKindOf[node.kind]]),
     ...badgeWords(node.badge, t),
     ...trailing,
@@ -185,6 +209,7 @@ function nodeName(
 function edgeName(
   edge: CanvasEdge,
   nodes: ReadonlyMap<ElementId, CanvasNode>,
+  known: ReadonlyMap<ElementId, Element>,
   trailing: readonly string[],
   t: StudioTranslator['t'],
 ): string {
@@ -192,8 +217,8 @@ function edgeName(
     edge.name,
     t(kindMessages.flow),
     endsText(
-      endName(edge.sourceElement, edge.sourceAway, nodes, t),
-      endName(edge.targetElement, edge.targetAway, nodes, t),
+      endName(edge.sourceElement, edge.sourceAway, nodes, known, t),
+      endName(edge.targetElement, edge.targetAway, nodes, known, t),
       edge.bidirectional,
       t,
     ),
@@ -218,10 +243,17 @@ function endName(
   element: ElementId | undefined,
   away: AwayEnd | undefined,
   nodes: ReadonlyMap<ElementId, CanvasNode>,
+  known: ReadonlyMap<ElementId, Element>,
   t: StudioTranslator['t'],
 ): string {
   if (away !== undefined) {
-    return t('tools.away-end', { name: away.name });
+    const held = known.get(away.element);
+    return t('tools.away-end', {
+      name:
+        held === undefined
+          ? away.name
+          : modelEndName({ kind: 'element', element: held }, t),
+    });
   }
   if (element === undefined) {
     return t('tools.free-point');

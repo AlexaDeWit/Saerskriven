@@ -1,4 +1,9 @@
-import { inNumberOrder, threatSchema, threatStatusSchema } from './threats.js';
+import {
+  inNumberOrder,
+  severityRank,
+  threatSchema,
+  threatStatusSchema,
+} from './threats.js';
 
 const threat = {
   id: 'threat-tamper-order',
@@ -11,6 +16,15 @@ const threat = {
   elements: ['element-api'],
   appliesToModel: false,
 };
+
+describe('severityRank', () => {
+  it('ranks the assessed severities worst last, undecided below them all', () => {
+    expect(severityRank.undecided).toBe(0);
+    expect(severityRank.low).toBeLessThan(severityRank.medium);
+    expect(severityRank.medium).toBeLessThan(severityRank.high);
+    expect(severityRank.high).toBeLessThan(severityRank.critical);
+  });
+});
 
 describe('threatStatusSchema', () => {
   it("rejects Threat Dragon's raw casing; the import maps it", () => {

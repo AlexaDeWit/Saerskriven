@@ -18,6 +18,9 @@ export const commandChord = async (
   chord: string,
 ): Promise<string> => chord.replace('ControlOrMeta', await commandKey(page));
 
+/** The undo of a field's own typing, which the browser runs on its host's key, whatever platform the page is told. */
+export const fieldUndo = 'ControlOrMeta+z';
+
 /** Studio chords with a page-resolved command modifier. Pass them through {@link commandChord} before pressing. */
 export const registeredChords = {
   copy: ['ControlOrMeta+c'],

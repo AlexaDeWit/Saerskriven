@@ -23,9 +23,11 @@ the diagram switcher joined to it, the tool modes, and under them the [accent
 bar](#accents). The threat panel floats over the right edge while one element or
 flow is selected, a [toolbar](#moving-resizing-and-arranging) stands under
 several, and the zoom controls float at the bottom right. Notices hang under the
-card: a refused edit or file, and what a save or an open could not keep. Each
-stands until you dismiss it or the state it describes resolves. No notice is
-removed by a timer.
+card: a refused edit or file, and what a save or an open could not keep. A
+refusal stands until you dismiss it or the state it describes resolves. The
+notice on an export with a flow end it could not place, or a character the fonts
+lack, goes with your next change or selection, and so does the report on a save
+or an open once another tab changes the model. No notice is removed by a timer.
 
 Screen readers announce canvas activity through a hidden status region on
 all layouts. These announcements take no space over the drawing. File notices
@@ -42,7 +44,10 @@ otherwise take it as done or could not tell why it was refused:
 - a paste the browser blocked, or of a copied selection that cannot be added
 - a paste, a duplicate, a merge or **Add existing element** whose result the
   open file's format does not keep
-- **Add existing element** with every element already on the diagram
+- **Add existing element** with nothing left to add to the diagram
+
+An undo or a redo that changes another diagram and leaves the one on screen as
+it is draws such a line too, naming the diagrams it changed.
 
 The line is not a notice: it goes with your next change or selection, or after
 ten seconds, moves nothing, and lets a press through to what is under it.
@@ -50,9 +55,10 @@ Nothing is drawn for a clipboard that holds something else, a copy with nothing
 selected, or a limit the canvas shows.
 
 The menu is headed by the open file's name and state, and holds what acts on the
-file and the app. What acts on one thing is with that thing: the diagram's
-commands under its name, an element's in the actions menu beside its name in the
-panel, and those for several selected elements in their toolbar.
+file and the app, with Undo, Redo and Paste between the two. What acts on one
+thing is with that thing: the diagram's commands under its name, an element's in
+the actions menu beside its name in the panel, and those for several selected
+elements in their toolbar.
 
 **Appearance** in the menu selects System, Light or Dark, and the choice
 persists across reloads. **Language** beside it selects English (Canada),
@@ -74,8 +80,8 @@ nothing. The page before the app script runs, which is the loading line and
 the message for a browser with JavaScript turned off, is fixed English,
 because no language has been negotiated yet.
 
-The Project group links to GitHub. A released build shows its version above
-the React Flow attribution, and any other build says `development`.
+The last item of the menu links to GitHub. A released build shows its version
+above the React Flow attribution, and any other build says `development`.
 
 ## Files
 
@@ -104,15 +110,16 @@ While a Threat Dragon file is open, the studio leaves off what a save to it
 would not keep as designed ([what each format keeps](formats.md)), so work the
 file would lose is not done in the first place. Opening one shows a notice
 naming what is left off, with **Convert to a Saerskriven model** and a Dismiss
-button; it stays until you press one of them. Convert stays in the menu, and
-beside each line that says a control is left off, for as long as the file is
-open. It makes the model a Saerskriven model under the file's name with `.yaml`,
-as `model.yaml` for `model.json`, or with `.saerskriven.yaml` where the file
-already ends `.yaml`, as the MCP server's convert step does, and asks where to
-save it in the save picker, starting in the Threat Dragon file's folder; a
-browser without one downloads it under that name. The Threat Dragon file stays
-as it is, and no later Save writes to it, even when the picker is dismissed,
-which leaves the converted model unsaved. Everything is on again from then on.
+button; it stays until you press one of them, or another tab changes the model.
+Convert stays in the menu, and beside each line that says a control is left off,
+for as long as the file is open. It makes the model a Saerskriven model under
+the file's name with `.yaml`, as `model.yaml` for `model.json`, or with
+`.saerskriven.yaml` where the file already ends `.yaml`, as the MCP server's
+convert step does, and asks where to save it in the save picker, starting in the
+Threat Dragon file's folder; a browser without one downloads it under that name.
+The Threat Dragon file stays as it is, and no later Save writes to it, even when
+the picker is dismissed, which leaves the converted model unsaved. Everything is
+on again from then on.
 
 What a Threat Dragon file leaves off:
 
@@ -135,8 +142,8 @@ What a Threat Dragon file leaves off:
   why, and in Merge an element into this one each element whose merge would
   put the one kept on another diagram, with a line saying why.
 - Note names: a new note takes no name, since Threat Dragon keeps a note's
-  text alone; the studio has no control for a note's name, and an unnamed
-  note is spoken as a note.
+  text alone. The studio names a note by its text, whatever the file
+  ([Names and Note text](#names-and-note-text)).
 - A relationship to an element of another diagram: a relationship list offers
   the elements of the diagram on screen.
 - A width or a height under 10: Position and size refuses one.
@@ -177,45 +184,45 @@ Where the browser offers the File System Access API, Save writes to the file
 that was opened or last saved as, without asking. With no such file, as for a
 new model or an OTM or TM-BOM file, Save asks where in the browser's save
 picker, proposing the same name and formats as **Save as**, and later Saves
-write to the file chosen there.
-Dismissing the picker, from Save or Save as, leaves the work unsaved in every
-tab. Elsewhere, Firefox and Safari among them, Save downloads the file under its
-name, and **Save as** turns into a list of formats in the menu, with the file's
-own format where the item stood. The page cannot tell whether a download went
-through, so a download counts as saved even where the browser's own download
-dialog was cancelled. Saving in another format than the file was read as is
-where most of a save's report, **Not kept by this save**, comes from, since
-only the file's own format keeps what Saerskriven does not model. A Threat
-Dragon file holds a threat only under an actor, a process, a store or a flow:
-a threat that applies to the whole model is saved under those it is on, with
-its attachment to the whole model reported as not kept, and a threat on none of
-them is reported whole and not saved. It takes no width or height under 10
-either, so a smaller element is saved at 10 where it stands and the size it has
-is reported as not kept, even on a save back to the Threat Dragon file it was
-read from. An element on several diagrams is saved as a copy on each, the first
-under its own id, each with its name, facts and threats, and reported once. A
-flow end drawn away from its element is saved as a free end, and a link to an
-element on another diagram is not kept. Opening a
-file reports too, under two headings, each shown only when it has a line.
-**Converted on opening** comes first and lists what the model holds in another
-form or place than the file had it, so it can still be found in the studio: an
-OTM threat status read as open and kept in the threat's description, OTM
-components read as processes, or a Threat Dragon category no Threat Dragon
-language names, read as a custom category. **Not shown in the studio** lists
-what the model has no place for or holds less exactly than the file: keys the
-format's schema does not declare, the source fields of an OTM or TM-BOM file
-the model has no place for, and values such as a Threat Dragon Elevation of
-Privilege card. A line under that heading ends "Saving back keeps it." where a
-save to the same file keeps the value. Each line names a threat by its number
-and title, and anything else by the name the studio shows, and lines that read
-the same are shown once with their count. Several lines of one kind fold under
-a line naming the kind and how many there are, which opens to them. A report
-leaves out what loses nothing, such as a
-raised threat number mark, which the command line still prints. An OTM or
-TM-BOM report also leaves out a default or a layout Saerskriven supplied where
-the file held none, which `saer convert` and the MCP server still name. Nothing
-of that file is kept for a later save, so keep it where what the report names
-matters.
+write to the file chosen there. A new model is proposed as `threat-model.yaml`,
+or that name in the studio's language. Save and Save as write what you are
+typing too, as leaving the field would, and focus stays in it. Dismissing the
+picker, from Save or Save as, leaves the work unsaved in every tab. Elsewhere,
+Firefox and Safari among them, Save downloads the file under its name, and
+**Save as** turns into a list of formats in the menu, with the file's own format
+where the item stood. The page cannot tell whether a download went through, so a
+download counts as saved even where the browser's own download dialog was
+cancelled. Saving in another format than the file was read as is where most of a
+save's report, **Not kept by this save**, comes from, since only the file's own
+format keeps what Saerskriven does not model. A Threat Dragon file holds a
+threat only under an actor, a process, a store or a flow: a threat that applies
+to the whole model is saved under those it is on, with its attachment to the
+whole model reported as not kept, and a threat on none of them is reported whole
+and not saved. It takes no width or height under 10 either, so a smaller element
+is saved at 10 where it stands and the size it has is reported as not kept, even
+on a save back to the Threat Dragon file it was read from. An element on several
+diagrams is saved as a copy on each, the first under its own id, each with its
+name, facts and threats, and reported once. A flow end drawn away from its
+element is saved as a free end, and a link to an element on another diagram is
+not kept. Opening a file reports too, under two headings, each shown only when
+it has a line. **Converted on opening** comes first and lists what the model
+holds in another form or place than the file had it, so it can still be found in
+the studio: an OTM threat status read as open and kept in the threat's
+description, OTM components read as processes, or a Threat Dragon category no
+Threat Dragon language names, read as a custom category. **Not shown in the
+studio** lists what the model has no place for or holds less exactly than the
+file: keys the format's schema does not declare, the source fields of an OTM or
+TM-BOM file the model has no place for, and values such as a Threat Dragon
+Elevation of Privilege card. A line under that heading ends "Saving back keeps
+it." where a save to the same file keeps the value. Each line names a threat by
+its number and title, and anything else by the name the studio shows, and lines
+that read the same are shown once with their count. Several lines of one kind
+fold under a line naming the kind and how many there are, which opens to them. A
+report leaves out what loses nothing, such as a raised threat number mark, which
+the command line still prints. An OTM or TM-BOM report also leaves out a default
+or a layout Saerskriven supplied where the file held none, which `saer convert`
+and the MCP server still name. Nothing of that file is kept for a later save, so
+keep it where what the report names matters.
 
 **Open** and **New model** ask before replacing unsaved work: the item turns
 into Discard changes and open, or Discard changes and create new model, and a
@@ -261,10 +268,11 @@ or until a later export.
 
 The studio keeps the current session in the browser's local storage. A reload
 restores the model, whether it was saved, the file's name and format, and the
-diagram on screen, without the undo history, the selection or an open field.
-The browser's file handle does not survive, so the next Save asks where to
-write, or downloads a copy where the browser cannot ask.
-While unsaved work has not reached that storage, closing the tab asks first.
+diagram on screen, without the undo history, the selection or an open field. The
+browser's file handle does not survive, so the next Save asks where to write, or
+downloads a copy where the browser cannot ask. Closing the tab keeps what you
+are typing in a field too. While unsaved work has not reached that storage,
+closing the tab asks first.
 
 If a tab's last start did not finish drawing the stored session, its next
 start leaves that session in storage and opens the Untitled model a new
@@ -375,7 +383,8 @@ model, and holds the commands of the one on screen. A title that is empty or
 contains only spaces displays and announces as Untitled diagram in the chosen
 language. The stored title stays unchanged. **New diagram** adds an empty one
 and opens its title for naming. **Rename diagram** turns the name into a field:
-Enter or leaving it commits and Escape cancels. PageDown and PageUp step to the
+Enter or leaving it commits and Escape cancels. An empty name is refused, and
+leaving the field on one keeps the old name. PageDown and PageUp step to the
 next and previous diagram while the model has more than one.
 
 A model of several diagrams also offers **Move diagram up**, **Move diagram
@@ -421,8 +430,9 @@ changing one of its facts or threats changes it on every diagram.
 
 **Add existing element**, under the diagram's name or E outside a form field,
 opens a list under the card of the elements the diagram on screen does not draw,
-each a box with the diagrams it is already on. Focus moves to the first of them.
-A click anywhere on a box, or Space or Enter on it, picks it, and the same again
+and after them the flows it leaves out between two elements it does draw, each a
+box with the diagrams it is already on. Focus moves to the first of them. A
+click anywhere on a box, or Space or Enter on it, picks it, and the same again
 puts it back. The list is one Tab stop: Up and Down move between its boxes, and
 Home and End go to the first and last. A [filter](#finding-an-item-in-a-list)
 heads it. What is picked stays picked while the filter changes, listed after
@@ -431,16 +441,20 @@ picks arrive at the centre of the view as one undo step, selected, each at the
 size it has on the first diagram that draws it, and without that diagram's
 accent. Picks from one diagram keep their layout there, and the picks of each
 diagram stand side by side. Escape or Cancel adds nothing and puts focus back
-where it was. The menu item is unavailable while the list would be empty, and E
-then says so.
+where it was, and showing another diagram puts the list away. The menu item is
+unavailable while the list would be empty, and E then says so.
 
-The list holds no flows. Where flows connect what is picked, to each other or to
-an element already on the diagram, a box under the list says how many, such as
-**Bring 2 connecting flows**. It is picked from the start, so they come in the
-same undo step, with their threats. Press it to leave them off. A flow between
-two picks that keep their layout keeps its route, and any other is drawn
-without bends. A flow already on the diagram whose end was drawn away from an
-added element attaches to it.
+A flow picked from the list is the same flow, with its threats and properties,
+where drawing it again would make a second one without them. It joins its two
+elements where they stand, without bends.
+
+Where flows connect the elements picked, to each other or to an element already
+on the diagram, a box under the list says how many, such as **Bring 2 connecting
+flows**. It is picked from the start, so they come in the same undo step, with
+their threats. Press it to leave them off, and the list offers them the next
+time it opens. A flow between two picks that keep their layout keeps its route,
+and any other is drawn without bends. A flow already on the diagram whose end
+was drawn away from an added element attaches to it.
 
 While a Threat Dragon file is open, Add existing element is unavailable and E
 says why: Threat Dragon draws an element on one diagram ([Files](#files)).
@@ -465,15 +479,15 @@ Enter or the arrow keys, then press Merge. The same
 nothing, and showing another diagram puts the list away.
 
 The element kept keeps its id, name, details and security properties, and the
-other goes with its own. The kept element's relationship lists (the boundaries
-a flow crosses, a boundary's contained elements and crossing flows) take the
+other goes with its own. The kept element's relationship lists (the boundaries a
+flow crosses, a boundary's contained elements and crossing flows) take the
 other's after their own, so a copied boundary keeps the members of every
 diagram. The other's threats and flows move onto the element kept, and a threat
 on both is attached once. Each of its placements becomes the kept element's,
 where it was and with its accent. On a diagram that already draws the element
 kept, its placement is dropped, its flows there attach to the kept one, and the
-notice names that diagram. The element kept stays selected, and one undo step
-restores both.
+announcement names that diagram. The element kept stays selected, and one undo
+step restores both.
 
 A merge is refused for two kinds, for a flow joining the two, and for two flows
 that do not join the same two elements in the same direction, since a flow has
@@ -493,15 +507,16 @@ those closed lines opens its list on that text. Down moves from the filter to
 the list. An open list closes on Escape, and Enter, Space or a click chooses an
 item.
 
-The filter reads the two lines an item shows. An item is listed when it matches
-every word typed, in any order, whatever the case or the accents. The closest
-match comes first: a whole word of the name, the start of one, letters inside
-one, then the line under the name, such as a kind, a diagram, a status or a
-threat number. Last come loose matches of the name, which forgive a letter left
-out, wrong, added or swapped with the next, and read three letters or more as
-the initials of words in a row (`mst` finds "Message store token"). A loose
-match needs the first letter right and three letters typed, four where one of
-them is wrong, added or swapped.
+A text note is listed by the opening words of its text, and two notes that open
+alike also by the words from where their texts part. The filter reads the two
+lines an item shows. An item is listed when it matches every word typed, in any
+order, whatever the case or the accents. The closest match comes first: a whole
+word of the name, the start of one, letters inside one, then the line under the
+name, such as a kind, a diagram, a status or a threat number. Last come loose
+matches of the name, which forgive a letter left out, wrong, added or swapped
+with the next, and read three letters or more as the initials of words in a row
+(`mst` finds "Message store token"). A loose match needs the first letter right
+and three letters typed, four where one of them is wrong, added or swapped.
 
 ## Selecting
 
@@ -578,8 +593,9 @@ a number outside that.
 
 Right-click an element or flow with the Select tool, hold a finger on it, or
 press Shift+F10 while it has focus to open its actions menu there: the one
-beside its name in the panel. On one of several selected, it is the actions menu
-of their toolbar. Escape closes it and hands focus back.
+beside its name in the panel, without the pane's width. On one of several
+selected, it is the actions menu of their toolbar. Escape closes it and hands
+focus back.
 
 While several elements or flows are selected with the Select tool, a toolbar
 under them says how many and holds Align, Distribute and an actions menu with
@@ -661,14 +677,17 @@ readers announce placement instructions.
   an arrow key as the side it points at, and Delete or Backspace returns it to
   following the route. A
   pinned side is saved, and a Threat Dragon file carries it as a port.
-- Ends that meet one side of an element, pinned or not, are spread evenly
-  along it, in the order of where each flow heads, so they leave from
-  separate points and two flows that share a side do not cross. On a process
-  they sit on its outline, each side keeping to its own quarter of the
-  ellipse. Where the side, or that quarter, is too short to keep sixteen units
-  between the ends and from its corners, they all meet at its middle. The spread is drawn and never saved: a pin holds a side,
-  not a place on it. The SVG, PNG and PDF exports place the ends the same way,
-  and the Mermaid export leaves them to Mermaid.
+- Ends that meet one side of an element, pinned or not, are spread evenly along
+  it, in the order of where each flow heads, so they leave from separate points
+  and two flows that share a side do not cross. On a process they sit on its
+  outline, each side keeping to its own quarter of the ellipse. Where the side,
+  or that quarter, is too short to keep sixteen units between the ends and from
+  its corners, they all meet at its middle. Where the two ends of a flow with no
+  bends are pinned to sides that face each other, and are less than ten units
+  out of line, one moves along its side, where there is room, so that the flow
+  runs straight. The places are drawn and never saved: a pin holds a side, not a
+  place on it. The SVG, PNG and PDF exports place the ends the same way, and the
+  Mermaid export leaves them to Mermaid.
 - A free end has a handle too. Drag it, or focus it and press an arrow key to
   move it five units or twenty with Shift, and drop it on an actor, process or
   store to attach it there. Delete or Backspace on it leaves the end where it
@@ -701,13 +720,13 @@ closes its tooltip first, and a second Escape clears the selection.
 ## Trust boundaries
 
 While one trust boundary is selected with the Select tool and no name is open
-for editing, the **Trust boundary** card, in the Reconnect flow card's place,
-holds **Switch boundary shape**, an icon of the two Trust boundary tools' shapes,
-the box over the curve, with its name and shortcut in a tooltip. It turns a box
-into the arch the Trust boundary curve tool draws in that box, and a curve into
-the box around its points, at least forty units each way. A box at least forty
-units each way, turned into a curve and back, is the same box.
-The boundary keeps its name, its threats and the elements and flows it declares.
+for editing, the **Trust boundary** card, where a flow has its route toolbar,
+holds **Switch boundary shape**, an icon of the two Trust boundary tools'
+shapes, the box over the curve, with its name and shortcut in a tooltip. It
+turns a box into the arch the Trust boundary curve tool draws in that box, and a
+curve into the box around its points, at least forty units each way. A box at
+least forty units each way, turned into a curve and back, is the same box. The
+boundary keeps its name, its threats and the elements and flows it declares.
 
 A trust boundary box's outline is its side lines, so once the box is selected a
 press on its outline resizes it, as on any element. Drag it from just inside the
@@ -759,16 +778,20 @@ character named under it, until you correct it or press Escape. In a Note,
 Enter adds a line, and Command+Enter on macOS or Control+Enter elsewhere
 commits.
 
+A Note goes by its text everywhere it is named: its opening words, 40 characters
+at most. Where it has none it goes by its name, or "Note". A screen reader hears
+the whole text on the note itself.
+
 A Note's text starts at its top left, in the field as in the diagram and its
 exports. The diagram estimates where its lines wrap, so a line in the field
 can break a word sooner or later than the drawn one.
 
 A flow may be left unlabelled: clear its name, or leave only spaces, and commit.
 The diagram and its exports draw no label for it, and the threat panel's lists
-and notices name it from its ends instead, such as "Flow from Shopper to Web
-shop", "Flow between Shopper and Web shop" for a flow that runs both ways, or
-"a free point" for an end attached to nothing. Every other element keeps a
-name, and its field refuses an empty one.
+and the announcements name it from its ends instead, such as "Flow from Shopper
+to Web shop", "Flow between Shopper and Web shop" for a flow that runs both
+ways, or "a free point" for an end attached to nothing. Every other element
+keeps a name, and its field refuses an empty one.
 
 ## Accents
 
@@ -829,17 +852,18 @@ assumptions those threats link, and the assumptions on the copied elements. The
 copy goes to the system clipboard as Saerskriven YAML. Cut removes the selection
 once the copy is written, and removes nothing if the model or the selection
 changed meanwhile. A threat the cut leaves on no element goes with it, and a
-threat that applies to the whole model stays. The notice counts the threats
-copied and how many of them went.
+threat that applies to the whole model stays. The announcement counts the
+threats copied and how many of them went.
 
-Paste adds the copy with new ids at the centre of the visible canvas. Duplicate
-adds the copy with new ids, offset by a grid interval. A pasted threat keeps its
-number when no threat in the model holds it, so pasting after a cut restores a
-removed threat under its own number. Otherwise it takes a new number, as a copy
-or a duplicate does while its original stays. A pasted mitigation or assumption
-identical to one the model already holds links the pasted threats and elements
-to that record, and every other record is added as a new one. A pasted
-assumption does not apply to the model, and neither does a pasted threat.
+Paste, which the menu also holds, adds the copy with new ids at the centre of
+the visible canvas. Duplicate adds the copy with new ids, offset by a grid
+interval. A pasted threat keeps its number when no threat in the model holds it,
+so pasting after a cut restores a removed threat under its own number. Otherwise
+it takes a new number, as a copy or a duplicate does while its original stays. A
+pasted mitigation or assumption identical to one the model already holds links
+the pasted threats and elements to that record, and every other record is added
+as a new one. A pasted assumption does not apply to the model, and neither does
+a pasted threat.
 
 A threat that applies to the whole model is not copied while the model still
 holds it as it was copied: under the same number, with the same title,
@@ -875,25 +899,30 @@ element loses that end and keeps the other, and a threat loses the link. A
 threat the deletion leaves on no element goes with it, together with the
 mitigations left on no threat, and a threat that applies to the whole model
 stays. An assumption goes when the deletion leaves it with no threat, no
-element and no model link. The notice counts the flows detached, the links
+element and no model link. The announcement counts the flows detached, the links
 dropped from the threats that stay, the threats removed and the assumptions
 removed, so a threat that goes is reported once. One Delete stays one undo
 step, whatever it took.
 
 An element can be on several diagrams. Delete on such an element takes it off
 the diagram on screen only: it keeps its threats and its other diagrams, a flow
-attached to it is drawn away from it there, and the notice names the diagrams it
-is still on. Delete on an element's only diagram removes it from the model, as
-above. **Delete from model**, in the actions menu of the panel or of the
-selection's toolbar, or Shift+Delete, removes the selection from every diagram
-it is on. Cut takes a shared element off the diagram on screen too, so pasting
-it makes a copy. To move an element other than a flow to another diagram, add it
-there with [Add existing element](#adding-an-existing-element), which brings
-the flows that connect it there, then delete it here.
+attached to it is drawn away from it there, and the announcement names the
+diagrams it is still on. Delete on an element's only diagram removes it from the
+model, as above. **Delete from model**, in the actions menu of the panel or of
+the selection's toolbar, or Shift+Delete, removes the selection from every
+diagram it is on. Cut takes a shared element off the diagram on screen too, so
+pasting it makes a copy. To move an element other than a flow to another
+diagram, add it there with [Add existing element](#adding-an-existing-element),
+which brings the flows that connect it there, then delete it here.
 
-Every edit is one undo step: a placement, a drag, a resize, a committed field,
-a paste. Selecting, panning, zooming and switching diagrams add no undo step
-and leave the file unmodified.
+Every edit is one undo step: a placement, a drag, a resize, a committed field, a
+paste. Selecting, panning, zooming and switching diagrams add no undo step and
+leave the file unmodified. Where an undo or a redo changes another diagram and
+not the one on screen, a line under the card names that diagram.
+
+In a field you have typed in, Undo and Redo belong to the field and take back
+the typing, until you leave it, or until Enter or a save takes the text. In a
+field you have only opened or moved to, they act on the model.
 
 ## The view
 
@@ -921,14 +950,15 @@ The panel shows the one selected element or flow, headed by its name and, for an
 element on more than one diagram, the [Also on
 line](#adding-an-existing-element), on two tabs: **Threats**, which carries the
 element's threat count, and [**Details**](#details), which holds what is
-recorded about the element itself and carries the count of its assumptions
-still `unconfirmed` while there is one. Every selection opens on Threats, and
-the arrow keys move between the tabs. With several selected there is no panel.
-The icon of three dots beside the name opens the actions menu, which holds what
-acts on the element: Rename, Position and size, Merge an element into this one,
+recorded about the element itself and carries the count of its assumptions still
+`unconfirmed` while there is one. Every selection opens on Threats, or on
+Details where a field there holds text you typed and did not add, and the arrow
+keys move between the tabs. With several selected there is no panel. The icon of
+three dots beside the name opens the actions menu, which holds what acts on the
+element: Rename, Position and size, Duplicate, Merge an element into this one,
 the pane's width and Delete from model, each only where it applies. Focus
-threats shows the Threats tab and moves focus to **Threat** at its foot.
-Selecting alone never moves focus into the panel.
+threats shows the Threats tab and moves focus to **Threat** at its foot, or to
+its field where that is open. Selecting alone never moves focus into the panel.
 
 On phones, selection leaves the panel folded to a bar near the foot of the
 window, which reads the element's name, how many threats it has and how many of
@@ -946,14 +976,15 @@ Close threats, or Escape, closes the panel and returns focus to the element,
 which stays selected. A second Escape clears the selection. The panel stays
 closed for that element until the selection moves or Focus threats runs again.
 
-**Threat**, the word at the foot of the tab, opens one field that finds a
-threat or writes one. It lists every threat in the register that this element
-does not already name, the ones attached to no element first and then the
-closest to what you type, as a [filter](#finding-an-item-in-a-list) does, and
-after them the text itself as a new threat. Choose a threat and it joins the
-element, open. Enter in the field, or choosing the last item, writes a new
-threat under that title and opens it with focus in its description. Either is
-one undo step. Escape, or the word again, puts the field away.
+**Threat**, the word at the foot of the tab, opens one field that finds a threat
+or writes one. It lists every threat in the register that this element does not
+already name, the ones attached to no element first and then the closest to what
+you type, as a [filter](#finding-an-item-in-a-list) does, and after them the
+text itself as a new threat. Choose a threat and it joins the element, open.
+Enter in the field, or choosing the last item, writes a new threat under that
+title and opens it with focus in its description. Either is one undo step.
+Escape, or the word again, puts the field away. Text you type and do not add is
+there again when you come back to the element.
 
 Each threat is a row of two lines: its number and title, then its severity, its
 status with a glyph of its own, its category, and a mark for each flag it
@@ -982,8 +1013,10 @@ Under the heading come the description, the mitigations, the assumptions, the
 on](#attached-elements), each group only where it holds something. The last row
 is words that add what the threat can take: **Mitigation**, **Assumption**,
 **Link** and **Tag**. Each opens its one field where its group is, and pressing
-the word again, opening another, or Escape puts the field away and drops
-what was typed in it but not added. So does folding the threat.
+the word again, opening another, or Escape puts the field away and drops what
+was typed in it but not added. So does folding the threat. Selecting something
+else does not: the text is in its field, with its threat open, when you come
+back, until you open another file or a new model.
 
 The title and the description read as text until they have focus. A field
 commits when you leave it, and the title also on Enter. Text takes the lines it
@@ -1009,14 +1042,14 @@ change is one undo step. In an element's panel, **Take off this element** in
 the threat's own menu does the same for that element.
 
 The change that leaves a threat on nothing removes it: taking it off its last
-element while it does not apply to the whole model, or off the whole model
-while it names no element. The mitigations and assumptions left on no threat go with
-it, and the notice says so. There is no confirmation: Undo brings the threat
-back with everything the removal took, as unlinking a record's last threat
-does. A threat that applies to the whole model stays when it comes off its last
-element, and the notice says that it still applies. Taking a threat off the
-element whose panel you are reading takes it off that panel, so focus moves to
-the threat that takes its place, or to the word that adds one.
+element while it does not apply to the whole model, or off the whole model while
+it names no element. The mitigations and assumptions left on no threat go with
+it, and the announcement says so. There is no confirmation: Undo brings the
+threat back with everything the removal took, as unlinking a record's last
+threat does. A threat that applies to the whole model stays when it comes off
+its last element, and the announcement says that it still applies. Taking a
+threat off the element whose panel you are reading takes it off that panel, so
+focus moves to the threat that takes its place, or to the word that adds one.
 
 ### Mitigations and assumptions
 
@@ -1031,10 +1064,10 @@ done to a record changes a threat's status.
   an assumption that applies to the model says so.
 - Activating the row opens the record in place: its status and Unlink in its
   name row, the threats it is also on by number ("Also on threats 4 and 25"),
-  then its title and text, which show no label of their own, and its
-  [Links](#links). The same control
-  folds it again. An opened record stays open until its threat closes, and a
-  field holding refused text keeps it open.
+  the first three and a count of the rest where there are more, then its title
+  and text, which show no label of their own, and its [Links](#links). The same
+  control folds it again. An opened record stays open until its threat closes,
+  and a field holding refused text keeps it open.
 - **Mitigation** or **Assumption** in the threat's last row opens one field that
   finds a record or writes one. It lists the records of that kind the model
   holds and this threat does not, the closest to what you type first, as a
@@ -1059,7 +1092,8 @@ words at the foot of Details and of the model panel.
 
 M, or Model in the menu, opens the model's own panel, which clears the
 selection. It is one page, headed by the model's title, which is edited there.
-Below it come the model's description, the way to the [threat
+Below it come the model's description, its **Owner** and its **Contributors**,
+one name to a line, each where the model names any, the way to the [threat
 register](#the-threat-register) with how many threats the model holds and how
 many have each status, the threats on the whole model, and the assumptions that
 apply to it. Focus lands on the way to the register. Whether the panel is shown
@@ -1076,22 +1110,26 @@ on, says when it applies to the whole model, and reads "On no element" for one
 on neither. A change that leaves the threat on nothing removes it, and focus
 moves to the threat that takes its place, or to the word that adds one.
 
-The last row is the words **Threat** and **Assumption**. Threat finds a threat
-that does not yet apply to the whole model, or writes one that does and names no
-element. Assumption does the same for assumptions. A folded assumption names
-the threats it is also on by number. Unlink stops an assumption applying to the
-model, and removes it only where it links no threat and no element.
+The last row is the words **Threat** and **Assumption**, and **Owner** and
+**Contributors** while the model names none or the field they opened is still
+open. While the model names none, Escape puts such a field away with what is
+typed in it, and so does the word again with text the model refuses. Threat
+finds a threat that does not yet apply to the whole model, or writes one that
+does and names no element. Assumption does the same for assumptions. A folded
+assumption names the threats it is also on by number. Unlink stops an assumption
+applying to the model, and removes it only where it links no threat and no
+element.
 
 ### Details
 
 The **Details** tab holds the selected element's **Description**, and under it
-only what is recorded: its
-[assumptions](#assumptions-on-an-element), its [properties](#properties), its
-[links](#links) and its
-[tags](#tags), each group left off while it holds nothing. The last row is
-words that add what the element can take: **Property**, **Assumption**,
-**Link** and **Tag**. Each opens its one field where its group is, and pressing
-the word again, opening another, or Escape puts the field away.
+only what is recorded: its [assumptions](#assumptions-on-an-element), its
+[properties](#properties), its [links](#links) and its [tags](#tags), each group
+left off while it holds nothing. The last row is words that add what the element
+can take: **Property**, **Assumption**, **Link** and **Tag**. Each opens its one
+field where its group is, and pressing the word again, opening another, or
+Escape puts the field away. Text typed in it and not added is there again when
+you come back to the element.
 
 Each field commits when you leave it, as one undo step. Text the model cannot
 hold stays in the field with the refused character named, as in a threat's
@@ -1138,38 +1176,39 @@ not a colour, so they survive forced colours.
 
 A **Links** group sits on an element's Details tab and in an open threat, where
 there are links or one is being added, and in an opened mitigation or
-assumption. It
-lists the pages a record rests on outside the model, such as a source file, a
-ticket or a design page, each by its label with the host its address goes to
-beside it, so a label cannot hide where a link leads. A link opens in a new
-tab, and the studio never fetches one. **Link** in the last row, or **Add link**
-in a mitigation or an assumption, opens a Label field and a Web address field. **Save link**, or Enter in either field, adds the link as one
-undo step, and **Cancel** or Escape leaves the list as it was. **Edit** opens the
-link's fields in its place and **Remove** takes it off, each one undo step. A
-label is one line of text, at most 200 characters, and an address starts with
-`http://` or `https://`, holds no spaces, no user name and no password, and is
-at most 2,048 characters. The studio trims the spaces around both, and refuses
-any other with the reason under the fields, keeping what was typed. Taking
-every link off a record changes nothing else on it. A Threat Dragon save keeps
-no links and says so.
+assumption. It lists the pages a record rests on outside the model, such as a
+source file, a ticket or a design page, each by its label with the host its
+address goes to beside it, so a label cannot hide where a link leads. A link
+opens in a new tab, and the studio never fetches one. **Link** in the last row,
+or **Add link** in a mitigation or an assumption, opens a Label field and a Web
+address field. **Save link**, or Enter in either field, adds the link as one
+undo step, and **Cancel** or Escape leaves the list as it was. **Edit** opens
+the link's fields in its place and **Remove** takes it off, each one undo step.
+The fields stay with the link you are editing while links around it come and go,
+and close if that link goes. A label is one line of text, at most 200
+characters, and an address starts with `http://` or `https://`, holds no spaces,
+no user name and no password, and is at most 2,048 characters. The studio trims
+the spaces around both, and refuses any other with the reason under the fields,
+keeping what was typed. Taking every link off a record changes nothing else on
+it. A Threat Dragon save keeps no links and says so.
 
 ### Tags
 
 A **Tags** group sits under the Links, on an element's Details tab and in an
-open threat, where there are tags or one is being added. A tag marks a set the element or threat belongs to, such as
-a release, a team or a part of the system, and means nothing to the model: it
-changes no status, severity, flag or coverage, and the canvas draws nothing
-for it. Each tag shows with a Remove button beside it, named for the tag.
-**New tag**, which Tag in the last row opens, suggests the tags the
-model's elements and threats already carry that this one does not, and **Add
-tag**, or Enter in the field, adds what it holds as one undo step, its spaces
-trimmed. The field stays for the next tag until Escape. A tag is one line of at most 64
-characters, matched exactly, case included, so `v2` and `V2` are two tags. A
-tag the record carries already is not added twice, and one of spaces alone or
-past 64 characters is refused with the reason under the field. Remove takes
-a tag off as one undo step. The
-[threat register](#the-threat-register) filters by tag. A Threat Dragon save
-keeps no tags and says so.
+open threat, where there are tags or one is being added. A tag marks a set the
+element or threat belongs to, such as a release, a team or a part of the system,
+and means nothing to the model: it changes no status, severity, flag or
+coverage, and the canvas draws nothing for it. Each tag shows with a Remove
+button beside it, named for the tag. **New tag**, which Tag in the last row
+opens, suggests the tags the model's elements and threats already carry that
+this one does not, and **Add**, or Enter in the field, adds what it holds as one
+undo step, its spaces trimmed. The field stays for the next tag until Escape. A
+tag is one line of at most 64 characters, matched exactly, case included, so
+`v2` and `V2` are two tags. A tag the record carries already is not added twice,
+and one of spaces alone or past 64 characters is refused with the reason under
+the field. Remove takes a tag off as one undo step. The [threat
+register](#the-threat-register) filters by tag. A Threat Dragon save keeps no
+tags and says so.
 
 ### Assumptions on an element
 
@@ -1210,14 +1249,16 @@ The register's header narrows the rows, and a row shows when it matches every
 part that is set:
 
 - **Find** reads what a row shows: the threat's number, its title and its
-  elements. It matches words as [the filter of a list](#finding-an-item-in-a-list)
-  does, but keeps the rows in the register's order, so loose matches show only
-  where nothing closer does. The words a row does not show are looked for in
-  the threat's mitigations and assumptions, and one record has to hold them all:
-  in its title, or the first line of its text that is not blank where it has none, or in its kind
-  and status by the start of a word. The row then names that record in a line of
-  its own, with a count of any others that match, so `proposed` lists every
-  threat with a proposed mitigation, `unconfirmed` every threat resting on an
+  elements. It matches words as [the filter of a
+  list](#finding-an-item-in-a-list) does, but keeps the rows in the register's
+  order, so loose matches show only where nothing closer does. A typing slip is
+  forgiven in what a row shows, not in a mitigation or an assumption. The words
+  a row does not show are looked for in the threat's mitigations and
+  assumptions, and one record has to hold them all: in its title, or the first
+  line of its text that is not blank where it has none, or in its kind and
+  status by the start of a word. The row then names that record in a line of its
+  own, with a count of any others that match, so `proposed` lists every threat
+  with a proposed mitigation, `unconfirmed` every threat resting on an
   unconfirmed assumption, and `mitigations` every threat that has one. A number
   typed alone reads the rows only. In a Threat Dragon file a mitigation's status
   is the one its threat's status gives.
@@ -1254,9 +1295,9 @@ Escape, or Close threat register, closes it and leaves the model panel open.
 Focus moves to the threat open in the model panel, and where none is, or without
 the model panel, back to where it was before the register opened.
 
-The register covers the cards over a selection, such as Reconnect flow, which
-Tab skips while it is open. Position and size, Change flow source, Change flow
-target and Start a flow close the register as they open their card.
+The register covers the toolbars and cards over a selection, such as Flow route,
+which Tab skips while it is open. Position and size, Change flow source, Change
+flow target and Start a flow close the register as they open their card.
 
 ## Keyboard
 
@@ -1273,8 +1314,9 @@ reference while focus is inside.
 
 Every edit has a keyboard path. Below, Mod is Command on macOS and Control
 elsewhere. Whether a chord acts depends on where keyboard focus is: Save, Save
-as, Undo and Redo also work while focus is in a form field, the rest only
-outside one, and none works while focus is inside an open menu or list.
+as, Undo and Redo also work while focus is in a form field, Undo and Redo until
+you type in it, the rest only outside one, and none works while focus is inside
+an open menu or list.
 
 | Command                                | Keys                                         | Also on                          |
 | -------------------------------------- | -------------------------------------------- | -------------------------------- |
@@ -1282,17 +1324,18 @@ outside one, and none works while focus is inside an open menu or list.
 | New model                              | Mod+Shift+X                                  | Menu                             |
 | Undo                                   | Mod+Z                                        | Menu                             |
 | Redo                                   | Mod+Shift+Z, or Control+Y off macOS          | Menu                             |
-| Copy, Cut, Duplicate                   | Mod+C, Mod+X, Mod+D                          | Selection toolbar                |
-| Paste                                  | Mod+V                                        | Keyboard only                    |
+| Copy, Cut                              | Mod+C, Mod+X                                 | Selection toolbar                |
+| Duplicate                              | Mod+D                                        | Panel actions, selection toolbar |
+| Paste                                  | Mod+V                                        | Menu                             |
 | Select all                             | Mod+A                                        | Keyboard only                    |
 | Delete selection                       | Delete or Backspace                          | Trash control, selection toolbar |
 | Delete from model                      | Shift+Delete or Shift+Backspace              | Panel actions, selection toolbar |
 | Add existing element                   | E                                            | Diagram menu                     |
 | Rename                                 | F2, or Enter with one selected               | Panel actions                    |
 | Position and size                      | Shift+P                                      | Panel actions                    |
-| Change flow source, Change flow target | Shift+S, Shift+T                             | Reconnect flow card              |
-| Toggle bidirectional flow              | Shift+D                                      | Reconnect flow card              |
-| Reverse flow                           | Shift+R                                      | Reconnect flow card              |
+| Change flow source, Change flow target | Shift+S, Shift+T                             | Flow route toolbar               |
+| Toggle bidirectional flow              | Shift+D                                      | Flow route toolbar               |
+| Reverse flow                           | Shift+R                                      | Flow route toolbar               |
 | Switch boundary shape                  | Shift+B                                      | Trust boundary card              |
 | Align left, right, top, bottom         | Mod+Shift+Left, Right, Up, Down              | Selection toolbar                |
 | Align centres, Align middles           | Mod+Shift+H, Mod+Shift+V                     | Selection toolbar                |
@@ -1394,13 +1437,14 @@ No pointer action is followed.
 
 The Position and size and flow end editors return focus to the selected element
 when they close. Deleting the focused element from the canvas moves focus to the
-canvas. Escape clears the selection and leaves focus on the element or flow that
-had it. From a resize control, a bend or end handle, a point handle or the route
-toolbar, it moves focus to the selected element or flow, and so does the second
-Escape on an icon of the Reconnect flow or Trust boundary card, once the first
-has closed its tooltip. Straight after a box selection, Escape moves focus to
-the canvas, and so does the second Escape on an icon of the toolbar under
-several.
+canvas, and so does a delete, an undo or a redo that takes the panel with the
+control that had focus. Escape clears the selection and leaves focus on the
+element or flow that had it. From a resize control, a bend or end handle, a
+point handle or the route toolbar, it moves focus to the selected element or
+flow, and so does the second Escape on an icon of the Flow route toolbar or the
+Trust boundary card, once the first has closed its tooltip. Straight after a box
+selection, Escape moves focus to the canvas, and so does the second Escape on an
+icon of the toolbar under several.
 
 React Flow gives the canvas `role="application"`, which turns off a screen
 reader's browse mode there: Tab reaches every element, but the reader's own
@@ -1419,18 +1463,18 @@ navigation keys do not.
 - In Safari, record rows in view move when another tab adds a record above them.
 - The panel's threat list has no filter or search, and neither it nor the
   threat register has an order but the one above.
-- A flow is added to another diagram only along with an element at one of its
-  ends. One left off between two elements the diagram already draws is placed
-  by the MCP server's `place_element` ([shared
-  elements](mcp.md#shared-elements)).
+- A flow with a free end is not offered to another diagram. The MCP server's
+  `place_element` places one ([shared elements](mcp.md#shared-elements)).
 - A threat's id and number cannot be edited.
 - A custom methodology cannot be created in the studio. A threat that arrived
   with one shows it and can be moved to a listed category.
-- The model's owner and contributors are not edited in the studio.
 - Markdown in a description is edited as source, with no preview. A source
   a record rests on can be a [link](#links), which opens.
-- A refused link draft is kept while its fields are open, and goes when the
-  panel closes or another element is selected.
+- An edit to a link the record already has, and a new link on a mitigation or an
+  assumption, go when the panel closes or another element is selected before
+  Save link.
+- While the model has no file name, a new model made in another tab does not
+  clear text typed here and not added, and naming the file there does.
 - An element under the panel cannot be clicked. The keyboard still reaches it.
 - On a touch screen, a double tap on an element the panel opens over can land
   in the panel, since two taps rarely fall as close together as two clicks.

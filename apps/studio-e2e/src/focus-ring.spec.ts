@@ -20,7 +20,7 @@ const items = [
   ['an actor', /^Customer\sbrowser, actor/u, shownOnAnElement],
   ['a process', /^Order API, process/u, shownOnAnElement],
   ['a store', /^Order database, store/u, shownOnAnElement],
-  ['a note', /^Retention note, text/u, shownOnAnElement],
+  ['a note', /^Orders are kept for seven years\., note/u, shownOnAnElement],
   [
     'a trust boundary box',
     /^Service perimeter, trust boundary/u,

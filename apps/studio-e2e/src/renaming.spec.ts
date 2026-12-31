@@ -231,7 +231,7 @@ test('a flow left unlabelled draws no label, and the threat panel names it from 
   );
 });
 
-const retentionNote = /^Retention, text/u;
+const retentionNote = /^Orders are kept for seven years\., note/u;
 
 const fieldFirstLine = (field: Locator): Promise<Point> =>
   field.evaluate((element) => {
@@ -318,7 +318,9 @@ test('Enter reopens a selected Note for prose editing', async ({ page }) => {
   const editor = page.getByRole('textbox', { name: 'Note text' });
   await editor.fill('Review the trust boundary.');
   await editor.press(await commandChord(page, 'ControlOrMeta+Enter'));
-  await expect(nodeNamed(page, /^Note, text/u)).toBeFocused();
+  await expect(
+    nodeNamed(page, /^Review the trust boundary\., note/u),
+  ).toBeFocused();
 
   await page.keyboard.press('Enter');
 

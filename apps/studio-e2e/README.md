@@ -53,7 +53,8 @@ pnpm nx e2e @saerskriven/studio-e2e -- \
 ```
 
 `firefox` and `webkit` run what `chromium` runs, in the other two engines the
-studio supports. They exist only where `SAERSKRIVEN_E2E_OTHER_ENGINES` is `1`,
+studio supports, and `pages-firefox` and `pages-webkit` run what `pages` runs.
+They exist only where `SAERSKRIVEN_E2E_OTHER_ENGINES` is `1`,
 so a plain run and a pull request leave them out. Run them inside
 `nix develop .#nightly`, the shell that gives the flake's WebKit an EGL driver
 on a host that is not NixOS:
@@ -63,7 +64,7 @@ SAERSKRIVEN_E2E_OTHER_ENGINES=1 pnpm nx e2e @saerskriven/studio-e2e -- \
   --project=webkit --no-deps src/files.spec.ts
 ```
 
-CI runs both on `main` once a night, outside the gate, with two shards per
+CI runs all four on `main` once a night, outside the gate, with two shards per
 engine and one worker per runner. The shards use the same test selectors,
 deadlines and zero retries. Each test keeps its own concurrent pages
 ([Nightly browsers](../../.agents/orchestration.md#nightly-browsers)).

@@ -49,9 +49,15 @@ const complement = threatDragonReading(JSON.stringify(complementFixture));
 const minimal = threatDragonReading(JSON.stringify(minimalFixture));
 const unmodelled = threatDragonReading(JSON.stringify(unmodelledFixture));
 
-const namedById: ThreatDragonDocument = {
+const afterRelease262: ThreatDragonDocument = {
   ...featureComplete.source,
+  release_version: '1.4',
+  released_at: '2026-12-01',
   summary: { ...featureComplete.source.summary, id: 'clinic-booking' },
+  detail: {
+    ...featureComplete.source.detail,
+    configuration: { renderMarkdown: true },
+  },
 };
 
 const complementElements = drawnAt(complement.model);
@@ -79,13 +85,13 @@ describe('reading the feature-complete Threat Dragon file', () => {
     expect(
       unusedConstructs(threatDragonWireSchema, [
         featureComplete.source,
-        namedById,
+        afterRelease262,
       ]),
     ).toEqual([]);
   });
 
-  it('reads a summary id given as text as it reads one given as a number', () => {
-    expect(threatDragonReading(JSON.stringify(namedById)).model).toEqual(
+  it('reads the same model with a summary id given as text and the keys of a later release', () => {
+    expect(threatDragonReading(JSON.stringify(afterRelease262)).model).toEqual(
       featureComplete.model,
     );
   });

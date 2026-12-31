@@ -1,11 +1,7 @@
 import {
-  divergenceKinds,
   divergenceLines,
-  divergenceReportSchema,
   escapedForTerminal,
   formatNameSchema,
-  groupsAny,
-  hasDiverged,
   readLimits,
   retainedSource,
   saerskrivenYamlCodec,
@@ -15,7 +11,6 @@ import {
   writtenSaerskrivenYamlVersion,
   type DetectedRead,
   type Divergence,
-  type DivergenceReport,
   type FormatName,
   type ImportResult,
   type WriteResult,
@@ -29,7 +24,11 @@ import type { Model } from '@saerskriven/model';
 import { Result, pipe } from 'effect';
 import { z } from 'zod';
 import { danglingLink, resolved, sameFile } from './files.js';
-import { divergedWarning, readConvertible } from './input.js';
+import {
+  describeDivergences,
+  readConvertible,
+  reportOptionSchema,
+} from './input.js';
 import {
   delivered,
   invalidInput,
@@ -45,11 +44,7 @@ export const convertOptionsSchema = z.object({
   }),
   out: z.string({ error: 'must be a path, or - for standard output' }),
   dropUndeclared: z.boolean().optional(),
-  report: z
-    .enum(divergenceReportSchema.options, {
-      error: `must be ${divergenceReportSchema.options.join(' or ')}`,
-    })
-    .optional(),
+  report: reportOptionSchema.optional(),
 });
 
 /** The options a conversion was asked for. */
@@ -156,7 +151,7 @@ function converted(
     written.output,
     describeDropped(dropped) +
       describeVersion(read.model, options.to) +
-      describeLosses(
+      describeDivergences(
         [...kept, ...written.divergences],
         options.report ?? 'kinds',
       ),
@@ -179,22 +174,6 @@ function describeDropped(dropped: readonly Divergence[]): string {
         'warning: dropped what this version of saer cannot read, as --drop-undeclared asks:',
         ...divergenceLines(dropped),
       );
-}
-
-function describeLosses(
-  divergences: readonly Divergence[],
-  report: DivergenceReport,
-): string {
-  const kinds = divergenceKinds(divergences, report);
-  return hasDiverged(divergences)
-    ? lines(
-        divergedWarning,
-        ...kinds.map(({ text }) => text),
-        ...(groupsAny(kinds)
-          ? ['Pass --report full to list each one with the record it is about.']
-          : []),
-      )
-    : '';
 }
 
 function writtenAs(read: ConvertedRead, to: FormatName): WriteResult {

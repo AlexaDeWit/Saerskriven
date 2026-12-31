@@ -14,7 +14,7 @@ import {
   type Threat,
   type ThreatId,
 } from '@saerskriven/model';
-import { flowEndsText, kindLabel } from '../canvas/names.js';
+import { flowEndsText, kindLabel, ownName } from '../canvas/names.js';
 import type { StudioTranslator } from '../messages/catalogues.js';
 import { diagramTitle } from '../messages/diagram-title.js';
 import {
@@ -50,11 +50,6 @@ export function panelSubject(state: State): PanelSubject | undefined {
   const element =
     drawn === undefined ? undefined : elementById(state, drawn.id);
   return element === undefined ? undefined : { kind: 'element', element };
-}
-
-/** The name of the open file, which the panel's held drafts are kept against. */
-export function openFileName(state: State): string | undefined {
-  return state.file._tag === 'Opened' ? state.file.name : undefined;
 }
 
 /**
@@ -101,7 +96,8 @@ function unlabelledFlowEnds(
 }
 
 /**
- * What the panel calls an element: as {@link kindLabel} words it, and a flow
+ * What the panel calls an element: as {@link kindLabel} words its
+ * {@link ownName}, and a flow
  * left unlabelled by its ends, "Flow from A to B".
  */
 export function elementLabel(
@@ -111,7 +107,7 @@ export function elementLabel(
 ): string {
   const ends = unlabelledFlowEnds(element, elements, t);
   return ends === undefined
-    ? kindLabel(element.name, element.kind, t)
+    ? kindLabel(ownName(element), element.kind, t)
     : t('panel.unlabelled-flow', { ends });
 }
 
@@ -124,7 +120,7 @@ export function elementHeading(
   elements: ReadonlyMap<ElementId, Element>,
   t: StudioTranslator['t'],
 ): string {
-  return element.kind !== 'flow' && isEmptyName(element.name)
+  return element.kind !== 'flow' && isEmptyName(ownName(element))
     ? t(headingKindMessages[element.kind])
     : elementLabel(element, elements, t);
 }
@@ -132,7 +128,8 @@ export function elementHeading(
 /**
  * An element as a list of choices offers it, under {@link elementLabel}. Only
  * an element whose kind stands in for its missing name counts as unnamed, so
- * a flow left unlabelled carries no id unless its ends repeat another's.
+ * a flow left unlabelled carries no id unless its ends repeat another's. A
+ * note comes with its `whole` text, of which its label is the opening.
  */
 export function labelledElement(
   element: Element,
@@ -142,11 +139,16 @@ export function labelledElement(
   readonly id: ElementId;
   readonly label: string;
   readonly unnamed: boolean;
+  readonly whole?: string;
 } {
   return {
     id: element.id,
     label: elementLabel(element, elements, t),
-    unnamed: isEmptyName(element.name) && unlabelledFlow(element) === undefined,
+    ...(element.kind === 'text' && !isEmptyName(element.text)
+      ? { whole: element.text }
+      : {}),
+    unnamed:
+      isEmptyName(ownName(element)) && unlabelledFlow(element) === undefined,
   };
 }
 
@@ -372,7 +374,7 @@ function elementSaid(
   element: Element,
   elements: ReadonlyMap<ElementId, Element>,
 ): Said {
-  const { name } = element;
+  const name = ownName(element);
   if (!isEmptyName(name)) {
     return (speak) =>
       speak(`canvas.threat-${change}-${element.kind}-named`, { number, name });

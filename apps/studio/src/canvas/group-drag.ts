@@ -1,5 +1,5 @@
 import {
-  gridSpacing,
+  snapped,
   type CanvasFlowEdge,
   type CanvasLayout,
   type CanvasNode,
@@ -126,8 +126,8 @@ export function useGroupDrag(
     const reference = current.nodes[0];
     return currentSnap() && reference !== undefined
       ? {
-          x: onGrid(reference.position.x + offset.x) - reference.position.x,
-          y: onGrid(reference.position.y + offset.y) - reference.position.y,
+          x: snapped(reference.position.x + offset.x) - reference.position.x,
+          y: snapped(reference.position.y + offset.y) - reference.position.y,
         }
       : offset;
   };
@@ -244,8 +244,4 @@ export function useGroupDrag(
       }
     },
   };
-}
-
-function onGrid(value: number): number {
-  return Math.round(value / gridSpacing) * gridSpacing;
 }

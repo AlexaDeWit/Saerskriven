@@ -144,7 +144,7 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
   'key-when-inside-add-existing': 'Focus is inside the element picker',
   'key-when-inside-reference': 'Focus is inside the shortcut reference',
   'key-when-inside-list':
-    'Focus is in the list of Add existing element or of an Existing field',
+    'Focus is in a list with a filter, such as that of Add existing element',
   'key-when-inside-toolbar':
     'Focus is inside the tools row, the accent bar or the toolbar of a selection',
   'situation-element': 'An element selected',

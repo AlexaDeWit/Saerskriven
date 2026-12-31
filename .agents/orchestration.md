@@ -40,8 +40,8 @@ Edit here when the process changes, in the same PR as the change.
 ## Nightly browsers
 
 - [`nightly-browsers.yml`](../.github/workflows/nightly-browsers.yml) runs
-  the `chromium` project's specs in Firefox and in WebKit on `main` once a
-  night.
+  the specs of the `chromium` and `pages` projects in Firefox and in WebKit on
+  `main` once a night.
 - It is outside the gate: no pull request or push starts it.
 - Its legs run in `nix develop .#nightly`: the CI shell plus Mesa, the EGL
   driver WebKit needs off NixOS.
@@ -120,6 +120,11 @@ When the loop runs through OpenCode Go, every role draws on one shared pool.
   root, and `git worktree remove .agents/worktrees/<branch>` after merge.
 - `node_modules` is per-worktree, so run `pnpm install` inside the flake in
   each new worktree. The flake and direnv resolve per-worktree.
+- [`branch-cleanup.yml`](../.github/workflows/branch-cleanup.yml) prunes
+  finished remote branches weekly, once the variable it names is set.
+  [`prune-branches.sh`](../scripts/branches/prune-branches.sh) holds the rules.
+  Name a throwaway branch `experiment/`, `probe/` or `check/`, and one to spare
+  `keep/`.
 
 ## Compaction
 

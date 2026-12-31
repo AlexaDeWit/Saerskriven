@@ -14,6 +14,14 @@ export const handleSides: readonly Side[] = sides;
 /** One side of a node, where a flow endpoint attaches. */
 export type HandleSide = Side;
 
+/** The side across a node from each, which a side of another node faces. */
+export const oppositeSide: Readonly<Record<HandleSide, HandleSide>> = {
+  top: 'bottom',
+  right: 'left',
+  bottom: 'top',
+  left: 'right',
+};
+
 /** Where a node sits and how large it is, the pair every handle comes from. */
 export type NodeBox = {
   readonly position: Point;
