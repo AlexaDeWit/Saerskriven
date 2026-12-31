@@ -684,10 +684,10 @@ readers announce placement instructions.
   or that quarter, is too short to keep sixteen units between the ends and from
   its corners, they all meet at its middle. Where the two ends of a flow with no
   bends are pinned to sides that face each other, and are less than ten units
-  out of line, one moves along its side so that the flow runs straight. The
-  places are drawn and never saved: a pin holds a side, not a place on it. The
-  SVG, PNG and PDF exports place the ends the same way, and the Mermaid export
-  leaves them to Mermaid.
+  out of line, one moves along its side, where there is room, so that the flow
+  runs straight. The places are drawn and never saved: a pin holds a side, not a
+  place on it. The SVG, PNG and PDF exports place the ends the same way, and the
+  Mermaid export leaves them to Mermaid.
 - A free end has a handle too. Drag it, or focus it and press an arrow key to
   move it five units or twenty with Shift, and drop it on an actor, process or
   store to attach it there. Delete or Backspace on it leaves the end where it

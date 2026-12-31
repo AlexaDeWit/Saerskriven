@@ -86,8 +86,9 @@ const largestRound = 16;
  * along its side, level with the other. The end that moves is the one on the
  * element whose id sorts last, so that a flow and its reply move alike, or the
  * other where that one has no room: it stays {@link flowEndSpacing} from the
- * corners of its side and the other ends there. Boxes the flow may then run
- * through are not looked at, which {@link routeFlows} does for its routes.
+ * corners of its side and the other ends there. A flow without the room is
+ * tried again once another has moved. Boxes the flow may then run through are
+ * not looked at, which {@link routeFlows} does for its routes.
  */
 function linedUp(
   edges: readonly CanvasEdgeGeometry[],
@@ -113,26 +114,33 @@ function linedUp(
       ? undefined
       : pointOnSide(box, side, moved[place])[alongSide(side)];
   };
-  for (const pair of pairs) {
-    for (const [place, other] of [pair, [pair[1], pair[0]]]) {
-      const { element, side } = ends[place];
-      const box = boxes.get(element);
-      const level = alongOf(other);
-      if (box === undefined || level === undefined) {
-        continue;
-      }
-      const spread = spreadAt(box, side, level, ellipses.has(element));
-      const crowded = (onSide.get(`${side} ${element}`) ?? []).some(
-        (beside) =>
-          beside !== place &&
-          Math.abs((alongOf(beside) ?? level) - level) < flowEndSpacing,
-      );
-      if (spread !== undefined && !crowded) {
-        moved[place] = spread;
-        break;
-      }
+  const lined = ([place, other]: readonly [number, number]): boolean => {
+    const { element, side } = ends[place];
+    const box = boxes.get(element);
+    const level = alongOf(other);
+    if (box === undefined || level === undefined) {
+      return false;
     }
-  }
+    const spread = spreadAt(box, side, level, ellipses.has(element));
+    const crowded = (onSide.get(`${side} ${element}`) ?? []).some(
+      (beside) =>
+        beside !== place &&
+        Math.abs((alongOf(beside) ?? level) - level) < flowEndSpacing,
+    );
+    if (spread === undefined || crowded) {
+      return false;
+    }
+    moved[place] = spread;
+    return true;
+  };
+  let left = pairs;
+  let before: number;
+  do {
+    before = left.length;
+    left = left.filter(
+      ([place, other]) => !lined([place, other]) && !lined([other, place]),
+    );
+  } while (left.length < before);
   return moved;
 }
 

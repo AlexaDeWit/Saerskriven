@@ -265,6 +265,20 @@ describe('a route between two elements', () => {
     ]);
   });
 
+  it('lines up a reply first where that makes the room for the flow', () => {
+    const model = modelWith({
+      elements: [
+        boxAt('el-process', 39, 188, 'process', { width: 148, height: 76 }),
+        boxAt('el-store', 256, 191, 'store', { width: 151, height: 61 }),
+        flowFrom('el-one', 'el-process', 'el-store'),
+        flowFrom('el-two', 'el-store', 'el-process'),
+      ],
+    });
+    expect(laid(routed(model)).edges.map(({ waypoints }) => waypoints)).toEqual(
+      [[], []],
+    );
+  });
+
   it('gives one flow the same route on every run beside a straight one it leaves alone', () => {
     const model = modelWith({
       elements: [
@@ -285,14 +299,15 @@ describe('a route between two elements', () => {
     const model = modelWith({
       elements: [
         boxAt('el-from', 0, 0),
-        boxAt('el-to', 400, 8),
-        boxAt('el-above', 160, -52, 'store', { width: 100, height: 90 }),
-        boxAt('el-below', 270, 50, 'store', { width: 100, height: 90 }),
+        boxAt('el-to', 400, 4),
+        boxAt('el-above', 160, -56, 'store', { width: 100, height: 90 }),
+        boxAt('el-below', 270, 54, 'store', { width: 100, height: 90 }),
         flowFrom('el-between', 'el-from', 'el-to'),
       ],
     });
     const { nodes, edges } = laid(routed(model));
-    expect(edges[0].waypoints.length).toBeGreaterThan(0);
+    expect(edges[0].waypoints).toHaveLength(2);
+    expect(edges[0].target.y - edges[0].source.y).toBe(4);
     expect(boxesInTheWay(edges[0], nodes)).toEqual([]);
     expect(segmentsOf(edges[0]).every(axisAligned)).toBe(true);
   });
