@@ -1146,9 +1146,9 @@ drawing problems, as the `drawing` section of the `coverage` report counts them.
 Of two with as many, one that leaves the drawing as it is wins, then `right`. A
 flow that crossed a curve boundary before still crosses it: a layout in which
 one no longer does loses to any that keeps them all. A diagram of more than 150
-elements gets one layout, to the right unless `direction` says otherwise. The
-same drawing always gives the same layout and routes, and laying it out again
-changes nothing.
+elements, flows included, gets one layout, to the right unless `direction` says
+otherwise. The same drawing always gives the same layout and routes, and laying
+it out again changes nothing.
 
 Left without `elements`, it routes every flow afterwards, which replaces bends
 the moves left pointing at old places. With `elements`, it routes only the flows
