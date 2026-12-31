@@ -50,6 +50,7 @@ import {
 } from './threat-rows.js';
 import {
   movedToVersion3Lines,
+  movedToVersion3Schema,
   namedFile,
   renderWriteFailure,
   renderWriteReport,
@@ -72,27 +73,31 @@ export const editResultSchema = writeReportSchema.extend({
   applied: z.int().positive(),
   culled: z
     .array(recordReferenceSchema)
+    .optional()
     .describe(
-      'The mitigations and assumptions the file held before the batch that the batch culled by taking away their last reference: a threat link, or for an assumption its model link.',
+      'The mitigations and assumptions the file held before the batch that the batch culled by taking away their last reference: a threat link, or for an assumption its model link. Absent, as each list here is, where there is nothing to list.',
     ),
   newThreats: z
     .array(threatSchema.pick({ id: true, number: true }))
     .optional()
     .describe(
-      'The threats the batch created, each with the number the model gave it, in register order. Absent where it created none.',
+      'The threats the batch created, each with the number the model gave it, in register order.',
     ),
   culledThreats: z
     .array(threatRecordSchema)
+    .optional()
     .describe(
       'The threats the file held before the batch that the batch culled by taking away their last reference, an element attachment or the model link, each as it stood before it went.',
     ),
   dropped: z
     .array(divergenceSchema)
+    .optional()
     .describe(
       'What the file held that this version of saer cannot read and the write dropped, as `dropUndeclared` allowed: each key the wire schema does not declare, by its path, and each accent value the model has no key for, by its element.',
     ),
   merged: z
     .array(mergeReportSchema)
+    .optional()
     .describe(
       'Each `merge_elements` edit of the batch, in order: the element merged, the element kept, the diagrams whose drawing of the merged element moved onto the kept one or was dropped where the kept one was already drawn, and the threats, assumptions and flows that moved with it.',
     ),
@@ -100,19 +105,18 @@ export const editResultSchema = writeReportSchema.extend({
     .array(changedDrawingSchema)
     .optional()
     .describe(
-      'The diagrams the batch redrew, each with the drawing problems it has now; saer_report `coverage` with section `drawing` lists them all. Absent where it redrew none.',
+      'The diagrams the batch redrew, each with the drawing problems it has now; saer_report `coverage` with section `drawing` lists them all.',
     ),
-  movedToVersion3: z
-    .boolean()
-    .describe(
-      'Whether the batch moved a Saerskriven YAML file read as version 1 or 2 to version 3, by making the model hold what version 2 cannot. A release that reads only versions 1 and 2 refuses the file whole from then on. Always false for a file read as version 3, and for a Threat Dragon file.',
-    ),
+  movedToVersion3: movedToVersion3Schema.describe(
+    'Given where the batch moved a Saerskriven YAML file read as version 1 or 2 to version 3, by making the model hold what version 2 cannot. A release that reads only versions 1 and 2 refuses the file whole from then on.',
+  ),
 });
 
 /** {@link editResultSchema} as the tool advertises it. */
 export const editOutputSchema = editResultSchema.extend({
   dropped: z
     .array(divergenceOutputSchema)
+    .optional()
     .describe(editResultSchema.shape.dropped.description ?? ''),
 });
 
@@ -204,20 +208,15 @@ export function writtenBatch(
     Result.flatMap(({ read, batch, dropped }) =>
       saved(workspace, read, batch.model, args.report, {
         applied: steps.length,
-        culled: [...batch.culled],
-        culledThreats: batch.culledThreats.map(threatRecord),
-        ...(batch.newThreats.length === 0
-          ? {}
-          : {
-              newThreats: batch.newThreats.map(({ id, number }) => ({
-                id,
-                number,
-              })),
-            }),
-        merged: [...batch.merged],
-        dropped: [...dropped],
-        ...redrawn(read.read.model, batch.model),
-        movedToVersion3: movedToVersion3(read.read, batch.model),
+        culled: unlessEmpty(batch.culled),
+        culledThreats: unlessEmpty(batch.culledThreats.map(threatRecord)),
+        newThreats: unlessEmpty(
+          batch.newThreats.map(({ id, number }) => ({ id, number })),
+        ),
+        merged: unlessEmpty(batch.merged),
+        dropped: unlessEmpty(dropped),
+        drawings: unlessEmpty(changedDrawings(read.read.model, batch.model)),
+        movedToVersion3: movedToVersion3(read.read, batch.model) || undefined,
       }),
     ),
   );
@@ -232,21 +231,13 @@ export function renderEdit(result: EditResult): readonly string[] {
         `threat ${quotedForTerminal(id)} is number ${String(number)}`,
     ),
     ...movedToVersion3Lines(result.movedToVersion3),
-    ...(result.merged.length === 0
-      ? []
-      : ['merged:', ...result.merged.map(mergedLine)]),
-    'culled:',
-    ...(result.culled.length === 0
-      ? ['No record culled.']
-      : result.culled.map(culledLine)),
-    'threats culled:',
-    ...(result.culledThreats.length === 0
-      ? ['No threat culled.']
-      : result.culledThreats.map(culledThreatLine)),
-    'dropped:',
-    ...(result.dropped.length === 0
-      ? ['Nothing dropped.']
-      : divergenceLines(result.dropped)),
+    ...headed('merged:', (result.merged ?? []).map(mergedLine)),
+    ...headed('culled:', (result.culled ?? []).map(culledLine)),
+    ...headed(
+      'threats culled:',
+      (result.culledThreats ?? []).map(culledThreatLine),
+    ),
+    ...headed('dropped:', divergenceLines(result.dropped ?? [])),
     ...(result.drawings ?? []).flatMap(drawingLines),
     ...renderWriteReport(result),
     ...(groupsAny(result.divergences)
@@ -255,9 +246,12 @@ export function renderEdit(result: EditResult): readonly string[] {
   ];
 }
 
-function redrawn(before: Model, after: Model): Pick<EditResult, 'drawings'> {
-  const drawings = changedDrawings(before, after);
-  return drawings.length === 0 ? {} : { drawings: [...drawings] };
+function unlessEmpty<Item>(items: readonly Item[]): Item[] | undefined {
+  return items.length === 0 ? undefined : [...items];
+}
+
+function headed(heading: string, items: readonly string[]): readonly string[] {
+  return items.length === 0 ? [] : [heading, ...items];
 }
 
 function drawingLines({
@@ -272,10 +266,10 @@ function drawingLines({
 }
 
 function mergedLine(merge: MergeReport): string {
-  return `element ${quotedForTerminal(merge.element)} into ${quotedForTerminal(merge.into)}: placement moved on ${listed(merge.movedOn)}, placement dropped on ${listed(merge.droppedOn)}, threats moved ${listed(merge.threats)}, assumptions moved ${listed(merge.assumptions)}, flows moved ${listed(merge.flows)}`;
+  return `element ${quotedForTerminal(merge.element)} into ${quotedForTerminal(merge.into)}: placement moved on ${idList(merge.movedOn)}, placement dropped on ${idList(merge.droppedOn)}, threats moved ${idList(merge.threats)}, assumptions moved ${idList(merge.assumptions)}, flows moved ${idList(merge.flows)}`;
 }
 
-function listed(ids: readonly string[]): string {
+function idList(ids: readonly string[]): string {
   return ids.length === 0
     ? 'none'
     : ids.map((id) => quotedForTerminal(id)).join(', ');
@@ -285,7 +279,7 @@ function culledLine(record: RecordReference): string {
   return `${record.kind} ${quotedForTerminal(record.id)}`;
 }
 
-function culledThreatLine(threat: EditResult['culledThreats'][number]): string {
+function culledThreatLine(threat: z.infer<typeof threatRecordSchema>): string {
   return `threat ${threatHeadingLine(threat)}`;
 }
 

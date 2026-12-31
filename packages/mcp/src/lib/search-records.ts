@@ -2,6 +2,7 @@ import {
   assumptionStatusSchema,
   mitigationStatusSchema,
   recordsLinkedTo,
+  threatsOnDiagrams,
   type Model,
   type RecordReference,
   type ThreatId,
@@ -24,6 +25,7 @@ import {
 } from './record-rows.js';
 import {
   budgetedPage,
+  diagramsOf,
   matchesQuery,
   renderCounts,
   responseFormatSchema,
@@ -73,6 +75,12 @@ export const searchRecordsArgumentsSchema = searchArgumentsSchema.extend({
     .describe(
       'Keep only the assumptions linking this element id. A mitigation links no element, so it matches nothing. An id no element carries matches nothing rather than being refused.',
     ),
+  diagram: z
+    .string()
+    .optional()
+    .describe(
+      'Keep only the records behind this diagram, named by its id or its exact title: those linked to a threat on an element it draws, and the assumptions linking such an element. A name no diagram carries is refused.',
+    ),
   unlinked: z
     .boolean()
     .optional()
@@ -99,8 +107,16 @@ export function searchRecords(
   args: SearchRecordsArguments,
 ): Result.Result<SearchRecordsResult, readonly string[]> {
   return Result.flatMap(readNamed(workspace, args.file), (reading) =>
-    Result.map(candidatesFor(reading.model, args.threat), (candidates) =>
-      found(reading, candidates, args),
+    Result.flatMap(diagramsOf(reading.model, args.diagram), (diagrams) =>
+      Result.map(candidatesFor(reading.model, args.threat), (candidates) =>
+        found(
+          reading,
+          args.diagram === undefined
+            ? candidates
+            : candidates.filter(behind(reading.model, diagrams)),
+          args,
+        ),
+      ),
     ),
   );
 }
@@ -123,9 +139,28 @@ const narrowing = [
   '`status`',
   '`threat`',
   '`element`',
+  '`diagram`',
   '`unlinked`',
   '`query`',
 ];
+
+function behind(
+  model: Model,
+  diagrams: Model['diagrams'],
+): (record: KindedRecord) => boolean {
+  const drawn = new Set<string>(
+    diagrams.flatMap(({ placements }) =>
+      placements.map(({ element }) => element),
+    ),
+  );
+  const threats = new Set<string>(
+    threatsOnDiagrams(model, diagrams).map(({ id }) => id),
+  );
+  return (record) =>
+    record.threats.some((threat) => threats.has(threat)) ||
+    (record.kind === 'assumption' &&
+      record.elements.some((element) => drawn.has(element)));
+}
 
 function candidatesFor(
   model: Model,

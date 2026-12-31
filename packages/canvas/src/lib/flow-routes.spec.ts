@@ -29,6 +29,7 @@ import {
 } from './flow-routes.js';
 import type { NodeBox } from './handles.js';
 import { layoutDiagram, type CanvasEdge, type CanvasLayout } from './layout.js';
+import { nodeTextPlacement, textPlacementCorners } from './text-placement.js';
 
 const flowsOf = (model: Model, diagram = 0): Set<ElementId> =>
   new Set(
@@ -329,6 +330,53 @@ describe('a route between two elements', () => {
       wall !== undefined &&
         segmentsOf(edge).some((segment) => throughBox(segment, wall)),
     ).toBe(false);
+  });
+
+  it('goes around the name at the top of a boundary it crosses', () => {
+    const model = routed(
+      modelWith({
+        elements: [
+          {
+            kind: 'trust-boundary',
+            id: 'tb-zone',
+            name: 'Payment zone',
+            description: '',
+            outOfScope: false,
+            reasonOutOfScope: '',
+            shape: {
+              kind: 'box',
+              position: { x: 300, y: 0 },
+              size: { width: 300, height: 400 },
+            },
+          },
+          boxAt('el-a', 0, 0, 'process', { width: 120, height: 40 }),
+          boxAt('el-b', 800, 0, 'process', { width: 120, height: 40 }),
+          flowBetween(attached('el-a'), attached('el-b'), []),
+        ],
+      }),
+    );
+    const { nodes, edges } = laid(model);
+    const names = nodes
+      .filter(({ kind }) => kind === 'boundary-box')
+      .map((node) => {
+        const corners = textPlacementCorners(nodeTextPlacement(node));
+        const xs = corners.map(({ x }) => node.position.x + x);
+        const ys = corners.map(({ y }) => node.position.y + y);
+        return {
+          position: { x: Math.min(...xs), y: Math.min(...ys) },
+          size: {
+            width: Math.max(...xs) - Math.min(...xs),
+            height: Math.max(...ys) - Math.min(...ys),
+          },
+        };
+      });
+    expect(names).toHaveLength(1);
+    expect(edges[0].waypoints).not.toEqual([]);
+    expect(
+      segmentsOf(edges[0]).filter((segment) =>
+        names.some((name) => throughBox(segment, name)),
+      ),
+    ).toEqual([]);
   });
 
   it('moves apart two routes that share a narrow corridor', () => {

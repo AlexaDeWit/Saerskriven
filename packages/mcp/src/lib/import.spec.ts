@@ -68,6 +68,19 @@ describe('converting a foreign model', () => {
     ).toEqual(`converted: ${otmFile} (otm)`);
   });
 
+  it('counts what the model it wrote holds, as an overview of that file does', () => {
+    const tree = editableTree();
+    const answer = converted(tree.root, otmFile, 'converted.yaml');
+    const written = Result.getOrThrow(
+      readAnyFormat(readFileSync(join(tree.root, 'converted.yaml'), 'utf8')),
+    );
+    expect(Result.getOrUndefined(answer)?.totals).toMatchObject({
+      diagrams: written.model.diagrams.length,
+      elements: written.model.elements.length,
+      threats: written.model.threats.length,
+    });
+  });
+
   it('counts what it could not take over by kind, and names the report listing each one, which then does', () => {
     const tree = editableTree();
     const workspace = Result.getOrThrow(openWorkspace({ root: tree.root }));
@@ -110,7 +123,7 @@ describe('converting a foreign model', () => {
       movedToVersion3: true,
       savesAsVersion: 3,
     });
-    expect(linesOf(answer)[1]).toMatch(
+    expect(linesOf(answer)[2]).toMatch(
       /^format version: moved to Saerskriven YAML version 3/u,
     );
   });
@@ -118,10 +131,8 @@ describe('converting a foreign model', () => {
   it('says nothing of version 3 where version 2 holds the model', () => {
     const tree = editableTree();
     const answer = converted(tree.root, otmFile, 'converted.yaml');
-    expect(Result.getOrUndefined(answer)).toMatchObject({
-      movedToVersion3: false,
-      savesAsVersion: 2,
-    });
+    expect(Result.getOrUndefined(answer)?.savesAsVersion).toBe(2);
+    expect(Result.getOrUndefined(answer)?.movedToVersion3).toBeUndefined();
     expect(
       linesOf(answer).some((line) => line.startsWith('format version:')),
     ).toBe(false);

@@ -125,12 +125,17 @@ export function renderWriteReport(report: WriteReport): readonly string[] {
   ];
 }
 
+/** Given as `true` where a write took a file to Saerskriven YAML version 3, and left out where it did not. */
+export const movedToVersion3Schema = z.literal(true).optional();
+
 /**
  * The line a write tool's text result carries where the write took a file to
  * Saerskriven YAML version 3, and none where it did not.
  */
-export function movedToVersion3Lines(moved: boolean): readonly string[] {
-  return moved
+export function movedToVersion3Lines(
+  moved: z.infer<typeof movedToVersion3Schema>,
+): readonly string[] {
+  return moved === true
     ? [
         'format version: moved to Saerskriven YAML version 3, which a release reading only versions 1 and 2 refuses.',
       ]

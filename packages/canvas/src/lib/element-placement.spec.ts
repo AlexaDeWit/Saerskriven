@@ -108,6 +108,18 @@ const placed = (model: Model, options: PlacementOptions = {}): Model =>
     ),
   );
 
+const drawing = (
+  elements: readonly unknown[],
+): [Model['diagrams'][number], Model] => {
+  const model = modelWith({ elements });
+  return [model.diagrams[0], model];
+};
+
+const height = (
+  boxes: ReadonlyMap<ElementId, ElementBox>,
+  id: string,
+): number => centreOf(boxes.get(elementId(id)))?.y ?? Number.NaN;
+
 const placedWith = (
   model: Model,
   boxes: ReadonlyMap<ElementId, ElementBox>,
@@ -543,6 +555,83 @@ describe('placeElements', () => {
         id.startsWith('el-left') ? 'left' : 'right',
       ]),
     );
+  });
+
+  it('fits an element taken into a boundary beside those a curve keeps to one side', () => {
+    const [diagram, model] = drawing([
+      boxBoundary('tb-zone', 0, 0, 400, 500),
+      curveBoundary('tb-curve', [
+        { x: 240, y: -50 },
+        { x: 240, y: 550 },
+      ]),
+      boxAt('el-0', 50, 60),
+      boxAt('el-1', 50, 185),
+      boxAt('el-2', 50, 310),
+      boxAt('el-new', 600, 60),
+    ]);
+    const boxes = placeElements(diagram, model, {
+      contain: new Map([
+        [elementId('tb-zone'), new Set([elementId('el-new')])],
+      ]),
+    });
+    const [zone, taken] = ['tb-zone', 'el-new'].map((id) =>
+      boxes.get(elementId(id)),
+    );
+    expect(
+      zone !== undefined && taken !== undefined && within(zone, taken),
+    ).toBe(true);
+  });
+
+  it('draws the two sides of a curve level where a flow joins them', () => {
+    const boxes = placeElements(
+      ...drawing([
+        curveBoundary('tb-curve', [
+          { x: 500, y: 0 },
+          { x: 500, y: 900 },
+        ]),
+        boxAt('el-left', 100, 100),
+        boxAt('el-right', 700, 600),
+        flowFrom('el-f', 'el-left', 'el-right'),
+      ]),
+    );
+    expect(centreOf(boxes.get(elementId('el-right')))?.y).toBe(
+      centreOf(boxes.get(elementId('el-left')))?.y,
+    );
+  });
+
+  it('lays out both sides of a curve through a boundary a flow enters from outside', () => {
+    const [diagram, model] = drawing([
+      boxBoundary('tb-zone', 0, 0, 900, 500),
+      curveBoundary('tb-curve', [
+        { x: 450, y: -50 },
+        { x: 450, y: 550 },
+      ]),
+      boxAt('el-a', 100, 100),
+      boxAt('el-b', 650, 100),
+      boxAt('el-out', 1200, 100),
+      flowFrom('el-f', 'el-out', 'el-a'),
+    ]);
+    const after = placeElements(diagram, model);
+    expect(placeElements(diagram, model, { after }).size).toBe(after.size);
+  });
+
+  it('orders what a boundary holds by what its flows lead to, once told where that is', () => {
+    const [diagram, model] = drawing([
+      boxBoundary('tb-zone', 0, 0, 300, 400),
+      boxAt('el-in-1', 50, 60),
+      boxAt('el-in-2', 50, 260),
+      boxAt('el-out-1', 600, 0),
+      boxAt('el-out-2', 600, 300),
+      flowFrom('el-f1', 'el-in-1', 'el-out-2'),
+      flowFrom('el-f2', 'el-in-2', 'el-out-1'),
+    ]);
+    const options = {
+      pinned: new Set(['el-out-1', 'el-out-2'].map(elementId)),
+    };
+    const first = placeElements(diagram, model, options);
+    const told = placeElements(diagram, model, { ...options, after: first });
+    expect(height(first, 'el-in-1')).toBeLessThan(height(first, 'el-in-2'));
+    expect(height(told, 'el-in-2')).toBeLessThan(height(told, 'el-in-1'));
   });
 
   it('keeps a boundary near a slanted curve, and what it holds, on its side, and moves nothing when run again', () => {

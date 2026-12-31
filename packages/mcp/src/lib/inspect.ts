@@ -123,7 +123,8 @@ const boundarySummarySchema = z.object({
     .describe('How many flows cross it, where `crosses` lists fewer.'),
 });
 
-const totalsSchema = z.object({
+/** How many of each record a model holds. */
+export const totalsSchema = z.object({
   diagrams: z.int().nonnegative(),
   elements: z.int().nonnegative(),
   sharedElements: z
@@ -397,9 +398,10 @@ function summaryOf(
   };
 }
 
-function totalsOf(
+/** The {@link totalsSchema} counts of `model`. */
+export function totalsOf(
   model: Model,
-  drawnOn: ReadonlyMap<ElementId, number>,
+  drawnOn: ReadonlyMap<ElementId, number> = diagramCountByElement(model),
 ): z.infer<typeof totalsSchema> {
   return {
     diagrams: model.diagrams.length,
@@ -516,7 +518,8 @@ function renderCandidates(
   ];
 }
 
-function countList(totals: z.infer<typeof totalsSchema>): string {
+/** {@link totalsSchema} counts in one line. */
+export function countList(totals: z.infer<typeof totalsSchema>): string {
   const shared =
     totals.sharedElements === 0
       ? ''

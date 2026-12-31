@@ -10,7 +10,7 @@ import {
   type CanvasLayout,
   type CanvasNode,
 } from '@saerskriven/canvas';
-import { quotedForTerminal } from '@saerskriven/formats';
+import { escapedForTerminal, quotedForTerminal } from '@saerskriven/formats';
 import type { Diagram, ElementId, Model } from '@saerskriven/model';
 import { z } from 'zod';
 import { routesCross } from './canvas-geometry.js';
@@ -128,19 +128,21 @@ export type DrawingProblem<Kind extends ProblemKind = ProblemKind> = {
   [Listed in Kind]: { readonly kind: Listed; readonly entry: Entries[Listed] };
 }[Kind];
 
+type Naming = (id: string) => string;
+
 const wordings: {
-  readonly [Kind in ProblemKind]: (entry: Entries[Kind]) => string;
+  readonly [Kind in ProblemKind]: (entry: Entries[Kind], as: Naming) => string;
 } = {
-  overlapping: ({ first, second }) =>
-    `the boxes of ${quotedForTerminal(first)} and ${quotedForTerminal(second)} overlap`,
-  crossed: ({ flow, element }) =>
-    `flow ${quotedForTerminal(flow)} runs through ${quotedForTerminal(element)}`,
-  outside: ({ boundary, element }) =>
-    `boundary ${quotedForTerminal(boundary)} contains ${quotedForTerminal(element)}, drawn not wholly inside its box`,
-  flowCrossings: ({ first, second }) =>
-    `flows ${quotedForTerminal(first)} and ${quotedForTerminal(second)} cross`,
-  labelOverlaps: ({ flow, over, other }) =>
-    `the label of flow ${quotedForTerminal(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${quotedForTerminal(other)}`,
+  overlapping: ({ first, second }, as) =>
+    `the boxes of ${as(first)} and ${as(second)} overlap`,
+  crossed: ({ flow, element }, as) =>
+    `flow ${as(flow)} runs through ${as(element)}`,
+  outside: ({ boundary, element }, as) =>
+    `boundary ${as(boundary)} contains ${as(element)}, drawn not wholly inside its box`,
+  flowCrossings: ({ first, second }, as) =>
+    `flows ${as(first)} and ${as(second)} cross`,
+  labelOverlaps: ({ flow, over, other }, as) =>
+    `the label of flow ${as(flow)} lies over ${over === 'label' ? 'the label of flow' : 'the box of'} ${as(other)}`,
 };
 
 /** Every problem of `checks`, in the order the schema lists their kinds. */
@@ -178,12 +180,20 @@ export function checksOf(problems: readonly DrawingProblem[]): DrawingChecks {
   };
 }
 
-/** What a problem is between, in words. The diagram it is on is not among them. */
-export function problemText<Kind extends ProblemKind>({
-  kind,
-  entry,
-}: DrawingProblem<Kind>): string {
-  return wordings[kind](entry);
+/**
+ * What a problem is between, in words, each element by its id and by what
+ * `named` adds to it. The diagram it is on is not among them.
+ */
+export function problemText<Kind extends ProblemKind>(
+  { kind, entry }: DrawingProblem<Kind>,
+  named: (id: string) => string | undefined = () => undefined,
+): string {
+  return wordings[kind](entry, (id) => {
+    const name = named(id);
+    return name === undefined
+      ? quotedForTerminal(id)
+      : `${quotedForTerminal(id)} (${escapedForTerminal(name)})`;
+  });
 }
 
 function boxedNodes(layout: CanvasLayout): readonly CanvasNode[] {

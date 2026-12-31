@@ -6,7 +6,6 @@ import {
   elementKindSchema,
   elementsById,
   placementOn,
-  threatCountByElement,
   type DrawnElement,
   type Element,
   type ElementId,
@@ -21,6 +20,7 @@ import {
   elementsOnDiagrams,
   renderElement,
   type ElementOnDiagram,
+  threatCountsOf,
 } from './element-rows.js';
 import {
   endElement,
@@ -289,7 +289,7 @@ function neighbourhood(
     page: { readonly rows: readonly Link[]; readonly counts: SearchCounts },
   ): GetElementResult => ({
     ...reportedReading(reading),
-    element: elementDetail(chosen, threatCountByElement(model)),
+    element: elementDetail(chosen, threatCountsOf(model)),
     boundaries,
     links: [...page.rows],
     counts: page.counts,

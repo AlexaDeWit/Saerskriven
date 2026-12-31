@@ -2,7 +2,6 @@ import {
   elementIdSchema,
   elementKindSchema,
   tagsOf,
-  threatCountByElement,
   type ElementId,
   type Model,
 } from '@saerskriven/model';
@@ -16,6 +15,8 @@ import {
   elementRow,
   elementsOnDiagrams,
   renderElement,
+  threatCountsOf,
+  type ThreatCounts,
   type ElementOnDiagram,
 } from './element-rows.js';
 import {
@@ -135,7 +136,7 @@ function found(
   return Result.map(
     searched(reading.model, args),
     (placed): SearchElementsResult => {
-      const counts = threatCountByElement(reading.model);
+      const counts = threatCountsOf(reading.model);
       return budgetedPage(
         placed,
         args.offset,
@@ -228,7 +229,7 @@ function keeps(
 
 function rowOf(
   placed: ElementOnDiagram,
-  counts: ReadonlyMap<string, number>,
+  counts: ThreatCounts,
   format: ResponseFormat,
 ): z.infer<typeof elementResultSchema> {
   return format === 'detailed'
