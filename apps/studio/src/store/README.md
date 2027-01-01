@@ -37,9 +37,10 @@ host provides.
   placeholder is the smallest data-flow diagram, an actor, a flow and a store,
   sized on the studio's grid so no name wraps and the flow's name has room clear
   of both boxes. `placeholderIn` writes it in a language, one model for each, so
-  its identity says whether it is still untouched. Its title is `untitledModel`,
-  the name `nameOf` gives a model in no file, so the tab, the file controls and
-  a saved file read one string.
+  its identity says whether it is still untouched. Its title is the
+  `defaults.untitled-model` message, the name every caller with a translator
+  passes `nameOf` for a model in no file, so the tab, the file controls and a
+  saved file read one string.
 - `actions.ts` is the `Action` union, an Effect `Data.taggedEnum`. A model edit
   carries one operation and its arguments, so an unlink that removes a record
   from its last reference is one undo step. `MoveElements` and `RemoveElements`

@@ -283,7 +283,8 @@ function LinkForm({
   const refusedIn = refusal === undefined ? undefined : fieldOf(refusal, draft);
 
   const typed =
-    draft.label !== (held?.label ?? '') || draft.url !== (held?.url ?? '');
+    draft.label.trim() !== (held?.label ?? '') ||
+    draft.url.trim() !== (held?.url ?? '');
   useEffect(() => holdUnadded(() => typed), [typed]);
 
   const write = (next: Draft): void => {

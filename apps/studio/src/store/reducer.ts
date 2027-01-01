@@ -509,7 +509,11 @@ function followed(state: State, synced: SyncedState): State {
     file,
     recoveryCurrent,
     sitting: synced.opensAnother ? state.sitting + 1 : state.sitting,
-    ...onScreen(named, present, false),
+    ...onScreen(
+      synced.opensAnother ? { ...named, inlineEditor: undefined } : named,
+      present,
+      false,
+    ),
     lastFailure: failedSave,
     failedSave,
   };

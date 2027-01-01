@@ -17,7 +17,11 @@ import {
   type WriteResult,
 } from './codec.js';
 import type { Divergence, DivergenceSubject } from './divergence.js';
-import { importFormatNamed, type ImportFormat } from './import-format.js';
+import {
+  importFormatNamed,
+  namesTmbom,
+  type ImportFormat,
+} from './import-format.js';
 import type { WireIssueDetail } from './import-issue-detail.js';
 import { jsonFault } from './json-fault.js';
 import { holdsConflict } from './merge-conflict.js';
@@ -150,11 +154,17 @@ export function readOrElse<Other>(
 
 const openingObject = /^\uFEFF?\s*(?:<{7} [^\n]*\n\s*)?\{/u;
 
-const namingMember =
-  /(["'])(?:formatVersion|otmVersion|summary|detail)\1\s*:|www-project-threat-model-library/u;
+const namingMember = /(["'])(?:formatVersion|otmVersion|summary|detail)\1\s*:/u;
 
-const namingLine =
-  /^\uFEFF?(["']?)(?:formatVersion|otmVersion)\1[ \t]*:|^\uFEFF?(["']?)\$schema\2[ \t]*:.*www-project-threat-model-library/mu;
+const namingLine = /^\uFEFF?(["']?)(?:formatVersion|otmVersion)\1[ \t]*:/mu;
+
+const schemaMember =
+  /(?:^\uFEFF?|[{,]\s*)(["']?)\$schema\1[ \t]*:\s*["']?([^\s"',}]+)/mu;
+
+function namesAFormat(text: string, key: RegExp): boolean {
+  const schema = schemaMember.exec(text)?.at(2);
+  return key.test(text) || (schema !== undefined && namesTmbom(schema));
+}
 
 function brokenSyntax(
   text: string,
@@ -165,9 +175,11 @@ function brokenSyntax(
     return failure;
   }
   if (openingObject.test(text)) {
-    return namingMember.test(text) ? (jsonFault(text) ?? failure) : undefined;
+    return namesAFormat(text, namingMember)
+      ? (jsonFault(text) ?? failure)
+      : undefined;
   }
-  return namingLine.test(text) ? failure : undefined;
+  return namesAFormat(text, namingLine) ? failure : undefined;
 }
 
 /**

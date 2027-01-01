@@ -231,6 +231,16 @@ describe('a text meant for a format that does not parse', () => {
       place: 'at line 2, column 3',
     },
     {
+      name: 'a TM-BOM file that names a local copy of its schema',
+      text: '{\n  "$schema": "./threat-model.schema.json",\n  "scope": {,\n}',
+      place: 'at line 3, column 13',
+    },
+    {
+      name: 'a TM-BOM file in YAML',
+      text: '$schema: ./threat-model.schema.json\nscope: [\nname: x\n',
+      place: 'at line 3,',
+    },
+    {
       name: 'an OTM file with a bracket left open',
       text: 'otmVersion: 0.2.0\nproject: [\nname: x\n',
       place: 'at line 3,',
@@ -291,6 +301,7 @@ describe('a text meant for a format that does not parse', () => {
     'notes: [\n<<<<<<< HEAD\n{',
     '{ "name": "a package", "version": "2.0.0",, }',
     '{ name: a YAML mapping }',
+    '{ "$schema": "https://json.schemastore.org/package", "name": , }',
   ])('claims no text that names no format: %j', (text) => {
     expect(outcome(text)).toMatchObject({ _tag: 'NoFormatClaimed' });
   });

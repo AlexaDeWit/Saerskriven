@@ -97,7 +97,7 @@ export type State = {
   readonly sitting: number;
 };
 
-/** The name the placeholder model carries, before any locale is chosen. */
+/** The name {@link nameOf} falls back to without a translator. */
 export const untitledModel = 'Untitled';
 
 /**

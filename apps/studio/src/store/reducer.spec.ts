@@ -1874,6 +1874,26 @@ describe('a refusal outside the model', () => {
     },
   );
 
+  it('closes an open name where another tab opened a model with the same element, and not where it edited this one', () => {
+    const naming = reduce(
+      start,
+      Action.InlineEditing({
+        editor: { kind: 'name', elementId: start.present.elements[0].id },
+      }),
+    );
+    const theirs = result(elsewhereSaved);
+
+    expect(
+      reduce(naming, Action.Followed({ state: theirs })).inlineEditor,
+    ).toEqual(naming.inlineEditor);
+    expect(
+      reduce(
+        naming,
+        Action.Followed({ state: { ...theirs, opensAnother: true } }),
+      ).inlineEditor,
+    ).toBeUndefined();
+  });
+
   describe('a save', () => {
     const failed = reduce(start, studioActions.SaveRefused);
     const working = reduce(failed, applied.AddElement);
