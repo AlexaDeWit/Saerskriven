@@ -62,8 +62,7 @@ import {
   FileLifecycle,
   StudioFailure,
   initialState,
-  nameOf,
-  placeholderModel,
+  placeholderIn,
   type State,
 } from './state.js';
 import type { SyncedState } from './sync.js';
@@ -272,24 +271,28 @@ export function reduce(state: State, action: Action): State {
       file: FileLifecycle.Opened({ name, source }),
     }),
     Imported: ({ model, name }) => arrivedUnsaved(state, model, name),
-    Saved: ({ name, source }) => ({
+    Saved: ({ model, name, source }) => ({
       ...state,
-      saved: state.present,
+      saved: model,
       file: FileLifecycle.Opened({ name, source }),
       lastFailure: undefined,
     }),
     Converted: ({ name }) => converted(state, name),
-    Closed: () => nextSitting(state, placeholderModel),
+    Closed: ({ locale }) => nextSitting(state, placeholderIn(locale)),
     Followed: ({ state: synced }) => followed(state, synced),
     ReadFailed: ({ name, failure }) => ({
       ...state,
       file: FileLifecycle.NoFile(),
       lastFailure: StudioFailure.Read({ name, failure }),
     }),
-    FileRefused: ({ operation, reason }) => ({
+    OpenRefused: ({ reason }) => ({
       ...state,
-      file: operation === 'open' ? FileLifecycle.NoFile() : state.file,
+      file: FileLifecycle.NoFile(),
       lastFailure: StudioFailure.File({ reason }),
+    }),
+    SaveRefused: ({ name, reason }) => ({
+      ...state,
+      lastFailure: StudioFailure.Save({ name, reason }),
     }),
     RecentFileGone: ({ name }) => ({
       ...state,
@@ -349,7 +352,7 @@ function edited(
             present,
             past: [...state.past, state.present],
             future: [],
-            lastFailure: undefined,
+            lastFailure: outstanding(state, present),
           },
   });
 }
@@ -490,7 +493,8 @@ function foldedEdits<Item>(
 }
 
 function followed(state: State, synced: SyncedState): State {
-  const { present, past, future, saved, file, recoveryCurrent } = synced;
+  const { present, past, future, saved, file, recoveryCurrent, opensAnother } =
+    synced;
   const named = onNamedDiagram(state);
   return {
     ...named,
@@ -500,11 +504,23 @@ function followed(state: State, synced: SyncedState): State {
     saved,
     file,
     recoveryCurrent,
-    sitting:
-      nameOf(file) === nameOf(state.file) ? state.sitting : state.sitting + 1,
+    sitting: opensAnother ? state.sitting + 1 : state.sitting,
     ...onScreen(named, present, false),
-    lastFailure: undefined,
+    lastFailure: opensAnother
+      ? undefined
+      : outstanding({ ...state, saved }, present),
   };
+}
+
+function outstanding(
+  { lastFailure, saved }: State,
+  present: Model,
+): StudioFailure | undefined {
+  return lastFailure !== undefined &&
+    StudioFailure.$is('Save')(lastFailure) &&
+    present !== saved
+    ? lastFailure
+    : undefined;
 }
 
 function onScreen(
@@ -543,7 +559,7 @@ function undone(state: State): State {
         past: state.past.slice(0, -1),
         future: [state.present, ...state.future],
         ...onScreen(state, previous, true),
-        lastFailure: undefined,
+        lastFailure: outstanding(state, previous),
       };
 }
 
@@ -557,6 +573,6 @@ function redone(state: State): State {
         past: [...state.past, state.present],
         future: state.future.slice(1),
         ...onScreen(state, next, true),
-        lastFailure: undefined,
+        lastFailure: outstanding(state, next),
       };
 }

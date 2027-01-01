@@ -10,6 +10,8 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   },
   'operation-refused': 'Modellen avvisade ändringen.',
   'file-unreachable': 'Saerskriven kunde inte nå filen.',
+  'save-refused':
+    '{name} sparades inte. Spara som kan skriva modellen någon annanstans.',
   'recent-file-gone': 'Saerskriven hittade inte {name}.',
   'recent-file-dropped': 'Filen togs bort från Senaste filer.',
   'recovery-rejected':
@@ -22,7 +24,9 @@ export const noticeSv = catalogue(noticeMessages)('sv')({
   'formats-tried': 'Format som läses: {formats}.',
   'read-limit': 'Saerskriven öppnade inte {name}, som överskrider en läsgräns.',
   'read-limit-detail': '{limit}: gränsen är {bound}, filen nådde {observed}.',
-  'malformed-text': '{name} är inte giltig text i sitt format.',
+  'malformed-text': '{name} är inte giltig YAML eller JSON.',
+  'merge-conflict':
+    '{name} innehåller en olöst sammanslagningskonflikt på rad {line}.',
   'later-format-version':
     '{name} kommer från en senare version av Saerskriven.',
   'later-format-version-detail':

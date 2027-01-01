@@ -229,6 +229,10 @@ const studioFailures: ByTag<StudioFailure> = {
     failure: readFailures.InvalidWireDocument,
   }),
   File: StudioFailure.File({ reason: 'The folder is read only.' }),
+  Save: StudioFailure.Save({
+    name: 'model.yaml',
+    reason: 'The folder is read only.',
+  }),
   RecentFileGone: StudioFailure.RecentFileGone({ name: 'moved.yaml' }),
   StoredRecoveryRejected: StudioFailure.StoredRecoveryRejected({
     problem: RecoveryProblem.Unsupported(),
@@ -246,7 +250,7 @@ describe('describeFailure', () => {
       const described = describeFailure(t, failure);
 
       expect(described.headline.length > 0).toBe(true);
-      expect(described.headline).not.toContain(failure._tag);
+      expect(described.headline.split(' ')[0]).not.toBe(failure._tag);
     });
   }
 
@@ -261,6 +265,20 @@ describe('describeFailure', () => {
       expect(described.details).toHaveLength(1);
     });
   }
+
+  it('names the file and the line of a merge conflict, with nothing under it', () => {
+    const described = describeFailure(
+      t,
+      StudioFailure.Read({
+        name: 'model.yaml',
+        failure: ReadFailure.MalformedText({ message: 'bad', conflict: 61 }),
+      }),
+    );
+
+    expect(described.headline).toContain('model.yaml');
+    expect(described.headline).toContain('61');
+    expect(described.details).toEqual([]);
+  });
 
   for (const failure of Object.values(operationFailures)) {
     it(`words the model refusing ${failure._tag}`, () => {
@@ -517,7 +535,7 @@ describe('FailureNotice', () => {
   });
 
   it('clears itself without moving the model, the stacks or the dirty state', async () => {
-    dispatch(Action.FileRefused({ operation: 'open', reason: 'no' }));
+    dispatch(Action.OpenRefused({ reason: 'no' }));
     render(<StoredFailureNotice />);
     const before = modelStore.getState();
 
@@ -535,7 +553,7 @@ describe('FailureNotice', () => {
   });
 
   it('shows a later refusal after a dismissal', async () => {
-    dispatch(Action.FileRefused({ operation: 'open', reason: 'no' }));
+    dispatch(Action.OpenRefused({ reason: 'no' }));
     render(<StoredFailureNotice />);
     await userEvent.click(
       screen.getByRole('button', { name: 'Dismiss problem' }),

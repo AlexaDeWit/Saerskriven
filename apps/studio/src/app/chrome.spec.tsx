@@ -9,8 +9,8 @@ import { resetConnecting } from '../canvas/connecting.js';
 import { resetTools } from '../canvas/tools.js';
 import { useFileSession } from '../files/file-commands.js';
 import { specBridge } from '../files/files.fixtures.js';
-import { initialState, placeholderModel } from '../store/state.js';
-import { twoDiagramModel } from '../store/store.fixtures.js';
+import { initialState } from '../store/state.js';
+import { twoDiagramModel, placeholderModel } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
 import { StudioChrome } from './chrome.js';
 

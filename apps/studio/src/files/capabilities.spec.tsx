@@ -562,7 +562,13 @@ describe('converting to a Saerskriven model', () => {
     });
 
     act(() => {
-      dispatch(Action.Saved({ name: 'model.yaml', source: nativeSource }));
+      dispatch(
+        Action.Saved({
+          model: modelStore.getState().present,
+          name: 'model.yaml',
+          source: nativeSource,
+        }),
+      );
     });
 
     expect(offer.childElementCount).toBe(0);

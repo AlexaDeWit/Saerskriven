@@ -1,10 +1,11 @@
 import { drawnAt } from '@saerskriven/model/fixtures';
-import { initialState, placeholderModel } from '../store/state.js';
+import { initialState } from '../store/state.js';
 import {
   actorElement,
   mainDiagram,
   newProcess,
   sampleModel,
+  placeholderModel,
 } from '../store/store.fixtures.js';
 import { Action } from '../store/actions.js';
 import { dispatch, modelStore } from '../store/store.js';
@@ -167,12 +168,12 @@ describe('the command registry', () => {
     }
   });
 
-  it('exempts only saving and the history moves from a control being typed in', () => {
+  it('exempts only opening, saving and the history moves from a control being typed in', () => {
     expect(
       commands
         .filter((command) => command.inTextFields)
         .map((command) => command.id),
-    ).toEqual(['save', 'save-as', 'undo', 'redo']);
+    ).toEqual(['open', 'save', 'save-as', 'undo', 'redo']);
   });
 
   it('leaves Escape to the field a refused draft is being corrected in', () => {

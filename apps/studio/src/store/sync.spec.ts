@@ -10,6 +10,7 @@ const synced: SyncedState = {
     source: nativeSource,
   }),
   recoveryCurrent: true,
+  opensAnother: false,
 };
 
 function fakeChannel() {

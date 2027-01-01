@@ -1,4 +1,8 @@
-import { layoutDiagram, gridSpacing } from '@saerskriven/canvas';
+import {
+  layoutDiagram,
+  gridSpacing,
+  type CanvasNode,
+} from '@saerskriven/canvas';
 import { saerskrivenYamlCodec, withinTextLimit } from '@saerskriven/formats';
 import {
   elementIdsAcross,
@@ -25,6 +29,7 @@ import { featuresMadeBy } from '../files/capabilities.js';
 import { formatOf } from '../files/session.js';
 import { formatNames } from '../format-names.js';
 import { announce, announceDrawn } from './announcements.js';
+import { currentLayout } from './layout.js';
 import { commandDecimals } from './stored-decimals.js';
 import {
   deletedFromModel,
@@ -35,6 +40,8 @@ import {
 } from './edits.js';
 
 const marker = '# Saerskriven selection v1\n';
+
+const samePlace = 0.01;
 
 type ClipboardFailure = Data.TaggedEnum<{
   NothingSelected: {};
@@ -156,16 +163,40 @@ export async function pasteSelected(
   if (diagram === undefined) {
     return;
   }
-  const bounds = layoutDiagram(diagram, fragment).bounds;
+  const copied = layoutDiagram(diagram, fragment);
+  const { bounds } = copied;
   const at = centre();
   insertCopy(
     fragment,
-    {
+    besideEarlierCopy(copied.nodes, {
       x: at.x - bounds.x - bounds.width / 2,
       y: at.y - bounds.y - bounds.height / 2,
-    },
+    }),
     (t) => t('canvas.pasted'),
   );
+}
+
+function besideEarlierCopy(
+  copied: readonly CanvasNode[],
+  offset: Point,
+): Point {
+  const first = copied.at(0);
+  if (first === undefined) {
+    return offset;
+  }
+  const drawn = currentLayout(modelStore.getState()).nodes;
+  const covers = (step: Point): boolean =>
+    drawn.some(
+      ({ kind, position }) =>
+        kind === first.kind &&
+        Math.abs(position.x - first.position.x - step.x) < samePlace &&
+        Math.abs(position.y - first.position.y - step.y) < samePlace,
+    );
+  let clear = offset;
+  while (covers(clear)) {
+    clear = { x: clear.x + gridSpacing, y: clear.y + gridSpacing };
+  }
+  return clear;
 }
 
 function insertCopy(fragment: Model, offset: Point, said: Said): boolean {

@@ -193,7 +193,9 @@ render package's `pdf` subpath, and the PNG path draws the diagram on screen
 through its `png` subpath. Both read bytes rather than files, so both go
 through `render-assets.ts` first, and a refusal from either reports as a notice
 and writes nothing. An export uses the bridge's picker or download path but
-never replaces the handle Save writes back to.
+never replaces the handle Save writes back to. A browser refuses a picker asked
+for too long after the press, with a `SecurityError`, and the export is then
+downloaded.
 
 `render-assets.ts` fetches the two WebAssembly modules and the five
 Liberation faces the Vite build emits, the faces once for both readers, and

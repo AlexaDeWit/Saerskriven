@@ -36,8 +36,9 @@ host provides.
   new models sharing everything they did not change, so a snapshot is cheap.
   The placeholder is the smallest data-flow diagram, an actor, a flow and a
   store, sized on the studio's grid so no name wraps and the flow's name has
-  room clear of both boxes. Its title is `untitledModel`, the name `nameOf`
-  gives a model in no file, so the tab, the file controls and a saved file read
+  room clear of both boxes. `placeholderIn` writes it in a language, one model for
+  each, so its identity says whether it is still untouched. Its title is
+  `untitledModel`, the name `nameOf` gives a model in no file, so the tab, the file controls and a saved file read
   one string.
 - `actions.ts` is the `Action` union, an Effect `Data.taggedEnum`. A model edit
   carries one operation and its arguments, so an unlink that removes a record
@@ -58,8 +59,9 @@ host provides.
   ([Stored decimals](#stored-decimals)). `DismissFailure` puts `lastFailure`
   away and touches nothing else. `Saved` names a file as `Opened` does, because a first
   save is a save-as, and folding both into `file` keeps "this model lives in
-  this file" one fact. `Closed` returns to the state the studio booted in,
-  placeholder model and all, so nothing of the file that was open survives for
+  this file" one fact. It carries the model that was written, so an edit made
+  while the write ran stays unsaved. `Closed` returns to the state the studio
+  booted in, placeholder model and all in the language it carries, so nothing of the file that was open survives for
   a later save to merge onto. `Imported`, a model converted from a format
   Saerskriven only reads, arrives unsaved under a new name, with no document
   retained.
@@ -209,8 +211,8 @@ The snapshot never holds a browser file handle.
 `sync.ts` carries every change that moved the model, a stack, the saved point
 or the file to the other tabs of the origin over a `BroadcastChannel`, which
 never delivers back to the sender, and the other tabs fold it into `Followed`.
-The message is the model, both stacks, the saved point, the file and whether
-the recovery storage holds it, sent by structured clone, which keeps the
+The message is the model, both stacks, the saved point, the file, whether
+the recovery storage holds it and whether it opens another model, sent by structured clone, which keeps the
 references the stacks and the identity-based dirty check share. Selection, an
 open field, the diagram on screen and whether the model panel is shown
 stay with the tab that made them, the first two trimmed to the elements the

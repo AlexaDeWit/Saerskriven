@@ -12,7 +12,13 @@ import {
   type DrawnModelInput,
   type OperationFailure,
 } from '@saerskriven/model';
+import { translator, type Locale, type Translator } from '@saerskriven/i18n';
 import { Data, Result } from 'effect';
+import {
+  studioCatalogues,
+  studioMessages,
+  type StudioMessages,
+} from '../messages/catalogues.js';
 import type { RecoveryProblem } from './recovery-storage.js';
 
 /** The file name and source stay outside model history. */
@@ -27,7 +33,11 @@ export type FileLifecycle = Data.TaggedEnum<{
  */
 export const FileLifecycle = Data.taggedEnum<FileLifecycle>();
 
-/** Why the studio refused an operation or could not keep its data. */
+/**
+ * Why the studio refused an operation or could not keep its data. `Save` is
+ * the one an edit, an undo or a redo leaves standing while there is unsaved
+ * work, since the file still lacks it.
+ */
 export type StudioFailure = Data.TaggedEnum<{
   Operation: { readonly failure: OperationFailure };
   Read: {
@@ -35,6 +45,7 @@ export type StudioFailure = Data.TaggedEnum<{
     readonly failure: ReadFailure | DetectionFailure;
   };
   File: { readonly reason: string };
+  Save: { readonly name: string; readonly reason: string };
   RecentFileGone: { readonly name: string };
   StoredRecoveryRejected: { readonly problem: RecoveryProblem };
   RecoveryUnavailable: { readonly problem: RecoveryProblem };
@@ -59,7 +70,7 @@ export type InlineEditor = {
  * `recoveryUnread` is whether the snapshot found at startup could not be read,
  * or was left unrestored because the last restore was not seen to finish
  * drawing, and no recovery write has replaced it since. `sitting` counts the
- * models this tab has opened, so that what a view keeps for one is not shown
+ * models this tab has opened or followed another tab to, so that what a view keeps for one is not shown
  * over the next: a save under another name keeps the count, and a model of the
  * same name does not.
  */
@@ -96,79 +107,97 @@ export function nameOf(
   });
 }
 
-/** The title the placeholder diagram carries, before any locale is chosen. */
-export const untitledDiagram = 'Untitled diagram';
-
-const placeholderDocument = {
-  metadata: {
-    title: untitledModel,
-    owner: '',
-    description: '',
-    contributors: [],
-  },
-  diagrams: [
-    {
-      id: 'placeholder-diagram',
-      title: untitledDiagram,
-      elements: [
-        {
-          kind: 'actor',
-          id: 'placeholder-actor',
-          name: 'Actor',
-          description: '',
-          outOfScope: false,
-          reasonOutOfScope: '',
-          position: { x: 40, y: 40 },
-          size: { width: 100, height: 60 },
-        },
-        {
-          kind: 'store',
-          id: 'placeholder-store',
-          name: 'Store',
-          description: '',
-          outOfScope: false,
-          reasonOutOfScope: '',
-          position: { x: 280, y: 40 },
-          size: { width: 100, height: 60 },
-        },
-        {
-          kind: 'flow',
-          id: 'placeholder-flow',
-          name: 'Records',
-          description: '',
-          outOfScope: false,
-          reasonOutOfScope: '',
-          source: { kind: 'attached', element: 'placeholder-actor' },
-          target: { kind: 'attached', element: 'placeholder-store' },
-          waypoints: [],
-          bidirectional: false,
-        },
-      ],
-    },
-  ],
-  threats: [
-    {
-      id: 'placeholder-threat',
-      number: 1,
-      title: 'The actor sends records nothing has checked',
-      category: { methodology: 'STRIDE', category: 'tampering' },
-      severity: 'medium',
-      status: 'open',
+const placeholderDocument = (t: Translator<StudioMessages>['t']) =>
+  ({
+    metadata: {
+      title: t('defaults.untitled-model'),
+      owner: '',
       description: '',
-      elements: ['placeholder-actor'],
-      appliesToModel: false,
+      contributors: [],
     },
-  ],
-  lastIssuedThreatNumber: 1,
-  mitigations: [],
-  assumptions: [],
-} satisfies DrawnModelInput;
+    diagrams: [
+      {
+        id: 'placeholder-diagram',
+        title: t('defaults.untitled-diagram'),
+        elements: [
+          {
+            kind: 'actor',
+            id: 'placeholder-actor',
+            name: t('defaults.start-actor'),
+            description: '',
+            outOfScope: false,
+            reasonOutOfScope: '',
+            position: { x: 40, y: 40 },
+            size: { width: 100, height: 60 },
+          },
+          {
+            kind: 'store',
+            id: 'placeholder-store',
+            name: t('defaults.start-store'),
+            description: '',
+            outOfScope: false,
+            reasonOutOfScope: '',
+            position: { x: 280, y: 40 },
+            size: { width: 100, height: 60 },
+          },
+          {
+            kind: 'flow',
+            id: 'placeholder-flow',
+            name: t('defaults.start-flow'),
+            description: '',
+            outOfScope: false,
+            reasonOutOfScope: '',
+            source: { kind: 'attached', element: 'placeholder-actor' },
+            target: { kind: 'attached', element: 'placeholder-store' },
+            waypoints: [],
+            bidirectional: false,
+          },
+        ],
+      },
+    ],
+    threats: [
+      {
+        id: 'placeholder-threat',
+        number: 1,
+        title: t('defaults.start-threat'),
+        category: { methodology: 'STRIDE', category: 'tampering' },
+        severity: 'medium',
+        status: 'open',
+        description: '',
+        elements: ['placeholder-actor'],
+        appliesToModel: false,
+      },
+    ],
+    lastIssuedThreatNumber: 1,
+    mitigations: [],
+    assumptions: [],
+  }) satisfies DrawnModelInput;
 
-/** The editable model shown before a file or recovery snapshot opens. */
-export const placeholderModel: Model = Result.getOrElse(
-  parseDrawnModel(placeholderDocument, 'diagram'),
-  () => emptyModel,
-);
+const placeholders = new Map<Locale, Model>();
+
+/**
+ * The editable model shown before a file or recovery snapshot opens, its
+ * names written in `locale`. Each locale has one, so it can be told by
+ * identity ({@link isPlaceholder}).
+ */
+export function placeholderIn(locale: Locale): Model {
+  const known = placeholders.get(locale);
+  if (known !== undefined) {
+    return known;
+  }
+  const { t } = translator(studioMessages, studioCatalogues, locale);
+  const made = Result.getOrElse(
+    parseDrawnModel(placeholderDocument(t), 'diagram'),
+    () => emptyModel,
+  );
+  placeholders.set(locale, made);
+  return made;
+}
+
+/** Whether `model` is what {@link placeholderIn} gives for some locale, unchanged. */
+export function isPlaceholder(model: Model | undefined): boolean {
+  return [...placeholders.values()].some((made) => made === model);
+}
 
 /** Starts a clean session with empty history and transient state. */
 export function initialState(model: Model): State {

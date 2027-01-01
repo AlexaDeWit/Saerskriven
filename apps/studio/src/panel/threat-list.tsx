@@ -69,6 +69,9 @@ export type HeldDraft = RefusedField & { readonly threatId: ThreatId };
 /** Retained refusals use an element's id or `undefined` for the global editor. */
 export type HeldDrafts = Map<ElementId | undefined, HeldDraft>;
 
+/** The threat left open on each element, which is open again when the element is shown next. */
+export type OpenThreats = Map<ElementId, ThreatId>;
+
 type ListControls = {
   readonly held: HeldDraft | undefined;
   readonly attach: (threatId: ThreatId, on: Element) => boolean;
@@ -80,15 +83,22 @@ type ListControls = {
 export type ThreatListProps = {
   readonly element: Element | undefined;
   readonly drafts: HeldDrafts;
+  readonly reading?: OpenThreats;
   readonly adding: Adding;
 };
 
 /**
  * Edits contextual threats or a Register choice while retaining refused
- * drafts. It mounts with the threat open that holds one, or that was left
- * holding text to add, and folding a threat drops that text.
+ * drafts. It mounts with the threat open that holds one, that `reading` names,
+ * or that was left holding text to add. Folding a threat drops that text,
+ * where opening another in its place does not.
  */
-export function ThreatList({ element, drafts, adding }: ThreatListProps) {
+export function ThreatList({
+  element,
+  drafts,
+  reading,
+  adding,
+}: ThreatListProps) {
   const on = element?.id;
   const { home } = adding;
   const listed = element === undefined ? registeredThreats : attachedThreats;
@@ -103,13 +113,16 @@ export function ThreatList({ element, drafts, adding }: ThreatListProps) {
     return heldOnAnother(opened, asked?.threatId) ? undefined : asked;
   });
   const unadded = useUnaddedText();
-  const [resumed] = useState(
-    () =>
-      opened?.threatId ??
-      (arrival === undefined
-        ? threats.find(({ id }) => unadded?.has(wordsKey.threat(on, id)))?.id
-        : undefined),
-  );
+  const [resumed] = useState(() => {
+    if (opened !== undefined || arrival !== undefined) {
+      return opened?.threatId;
+    }
+    const left = on === undefined ? undefined : reading?.get(on);
+    return (
+      threats.find(({ id }) => id === left) ??
+      threats.find(({ id }) => unadded?.has(wordsKey.threat(on, id)))
+    )?.id;
+  });
   const [expanded, setExpanded] = useState<string>(
     resumed ?? arrival?.threatId ?? '',
   );
@@ -160,12 +173,22 @@ export function ThreatList({ element, drafts, adding }: ThreatListProps) {
   }, [draft, drafts, on]);
 
   useEffect(() => {
-    for (const { id } of threats) {
-      if (id !== expanded) {
-        unadded?.delete(wordsKey.threat(on, id));
-      }
+    if (on === undefined) {
+      return;
     }
-  }, [expanded, on, threats, unadded]);
+    const open = threats.find(({ id }) => id === expanded);
+    if (open === undefined) {
+      reading?.delete(on);
+    } else {
+      reading?.set(on, open.id);
+    }
+  }, [expanded, on, reading, threats]);
+
+  useEffect(() => {
+    if (on !== undefined && resumed !== undefined) {
+      scroll.land(resumed);
+    }
+  }, [on, resumed, scroll]);
 
   const restore = useCallback(
     (threatId: ThreatId) => {
@@ -229,7 +252,7 @@ export function ThreatList({ element, drafts, adding }: ThreatListProps) {
     setDraft(undefined);
     if (element === undefined) {
       setExpanded('');
-      setChosen((previous) => (previous === undefined ? undefined : next));
+      setChosen(undefined);
     }
     if (next === undefined) {
       home();
@@ -304,6 +327,7 @@ export function ThreatList({ element, drafts, adding }: ThreatListProps) {
       resetAnnouncements();
       if (value === '') {
         scroll.keep(expanded);
+        unadded?.delete(wordsKey.threat(on, expanded));
       } else {
         scroll.land(value);
       }

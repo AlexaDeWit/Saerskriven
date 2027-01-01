@@ -322,6 +322,20 @@ describe('SelectionControls', () => {
     });
   });
 
+  it('keeps what is typed while another window has focus', () => {
+    opened('edit-geometry');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'X' }), {
+      target: { value: '1234' },
+    });
+
+    fireEvent.blur(window);
+
+    expect(screen.getByRole('spinbutton', { name: 'X' })).toHaveProperty(
+      'value',
+      '1234',
+    );
+  });
+
   it('retains invalid dimensions and cancels by Escape without history', () => {
     opened('edit-geometry');
     const width = screen.getByRole('spinbutton', { name: 'Width' });

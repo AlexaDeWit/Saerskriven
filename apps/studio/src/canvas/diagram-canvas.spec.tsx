@@ -101,6 +101,12 @@ const note = (): HTMLElement =>
     name: /^The studio opens on this model\., note/u,
   });
 
+const canvas = (): HTMLElement => {
+  const surface = document.querySelector<HTMLElement>('.react-flow');
+  assert(surface !== null);
+  return surface;
+};
+
 const readerBox = () => {
   const { position, size } = laidOutNode(actorElement);
   return { position, size };
@@ -535,6 +541,58 @@ describe('DiagramCanvas', () => {
 
     expect(flowLiveMessage()).not.toBe(first);
     expect(flowLiveMessage()?.trim()).toBe(first);
+  });
+
+  describe('an arrow key away from the selected elements', () => {
+    const flow = (): HTMLElement => {
+      const drawn = document.createElement('div');
+      drawn.className = 'react-flow__edge';
+      canvas().append(drawn);
+      return drawn;
+    };
+
+    it.each([
+      ['the canvas', canvas],
+      ['a selected flow', flow],
+    ])('moves them from %s, and says where', (_where, target) => {
+      openCanvas([actorElement, requestFlow]);
+      render(<DiagramCanvas />);
+      const from = laidOutNode(actorElement).position;
+
+      const focused = target();
+
+      fireEvent.keyDown(focused, { key: 'ArrowRight' });
+      fireEvent.keyDown(focused, { key: 'ArrowDown', shiftKey: true });
+
+      expect(laidOutNode(actorElement).position).toEqual({
+        x: from.x + 5,
+        y: from.y + 20,
+      });
+      expect(modelStore.getState().past).toHaveLength(2);
+      expect(flowLiveMessage()).toContain(String(from.y + 20));
+    });
+
+    it('moves them by the grid while snapping', () => {
+      openCanvas([actorElement]);
+      render(<DiagramCanvas />);
+      act(toggleSnap);
+      fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
+      act(toggleSnap);
+
+      expect(laidOutNode(actorElement).position.x % 25).toBe(0);
+    });
+
+    it('does nothing with no element selected, or a modifier held', () => {
+      openCanvas([requestFlow]);
+      render(<DiagramCanvas />);
+      expect(fireEvent.keyDown(canvas(), { key: 'ArrowRight' })).toBe(true);
+      act(() => {
+        dispatch(Action.Select({ elementIds: [actorElement] }));
+      });
+      fireEvent.keyDown(canvas(), { key: 'ArrowRight', altKey: true });
+
+      expect(modelStore.getState().past).toEqual([]);
+    });
   });
 
   it('says nothing for an arrow key on a focused element the selection leaves out', () => {

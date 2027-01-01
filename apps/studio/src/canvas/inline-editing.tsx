@@ -222,6 +222,9 @@ function InlineField({
   };
 
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (!multiline && event.key === 'Enter') {
       event.preventDefault();
     }
@@ -260,7 +263,12 @@ function InlineField({
         aria-label={label(t)}
         className={`${styles.field}${multiline ? ` ${styles.note}` : ''}`}
         onBlur={() => {
-          if (!settled.current) {
+          if (settled.current) {
+            return;
+          }
+          if (document.activeElement === field.current) {
+            draft.commit();
+          } else {
             commit(false);
           }
         }}

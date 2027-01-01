@@ -1,3 +1,4 @@
+import { gridSpacing } from '@saerskriven/canvas';
 import { readLimits, saerskrivenYamlCodec } from '@saerskriven/formats';
 import {
   emptyModel,
@@ -373,6 +374,35 @@ describe('pasteSelected', () => {
         (element) => 'accent' in element && element.accent === 's3',
       ),
     ).toHaveLength(3);
+  });
+
+  it('sets each further copy one grid interval aside from the last', async () => {
+    recordingClipboard();
+    dispatch(Action.Select({ elementIds: [actorElement] }));
+    await copySelected();
+    const places: unknown[] = [];
+    for (let count = 0; count < 3; count += 1) {
+      await pasteSelected(() => ({ x: 500, y: 400 }));
+      const pasted = drawnAt(modelStore.getState().present).at(-1);
+      places.push(
+        pasted !== undefined && 'position' in pasted
+          ? pasted.position
+          : undefined,
+      );
+    }
+
+    const first = places[0];
+    assert(
+      typeof first === 'object' &&
+        first !== null &&
+        'x' in first &&
+        'y' in first,
+    );
+    const aside = (steps: number) => ({
+      x: Number(first.x) + steps * gridSpacing,
+      y: Number(first.y) + steps * gridSpacing,
+    });
+    expect(places).toEqual([first, aside(1), aside(2)]);
   });
 
   it('copies from and pastes into the diagram on screen', async () => {

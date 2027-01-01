@@ -8,12 +8,12 @@ import {
   RecoveryProblem,
   recoveryStorageKey,
 } from '../store/recovery-storage.js';
+import { StudioFailure, initialState } from '../store/state.js';
 import {
-  StudioFailure,
-  initialState,
+  addedProcess,
+  sampleModel,
   placeholderModel,
-} from '../store/state.js';
-import { addedProcess, sampleModel } from '../store/store.fixtures.js';
+} from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import type { SyncedState } from '../store/sync.js';
 import {

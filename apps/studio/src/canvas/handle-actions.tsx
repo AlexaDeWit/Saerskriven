@@ -22,6 +22,9 @@ export type HandleAction = {
   readonly pressed?: boolean;
 };
 
+/** Matches what has focus inside the actions of a handle. */
+export const handleActionsSelector = '[data-handle-actions]';
+
 /** Focuses the first action and bounds its toolbar below the top chrome. */
 export function HandleActions({
   label,
@@ -66,6 +69,7 @@ export function HandleActions({
     <fieldset
       aria-label={label}
       className={`${styles.toolbar} ${local.actions} nodrag nopan`}
+      data-handle-actions=""
       ref={root}
       style={{
         ...besideHandle(point, zoom),

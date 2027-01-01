@@ -15,7 +15,7 @@ import {
   useState,
 } from 'react';
 import type { FileCommands } from '../commands/surface.js';
-import { activeTranslator } from '../messages/locale.js';
+import { activeLocale, activeTranslator } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
 import { holdsUnsavedWork } from '../store/selectors.js';
 import { nameOf, type State } from '../store/state.js';
@@ -135,7 +135,7 @@ export function useFileSession(
     setClosing(false);
     setReport(undefined);
     setOffersConvert(false);
-    if (Result.isSuccess(dispatch(Action.Closed()))) {
+    if (Result.isSuccess(dispatch(Action.Closed({ locale: activeLocale() })))) {
       bridge.release();
     }
   }, [bridge]);
@@ -188,7 +188,7 @@ export function useFileSession(
 
   const land = useCallback(
     (result: FileResult<SaveOutcome>, planned: PlannedSave): void => {
-      const action = savedBy(result.outcome, planned.target.source);
+      const action = savedBy(result.outcome, planned.model, planned.target);
       if (action === undefined || !result.settle(true)) {
         return;
       }
@@ -277,7 +277,7 @@ export function useFileSession(
         () => planned.written.output,
         true,
       );
-      if (savedBy(result.outcome, planned.target.source) === undefined) {
+      if (SaveOutcome.$is('Cancelled')(result.outcome)) {
         result.settle(true);
         return;
       }
@@ -286,6 +286,7 @@ export function useFileSession(
 
     return {
       open: () => {
+        commitTypedText();
         if (holdsUnsavedWork(modelStore.getState())) {
           setOpening(true);
           return;
@@ -330,6 +331,7 @@ export function useFileSession(
         exportCommands.png();
       },
       close: () => {
+        commitTypedText();
         if (holdsUnsavedWork(modelStore.getState())) {
           setClosing(true);
           return;

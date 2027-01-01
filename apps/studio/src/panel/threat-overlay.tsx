@@ -9,7 +9,7 @@ import { useModelStore } from '../store/store.js';
 import { ModelPanel } from './model-panel.js';
 import { hideModelPanel, panelFocusHandler } from './panel-focus.js';
 import type { RefusedField } from './refusals.js';
-import type { HeldDrafts } from './threat-list.js';
+import type { HeldDrafts, OpenThreats } from './threat-list.js';
 import { ThreatPanel } from './threat-panel.js';
 import { panelSubject } from './threats.js';
 
@@ -18,6 +18,7 @@ type Held = {
   readonly drafts: HeldDrafts;
   readonly propertyDrafts: ElementPropertyDrafts;
   readonly unadded: UnaddedText;
+  readonly reading: OpenThreats;
   readonly model: RefusedField | undefined;
 };
 
@@ -26,10 +27,11 @@ const freshHeld = (sitting: number): Held => ({
   drafts: new Map(),
   propertyDrafts: new Map(),
   unadded: new Map(),
+  reading: new Map(),
   model: undefined,
 });
 
-/** Draws the pane for the selection or the model, retaining drafts, text not yet added and pane width across both. Canvas-only parent renders do not rerender the pane. */
+/** Draws the pane for the selection or the model, retaining drafts, text not yet added, each element's open threat and pane width across both. Canvas-only parent renders do not rerender the pane. */
 export const ThreatOverlay = memo(function ThreatOverlay({
   onCover,
 }: {
@@ -113,6 +115,7 @@ export const ThreatOverlay = memo(function ThreatOverlay({
       <ThreatPanel
         drafts={held.drafts}
         propertyDrafts={held.propertyDrafts}
+        reading={held.reading}
         focusing={focusing}
         key={selected}
         onClose={close}

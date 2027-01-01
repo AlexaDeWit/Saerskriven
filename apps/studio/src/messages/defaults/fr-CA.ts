@@ -14,4 +14,8 @@ export const defaultsFrCA = catalogue(defaultMessages)('fr-CA')({
   'new-boundary-curve': 'Nouvelle courbe de frontière de confiance',
   'new-flow': 'Nouveau flux',
   'new-threat': 'Nouvelle menace',
+  'start-actor': 'Acteur',
+  'start-store': 'Magasin',
+  'start-flow': 'Enregistrements',
+  'start-threat': 'L’acteur envoie des enregistrements que rien n’a vérifiés',
 });

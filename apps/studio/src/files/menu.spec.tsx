@@ -16,12 +16,7 @@ import { recordingClipboard } from '../canvas/canvas.fixtures.js';
 import { copySelected } from '../canvas/clipboard.js';
 import { Action } from '../store/actions.js';
 import { isDirty } from '../store/selectors.js';
-import {
-  FileLifecycle,
-  initialState,
-  nameOf,
-  placeholderModel,
-} from '../store/state.js';
+import { FileLifecycle, initialState, nameOf } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
   actorElement,
@@ -30,6 +25,7 @@ import {
   recordedModel,
   sampleModel,
   twoDiagramModel,
+  placeholderModel,
 } from '../store/store.fixtures.js';
 import { SaveOutcome, type ChosenFile } from './bridge.js';
 import {
@@ -1128,12 +1124,30 @@ describe('closing', () => {
 
     await user.keyboard('{Control>}{Shift>}X{/Shift}{/Control}');
 
-    expect(
-      await screen.findByRole('menuitem', {
-        name: 'Discard changes and create new model',
-      }),
-    ).toBeDefined();
+    const question = await screen.findByRole('menuitem', {
+      name: 'Discard changes and create new model',
+    });
     expect(isDirty(modelStore.getState())).toBe(true);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(question);
+    });
+    await user.keyboard('{Enter}');
+    expect(modelStore.getState().present).toBe(placeholderModel);
+  });
+
+  it('puts focus on the format a Save as chord asks for', async () => {
+    const user = userEvent.setup();
+    mounted(specBridge({ picker: false }));
+    edit();
+
+    await user.keyboard('{Control>}{Shift>}S{/Shift}{/Control}');
+
+    const question = await screen.findByRole('menuitem', {
+      name: 'Save as Saerskriven YAML',
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(question);
+    });
   });
 
   it('takes the question back when a save lands under it', async () => {
@@ -1146,7 +1160,13 @@ describe('closing', () => {
     expect(item('Discard changes and create new model')).toBeDefined();
 
     act(() => {
-      dispatch(Action.Saved({ name: 'model.yaml', source: nativeSource }));
+      dispatch(
+        Action.Saved({
+          model: modelStore.getState().present,
+          name: 'model.yaml',
+          source: nativeSource,
+        }),
+      );
     });
 
     expect(

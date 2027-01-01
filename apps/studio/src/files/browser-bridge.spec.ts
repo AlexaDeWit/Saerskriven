@@ -456,6 +456,22 @@ describe('exporting', () => {
     expect(downloads).toEqual(['Untitled.pdf']);
   });
 
+  it('downloads an export whose press the browser counts as too old to ask where', async () => {
+    vi.stubGlobal('showSaveFilePicker', () =>
+      Promise.reject(
+        new DOMException(
+          'Must be handling a user gesture to show a file picker.',
+          'SecurityError',
+        ),
+      ),
+    );
+
+    expect(
+      await freshBridge().exportFile('model.pdf', types[0], '<pdf>'),
+    ).toEqual(SaveOutcome.Written({ name: 'model.pdf' }));
+    expect(downloads).toEqual(['model.pdf']);
+  });
+
   it('reports a refused export picker and treats its dismissal as no write', async () => {
     vi.stubGlobal('showSaveFilePicker', () =>
       Promise.reject(new Error('NotAllowedError')),

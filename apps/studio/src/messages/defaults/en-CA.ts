@@ -14,4 +14,8 @@ export const defaultsEnCA = catalogue(defaultMessages)('en-CA')({
   'new-boundary-curve': 'New trust boundary curve',
   'new-flow': 'New flow',
   'new-threat': 'New threat',
+  'start-actor': 'Actor',
+  'start-store': 'Store',
+  'start-flow': 'Records',
+  'start-threat': 'The actor sends records nothing has checked',
 });

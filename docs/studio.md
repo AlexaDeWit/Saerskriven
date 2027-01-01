@@ -24,7 +24,9 @@ bar](#accents). The threat panel floats over the right edge while one element or
 flow is selected, a [toolbar](#moving-resizing-and-arranging) stands under
 several, and the zoom controls float at the bottom right. Notices hang under the
 card: a refused edit or file, and what a save or an open could not keep. A
-refusal stands until you dismiss it or the state it describes resolves. The
+refusal stands until you dismiss it or the state it describes resolves, and the
+notice of a failed save stands through your next changes, until a save goes
+through. The
 notice on an export with a flow end it could not place, or a character the fonts
 lack, goes with your next change or selection, and so does the report on a save
 or an open once another tab changes the model. No notice is removed by a timer.
@@ -76,7 +78,8 @@ same in every language.
 A name the studio writes for you is written in the language you are in at the
 time: Untitled, Untitled diagram, New actor, New flow, New threat and the
 rest. It is part of the model from then on, so changing language later renames
-nothing. The page before the app script runs, which is the loading line and
+nothing. The small model a new session or **New model** opens on is written in
+that language too. The page before the app script runs, which is the loading line and
 the message for a browser with JavaScript turned off, is fixed English,
 because no language has been negotiated yet.
 
@@ -186,7 +189,9 @@ new model or an OTM or TM-BOM file, Save asks where in the browser's save
 picker, proposing the same name and formats as **Save as**, and later Saves
 write to the file chosen there. A new model is proposed as `threat-model.yaml`,
 or that name in the studio's language. Save and Save as write what you are
-typing too, as leaving the field would, and focus stays in it. Dismissing the
+typing too, as leaving the field would, and focus stays in it. What you change
+while a file is being written is not in it, and counts as unsaved. Dismissing
+the
 picker, from Save or Save as, leaves the work unsaved in every tab. Elsewhere,
 Firefox and Safari among them, Save downloads the file under its name, and
 **Save as** turns into a list of formats in the menu, with the file's own format
@@ -224,9 +229,11 @@ or a layout Saerskriven supplied where the file held none, which `saer convert`
 and the MCP server still name. Nothing of that file is kept for a later save, so
 keep it where what the report names matters.
 
-**Open** and **New model** ask before replacing unsaved work: the item turns
-into Discard changes and open, or Discard changes and create new model, and a
-second press confirms. A stored session the studio could not read at startup,
+**Open** and **New model** ask before replacing unsaved work, what you are typing
+in a field included: the item turns into Discard changes and open, or Discard
+changes and create new model, and a second press confirms. Asked for by its
+keys, the command opens the menu with focus on that item, so Enter confirms and
+Escape keeps the work. A stored session the studio could not read at startup,
 or left in storage undrawn as described below, counts as unsaved work until the
 studio next stores one, since either command would replace it. A failed open
 keeps the current model but lets go of its file, so its next Save treats it as
@@ -256,7 +263,8 @@ Mermaid diagrams before it, as described in
 file's name with the export's extension, or `Untitled`, and never changes
 which file Save writes to. Where the browser asks where to save, an export
 starts beside the file Save writes back to, or where the browser chooses
-while there is none. When the model has several diagrams, the SVG and
+while there is none. A PDF or PNG that took so long to draw that the browser no
+longer lets the page ask goes to the downloads folder. When the model has several diagrams, the SVG and
 PNG names add the diagram's title, as `payments - Checkout.svg`: characters a
 file name cannot hold become `_`, runs of white space collapse, leading and
 trailing dots and spaces go, the title is cut to 80 characters, and an empty
@@ -541,7 +549,8 @@ selection, a few pixels around them included, moves the selection too: on empty
 canvas, inside a selected trust boundary, or on an element the selection leaves
 out. A click there without a drag clears the selection, or selects that element
 alone. With Shift held, or by touch, a press there acts as it does outside the
-selection. An arrow key moves the selection five model units, and Shift+arrow
+selection. An arrow key pressed with focus on a selected element, a selected flow
+or the canvas itself moves the selection five model units, and Shift+arrow
 twenty, or one grid interval and four with Snap to grid on, snapped as a drag
 is. A flow does not move on its own, but a moved group carries its bends and
 free ends along. After each arrow key a screen reader hears where Position and
@@ -667,15 +676,17 @@ readers announce placement instructions.
   starts a bend at its midpoint, the arrow keys move it five units or twenty
   with Shift, and Enter commits. Escape, Tab or leaving the browser window
   cancels it without an edit.
-- A focused bend moves with the arrow keys, and Delete or Backspace removes it.
+- A focused bend moves with the arrow keys, and Delete or Backspace removes it,
+  from its Remove bend and Move bend buttons too. While you choose a segment or
+  place a bend, they cancel it as Escape does.
 - An end handle sits where the flow meets its element. Drag it to another side
   of that element to pin the end there, onto another actor, process or store
   to attach the end there, following the route, or onto empty canvas to free
   the end where it is dropped. Dropped on the element the other end holds, or
   on a Note, it changes nothing. Click it for Auto and directional
   connection icons for Top, Right, Bottom and Left. A focused end handle takes
-  an arrow key as the side it points at, and Delete or Backspace returns it to
-  following the route. A
+  an arrow key as the side it points at and keeps focus, and Delete or Backspace
+  returns it to following the route. A
   pinned side is saved, and a Threat Dragon file carries it as a port.
 - Ends that meet one side of an element, pinned or not, are spread evenly along
   it, in the order of where each flow heads, so they leave from separate points
@@ -743,7 +754,7 @@ The handles stand aside while the curve itself is moved or scaled, and the
 midpoint handles while a point is dragged.
 
 Click a point for Remove point and Add point, or press Delete or Backspace with
-the point focused to remove it. A curve keeps at least two points. Add point
+the point or one of those buttons focused to remove it. A curve keeps at least two points. Add point
 puts a new point halfway along the curve to the next point, or from the last
 point, halfway back to the one before it, and focuses the new point so the
 arrow keys move it. For a midpoint handle and Add point alike, halfway is
@@ -770,7 +781,8 @@ the form shows only the width or the height that does.
 ## Names and Note text
 
 Double-click an element or flow, or press Enter or F2 with one selected, to edit
-its name where the diagram draws it. A double click edits and does not zoom,
+its name where the diagram draws it. Switching to another window leaves the field
+open, with what you typed kept. A double click edits and does not zoom,
 and a quick one still edits where its first click opens the threat panel over
 the element. Enter commits and Escape keeps the old name, and leaving the field
 commits too. A name the model cannot hold stays in the field with the refused
@@ -856,7 +868,8 @@ threat that applies to the whole model stays. The announcement counts the
 threats copied and how many of them went.
 
 Paste, which the menu also holds, adds the copy with new ids at the centre of
-the visible canvas. Duplicate adds the copy with new ids, offset by a grid
+the visible canvas, and one grid interval right and down of an earlier copy that
+still stands there. Duplicate adds the copy with new ids, offset by a grid
 interval. A pasted threat keeps its number when no threat in the model holds it,
 so pasting after a cut restores a removed threat under its own number. Otherwise
 it takes a new number, as a copy or a duplicate does while its original stays. A
@@ -878,7 +891,8 @@ The announcement counts the records linked and added, the threats attached in
 place of being copied where there are any, and on a copy, a cut or a duplicate
 the links left behind. A duplicate counts none for a threat it is attached to,
 which keeps them all. Duplicate leaves the clipboard alone. Text fields keep
-their own clipboard keys.
+their own clipboard keys, and Copy takes the text you have selected in the
+panel, the register or a notice while focus is outside the canvas.
 
 Paste reads the clipboard within the same size, depth and alias bounds as a
 file, and anything that is not a Saerskriven selection makes no edit. A
@@ -984,9 +998,7 @@ text itself as a new threat. Choose a threat and it joins the element, open.
 Enter in the field, or choosing the last item, writes a new threat under that
 title and opens it with focus in its description. Either is one undo step.
 Escape, or the word again, puts the field away. Text you type and do not add is
-there again when you come back to the element.
-
-Each threat is a row of two lines: its number and title, then its severity, its
+there again when you come back to the element. Each threat is a row of two lines: its number and title, then its severity, its
 status with a glyph of its own, its category, and a mark for each flag it
 raises. A threat still open has its title in bold, and Open is the one status
 drawn as a filled pill. A threat that applies
@@ -999,7 +1011,8 @@ moves, and holds while the panel stays open, so a threat whose status changes
 keeps its place and a new one joins the end. The Status picker lists the
 statuses in the same order.
 
-Activate a threat to open it, one at a time. It opens as a card in its place in
+Activate a threat to open it, one at a time. The one you leave open is open again
+when you come back to the element. It opens as a card in its place in
 the list and scrolls to the top of the panel. Its title, severity, status and
 category head the card, with any raised flag beside them, and stay pinned
 there while any of the threat is in view. That heading is where they are
@@ -1013,10 +1026,10 @@ Under the heading come the description, the mitigations, the assumptions, the
 on](#attached-elements), each group only where it holds something. The last row
 is words that add what the threat can take: **Mitigation**, **Assumption**,
 **Link** and **Tag**. Each opens its one field where its group is, and pressing
-the word again, opening another, or Escape puts the field away and drops what
-was typed in it but not added. So does folding the threat. Selecting something
-else does not: the text is in its field, with its threat open, when you come
-back, until you open another file or a new model.
+the word again, opening another, or Escape puts the field away and drops what was typed in it but not added. So does folding the
+threat. Opening another threat or selecting something else does not: the text is
+in its field when you come back to its threat, until you open another file or a
+new model.
 
 The title and the description read as text until they have focus. A field
 commits when you leave it, and the title also on Enter. Text takes the lines it
@@ -1072,8 +1085,9 @@ done to a record changes a threat's status.
   finds a record or writes one. It lists the records of that kind the model
   holds and this threat does not, the closest to what you type first, as a
   [filter](#finding-an-item-in-a-list) does, and after them the text itself as
-  a new record. Choose a record and it joins folded. Enter in the field, or
-  choosing the last item, writes a new record, `proposed` for a mitigation or
+  a new record. Choose a record and it joins folded, as does one whose whole title
+  you type, in any case, before pressing Enter in the field. Otherwise Enter in
+  the field, or choosing the last item, writes a new record, `proposed` for a mitigation or
   `unconfirmed` for an assumption, as one undo step. It opens marked **Added**
   until its threat closes, with focus in a mitigation's description, and a
   screen reader hears that it was added.
@@ -1235,7 +1249,8 @@ first row. It has the panel's top and height, and keeps room for the panel while
 none is open, so the panel opens beside it. Where the window leaves too little
 room beside the panel, as on a phone, the register takes the window's width and
 hides the panel under it until it closes, and each row folds to its title, its
-marks and its elements. R while the register is open moves focus back into it, to the row last
+marks and its elements. Up and Down move between the titles, Home and End go to
+the first and last, and Down goes from Find to the first. R while the register is open moves focus back into it, to the row last
 chosen.
 
 Each row gives a threat's number, its title with its elements under it, its
@@ -1281,8 +1296,7 @@ A threat holding refused text in the model panel stays open there, and
 another row chosen meanwhile is not marked.
 
 Where the register hides the panel under it, choosing a row closes the
-register instead, and focus moves to that threat in the model panel, as it
-does on Escape. The register then opens with that row marked and focus on
+register instead, and focus moves to that threat in the model panel, as it does on Escape. The register then opens with that row marked and focus on
 it, until it is closed another way. A row chosen while another threat holds
 refused text also closes the register, with focus on the field holding that
 text. The chosen threat does not open, and the register next opens with no
@@ -1313,8 +1327,8 @@ what to select first where the selection does not do. Escape closes the
 reference while focus is inside.
 
 Every edit has a keyboard path. Below, Mod is Command on macOS and Control
-elsewhere. Whether a chord acts depends on where keyboard focus is: Save, Save
-as, Undo and Redo also work while focus is in a form field, Undo and Redo until
+elsewhere. Whether a chord acts depends on where keyboard focus is: Open, Save,
+Save as, Undo and Redo also work while focus is in a form field, Undo and Redo until
 you type in it, the rest only outside one, and none works while focus is inside
 an open menu or list.
 
@@ -1363,8 +1377,8 @@ Enter on a focused element selects it, and a second Enter edits its name.
 In the tools row, the accent bar and the selection's toolbar, Left and Right
 move to the next or previous button and Home and End to the first or last, so
 each row is one Tab stop ([Accessibility](#accessibility)). In the list of Add
-existing element, of what a flow can run to, of a word that adds, of what a
-threat is on and of a relationship, Up, Down, Home and End do the same ([Finding an item in a list](#finding-an-item-in-a-list)).
+existing element, of what a flow can run to, of a word that adds, of what a threat is on and of a relationship, and between the titles of the threat
+register, Up, Down, Home and End do the same ([Finding an item in a list](#finding-an-item-in-a-list)).
 
 ## Accessibility
 
@@ -1473,8 +1487,6 @@ navigation keys do not.
 - An edit to a link the record already has, and a new link on a mitigation or an
   assumption, go when the panel closes or another element is selected before
   Save link.
-- While the model has no file name, a new model made in another tab does not
-  clear text typed here and not added, and naming the file there does.
 - An element under the panel cannot be clicked. The keyboard still reaches it.
 - On a touch screen, a double tap on an element the panel opens over can land
   in the panel, since two taps rarely fall as close together as two clicks.

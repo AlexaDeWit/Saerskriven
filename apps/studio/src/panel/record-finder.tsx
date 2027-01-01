@@ -18,9 +18,17 @@ import { ownKeys, type Unadded } from './adding.js';
 import fieldLabel from '../ui/field-label.module.css';
 import styles from './record-finder.module.css';
 
+/**
+ * A record the field can find. `whole` is its title, or all of its text where
+ * it has none, on a kind that one record is enough of.
+ */
+export type FoundChoice<Id extends string> = Choice<Id> & {
+  readonly whole?: string;
+};
+
 type RecordFinderProps<Id extends string> = {
   readonly noun: 'mitigation' | 'assumption' | 'threat';
-  readonly choices: readonly Choice<Id>[];
+  readonly choices: readonly FoundChoice<Id>[];
   readonly onPick: (id: Id) => void;
   readonly onWrite: (text: string) => void;
   readonly onClose: () => void;
@@ -37,7 +45,7 @@ const keyed = (event: KeyboardEvent<HTMLElement>): void => {
  * One field that finds a record the model already holds, or writes a new one.
  * What matches is listed under it, the closest first, and the new record
  * last, all on one Tab stop. Enter in the field writes the text as a new
- * record. Escape closes it, and leaving it closes nothing, so what was typed
+ * record, or picks the one choice whose `whole` it is. Escape closes it, and leaving it closes nothing, so what was typed
  * is there to come back to. `onUnadded` hears it, and a field mounted with
  * `unadded` opens on that text and leaves focus where it is. Text the model
  * refuses stays, with the reason under it.
@@ -122,7 +130,12 @@ export function RecordFinder<Id extends string>({
           enterList(event);
           if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
             event.preventDefault();
-            write();
+            const same = sameAs(choices, written);
+            if (same === undefined) {
+              write();
+            } else {
+              onPick(same);
+            }
           }
         }}
         ref={field}
@@ -193,4 +206,15 @@ export function RecordFinder<Id extends string>({
       )}
     </div>
   );
+}
+
+function sameAs<Id extends string>(
+  choices: readonly FoundChoice<Id>[],
+  written: string,
+): Id | undefined {
+  const words = written.toLocaleLowerCase();
+  const same = choices.filter(
+    ({ whole }) => words !== '' && whole?.trim().toLocaleLowerCase() === words,
+  );
+  return same.length === 1 ? same[0].id : undefined;
 }

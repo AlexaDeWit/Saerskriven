@@ -14,6 +14,7 @@ import {
   sampleModel,
   secondDiagram,
   twoDiagramModel,
+  placeholderModel,
 } from './store.fixtures.js';
 import {
   activeDiagramId,
@@ -29,13 +30,7 @@ import {
   type StoredSnapshot,
 } from './recovery-storage.js';
 import type { StoreSync, SyncedState } from './sync.js';
-import {
-  FileLifecycle,
-  initialState,
-  nameOf,
-  placeholderModel,
-  StudioFailure,
-} from './state.js';
+import { FileLifecycle, initialState, nameOf, StudioFailure } from './state.js';
 import {
   createModelStore,
   dispatch,
@@ -433,9 +428,13 @@ describe('session recovery', () => {
     });
 
     runtime.dispatch(
-      Action.Saved({ name: 'model.yaml', source: nativeSource }),
+      Action.Saved({
+        model: runtime.modelStore.getState().present,
+        name: 'model.yaml',
+        source: nativeSource,
+      }),
     );
-    runtime.dispatch(Action.Closed());
+    runtime.dispatch(Action.Closed({ locale: 'en-CA' }));
 
     const [, saved, closed] = tab.published;
     expect(saved?.saved).toBe(saved?.present);
@@ -443,6 +442,11 @@ describe('session recovery', () => {
     expect(closed?.present).toBe(placeholderModel);
     expect(closed?.file).toEqual(FileLifecycle.NoFile());
     expect(tab.published).toHaveLength(3);
+    expect(tab.published.map(({ opensAnother }) => opensAnother)).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('lands an import unsaved, recoverable, named and published', () => {
@@ -480,6 +484,7 @@ describe('session recovery', () => {
       saved: placeholderModel,
       file,
       recoveryCurrent: true,
+      opensAnother: true,
     };
 
     runtime.dispatch(Action.Followed({ state: theirs }));
@@ -505,7 +510,7 @@ describe('session recovery', () => {
     };
     const runtime = createModelStore(storage, silent);
 
-    runtime.dispatch(Action.Closed());
+    runtime.dispatch(Action.Closed({ locale: 'en-CA' }));
 
     expect(clears).toBe(1);
     expect(runtime.modelStore.getState().recoveryCurrent).toBe(false);
@@ -532,14 +537,16 @@ describe('session recovery', () => {
     };
     const runtime = createModelStore(storage, silent);
 
-    expect(runtime.dispatch(Action.Closed())._tag).toBe('Failure');
+    expect(runtime.dispatch(Action.Closed({ locale: 'en-CA' }))._tag).toBe(
+      'Failure',
+    );
     const retained = runtime.modelStore.getState();
     expect(retained.present).toEqual(sampleModel);
     expect(retained.file).toEqual(file);
     expect(isDirty(retained)).toBe(true);
     expect(retained.lastFailure?._tag).toBe('RecoveryUnavailable');
 
-    expect(runtime.dispatch(Action.Closed())).toEqual(
+    expect(runtime.dispatch(Action.Closed({ locale: 'en-CA' }))).toEqual(
       Result.succeed(undefined),
     );
     expect(runtime.modelStore.getState().present).toBe(placeholderModel);

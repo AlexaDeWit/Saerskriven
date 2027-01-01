@@ -1,7 +1,7 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import { currentTool, resetTools, selectTool } from '../canvas/tools.js';
-import { initialState, placeholderModel } from '../store/state.js';
-import { twoDiagramModel } from '../store/store.fixtures.js';
+import { initialState } from '../store/state.js';
+import { twoDiagramModel, placeholderModel } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
 import {
   CommandSurfaceProvider,
@@ -294,5 +294,39 @@ describe('CommandSurfaceProvider', () => {
     screen.getByRole('button', { name: 'Ask' }).click();
 
     expect(recording.asked).toEqual(['save']);
+  });
+});
+
+const selected = (node: Node): void => {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  document.getSelection()?.removeAllRanges();
+  document.getSelection()?.addRange(range);
+};
+
+describe('copying text of the page', () => {
+  afterEach(() => {
+    document.getSelection()?.removeAllRanges();
+  });
+
+  it('leaves the chord to the browser while text is selected and focus is outside the canvas', () => {
+    renderHook(() => {
+      useCommandKeys(recordingSurface().surface);
+    });
+    const holder = markup(
+      '<p>A threat</p><div class="react-flow"><span>Canvas</span></div>',
+    );
+    const copy = { key: 'c', ctrlKey: true };
+    const page = holder.children[0];
+    const canvas = holder.querySelector('span');
+    assert(canvas !== null);
+
+    expect(press(page, copy).defaultPrevented).toBe(true);
+    selected(page);
+    expect(press(page, copy).defaultPrevented).toBe(false);
+    expect(press(canvas, copy).defaultPrevented).toBe(true);
+    expect(press(page, { key: 'a', ctrlKey: true }).defaultPrevented).toBe(
+      true,
+    );
   });
 });

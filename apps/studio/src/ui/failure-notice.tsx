@@ -40,6 +40,10 @@ export function describeFailure(
       headline: t('notice.file-unreachable'),
       details: [reason],
     }),
+    Save: ({ name, reason }) => ({
+      headline: t('notice.save-refused', { name }),
+      details: [reason],
+    }),
     RecentFileGone: ({ name }) => ({
       headline: t('notice.recent-file-gone', { name }),
       details: [t('notice.recent-file-dropped')],
@@ -289,10 +293,19 @@ function describeRead(
           }),
         ],
       }
-    : {
-        headline: t(readHeadlines[failure._tag], { name }),
-        details: readDetails(t, failure),
-      };
+    : ReadFailure.$is('MalformedText')(failure) &&
+        failure.conflict !== undefined
+      ? {
+          headline: t('notice.merge-conflict', {
+            name,
+            line: failure.conflict,
+          }),
+          details: [],
+        }
+      : {
+          headline: t(readHeadlines[failure._tag], { name }),
+          details: readDetails(t, failure),
+        };
 }
 
 const readHeadlines = {

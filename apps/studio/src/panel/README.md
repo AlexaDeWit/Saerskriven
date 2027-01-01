@@ -88,7 +88,7 @@ or when another model is opened. A model editor retains the draft when the
 threat's scope changes. A model arriving with the same ids is a different
 sitting and starts on what the model says. The state counts those sittings
 (`sitting`), so a save under another name keeps the drafts. A model that arrives
-from another tab is taken for another sitting where its file has another name.
+from another tab says whether it is another sitting.
 Drafts in an element's description, reason and properties use the same lifetime,
 and one also goes when its property is taken out. The overlay skips renders its
 canvas parent makes during a drag.

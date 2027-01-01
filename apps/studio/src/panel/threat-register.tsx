@@ -11,6 +11,7 @@ import { useTranslator } from '../messages/locale.js';
 import { Message } from '../messages/message.js';
 import { elementsAndDiagrams } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
+import { filteredList, moveInList } from '../ui/filtered-list.js';
 import { listed } from '../ui/listed.js';
 import { inReviewOrder } from '../ui/review-order.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
@@ -42,7 +43,8 @@ import { threatTitle, usedTags } from './threats.js';
  * selecting diagram elements, each under the title of the threat on it. The
  * filters in its header keep the threats that match every one of them, and go
  * when it closes. A row Find reached through a mitigation or an assumption
- * names it. At phone width a row folds, and its severity, status and
+ * names it. Up, Down, Home and End move between the titles, and Down goes
+ * there from Find. At phone width a row folds, and its severity, status and
  * elements follow its title.
  */
 export const ThreatRegister = memo(function ThreatRegister({
@@ -113,6 +115,7 @@ function Register({ cover }: { readonly cover: number }) {
       aria-label={t('commands.label-threat-register')}
       className={styles.register}
       data-pane=""
+      {...filteredList.root}
       onKeyDownCapture={closeOnEscape}
       style={{
         insetInlineEnd: `calc(max(var(--saer-panel-cover), ${String(cover)}px) + var(--saer-space-3))`,
@@ -246,11 +249,13 @@ function RegisterRow({
       <td className={styles.named}>
         <button
           aria-current={chosen ? 'true' : undefined}
+          {...filteredList.item}
           className={styles.choose}
           onClick={(event) => {
             event.currentTarget.focus();
             onChoose();
           }}
+          onKeyDown={moveInList}
           type="button"
         >
           {isEmptyName(threat.title) ? (

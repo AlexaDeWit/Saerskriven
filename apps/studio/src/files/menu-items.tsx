@@ -1,5 +1,5 @@
 import { DropdownMenu } from 'radix-ui';
-import { Fragment, useId, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, type ReactNode } from 'react';
 import { ControlTooltip } from '../ui/control-tooltip.js';
 import { useCommandSurface } from '../commands/binding.js';
 import {
@@ -38,6 +38,7 @@ type MenuItemProps = {
   readonly disabled?: boolean;
   readonly keepOpen?: boolean;
   readonly onChoose: () => void;
+  readonly takesFocus?: boolean;
 };
 
 function Alternatives({ shortcut }: { readonly shortcut: ShortcutText }) {
@@ -60,7 +61,9 @@ function Alternatives({ shortcut }: { readonly shortcut: ShortcutText }) {
  * One item of the menu, its chord drawn beside it and declared for assistive
  * technology. A row too narrow for both wraps between the alternative chords,
  * never inside one. A `detail` is a line under the item that says what
- * choosing it does, where that must be read before it is chosen.
+ * choosing it does, where that must be read before it is chosen. `takesFocus`
+ * moves focus to the item once it is set, before the menu that opens with it
+ * gives focus to its first.
  */
 export function MenuItem({
   shortcut,
@@ -70,9 +73,16 @@ export function MenuItem({
   disabled,
   keepOpen,
   onChoose,
+  takesFocus = false,
 }: MenuItemProps) {
+  const row = useRef<HTMLDivElement>(null);
   const nameId = useId();
   const detailId = useId();
+  useEffect(() => {
+    if (takesFocus) {
+      row.current?.focus();
+    }
+  }, [takesFocus]);
   const item = (
     <DropdownMenu.Item
       aria-describedby={detail === undefined ? undefined : detailId}
@@ -86,6 +96,7 @@ export function MenuItem({
         }
         onChoose();
       }}
+      ref={row}
     >
       <span id={nameId}>{children}</span>
       {shortcut !== undefined && <Alternatives shortcut={shortcut} />}
@@ -148,7 +159,8 @@ type RegisteredMenuCommandProps = {
 /**
  * A command bound at render time, such as one export item per diagram.
  * `onChoose` replaces running the command through the surface. While `asking`,
- * the item shows the question without the chord, and choosing it answers.
+ * the item shows the question without the chord, holds focus, and choosing it
+ * answers.
  */
 export function RegisteredMenuCommand({
   entry,
@@ -168,6 +180,7 @@ export function RegisteredMenuCommand({
         disabled={disabled}
         keepOpen={keepOpen}
         onChoose={asking.answer}
+        takesFocus
       >
         {asking.question}
       </MenuItem>

@@ -11,6 +11,8 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
   },
   'operation-refused': 'Le modèle a refusé la modification.',
   'file-unreachable': 'Saerskriven n’a pas pu accéder au fichier.',
+  'save-refused':
+    '{name} n’a pas été enregistré. Enregistrer sous peut écrire le modèle ailleurs.',
   'recent-file-gone': 'Saerskriven n’a pas trouvé {name}.',
   'recent-file-dropped': 'Le fichier a été retiré de Fichiers récents.',
   'recovery-rejected':
@@ -24,7 +26,9 @@ export const noticeFrCA = catalogue(noticeMessages)('fr-CA')({
     'Saerskriven n’a pas ouvert {name}, qui dépasse une limite de lecture.',
   'read-limit-detail':
     '{limit} : la limite est de {bound}, le fichier a atteint {observed}.',
-  'malformed-text': '{name} n’est pas un texte valide dans son format.',
+  'malformed-text': '{name} n’est pas du YAML ou du JSON valide.',
+  'merge-conflict':
+    '{name} contient un conflit de fusion non résolu à la ligne {line}.',
   'later-format-version':
     '{name} provient d’une version ultérieure de Saerskriven.',
   'later-format-version-detail':

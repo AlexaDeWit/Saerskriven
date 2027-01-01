@@ -25,7 +25,6 @@ import {
   FileLifecycle,
   StudioFailure,
   initialState,
-  placeholderModel,
   type State,
 } from './state.js';
 import {
@@ -47,6 +46,7 @@ import {
   secondDiagram,
   secondThreat,
   twoDiagramModel,
+  placeholderModel,
 } from './store.fixtures.js';
 
 const start = initialState(sampleModel);
@@ -97,7 +97,8 @@ type StudioActionTag =
   | 'Closed'
   | 'Followed'
   | 'ReadFailed'
-  | 'FileRefused'
+  | 'OpenRefused'
+  | 'SaveRefused'
   | 'RecentFileGone'
   | 'DismissFailure';
 
@@ -589,23 +590,29 @@ const studioActions: ActionsByTag<StudioActionTag> = {
     format: 'otm',
     divergences: [],
   }),
-  Saved: Action.Saved({ name: 'model.yaml', source: nativeSource }),
+  Saved: Action.Saved({
+    model: sampleModel,
+    name: 'model.yaml',
+    source: nativeSource,
+  }),
   Converted: Action.Converted({ name: 'model.yaml' }),
-  Closed: Action.Closed(),
+  Closed: Action.Closed({ locale: 'en-CA' }),
   Followed: Action.Followed({
     state: {
       ...initialState(placeholderModel),
       past: [sampleModel],
       file: FileLifecycle.Opened({ name: 'model.json', source: foreignSource }),
       recoveryCurrent: true,
+      opensAnother: true,
     },
   }),
   ReadFailed: Action.ReadFailed({
     name: 'model.yaml',
     failure: ReadFailure.MalformedText({ message: 'not YAML' }),
   }),
-  FileRefused: Action.FileRefused({
-    operation: 'open',
+  OpenRefused: Action.OpenRefused({ reason: 'the browser said no' }),
+  SaveRefused: Action.SaveRefused({
+    name: 'model.yaml',
     reason: 'the browser said no',
   }),
   RecentFileGone: Action.RecentFileGone({ name: 'moved.yaml' }),
@@ -762,7 +769,15 @@ const following = (
   reduce(
     tab,
     Action.Followed({
-      state: { present, past, future, saved, file, recoveryCurrent },
+      state: {
+        present,
+        past,
+        future,
+        saved,
+        file,
+        recoveryCurrent,
+        opensAnother: false,
+      },
     }),
   );
 
@@ -1436,7 +1451,9 @@ describe('the model panel', () => {
       reduce(shown, Action.Followed({ state: result(elsewhere) })).modelPanel,
     ).toBe(true);
     expect(reduce(shown, studioActions.Opened).modelPanel).toBe(false);
-    expect(reduce(shown, Action.Closed()).modelPanel).toBe(false);
+    expect(reduce(shown, Action.Closed({ locale: 'en-CA' })).modelPanel).toBe(
+      false,
+    );
   });
 });
 
@@ -1569,7 +1586,9 @@ describe('the active diagram', () => {
     expect(
       reduce(switched, studioActions.Imported).activeDiagram,
     ).toBeUndefined();
-    expect(reduce(switched, Action.Closed()).activeDiagram).toBeUndefined();
+    expect(
+      reduce(switched, Action.Closed({ locale: 'en-CA' })).activeDiagram,
+    ).toBeUndefined();
   });
 });
 
@@ -1636,13 +1655,33 @@ describe('the file lifecycle', () => {
     const working = reduce(start, applied.AddElement);
     const saved = reduce(
       working,
-      Action.Saved({ name: 'new.yaml', source: nativeSource }),
+      Action.Saved({
+        model: working.present,
+        name: 'new.yaml',
+        source: nativeSource,
+      }),
     );
     expect(saved.saved).toBe(working.present);
     expect(saved.past).toBe(working.past);
     expect(saved.file).toEqual(
       FileLifecycle.Opened({ name: 'new.yaml', source: nativeSource }),
     );
+  });
+
+  it('leaves what was done while the file was written unsaved', () => {
+    const working = reduce(start, applied.AddElement);
+    const further = reduce(working, applied.AddThreat);
+    const landed = reduce(
+      further,
+      Action.Saved({
+        model: working.present,
+        name: 'new.yaml',
+        source: nativeSource,
+      }),
+    );
+
+    expect(landed.saved).toBe(working.present);
+    expect(landed.present).toBe(further.present);
   });
 
   it('moves the open file, and what a save merges onto, when a save writes elsewhere', () => {
@@ -1658,7 +1697,11 @@ describe('the file lifecycle', () => {
     const working = reduce(opened, applied.AddElement);
     const saved = reduce(
       working,
-      Action.Saved({ name: 'model.yaml', source: nativeSource }),
+      Action.Saved({
+        model: working.present,
+        name: 'model.yaml',
+        source: nativeSource,
+      }),
     );
     expect(saved.saved).toBe(working.present);
     expect(saved.file).toEqual(
@@ -1701,7 +1744,7 @@ describe('the file lifecycle', () => {
     expect(working.past).toHaveLength(1);
     expect(working.future).toHaveLength(1);
 
-    const closed = reduce(working, Action.Closed());
+    const closed = reduce(working, Action.Closed({ locale: 'en-CA' }));
 
     expect(closed.file).toEqual(FileLifecycle.NoFile());
     expect(closed.present).toBe(placeholderModel);
@@ -1719,6 +1762,7 @@ const result = (state: State) => ({
   saved: state.saved,
   file: state.file,
   recoveryCurrent: state.recoveryCurrent,
+  opensAnother: false,
 });
 
 describe('following another tab', () => {
@@ -1731,9 +1775,11 @@ describe('following another tab', () => {
     ),
     refused.RemoveElements,
   );
+  const edited = reduce(withHistory, applied.AddElement);
   const elsewhere = reduce(
-    reduce(withHistory, applied.AddElement),
+    edited,
     Action.Saved({
+      model: edited.present,
       name: 'elsewhere.yaml',
       source: nativeSource,
     }),
@@ -1750,6 +1796,22 @@ describe('following another tab', () => {
     expect(followed.present).toBe(elsewhere.present);
     expect(followed.past).toBe(elsewhere.past);
     expect(followed.lastFailure).toBeUndefined();
+  });
+
+  it('counts a model another tab opened as one of its own, whatever its file is called, and a new name as none', () => {
+    const renamed = result(elsewhere);
+
+    expect(reduce(working, Action.Followed({ state: renamed })).sitting).toBe(
+      working.sitting,
+    );
+    expect(
+      reduce(
+        working,
+        Action.Followed({
+          state: { ...renamed, file: working.file, opensAnother: true },
+        }),
+      ).sitting,
+    ).toBe(working.sitting + 1);
   });
 
   it('keeps the selection and the open field where the model still draws them', () => {
@@ -1793,22 +1855,67 @@ describe('following another tab', () => {
   });
 });
 
+const elsewhereSaved = initialState(sampleModel);
+
 describe('a refusal outside the model', () => {
-  it.each(['open', 'save'] as const)(
-    'records a %s refusal with its file policy',
-    (operation) => {
+  it.each(['OpenRefused', 'SaveRefused'] as const)(
+    'records %s with its file policy',
+    (refusal) => {
       const opened = reduce(start, studioActions.Opened);
-      const next = reduce(
-        opened,
-        Action.FileRefused({ operation, reason: 'NotAllowedError' }),
-      );
+      const next = reduce(opened, studioActions[refusal]);
       expect(next.file).toEqual(
-        operation === 'open' ? FileLifecycle.NoFile() : opened.file,
+        refusal === 'OpenRefused' ? FileLifecycle.NoFile() : opened.file,
       );
       expect(next.present).toBe(opened.present);
       expect(next.saved).toBe(opened.saved);
     },
   );
+
+  describe('a save', () => {
+    const failed = reduce(start, studioActions.SaveRefused);
+    const working = reduce(failed, applied.AddElement);
+
+    it('stays through an edit, an undo and a redo, where another refusal goes', () => {
+      const further = reduce(working, applied.AddThreat);
+      const back = reduce(further, Action.Undo());
+
+      for (const state of [
+        working,
+        further,
+        back,
+        reduce(back, Action.Redo()),
+      ]) {
+        expect(state.lastFailure).toEqual(failed.lastFailure);
+      }
+      expect(
+        reduce(reduce(start, studioActions.OpenRefused), applied.AddElement)
+          .lastFailure,
+      ).toBeUndefined();
+    });
+
+    it('goes once there is nothing left to save, by an undo or in another tab', () => {
+      expect(reduce(working, Action.Undo()).lastFailure).toBeUndefined();
+      expect(
+        reduce(working, Action.Followed({ state: result(elsewhereSaved) }))
+          .lastFailure,
+      ).toBeUndefined();
+    });
+
+    it('stays while another tab edits, and goes with the model it was about', () => {
+      const theirs = result(reduce(start, applied.AddElement));
+
+      expect(
+        reduce(working, Action.Followed({ state: theirs })).lastFailure,
+      ).toEqual(failed.lastFailure);
+      expect(
+        reduce(
+          working,
+          Action.Followed({ state: { ...theirs, opensAnother: true } }),
+        ).lastFailure,
+      ).toBeUndefined();
+      expect(reduce(working, studioActions.Opened).lastFailure).toBeUndefined();
+    });
+  });
 
   it('records why nothing read the file, leaving the model alone', () => {
     const next = reduce(start, studioActions.ReadFailed);
@@ -1835,19 +1942,19 @@ describe('a refusal outside the model', () => {
   });
 
   it('records what the platform said when no file arrived at all', () => {
-    const next = reduce(start, studioActions.FileRefused);
+    const next = reduce(start, studioActions.OpenRefused);
     expect(next.lastFailure).toEqual(
       StudioFailure.File({ reason: 'the browser said no' }),
     );
   });
 
   it('clears a stale refusal once a save lands', () => {
-    const stuck = reduce(start, studioActions.FileRefused);
+    const stuck = reduce(start, studioActions.OpenRefused);
     expect(reduce(stuck, studioActions.Saved).lastFailure).toBeUndefined();
   });
 
   it('puts a refusal away on a dismissal, moving neither model nor stacks', () => {
-    const stuck = reduce(withHistory, studioActions.FileRefused);
+    const stuck = reduce(withHistory, studioActions.OpenRefused);
     const next = reduce(stuck, studioActions.DismissFailure);
 
     expect(next.lastFailure).toBeUndefined();
@@ -1860,7 +1967,7 @@ describe('a refusal outside the model', () => {
 
   it('records a later refusal after a dismissal', () => {
     const dismissed = reduce(
-      reduce(start, studioActions.FileRefused),
+      reduce(start, studioActions.OpenRefused),
       studioActions.DismissFailure,
     );
 
