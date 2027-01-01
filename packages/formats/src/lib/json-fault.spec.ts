@@ -1,4 +1,5 @@
 import { jsonFault } from './json-fault.js';
+import { readLimits } from './read-limits.js';
 
 const parses = (text: string): boolean => {
   try {
@@ -35,12 +36,22 @@ describe('jsonFault', () => {
     '1.',
     '"a\nb"',
     '"a\\x"',
+    '"a\\u12"',
+    '"a\\\\"',
+    '"a\\"',
+    '"\u007f\u0085"',
     "{'a': 1}",
     'True',
     '[1] []',
     '{"a": nul}',
   ])('finds a fault exactly where JSON.parse does: %j', (text) => {
     expect(jsonFault(text) === undefined).toBe(parses(text));
+  });
+
+  it('reads a string of millions of escapes', () => {
+    expect(
+      jsonFault(`{"a":"${'\\n'.repeat(readLimits.maxTextBytes / 2 - 8)}"}`),
+    ).toBeUndefined();
   });
 
   it('names the character and its place, past a byte order mark and any line end', () => {

@@ -263,12 +263,7 @@ function InlineField({
         aria-label={label(t)}
         className={`${styles.field}${multiline ? ` ${styles.note}` : ''}`}
         onBlur={() => {
-          if (settled.current) {
-            return;
-          }
-          if (document.activeElement === field.current) {
-            draft.commit();
-          } else {
+          if (!settled.current && document.activeElement !== field.current) {
             commit(false);
           }
         }}

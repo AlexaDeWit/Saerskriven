@@ -20,6 +20,7 @@ import type { Divergence, DivergenceSubject } from './divergence.js';
 import { importFormatNamed, type ImportFormat } from './import-format.js';
 import type { WireIssueDetail } from './import-issue-detail.js';
 import { jsonFault } from './json-fault.js';
+import { holdsConflict } from './merge-conflict.js';
 import { parseYaml } from './parse-yaml.js';
 import type { SaerskrivenYamlRead } from './saerskriven-yaml-read.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
@@ -137,7 +138,10 @@ export function readOrElse<Other>(
   const parsed = parseYaml(text);
   const given = Result.isSuccess(parsed) ? parsed.success : undefined;
   const format = importFormatNamed(given);
-  if (format !== undefined) {
+  if (
+    format !== undefined &&
+    !(openingObject.test(text) && holdsConflict(text))
+  ) {
     return unclaimed({ format, given });
   }
   const broken = brokenSyntax(text, parsed);
@@ -150,7 +154,7 @@ const namingMember =
   /(["'])(?:formatVersion|otmVersion|summary|detail)\1\s*:|www-project-threat-model-library/u;
 
 const namingLine =
-  /^(["']?)(?:formatVersion|otmVersion)\1[ \t]*:|^(["']?)\$schema\2[ \t]*:.*www-project-threat-model-library/mu;
+  /^\uFEFF?(["']?)(?:formatVersion|otmVersion)\1[ \t]*:|^\uFEFF?(["']?)\$schema\2[ \t]*:.*www-project-threat-model-library/mu;
 
 function brokenSyntax(
   text: string,

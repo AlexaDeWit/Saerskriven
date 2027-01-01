@@ -122,6 +122,52 @@ describe(
       },
     );
 
+    it('is asked about in the form of a link, which the menu and a save leave as it is', async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      select(processElement);
+      await user.click(detailsTab());
+      await user.click(button('Add link'));
+      await user.click(screen.getByRole('button', { name: /^Menu/u }));
+      await user.keyboard('{Escape}');
+      const label = screen.getByRole('textbox', { name: 'Label' });
+      await user.type(label, 'The ticket');
+
+      await user.keyboard('{Control>}o{/Control}');
+
+      expect(
+        await screen.findByRole('menuitem', {
+          name: 'Discard changes and open',
+        }),
+      ).toBeDefined();
+      await user.keyboard('{Escape}');
+      expect(screen.getByDisplayValue('The ticket')).toBeDefined();
+    });
+
+    it('is not asked about once the threat it was typed for is gone', async () => {
+      const user = userEvent.setup();
+      const opening = vi.fn<() => Promise<never>>(
+        () => new Promise(() => undefined),
+      );
+      vi.stubGlobal('showOpenFilePicker', opening);
+      render(<App />);
+      select(actorElement);
+      await user.click(threat());
+      await user.click(button('Add mitigation'));
+      await user.keyboard('Sign the fi');
+      const [first] = present().threats;
+      act(() => {
+        dispatch(Action.RemoveThreat({ threatId: first.id }));
+      });
+      act(() => {
+        modelStore.setState({ saved: modelStore.getState().present });
+      });
+
+      await user.keyboard('{Control>}o{/Control}');
+
+      expect(opening).toHaveBeenCalledOnce();
+    });
+
     it('is in a name on the canvas a save writes, with the field still open', async () => {
       const user = userEvent.setup();
       render(<App />);

@@ -8,14 +8,7 @@ import {
   type Link,
   type LinkRefusal,
 } from '@saerskriven/model';
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { announce } from '../canvas/announcements.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
@@ -289,11 +282,9 @@ function LinkForm({
   const [refusal, setRefusal] = useState<LinkRefusal | undefined>(undefined);
   const refusedIn = refusal === undefined ? undefined : fieldOf(refusal, draft);
 
-  const holdsTyping = useEffectEvent(
-    (): boolean =>
-      draft.label !== (held?.label ?? '') || draft.url !== (held?.url ?? ''),
-  );
-  useEffect(() => holdUnadded(() => holdsTyping()), []);
+  const typed =
+    draft.label !== (held?.label ?? '') || draft.url !== (held?.url ?? '');
+  useEffect(() => holdUnadded(() => typed), [typed]);
 
   const write = (next: Draft): void => {
     setDraft(next);

@@ -13,7 +13,9 @@ type Expected =
 const blank = /[\t\n\r ]*/uy;
 
 const token =
-  /[{}[\],:]|"[^"\\\p{Cc}]*(?:\\(?:["\\/bfnrt]|u[\dA-Fa-f]{4})[^"\\\p{Cc}]*)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?|true|false|null/uy;
+  /[{}[\],:]|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?|true|false|null/uy;
+
+const escape = /\\(?:["\\/bfnrt]|u[\dA-Fa-f]{4})/uy;
 
 /**
  * Where a text stops being JSON, as the failure of a read, or nothing where it
@@ -30,7 +32,9 @@ export function jsonFault(text: string): ReadFailure | undefined {
     if (at === text.length) {
       return expected === 'nothing' ? undefined : faultAt(text, at);
     }
-    const found = matchAt(token, text, at);
+    const found = text.startsWith('"', at)
+      ? stringAt(text, at)
+      : matchAt(token, text, at);
     expected = after(expected, found, closers);
     if (expected === undefined) {
       return faultAt(text, at);
@@ -80,6 +84,23 @@ function after(
     return 'first value';
   }
   return /^[^}\],:]/u.test(found) ? held() : undefined;
+}
+
+function stringAt(text: string, from: number): string {
+  let at = from + 1;
+  while (at < text.length && text.charAt(at) >= ' ') {
+    if (text.startsWith('"', at)) {
+      return text.slice(from, at + 1);
+    }
+    const length = text.startsWith('\\', at)
+      ? matchAt(escape, text, at).length
+      : 1;
+    if (length === 0) {
+      return '';
+    }
+    at += length;
+  }
+  return '';
 }
 
 function matchAt(pattern: RegExp, text: string, at: number): string {

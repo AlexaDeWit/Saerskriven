@@ -206,6 +206,11 @@ describe('a text meant for a format that does not parse', () => {
       place: 'at line 10,',
     },
     {
+      name: 'a Saerskriven file that starts with a byte order mark',
+      text: `\uFEFF${[...lines.slice(0, 9), ' : - x', ...lines.slice(9)].join('\n')}`,
+      place: 'at line 10,',
+    },
+    {
       name: 'a Threat Dragon file with a comma too many',
       text: '{\n  "version": "2.6.2",,\n  "summary": {}\n}',
       place: 'at line 2, column 22',
@@ -256,6 +261,19 @@ describe('a text meant for a format that does not parse', () => {
       name: 'a JSON list whose markers YAML reads as text',
       text: conflicted(json, tag),
       line: tag,
+    },
+    {
+      name: 'an OTM list whose markers YAML reads as text',
+      text: conflicted(
+        JSON.stringify({ otmVersion: '0.2.0', tags: ['a', 'b'] }, undefined, 2),
+        4,
+      ),
+      line: 4,
+    },
+    {
+      name: 'a file from its first line, after a byte order mark',
+      text: `\uFEFF${conflicted(featureCompleteYaml, 1)}`,
+      line: 1,
     },
     {
       name: 'a JSON file from its first line',

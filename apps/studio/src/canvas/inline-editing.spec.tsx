@@ -217,7 +217,7 @@ describe('the inline editor', () => {
     expect(state().inlineEditor).toBeUndefined();
   });
 
-  it('stays open, its text in the model, while another window has focus', async () => {
+  it('stays open and uncommitted while another window has focus', async () => {
     const user = userEvent.setup();
     editing(noteElement, 'note');
     render(<DiagramCanvas />);
@@ -227,7 +227,7 @@ describe('the inline editor', () => {
 
     fireEvent.blur(note);
 
-    expect(textOf(noteElement)).toBe('Half');
+    expect(modelStore.getState().past).toEqual([]);
     expect(textbox('Note text')).toBe(note);
     await user.keyboard(' more');
     await user.tab();
