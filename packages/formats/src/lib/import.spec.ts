@@ -6,6 +6,7 @@ import { tmbomWireSchema, type TmbomDocument } from '@saerskriven/wire-tmbom';
 import { Result } from 'effect';
 import { stringify } from 'yaml';
 import { readFailureIssues } from './codec.fixtures.js';
+import { ReadFailure } from './codec.js';
 import { DetectionFailure, formatNameSchema } from './detect.js';
 import { divergenceDetailText } from './divergence-detail.js';
 import type { Divergence } from './divergence.js';
@@ -958,15 +959,19 @@ describe('readOrImport', () => {
     expect(Result.getOrThrow(readOrImport(text)).format).toBe(format);
   });
 
-  it.each([
-    ['names no format', 'An unrelated document'],
-    ['is malformed', 'otmVersion: [0.2.0'],
-  ])('keeps the detection failure for a text that %s', (_reason, text) => {
-    expect(readOrImport(text)).toEqual(
+  it('keeps the detection failure for a text that names no format', () => {
+    expect(readOrImport('An unrelated document')).toEqual(
       Result.fail(
         DetectionFailure.NoFormatClaimed({ tried: formatNameSchema.options }),
       ),
     );
+  });
+
+  it('says where a text that names an import format stops parsing', () => {
+    const read = readOrImport('otmVersion: [0.2.0');
+    assert(Result.isFailure(read));
+    assert(ReadFailure.$is('MalformedText')(read.failure));
+    expect(read.failure.message).toContain('at line 1,');
   });
 
   it.each([

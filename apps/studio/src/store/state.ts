@@ -35,8 +35,8 @@ export const FileLifecycle = Data.taggedEnum<FileLifecycle>();
 
 /**
  * Why the studio refused an operation or could not keep its data. `Save` is
- * the one an edit, an undo or a redo leaves standing while there is unsaved
- * work, since the file still lacks it.
+ * the one that later changes leave standing ({@link State}), since the file
+ * still lacks the work.
  */
 export type StudioFailure = Data.TaggedEnum<{
   Operation: { readonly failure: OperationFailure };
@@ -57,6 +57,9 @@ export type StudioFailure = Data.TaggedEnum<{
  */
 export const StudioFailure = Data.taggedEnum<StudioFailure>();
 
+/** A save that was refused. */
+export type FailedSave = Extract<StudioFailure, { _tag: 'Save' }>;
+
 /** The field open over one canvas element. */
 export type InlineEditor = {
   readonly kind: 'name' | 'note';
@@ -69,8 +72,11 @@ export type InlineEditor = {
  * `modelPanel` is whether the panel shows the model rather than the selection.
  * `recoveryUnread` is whether the snapshot found at startup could not be read,
  * or was left unrestored because the last restore was not seen to finish
- * drawing, and no recovery write has replaced it since. `sitting` counts the
- * models this tab has opened or followed another tab to, so that what a view keeps for one is not shown
+ * drawing, and no recovery write has replaced it since. `lastFailure` is the
+ * refusal shown, and `failedSave` the save that has been refused and neither
+ * dismissed nor followed by one that went through, which is shown again once
+ * another refusal is put away. `sitting` counts the models this tab has opened
+ * or followed another tab to, so that what a view keeps for one is not shown
  * over the next: a save under another name keeps the count, and a model of the
  * same name does not.
  */
@@ -85,6 +91,7 @@ export type State = {
   readonly inlineEditor: InlineEditor | undefined;
   readonly file: FileLifecycle;
   readonly lastFailure: StudioFailure | undefined;
+  readonly failedSave: FailedSave | undefined;
   readonly recoveryCurrent: boolean;
   readonly recoveryUnread: boolean;
   readonly sitting: number;
@@ -212,6 +219,7 @@ export function initialState(model: Model): State {
     inlineEditor: undefined,
     file: FileLifecycle.NoFile(),
     lastFailure: undefined,
+    failedSave: undefined,
     recoveryCurrent: false,
     recoveryUnread: false,
     sitting: 0,

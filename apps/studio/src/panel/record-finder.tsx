@@ -43,12 +43,12 @@ const keyed = (event: KeyboardEvent<HTMLElement>): void => {
 
 /**
  * One field that finds a record the model already holds, or writes a new one.
- * What matches is listed under it, the closest first, and the new record
- * last, all on one Tab stop. Enter in the field writes the text as a new
- * record, or picks the one choice whose `whole` it is. Escape closes it, and leaving it closes nothing, so what was typed
- * is there to come back to. `onUnadded` hears it, and a field mounted with
- * `unadded` opens on that text and leaves focus where it is. Text the model
- * refuses stays, with the reason under it.
+ * What matches is listed under it, the closest first, and the new record last,
+ * all on one Tab stop. Enter in the field writes the text as a new record, or
+ * picks the one choice whose `whole` it is. Escape closes it, and leaving it
+ * closes nothing, so what was typed is there to come back to. `onUnadded`
+ * hears it, and a field mounted with `unadded` opens on that text and leaves
+ * focus where it is. Text the model refuses stays, with the reason under it.
  */
 export function RecordFinder<Id extends string>({
   noun,

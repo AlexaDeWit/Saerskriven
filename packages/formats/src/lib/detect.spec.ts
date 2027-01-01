@@ -183,6 +183,19 @@ describe('a text no codec claims', () => {
   });
 });
 
+const conflicted = (text: string, at: number, end = '\n'): string => {
+  const all = text.split('\n');
+  return [
+    ...all.slice(0, at - 1),
+    '<<<<<<< HEAD',
+    all[at - 1],
+    '=======',
+    all[at - 1],
+    '>>>>>>> theirs',
+    ...all.slice(at),
+  ].join(end);
+};
+
 describe('a text meant for a format that does not parse', () => {
   const lines = featureCompleteYaml.split('\n');
 
@@ -190,47 +203,78 @@ describe('a text meant for a format that does not parse', () => {
     {
       name: 'a Saerskriven file with a badly indented line',
       text: [...lines.slice(0, 9), ' : - x', ...lines.slice(9)].join('\n'),
-      line: 10,
+      place: 'at line 10,',
     },
     {
       name: 'a Threat Dragon file with a comma too many',
       text: '{\n  "version": "2.6.2",,\n  "summary": {}\n}',
-      line: 2,
+      place: 'at line 2, column 22',
     },
-  ])('names the line of $name', ({ text, line }) => {
+    {
+      name: 'a Threat Dragon file with a comma after the last member',
+      text: '{\n  "version": "2.6.2",\n  "summary": {},\n}',
+      place: 'at line 4, column 1',
+    },
+    {
+      name: 'a Threat Dragon file cut short',
+      text: '{\n  "version": "2.6.2",\n  "summary": {',
+      place: 'at line 3, column 15',
+    },
+    {
+      name: 'a Threat Dragon file with names in single quotes',
+      text: "{\n  'version': '2.6.2',\n  'summary': {}\n}",
+      place: 'at line 2, column 3',
+    },
+    {
+      name: 'an OTM file with a bracket left open',
+      text: 'otmVersion: 0.2.0\nproject: [\nname: x\n',
+      place: 'at line 3,',
+    },
+  ])('names the line of $name', ({ text, place }) => {
     const refused = refusalOf(text);
     assert(ReadFailure.$is('MalformedText')(refused));
-    expect(refused.message).toMatch(
-      new RegExp(`at line ${String(line)}\\b`, 'u'),
-    );
+    expect(refused.message).toContain(place);
     expect(refused.message).not.toContain('\n');
     expect(refused.conflict).toBeUndefined();
   });
 
-  it.each(['\n', '\r\n'])(
-    'says where a merge conflict was left, with line ends of %j',
-    (end) => {
-      const text = [
-        ...lines.slice(0, 5),
-        '<<<<<<< HEAD',
-        lines[5],
-        '=======',
-        lines[5],
-        '>>>>>>> theirs',
-        ...lines.slice(6),
-      ].join(end);
-
-      expect(refusalOf(text)).toMatchObject({
-        _tag: 'MalformedText',
-        conflict: 6,
-      });
-    },
+  const json = JSON.stringify(
+    { version: '2.6.2', summary: { title: 'x' }, detail: { tags: ['a', 'b'] } },
+    undefined,
+    2,
   );
+  const tag = json.split('\n').indexOf('      "a",') + 1;
 
-  it('claims no text that fails to parse and names no format', () => {
-    expect(outcome('notes: [\n<<<<<<< HEAD\n{')).toMatchObject({
-      _tag: 'NoFormatClaimed',
+  it.each([
+    { name: 'a YAML file', text: conflicted(featureCompleteYaml, 6), line: 6 },
+    {
+      name: 'a file with CRLF line ends',
+      text: conflicted(featureCompleteYaml, 6, '\r\n'),
+      line: 6,
+    },
+    {
+      name: 'a JSON list whose markers YAML reads as text',
+      text: conflicted(json, tag),
+      line: tag,
+    },
+    {
+      name: 'a JSON file from its first line',
+      text: conflicted(JSON.stringify(JSON.parse(json)), 1),
+      line: 1,
+    },
+  ])('says where a merge conflict was left in $name', ({ text, line }) => {
+    expect(refusalOf(text)).toMatchObject({
+      _tag: 'MalformedText',
+      conflict: line,
     });
+  });
+
+  it.each([
+    'notes: [\n<<<<<<< HEAD\n{',
+    '{ "name": "a package", "version": "2.0.0",, }',
+    '{ name: a YAML mapping }',
+  ])('claims no text that names no format: %j', (text) => {
+    expect(outcome(text)).toMatchObject({ _tag: 'NoFormatClaimed' });
   });
 });
 

@@ -442,10 +442,12 @@ describe('session recovery', () => {
     expect(closed?.present).toBe(placeholderModel);
     expect(closed?.file).toEqual(FileLifecycle.NoFile());
     expect(tab.published).toHaveLength(3);
-    expect(tab.published.map(({ opensAnother }) => opensAnother)).toEqual([
-      false,
-      false,
-      true,
+    expect(
+      tab.published.map(({ opensAnother, saves }) => [opensAnother, saves]),
+    ).toEqual([
+      [false, false],
+      [false, true],
+      [true, false],
     ]);
   });
 
@@ -485,6 +487,7 @@ describe('session recovery', () => {
       file,
       recoveryCurrent: true,
       opensAnother: true,
+      saves: false,
     };
 
     runtime.dispatch(Action.Followed({ state: theirs }));

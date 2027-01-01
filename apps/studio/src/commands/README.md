@@ -121,26 +121,26 @@ wherever a person is. Three rules decide whether a press is the studio's:
 - **A press typed into a control that takes characters is not**, unless the
   command is exempt: a text field, a closed listbox trigger, whose typeahead is
   the same thing, and the button of a filtered list, which opens on what is
-  typed. Open, Save, Save as, Undo and Redo are the exemptions,
-  so naming an element never deletes one and a save mid-sentence still saves,
-  that sentence included ([the files](../files/README.md)). Undo and Redo are
-  exempt only until the field is typed in, since the browser's own undo takes
-  the typing back where the model's would keep it and undo the edit before it.
-  Escape is not among them: the threat panel takes it from inside a field,
-  closes and hands focus back to the element, and the second Escape runs Select
-  and clears the selection ([the panel](../panel/README.md)). A refused draft
-  outlives both presses.
+  typed. Open, Save, Save as, Undo and Redo are the exemptions, so naming an
+  element never deletes one and a save mid-sentence still saves, that sentence
+  included ([the files](../files/README.md)). Undo and Redo are exempt only
+  until the field is typed in, since the browser's own undo takes the typing
+  back where the model's would keep it and undo the edit before it. Escape is
+  not among them: the threat panel takes it from inside a field, closes and
+  hands focus back to the element, and the second Escape runs Select and clears
+  the selection ([the panel](../panel/README.md)). A refused draft outlives both
+  presses.
 
 A pane that closes on a contextual key, such as the threat panel or the
 threat register on Escape, takes its key handler from `closingOn`, which
 claims the press unless an open overlay inside the pane is handling it.
 
-A press that is the studio's is claimed from the browser, so a chord the
-studio advertises does nothing else instead. A command with `available` is the
-studio's only then: the diagram steps claim PageUp and PageDown while the model
-holds more than one diagram, and leave them to scroll whatever has focus in a
-model of one. Copy is the browser's while text of the page is selected and focus
-is outside the canvas.
+A press that is the studio's is claimed from the browser, so a chord the studio
+advertises does nothing else instead. A command with `available` is the studio's
+only then: the diagram steps claim PageUp and PageDown while the model holds
+more than one diagram, and leave them to scroll whatever has focus in a model of
+one. Copy is the browser's while text of the page is selected and focus is
+outside the canvas.
 
 ## The shortcut reference
 

@@ -8,12 +8,20 @@ import {
   type Link,
   type LinkRefusal,
 } from '@saerskriven/model';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { announce } from '../canvas/announcements.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import fieldLabel from '../ui/field-label.module.css';
+import { holdUnadded } from '../ui/typed-text.js';
 import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
 import { ownKeys, type Adding, type Unadded } from './adding.js';
@@ -280,6 +288,12 @@ function LinkForm({
   });
   const [refusal, setRefusal] = useState<LinkRefusal | undefined>(undefined);
   const refusedIn = refusal === undefined ? undefined : fieldOf(refusal, draft);
+
+  const holdsTyping = useEffectEvent(
+    (): boolean =>
+      draft.label !== (held?.label ?? '') || draft.url !== (held?.url ?? ''),
+  );
+  useEffect(() => holdUnadded(() => holdsTyping()), []);
 
   const write = (next: Draft): void => {
     setDraft(next);

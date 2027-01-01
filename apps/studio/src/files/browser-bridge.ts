@@ -105,7 +105,7 @@ async function writeTo(
     await stream.close();
     return SaveOutcome.Written({ name });
   } catch (cause) {
-    return SaveOutcome.Refused({ reason: reasonOf(cause) });
+    return SaveOutcome.Refused({ name, reason: reasonOf(cause) });
   }
 }
 

@@ -1,7 +1,7 @@
 import {
   layoutDiagram,
   gridSpacing,
-  type CanvasNode,
+  type CanvasLayout,
 } from '@saerskriven/canvas';
 import { saerskrivenYamlCodec, withinTextLimit } from '@saerskriven/formats';
 import {
@@ -168,7 +168,7 @@ export async function pasteSelected(
   const at = centre();
   insertCopy(
     fragment,
-    besideEarlierCopy(copied.nodes, {
+    besideEarlierCopy(copied, {
       x: at.x - bounds.x - bounds.width / 2,
       y: at.y - bounds.y - bounds.height / 2,
     }),
@@ -176,22 +176,26 @@ export async function pasteSelected(
   );
 }
 
-function besideEarlierCopy(
-  copied: readonly CanvasNode[],
-  offset: Point,
-): Point {
-  const first = copied.at(0);
-  if (first === undefined) {
-    return offset;
-  }
-  const drawn = currentLayout(modelStore.getState()).nodes;
-  const covers = (step: Point): boolean =>
-    drawn.some(
-      ({ kind, position }) =>
-        kind === first.kind &&
-        Math.abs(position.x - first.position.x - step.x) < samePlace &&
-        Math.abs(position.y - first.position.y - step.y) < samePlace,
-    );
+function besideEarlierCopy(copied: CanvasLayout, offset: Point): Point {
+  const drawn = currentLayout(modelStore.getState());
+  const covers = (step: Point): boolean => {
+    const onto = (from: Point, to: Point): boolean =>
+      Math.abs(to.x - from.x - step.x) < samePlace &&
+      Math.abs(to.y - from.y - step.y) < samePlace;
+    return copied.nodes.length > 0
+      ? copied.nodes.some((node) =>
+          drawn.nodes.some(
+            ({ kind, position }) =>
+              kind === node.kind && onto(node.position, position),
+          ),
+        )
+      : copied.edges.some((edge) =>
+          drawn.edges.some(
+            ({ source, target }) =>
+              onto(edge.source, source) && onto(edge.target, target),
+          ),
+        );
+  };
   let clear = offset;
   while (covers(clear)) {
     clear = { x: clear.x + gridSpacing, y: clear.y + gridSpacing };

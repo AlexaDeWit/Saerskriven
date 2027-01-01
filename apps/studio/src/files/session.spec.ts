@@ -244,6 +244,18 @@ describe('savedBy', () => {
       }),
     );
   });
+
+  it('names the file the picker chose where that one refused the write', () => {
+    expect(
+      savedBy(
+        SaveOutcome.Refused({ name: 'chosen.yaml', reason: 'Read only.' }),
+        sampleModel,
+        planned,
+      ),
+    ).toEqual(
+      Action.SaveRefused({ name: 'chosen.yaml', reason: 'Read only.' }),
+    );
+  });
 });
 
 describe('saveTarget', () => {

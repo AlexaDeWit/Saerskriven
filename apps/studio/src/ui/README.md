@@ -10,27 +10,27 @@ stylesheet.
 
 ## Modules
 
-| Module                                                         | What it holds                                                                                              |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `enum-field.tsx`                                               | `EnumField`, the listbox control                                                                           |
-| `choice-field.tsx`                                             | `ChoicesField`, a line that opens a list under a filter, for a choice of several among all a model holds   |
-| `filter-field.tsx`, `filtered-list.ts`, `fuzzy-search.ts`      | The filter over a list, the keys between the two, and what a search matches and in what order              |
-| `option-text.tsx`, `scroll-box.ts`                             | An option's label, suffix and detail as every list draws them, and the box a field's list is placed within |
-| `capped-list.tsx`                                              | `CappedList`, the select overlay with a height cap and a cue at each cut edge                              |
-| `cursor-row.module.css`                                        | The row under a list's or a menu's cursor, which every listbox and menu row takes beside its own class     |
-| `severity-field.tsx`, `status-field.tsx`, `category-field.tsx` | `EnumField` bound to a model schema                                                                        |
-| `text-field.tsx`, `grow-to-content.ts`                         | `TextField` and `ProseField` with their draft state, and textarea growth                                   |
-| `typed-text.ts`                                                | What is typed in a field and not committed: its commit for a save, and whose undo the chord is             |
-| `live-region.tsx`, `failure-notice.tsx`, `detail-lines.tsx`    | Announcements, the refusal notice, and notice lines as a list, folded under a summary when one is given    |
-| `error-boundary.tsx`                                           | The last stop for a throw                                                                                  |
-| `control-tooltip.tsx`                                          | Pointer and keyboard tooltips shared by icon controls and export menu items                                |
-| `visually-hidden.tsx`                                          | Text for assistive technology that is not drawn                                                            |
-| `external-store.ts`                                            | The subscription helper every module-level store in the studio shares                                      |
-| `handler-slot.ts`                                              | The slot a module keeps for the one handler a mounted component lends it                                   |
-| `close-focus.ts`, `measure.ts`                                 | Keeping a closed dropdown from taking focus back, and measuring an element                                 |
-| `review-order.ts`                                              | The order threats are reviewed in: by status from the most risk left live, then by severity                |
-| `listed.ts`                                                    | A list in the locale's words, its items left in place for a caller that draws them as controls             |
-| `toolbar-row.ts`                                               | One Tab stop for a row of buttons, with the arrow keys, Home and End inside it                             |
+| Module                                                         | What it holds                                                                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `enum-field.tsx`                                               | `EnumField`, the listbox control                                                                                               |
+| `choice-field.tsx`                                             | `ChoicesField`, a line that opens a list under a filter, for a choice of several among all a model holds                       |
+| `filter-field.tsx`, `filtered-list.ts`, `fuzzy-search.ts`      | The filter over a list, the keys between the two, and what a search matches and in what order                                  |
+| `option-text.tsx`, `scroll-box.ts`                             | An option's label, suffix and detail as every list draws them, and the box a field's list is placed within                     |
+| `capped-list.tsx`                                              | `CappedList`, the select overlay with a height cap and a cue at each cut edge                                                  |
+| `cursor-row.module.css`                                        | The row under a list's or a menu's cursor, which every listbox and menu row takes beside its own class                         |
+| `severity-field.tsx`, `status-field.tsx`, `category-field.tsx` | `EnumField` bound to a model schema                                                                                            |
+| `text-field.tsx`, `grow-to-content.ts`                         | `TextField` and `ProseField` with their draft state, and textarea growth                                                       |
+| `typed-text.ts`                                                | What is typed in a field and not committed: its commit for a save, whether any is yet to be added, and whose undo the chord is |
+| `live-region.tsx`, `failure-notice.tsx`, `detail-lines.tsx`    | Announcements, the refusal notice, and notice lines as a list, folded under a summary when one is given                        |
+| `error-boundary.tsx`                                           | The last stop for a throw                                                                                                      |
+| `control-tooltip.tsx`                                          | Pointer and keyboard tooltips shared by icon controls and export menu items                                                    |
+| `visually-hidden.tsx`                                          | Text for assistive technology that is not drawn                                                                                |
+| `external-store.ts`                                            | The subscription helper every module-level store in the studio shares                                                          |
+| `handler-slot.ts`                                              | The slot a module keeps for the one handler a mounted component lends it                                                       |
+| `close-focus.ts`, `measure.ts`                                 | Keeping a closed dropdown from taking focus back, and measuring an element                                                     |
+| `review-order.ts`                                              | The order threats are reviewed in: by status from the most risk left live, then by severity                                    |
+| `listed.ts`                                                    | A list in the locale's words, its items left in place for a caller that draws them as controls                                 |
+| `toolbar-row.ts`                                               | One Tab stop for a row of buttons, with the arrow keys, Home and End inside it                                                 |
 
 ## Tokens
 

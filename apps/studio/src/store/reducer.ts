@@ -276,6 +276,7 @@ export function reduce(state: State, action: Action): State {
       saved: model,
       file: FileLifecycle.Opened({ name, source }),
       lastFailure: undefined,
+      failedSave: undefined,
     }),
     Converted: ({ name }) => converted(state, name),
     Closed: ({ locale }) => nextSitting(state, placeholderIn(locale)),
@@ -290,10 +291,10 @@ export function reduce(state: State, action: Action): State {
       file: FileLifecycle.NoFile(),
       lastFailure: StudioFailure.File({ reason }),
     }),
-    SaveRefused: ({ name, reason }) => ({
-      ...state,
-      lastFailure: StudioFailure.Save({ name, reason }),
-    }),
+    SaveRefused: ({ name, reason }) => {
+      const failedSave = StudioFailure.Save({ name, reason });
+      return { ...state, lastFailure: failedSave, failedSave };
+    },
     RecentFileGone: ({ name }) => ({
       ...state,
       file: FileLifecycle.NoFile(),
@@ -302,7 +303,9 @@ export function reduce(state: State, action: Action): State {
     DismissFailure: () =>
       state.lastFailure === undefined
         ? state
-        : { ...state, lastFailure: undefined },
+        : state.lastFailure === state.failedSave
+          ? { ...state, lastFailure: undefined, failedSave: undefined }
+          : { ...state, lastFailure: state.failedSave },
   });
 }
 
@@ -352,7 +355,7 @@ function edited(
             present,
             past: [...state.past, state.present],
             future: [],
-            lastFailure: outstanding(state, present),
+            lastFailure: state.failedSave,
           },
   });
 }
@@ -493,8 +496,9 @@ function foldedEdits<Item>(
 }
 
 function followed(state: State, synced: SyncedState): State {
-  const { present, past, future, saved, file, recoveryCurrent, opensAnother } =
-    synced;
+  const { present, past, future, saved, file, recoveryCurrent } = synced;
+  const failedSave =
+    synced.opensAnother || synced.saves ? undefined : state.failedSave;
   const named = onNamedDiagram(state);
   return {
     ...named,
@@ -504,23 +508,11 @@ function followed(state: State, synced: SyncedState): State {
     saved,
     file,
     recoveryCurrent,
-    sitting: opensAnother ? state.sitting + 1 : state.sitting,
+    sitting: synced.opensAnother ? state.sitting + 1 : state.sitting,
     ...onScreen(named, present, false),
-    lastFailure: opensAnother
-      ? undefined
-      : outstanding({ ...state, saved }, present),
+    lastFailure: failedSave,
+    failedSave,
   };
-}
-
-function outstanding(
-  { lastFailure, saved }: State,
-  present: Model,
-): StudioFailure | undefined {
-  return lastFailure !== undefined &&
-    StudioFailure.$is('Save')(lastFailure) &&
-    present !== saved
-    ? lastFailure
-    : undefined;
 }
 
 function onScreen(
@@ -559,7 +551,7 @@ function undone(state: State): State {
         past: state.past.slice(0, -1),
         future: [state.present, ...state.future],
         ...onScreen(state, previous, true),
-        lastFailure: outstanding(state, previous),
+        lastFailure: state.failedSave,
       };
 }
 
@@ -573,6 +565,6 @@ function redone(state: State): State {
         past: [...state.past, state.present],
         future: state.future.slice(1),
         ...onScreen(state, next, true),
-        lastFailure: outstanding(state, next),
+        lastFailure: state.failedSave,
       };
 }

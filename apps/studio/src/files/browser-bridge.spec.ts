@@ -197,7 +197,7 @@ describe('saving', () => {
     await settled(bridge.open(1024));
 
     expect(await settled(bridge.save('model.yaml', 'b: 2'))).toEqual(
-      SaveOutcome.Refused({ reason: 'NotAllowedError' }),
+      SaveOutcome.Refused({ name: 'model.yaml', reason: 'NotAllowedError' }),
     );
   });
 
@@ -275,7 +275,12 @@ describe('saving', () => {
 
     expect(
       await settled(bridge.saveAs('elsewhere.json', types, inTheFormatOf)),
-    ).toEqual(SaveOutcome.Refused({ reason: 'NotAllowedError' }));
+    ).toEqual(
+      SaveOutcome.Refused({
+        name: 'elsewhere.json',
+        reason: 'NotAllowedError',
+      }),
+    );
     await settled(bridge.save('model.json', 'second'));
 
     expect(written).toEqual(['second']);

@@ -1,7 +1,6 @@
 import { readLimits } from '@saerskriven/formats';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { holdsUnsavedWork } from '../store/selectors.js';
-import { modelStore } from '../store/store.js';
+import { losesWork } from './unsaved.js';
 import type {
   FileBridge,
   FileResult,
@@ -82,7 +81,7 @@ export function useRecentFiles(
 
   const reopen = useCallback(
     (file: RecentFile): void => {
-      if (holdsUnsavedWork(modelStore.getState())) {
+      if (losesWork()) {
         setAsking(file);
         return;
       }

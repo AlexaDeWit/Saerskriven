@@ -11,6 +11,7 @@ const synced: SyncedState = {
   }),
   recoveryCurrent: true,
   opensAnother: false,
+  saves: false,
 };
 
 function fakeChannel() {

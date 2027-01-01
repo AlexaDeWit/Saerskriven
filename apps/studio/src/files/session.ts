@@ -222,9 +222,8 @@ export function openedBy(
 }
 
 /**
- * What a save of `model` to `target` did. The written name is the picker's,
- * and a refusal names the file that was not written, which stays open for
- * another try.
+ * What a save of `model` to `target` did. The name is the chosen file's, and
+ * the proposed one where a save was refused before a file was chosen.
  */
 export function savedBy(
   outcome: SaveOutcome,
@@ -234,7 +233,8 @@ export function savedBy(
   return SaveOutcome.$match(outcome, {
     Written: ({ name }) => Action.Saved({ model, name, source: target.source }),
     Cancelled: () => undefined,
-    Refused: ({ reason }) => Action.SaveRefused({ name: target.name, reason }),
+    Refused: ({ name = target.name, reason }) =>
+      Action.SaveRefused({ name, reason }),
   });
 }
 

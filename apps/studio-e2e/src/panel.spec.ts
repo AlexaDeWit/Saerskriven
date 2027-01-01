@@ -1101,6 +1101,8 @@ test('a long element name leaves the pane heading and editor reachable', async (
   await expect(panel).toHaveCount(0);
   await expect(nodeNamed(page, /^A long system component name/u)).toBeFocused();
   await page.keyboard.press(registeredChords['focus-threats'][0]);
-  await threatSummary(page, /A threat under a long element name/u).click();
+  await expect(
+    threatSummary(page, /A threat under a long element name/u),
+  ).toHaveAttribute('aria-expanded', 'true');
   await expect(description).toHaveValue('The editor remains reachable.');
 });

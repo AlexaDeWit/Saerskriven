@@ -1,6 +1,7 @@
 import { Result } from 'effect';
 import { parseDocument, YAMLParseError } from 'yaml';
 import { ReadFailure } from './codec.js';
+import { withConflict } from './merge-conflict.js';
 import {
   exceededReadLimit,
   parseWithinLimits,
@@ -27,19 +28,6 @@ export function parseYaml(text: string): Result.Result<unknown, ReadFailure> {
     ),
     (failure) => withConflict(failure, text),
   );
-}
-
-function withConflict(failure: ReadFailure, text: string): ReadFailure {
-  if (!ReadFailure.$is('MalformedText')(failure)) {
-    return failure;
-  }
-  const marker = text.search(/^<{7} /mu);
-  return marker === -1
-    ? failure
-    : ReadFailure.MalformedText({
-        message: failure.message,
-        conflict: text.slice(0, marker).split(/\r\n|\r|\n/u).length,
-      });
 }
 
 function compose(text: string): Result.Result<ComposedDocument, ReadFailure> {

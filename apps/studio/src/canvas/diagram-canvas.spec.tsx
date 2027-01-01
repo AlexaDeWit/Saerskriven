@@ -544,16 +544,17 @@ describe('DiagramCanvas', () => {
   });
 
   describe('an arrow key away from the selected elements', () => {
-    const flow = (): HTMLElement => {
+    const flow = (id = requestFlow): HTMLElement => {
       const drawn = document.createElement('div');
       drawn.className = 'react-flow__edge';
+      drawn.dataset['id'] = id;
       canvas().append(drawn);
       return drawn;
     };
 
     it.each([
       ['the canvas', canvas],
-      ['a selected flow', flow],
+      ['a selected flow', () => flow()],
     ])('moves them from %s, and says where', (_where, target) => {
       openCanvas([actorElement, requestFlow]);
       render(<DiagramCanvas />);
@@ -570,6 +571,15 @@ describe('DiagramCanvas', () => {
       });
       expect(modelStore.getState().past).toHaveLength(2);
       expect(flowLiveMessage()).toContain(String(from.y + 20));
+    });
+
+    it('leaves them where they are from a flow the selection leaves out', () => {
+      openCanvas([actorElement]);
+      render(<DiagramCanvas />);
+
+      fireEvent.keyDown(flow(), { key: 'ArrowRight' });
+
+      expect(modelStore.getState().past).toEqual([]);
     });
 
     it('moves them by the grid while snapping', () => {

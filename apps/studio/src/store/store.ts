@@ -72,7 +72,11 @@ export function createModelStore(
     const next = settled(before, reduced, action, stored);
     modelStore.setState(next, true);
     if (!followed && resultChanged(before, next)) {
-      sync.publish(syncedState(next, next.sitting !== before.sitting));
+      sync.publish({
+        ...syncedState(next),
+        opensAnother: next.sitting !== before.sitting,
+        saves: action._tag === 'Saved',
+      });
     }
     return stored ?? Result.succeed(undefined);
   };
@@ -184,7 +188,9 @@ function settled(
   return { ...reduced, recoveryCurrent: !closing, recoveryUnread: false };
 }
 
-function syncedState(state: State, opensAnother: boolean): SyncedState {
+function syncedState(
+  state: State,
+): Omit<SyncedState, 'opensAnother' | 'saves'> {
   return {
     present: state.present,
     past: state.past,
@@ -192,7 +198,6 @@ function syncedState(state: State, opensAnother: boolean): SyncedState {
     saved: state.saved,
     file: state.file,
     recoveryCurrent: state.recoveryCurrent,
-    opensAnother,
   };
 }
 

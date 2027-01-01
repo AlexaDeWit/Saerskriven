@@ -14,8 +14,6 @@ import { currentSnap } from './snap.js';
 import { gestureDecimals } from './stored-decimals.js';
 import { currentTool } from './tools.js';
 
-const besideNodes = '.react-flow__edge';
-
 /**
  * Moves the selection by an arrow key pressed while the canvas itself or a
  * flow of the selection has focus, in the steps an arrow key on a selected
@@ -36,7 +34,7 @@ export function nudgedSelection(
   const first = layout.nodes.find(({ id }) => selection.includes(id));
   if (
     !(target instanceof Element) ||
-    (target !== canvas && target.closest(besideNodes) === null) ||
+    (target !== canvas && !onFlowOf(selection, target)) ||
     keyboardOwner(target) !== 'page' ||
     currentTool().active !== 'select' ||
     diagramId === undefined ||
@@ -61,6 +59,11 @@ export function nudgedSelection(
       }),
     )
   );
+}
+
+function onFlowOf(selection: readonly ElementId[], target: Element): boolean {
+  const flow = target.closest('.react-flow__edge')?.getAttribute('data-id');
+  return selection.some((id) => id === flow);
 }
 
 function gridStep(from: Point, step: Point): Point {

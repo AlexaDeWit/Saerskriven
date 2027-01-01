@@ -678,6 +678,7 @@ describe(
             state: {
               ...synced,
               opensAnother: false,
+              saves: false,
               present: {
                 ...model,
                 assumptions: model.assumptions.map((assumption) =>

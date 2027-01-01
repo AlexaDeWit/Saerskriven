@@ -604,6 +604,7 @@ const studioActions: ActionsByTag<StudioActionTag> = {
       file: FileLifecycle.Opened({ name: 'model.json', source: foreignSource }),
       recoveryCurrent: true,
       opensAnother: true,
+      saves: false,
     },
   }),
   ReadFailed: Action.ReadFailed({
@@ -777,6 +778,7 @@ const following = (
         file,
         recoveryCurrent,
         opensAnother: false,
+        saves: false,
       },
     }),
   );
@@ -1763,6 +1765,7 @@ const result = (state: State) => ({
   file: state.file,
   recoveryCurrent: state.recoveryCurrent,
   opensAnother: false,
+  saves: false,
 });
 
 describe('following another tab', () => {
@@ -1875,13 +1878,12 @@ describe('a refusal outside the model', () => {
     const failed = reduce(start, studioActions.SaveRefused);
     const working = reduce(failed, applied.AddElement);
 
-    it('stays through an edit, an undo and a redo, where another refusal goes', () => {
-      const further = reduce(working, applied.AddThreat);
-      const back = reduce(further, Action.Undo());
+    it('stays through an edit, an undo and a redo, to the saved model and back, where another refusal goes', () => {
+      const back = reduce(working, Action.Undo());
 
       for (const state of [
         working,
-        further,
+        reduce(working, applied.AddThreat),
         back,
         reduce(back, Action.Redo()),
       ]) {
@@ -1893,10 +1895,27 @@ describe('a refusal outside the model', () => {
       ).toBeUndefined();
     });
 
-    it('goes once there is nothing left to save, by an undo or in another tab', () => {
-      expect(reduce(working, Action.Undo()).lastFailure).toBeUndefined();
+    it('is shown again after a later refusal, by the next edit or its dismissal, and goes with its own', () => {
+      const refusedToo = reduce(working, studioActions.OpenRefused);
+
+      expect(refusedToo.lastFailure?._tag).toBe('File');
+      expect(reduce(refusedToo, applied.AddThreat).lastFailure).toEqual(
+        failed.lastFailure,
+      );
+      const dismissed = reduce(refusedToo, Action.DismissFailure());
+      expect(dismissed.lastFailure).toEqual(failed.lastFailure);
+      const gone = reduce(dismissed, Action.DismissFailure());
+      expect(gone.lastFailure).toBeUndefined();
+      expect(reduce(gone, applied.AddThreat).lastFailure).toBeUndefined();
+    });
+
+    it('goes once a save goes through, here or in another tab that has gone on since', () => {
+      const saved = reduce(working, studioActions.Saved);
+      expect(saved.lastFailure).toBeUndefined();
+      expect(reduce(saved, applied.AddThreat).lastFailure).toBeUndefined();
+      const theirs = result(reduce(elsewhereSaved, applied.AddElement));
       expect(
-        reduce(working, Action.Followed({ state: result(elsewhereSaved) }))
+        reduce(working, Action.Followed({ state: { ...theirs, saves: true } }))
           .lastFailure,
       ).toBeUndefined();
     });

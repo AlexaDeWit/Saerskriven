@@ -6,6 +6,7 @@ import { focusElement } from '../canvas/edits.js';
 import type { PaneCover } from '../canvas/viewport.js';
 import { selectedElements } from '../store/selectors.js';
 import { useModelStore } from '../store/store.js';
+import { holdUnadded } from '../ui/typed-text.js';
 import { ModelPanel } from './model-panel.js';
 import { hideModelPanel, panelFocusHandler } from './panel-focus.js';
 import type { RefusedField } from './refusals.js';
@@ -83,6 +84,7 @@ export const ThreatOverlay = memo(function ThreatOverlay({
   }, [selection, selectionKey]);
 
   useEffect(() => panelFocusHandler(take), [take]);
+  useEffect(() => holdUnadded(() => held.unadded.size > 0), [held.unadded]);
 
   if (
     subject === undefined ||

@@ -30,11 +30,14 @@ export type OpenOutcome = Data.TaggedEnum<{
 /** Constructors and matching helpers for open outcomes. */
 export const OpenOutcome = Data.taggedEnum<OpenOutcome>();
 
-/** Written names the file that received the text, which can differ from the proposed name. */
+/**
+ * Each name is the file the text went to or was refused by, which can differ
+ * from the proposed one. A refusal before a file was chosen has none.
+ */
 export type SaveOutcome = Data.TaggedEnum<{
   Written: { readonly name: string };
   Cancelled: {};
-  Refused: { readonly reason: string };
+  Refused: { readonly reason: string; readonly name?: string };
 }>;
 
 /** Constructors and matching helpers for save outcomes. */

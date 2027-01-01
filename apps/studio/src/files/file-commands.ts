@@ -17,11 +17,11 @@ import {
 import type { FileCommands } from '../commands/surface.js';
 import { activeLocale, activeTranslator } from '../messages/locale.js';
 import { Action } from '../store/actions.js';
-import { holdsUnsavedWork } from '../store/selectors.js';
 import { nameOf, type State } from '../store/state.js';
 import { dispatch, modelStore } from '../store/store.js';
 import { browserStoreSync, type StoreSync } from '../store/sync.js';
 import { commitTypedText } from '../ui/typed-text.js';
+import { losesWork } from './unsaved.js';
 import { browserFileBridge } from './browser-bridge.js';
 import { convertible } from './capabilities.js';
 import {
@@ -287,7 +287,7 @@ export function useFileSession(
     return {
       open: () => {
         commitTypedText();
-        if (holdsUnsavedWork(modelStore.getState())) {
+        if (losesWork()) {
           setOpening(true);
           return;
         }
@@ -332,7 +332,7 @@ export function useFileSession(
       },
       close: () => {
         commitTypedText();
-        if (holdsUnsavedWork(modelStore.getState())) {
+        if (losesWork()) {
           setClosing(true);
           return;
         }

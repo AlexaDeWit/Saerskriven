@@ -343,6 +343,7 @@ describe('useFileSession', () => {
               ...modelStore.getState(),
               recoveryCurrent: true,
               opensAnother: false,
+              saves: false,
             });
           } else {
             await act(() => {
@@ -1122,6 +1123,7 @@ describe('useFileSession', () => {
       ...initialState(placeholderModel),
       recoveryCurrent: true,
       opensAnother: true,
+      saves: false,
     });
 
     expect(bridge.releases.count).toBe(1);
@@ -1149,6 +1151,7 @@ describe('useFileSession', () => {
       ...initialState(placeholderModel),
       recoveryCurrent: true,
       opensAnother: true,
+      saves: false,
     });
 
     expect(result.current.recent?.asking).toBeUndefined();

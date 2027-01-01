@@ -405,6 +405,43 @@ describe('pasteSelected', () => {
     expect(places).toEqual([first, aside(1), aside(2)]);
   });
 
+  it('sets a further copy of a flow with two free ends aside too', async () => {
+    recordingClipboard();
+    dispatch(
+      Action.AddElement({
+        diagramId: mainDiagram,
+        element: {
+          kind: 'flow',
+          id: elementId('flow-free'),
+          name: 'Free',
+          description: '',
+          outOfScope: false,
+          reasonOutOfScope: '',
+          source: { kind: 'free', position: { x: 0, y: 0 } },
+          target: { kind: 'free', position: { x: 100, y: 0 } },
+          waypoints: [],
+          bidirectional: false,
+        },
+        decimals: undefined,
+      }),
+    );
+    dispatch(Action.Select({ elementIds: [elementId('flow-free')] }));
+    await copySelected();
+    for (let count = 0; count < 2; count += 1) {
+      await pasteSelected(() => ({ x: 900, y: 900 }));
+    }
+
+    expect(
+      drawnAt(modelStore.getState().present)
+        .slice(-2)
+        .map((flow) =>
+          flow.kind === 'flow' && flow.source.kind === 'free'
+            ? flow.source.position.x
+            : undefined,
+        ),
+    ).toEqual([850, 850 + gridSpacing]);
+  });
+
   it('copies from and pastes into the diagram on screen', async () => {
     recordingClipboard();
     modelStore.setState(

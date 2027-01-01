@@ -94,6 +94,34 @@ describe(
       ).toBeDefined();
     });
 
+    it.each([
+      ['Open', 'Discard changes and open', '{Control>}o{/Control}'],
+      [
+        'New model',
+        'Discard changes and create new model',
+        '{Control>}{Shift>}x{/Shift}{/Control}',
+      ],
+    ])(
+      'is asked about by %s where it was typed to be added and is not',
+      async (_command, question, chord) => {
+        const user = userEvent.setup();
+        render(<App />);
+        select(actorElement);
+        await user.click(button('Add threat'));
+        await user.keyboard('Half a thought');
+        if (question.includes('create')) {
+          button('Add threat').focus();
+        }
+
+        await user.keyboard(chord);
+        expect(
+          await screen.findByRole('menuitem', { name: question }),
+        ).toBeDefined();
+        await user.keyboard('{Escape}');
+        expect(screen.getByDisplayValue('Half a thought')).toBeDefined();
+      },
+    );
+
     it('is in a name on the canvas a save writes, with the field still open', async () => {
       const user = userEvent.setup();
       render(<App />);
