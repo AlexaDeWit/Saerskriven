@@ -15,8 +15,8 @@ export function holdDraft(commit: () => void): () => void {
 /**
  * Commits what is typed in a field that has not been left, as leaving it
  * would, with focus still there. Text the model refuses stays in its field.
- * For what reads the model while a person may still be typing: a save, and
- * the tab closing.
+ * For what reads the model while a person may still be typing: a save, the tab
+ * closing, and the question Open and New model ask.
  */
 export function commitTypedText(): void {
   const held = [...drafts];

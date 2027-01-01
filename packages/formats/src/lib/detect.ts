@@ -86,19 +86,18 @@ export const DetectionFailure = Data.taggedEnum<DetectionFailure>();
  * mapping, or when its wire schema refuses the document below the root keys
  * that name the format. It declines malformed syntax, which is then reported
  * with its line where the text holds a key that names a format read here or by
- * an import. It declines a refusal at or
- * above a naming key, so a file that lost `summary` whole is no format's,
- * while one that lost `summary.title` is a broken Threat Dragon file. Two
- * root issues are claimed all the same: a flood of more issues than the wire
- * schema could gather, since the schema found them by walking into the
- * document, and a wire parse that threw, so the schema's defect and its
- * reason reach the reader in place of a claim by nobody. A claimed failure
- * is returned as that codec's own, and an `ExceededReadLimit` stops
- * detection outright, since the next codec would pay the same cost. The
- * native codec claims a `LaterFormatVersion`, so a file a later release wrote
- * says so. A Threat Dragon file of a major above 2, and a text whose
- * `formatVersion` is missing or is not a whole number above 0, are claimed by
- * nobody.
+ * an import. It declines a refusal at or above a naming key, so a file that
+ * lost `summary` whole is no format's, while one that lost `summary.title` is
+ * a broken Threat Dragon file. Two root issues are claimed all the same: a
+ * flood of more issues than the wire schema could gather, since the schema
+ * found them by walking into the document, and a wire parse that threw, so the
+ * schema's defect and its reason reach the reader in place of a claim by
+ * nobody. A claimed failure is returned as that codec's own, and an
+ * `ExceededReadLimit` stops detection outright, since the next codec would pay
+ * the same cost. The native codec claims a `LaterFormatVersion`, so a file a
+ * later release wrote says so. A Threat Dragon file of a major above 2, and a
+ * text whose `formatVersion` is missing or is not a whole number above 0, are
+ * claimed by nobody.
  */
 export function readAnyFormat(
   text: string,
@@ -159,7 +158,7 @@ const namingMember = /(["'])(?:formatVersion|otmVersion|summary|detail)\1\s*:/u;
 const namingLine = /^\uFEFF?(["']?)(?:formatVersion|otmVersion)\1[ \t]*:/mu;
 
 const schemaMember =
-  /(?:^\uFEFF?|[{,]\s*)(["']?)\$schema\1[ \t]*:\s*["']?([^\s"',}]+)/mu;
+  /(?:^\uFEFF?[ \t]*|[{,]\s*)(["']?)\$schema\1[ \t]*:\s*["']?([^\s"',}]+)/mu;
 
 function namesAFormat(text: string, key: RegExp): boolean {
   const schema = schemaMember.exec(text)?.at(2);

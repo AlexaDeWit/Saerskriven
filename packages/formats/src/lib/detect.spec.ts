@@ -236,6 +236,11 @@ describe('a text meant for a format that does not parse', () => {
       place: 'at line 3, column 13',
     },
     {
+      name: 'a TM-BOM file with a comma missing before its schema',
+      text: '{\n  "version": "1"\n  "$schema": "./threat-model.schema.json"\n}',
+      place: 'at line 3, column 3',
+    },
+    {
       name: 'a TM-BOM file in YAML',
       text: '$schema: ./threat-model.schema.json\nscope: [\nname: x\n',
       place: 'at line 3,',
@@ -279,6 +284,14 @@ describe('a text meant for a format that does not parse', () => {
         4,
       ),
       line: 4,
+    },
+    {
+      name: 'a TM-BOM file at the line that names its schema',
+      text: conflicted(
+        '{\n  "$schema": "./threat-model.schema.json",\n  "version": "1"\n}',
+        2,
+      ),
+      line: 2,
     },
     {
       name: 'a file from its first line, after a byte order mark',

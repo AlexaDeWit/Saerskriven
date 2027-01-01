@@ -150,8 +150,9 @@ becomes a space.
 A text field is the one control that holds anything: what is typed is its own
 until it is committed, which is what keeps text the model refuses on screen to
 be corrected. It commits when it is left rather than as it is typed, and it
-lends that commit to `typed-text.ts` meanwhile, so that a save or the tab
-closing takes the text without moving focus. It follows the value it is given
+lends that commit to `typed-text.ts` meanwhile, so that a save, the
+tab closing, and Open or New model before it asks take the text without moving
+focus. It follows the value it is given
 whenever that value moves, which is how an undo lands in a field a person is
 looking at. The one exception is a value that is only the kept form of what is
 typed, which `stored` gives, as the names of contributors are: the field leaves
