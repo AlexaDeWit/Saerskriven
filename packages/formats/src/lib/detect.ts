@@ -78,7 +78,9 @@ export const DetectionFailure = Data.taggedEnum<DetectionFailure>();
  *
  * A codec claims a text when its read succeeds, when the model refuses the
  * mapping, or when its wire schema refuses the document below the root keys
- * that name the format. It declines malformed syntax and a refusal at or
+ * that name the format. It declines malformed syntax, which is then reported
+ * as such where the text is plainly meant for one of them: it states a
+ * `formatVersion`, or opens as a JSON object. It declines a refusal at or
  * above a naming key, so a file that lost `summary` whole is no format's,
  * while one that lost `summary.title` is a broken Threat Dragon file. Two
  * root issues are claimed all the same: a flood of more issues than the wire
@@ -132,9 +134,16 @@ export function readOrElse<Other>(
     }
   }
   const parsed = parseYaml(text);
+  if (Result.isFailure(parsed) && meantForAFormat(text)) {
+    return Result.fail(parsed.failure);
+  }
   const given = Result.isSuccess(parsed) ? parsed.success : undefined;
   const format = importFormatNamed(given);
   return unclaimed(format === undefined ? undefined : { format, given });
+}
+
+function meantForAFormat(text: string): boolean {
+  return /^\uFEFF?\s*\{/u.test(text) || /^formatVersion[ \t]*:/mu.test(text);
 }
 
 /**

@@ -45,7 +45,10 @@ Two codecs are registered:
 
 `readAnyFormat` ([`detect.ts`](src/lib/detect.ts)) opens a text without being
 told its format and answers with the codec that claimed it, so a later write
-goes back through the same one. A text no codec claims comes back with the
+goes back through the same one. A text that starts as a registered format does,
+and whose syntax is broken, answers `MalformedText` with the line, and with the
+line of the first merge conflict marker where it holds one. Any other text no codec
+claims comes back with the
 import format its root names, where it names one, so a caller can say how to
 convert it. `keptByWriteBack` says whether that write
 keeps a divergence the read reported, from the codec's `keepsNarrowed`: the

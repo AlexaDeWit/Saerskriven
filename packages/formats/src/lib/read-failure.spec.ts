@@ -1,3 +1,4 @@
+import { escapedForTerminal } from './divergence.js';
 import { Result } from 'effect';
 import { ReadFailure } from './codec.js';
 import { DetectionFailure, readAnyFormat } from './detect.js';
@@ -19,10 +20,23 @@ describe('why a read produced nothing', () => {
     ]);
   });
 
-  it("carries the parser's own message for a text of no syntax", () => {
+  it("carries the parser's own message for a text that does not parse, escaped for a terminal", () => {
     expect(
-      renderReadFailure(ReadFailure.MalformedText({ message: 'bad token' })),
-    ).toEqual(['The file is not valid text of its format.', 'bad token']);
+      renderReadFailure(
+        ReadFailure.MalformedText({ message: 'bad \u001b[31mtoken' }),
+      ),
+    ).toEqual([
+      'The file is not valid YAML or JSON.',
+      escapedForTerminal('bad \u001b[31mtoken'),
+    ]);
+  });
+
+  it('names the line of a merge conflict in place of what the parser made of it', () => {
+    expect(
+      renderReadFailure(
+        ReadFailure.MalformedText({ message: 'bad token', conflict: 61 }),
+      ),
+    ).toEqual(['The file holds an unresolved merge conflict at line 61.']);
   });
 
   it('names the version a later release wrote, the versions read, and the upgrade', () => {

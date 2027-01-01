@@ -11,18 +11,35 @@ import { aliasCostIn, type ComposedDocument } from './yaml-alias-cost.js';
 /**
  * YAML or JSON parsed within the size, nesting and alias bounds, the alias
  * bounds measured by {@link aliasCostIn}. A nesting the parser has no stack
- * for is reported as `maxNestingDepth`.
+ * for is reported as `maxNestingDepth`, and a text that does not parse says
+ * where a merge conflict was left in it.
  */
 export function parseYaml(text: string): Result.Result<unknown, ReadFailure> {
-  return parseWithinLimits(text, (bounded) =>
-    Result.flatMap(
+  return Result.mapError(
+    parseWithinLimits(text, (bounded) =>
       Result.flatMap(
-        compose(bounded.replace(/\r(?!\n)/gu, '\n')),
-        withinAliasLimits,
+        Result.flatMap(
+          compose(bounded.replace(/\r(?!\n)/gu, '\n')),
+          withinAliasLimits,
+        ),
+        toValue,
       ),
-      toValue,
     ),
+    (failure) => withConflict(failure, text),
   );
+}
+
+function withConflict(failure: ReadFailure, text: string): ReadFailure {
+  if (!ReadFailure.$is('MalformedText')(failure)) {
+    return failure;
+  }
+  const marker = text.search(/^<{7} /mu);
+  return marker === -1
+    ? failure
+    : ReadFailure.MalformedText({
+        message: failure.message,
+        conflict: text.slice(0, marker).split(/\r\n|\r|\n/u).length,
+      });
 }
 
 function compose(text: string): Result.Result<ComposedDocument, ReadFailure> {
@@ -65,5 +82,10 @@ function toReadFailure(error: unknown): ReadFailure {
   if (error instanceof YAMLParseError && error.code === 'RESOURCE_EXHAUSTION') {
     return exceededReadLimit('maxNestingDepth', readLimits.maxNestingDepth + 1);
   }
-  return ReadFailure.MalformedText({ message: String(error) });
+  return ReadFailure.MalformedText({
+    message:
+      error instanceof YAMLParseError
+        ? error.message.split('\n')[0].replace(/:$/u, '')
+        : String(error),
+  });
 }

@@ -89,7 +89,8 @@ export type WriteResult = {
  * Why a codec refused a text, in the order a read reaches each stop.
  * `ExceededReadLimit` names the bound and what the read measured before it
  * stopped. `MalformedText` carries the parser's message, since no path into
- * a document exists yet. `LaterFormatVersion` is a format version above every
+ * a document exists yet, and the line of the first merge conflict marker where
+ * the text holds one. `LaterFormatVersion` is a format version above every
  * one this release reads, which a later release wrote: it carries the version
  * the file states and the versions this release reads, in order.
  * `InvalidWireDocument` has paths into the wire document, with an import's own
@@ -103,7 +104,7 @@ export type ReadFailure = Data.TaggedEnum<{
     readonly bound: number;
     readonly observed: number;
   };
-  MalformedText: { readonly message: string };
+  MalformedText: { readonly message: string; readonly conflict?: number };
   LaterFormatVersion: {
     readonly stated: number;
     readonly read: readonly number[];

@@ -183,6 +183,57 @@ describe('a text no codec claims', () => {
   });
 });
 
+describe('a text meant for a format that does not parse', () => {
+  const lines = featureCompleteYaml.split('\n');
+
+  it.each([
+    {
+      name: 'a Saerskriven file with a badly indented line',
+      text: [...lines.slice(0, 9), ' : - x', ...lines.slice(9)].join('\n'),
+      line: 10,
+    },
+    {
+      name: 'a Threat Dragon file with a comma too many',
+      text: '{\n  "version": "2.6.2",,\n  "summary": {}\n}',
+      line: 2,
+    },
+  ])('names the line of $name', ({ text, line }) => {
+    const refused = refusalOf(text);
+    assert(ReadFailure.$is('MalformedText')(refused));
+    expect(refused.message).toMatch(
+      new RegExp(`at line ${String(line)}\\b`, 'u'),
+    );
+    expect(refused.message).not.toContain('\n');
+    expect(refused.conflict).toBeUndefined();
+  });
+
+  it.each(['\n', '\r\n'])(
+    'says where a merge conflict was left, with line ends of %j',
+    (end) => {
+      const text = [
+        ...lines.slice(0, 5),
+        '<<<<<<< HEAD',
+        lines[5],
+        '=======',
+        lines[5],
+        '>>>>>>> theirs',
+        ...lines.slice(6),
+      ].join(end);
+
+      expect(refusalOf(text)).toMatchObject({
+        _tag: 'MalformedText',
+        conflict: 6,
+      });
+    },
+  );
+
+  it('claims no text that fails to parse and names no format', () => {
+    expect(outcome('notes: [\n<<<<<<< HEAD\n{')).toMatchObject({
+      _tag: 'NoFormatClaimed',
+    });
+  });
+});
+
 describe('a text past a read limit', () => {
   it('answers with the bound rather than with what detection tried', () => {
     expect(outcome(branchingCycle)).toMatchObject({
