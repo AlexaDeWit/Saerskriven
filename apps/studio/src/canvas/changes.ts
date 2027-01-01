@@ -218,7 +218,7 @@ export function applyConnection(
   const source = elements.get(connection.source);
   const target = elements.get(connection.target);
   if (source !== undefined && target !== undefined) {
-    connectElements(source, target, {
+    connectElements(source, target, 'pointer', {
       source: sideOfHandle(connection.sourceHandle),
       target: sideOfHandle(connection.targetHandle),
     });

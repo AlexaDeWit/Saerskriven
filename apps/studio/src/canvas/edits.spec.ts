@@ -448,21 +448,21 @@ describe('connectElements', () => {
   });
 
   it('adds one flow between the two elements without repeating its focused name', () => {
-    connectElements(actorElement, processElement);
+    connectElements(actorElement, processElement, 'pointer');
 
     expect(currentAnnouncement().message).toBe('');
     expect(modelStore.getState().past).toHaveLength(1);
   });
 
   it('refuses a flow as an end, which the layout could place nowhere', () => {
-    connectElements(actorElement, requestFlow);
+    connectElements(actorElement, requestFlow, 'pointer');
 
     expect(modelStore.getState().past).toHaveLength(0);
     expect(currentAnnouncement().message).toBe('');
   });
 
   it('refuses a trust boundary as an end, which a flow crosses rather than ends on', () => {
-    connectElements(boundaryElement, processElement);
+    connectElements(boundaryElement, processElement, 'pointer');
 
     expect(modelStore.getState().past).toHaveLength(0);
     expect(currentAnnouncement().message).toBe('');
@@ -471,7 +471,7 @@ describe('connectElements', () => {
   it('draws nothing while the model holds no diagram to draw on', () => {
     emptied();
 
-    connectElements(actorElement, processElement);
+    connectElements(actorElement, processElement, 'pointer');
 
     expect(modelStore.getState().past).toHaveLength(0);
     expect(currentAnnouncement().message).toBe('');
@@ -830,7 +830,7 @@ describe('on the diagram switched to', () => {
   it('places, connects and selects all within that diagram alone', () => {
     const process = freshElement('process', { x: 300, y: 0 });
     expect(placeElement(process, 'pointer')).toBe(true);
-    connectElements(otherElement, process.id);
+    connectElements(otherElement, process.id, 'pointer');
 
     const { present } = modelStore.getState();
     expect(drawnAt(present)).toHaveLength(3);

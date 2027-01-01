@@ -1,5 +1,5 @@
 import type { Box } from '@saerskriven/canvas';
-import type { Point } from '@saerskriven/model';
+import type { ElementId, Point } from '@saerskriven/model';
 import {
   useReactFlow,
   useOptionsStore,
@@ -9,7 +9,11 @@ import {
 import { useEffect } from 'react';
 import { drawnSelector } from './edits.js';
 import { paintFlowFocusRing } from './flow-focus-paint.js';
-import { followKeyboardMoves, type KeyboardMove } from './keyboard-moves.js';
+import {
+  followKeyboardDrawing,
+  followKeyboardMoves,
+  type KeyboardMove,
+} from './keyboard-moves.js';
 import { selectionRectangleSelector } from './selection-frame.js';
 
 /** Duration in milliseconds. */
@@ -72,12 +76,14 @@ export function viewPanner(
 /**
  * Tab controls modality because Chromium retains `:focus-visible` after pointer-first script focus.
  * Pointer presses disarm the pan. Focus returning from another window does not pan.
+ * An item a key press draws lands as it takes focus, with no Tab before it, unless a pointer press comes first.
  */
 export function onKeyboardFocus(
   surface: HTMLElement,
   landed: (target: Element) => void,
 ): () => void {
   let keyboardInCharge = false;
+  let drawing: ElementId | undefined;
   let heldByWindow: Element | null = null;
   let settling = 0;
   const keyed = (event: KeyboardEvent): void => {
@@ -88,15 +94,25 @@ export function onKeyboardFocus(
   };
   const pressed = (): void => {
     keyboardInCharge = false;
+    drawing = undefined;
   };
   const windowBlurred = (): void => {
     heldByWindow = document.activeElement;
   };
+  const release = followKeyboardDrawing((elementId) => {
+    drawing = elementId;
+  });
+  const arrives = (target: Element): boolean =>
+    drawing !== undefined &&
+    target === document.activeElement &&
+    target.matches(drawnSelector) &&
+    target.getAttribute('data-id') === drawing;
   const moves = (target: EventTarget | null): target is Element =>
-    keyboardInCharge &&
     target instanceof Element &&
-    target.matches(ringedSelector) &&
-    target.matches(':focus-visible');
+    (arrives(target) ||
+      (keyboardInCharge &&
+        target.matches(ringedSelector) &&
+        target.matches(':focus-visible')));
   const focused = ({ target }: FocusEvent): void => {
     const handedBack = target === heldByWindow;
     heldByWindow = null;
@@ -106,6 +122,7 @@ export function onKeyboardFocus(
     }
     settling = requestAnimationFrame(() => {
       if (moves(target)) {
+        drawing = undefined;
         landed(target);
       }
     });
@@ -120,6 +137,7 @@ export function onKeyboardFocus(
     window.removeEventListener('pointerdown', pressed, true);
     window.removeEventListener('blur', windowBlurred);
     surface.removeEventListener('focusin', focused);
+    release();
   };
 }
 

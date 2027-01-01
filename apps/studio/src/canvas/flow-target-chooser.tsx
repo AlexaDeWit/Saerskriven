@@ -2,6 +2,7 @@ import {
   FlowGlyph,
   type CanvasEdge,
   type CanvasNode,
+  type GestureInput,
 } from '@saerskriven/canvas';
 import {
   addElement,
@@ -155,7 +156,7 @@ function TargetCard({
           onSubmit={(event) => {
             event.preventDefault();
             if (reached !== undefined) {
-              commitFlowTarget(reached, source.id);
+              commitFlowTarget(reached, 'keyboard', source.id);
             }
           }}
         >
@@ -179,8 +180,8 @@ function TargetCard({
                   {...filteredList.item}
                   className={`${styles.option} ${cursor.row}`}
                   data-highlighted={id === towards ? '' : undefined}
-                  onClick={() => {
-                    commitFlowTarget(id, source.id);
+                  onClick={({ detail }) => {
+                    commitFlowTarget(id, pressedBy(detail), source.id);
                   }}
                   onFocus={() => {
                     headTowards(id);
@@ -209,6 +210,10 @@ function TargetCard({
     </CardBeside>
   );
 }
+
+/** A click counts no presses where no pointer made it. */
+const pressedBy = (presses: number): GestureInput =>
+  presses === 0 ? 'keyboard' : 'pointer';
 
 const keyed = (event: KeyboardEvent<HTMLElement>): void => {
   moveInList(event);
