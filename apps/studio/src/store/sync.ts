@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { studioBuildId } from '../version.js';
 import type { State } from './state.js';
 
-const syncVersion = 1;
+const syncVersion = 2;
 
 const syncChannelName = 'saerskriven:studio:sync';
 
@@ -22,11 +22,16 @@ export type SyncedState = Pick<
 /**
  * Carries synced state between the tabs of one origin. `publish` sends this
  * tab's result to every other tab and `watch` receives theirs, never this
- * tab's own, and returns the function that stops watching.
+ * tab's own. `ask` asks every other tab for the state it holds and hears each
+ * answer, and `answer` answers the others with what `held` returns, or not at
+ * all where it returns nothing. The last three return the function that stops
+ * them.
  */
 export type StoreSync = {
   readonly publish: (state: SyncedState) => void;
   readonly watch: (follow: (state: SyncedState) => void) => () => void;
+  readonly ask: (answered: (state: SyncedState) => void) => () => void;
+  readonly answer: (held: () => SyncedState | undefined) => () => void;
 };
 
 type Channel = Pick<
@@ -34,40 +39,92 @@ type Channel = Pick<
   'postMessage' | 'addEventListener' | 'removeEventListener'
 >;
 
-const envelopeSchema = z.object({
+const sender = {
   version: z.literal(syncVersion),
   build: z.literal(studioBuildId),
-  state: z.custom<SyncedState>(() => true),
-});
+};
+
+const envelopeSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...sender,
+    kind: z.literal('change'),
+    state: z.custom<SyncedState>(() => true),
+  }),
+  z.object({ ...sender, kind: z.literal('ask'), ask: z.string() }),
+  z.object({
+    ...sender,
+    kind: z.literal('answer'),
+    ask: z.string(),
+    state: z.custom<SyncedState>(() => true),
+  }),
+]);
+
+type Envelope = z.infer<typeof envelopeSchema>;
+
+type Message =
+  | { readonly kind: 'change'; readonly state: SyncedState }
+  | { readonly kind: 'ask'; readonly ask: string }
+  | {
+      readonly kind: 'answer';
+      readonly ask: string;
+      readonly state: SyncedState;
+    };
 
 /**
  * Syncs through one channel the tab opens on first use. A message is trusted
- * on its build id alone, so tabs on different builds ignore each other.
+ * on its build id alone, so tabs on different builds ignore each other. An
+ * answer names the ask it is for, so only the tab that asked takes it.
  */
 export function channelStoreSync(open: () => Channel | undefined): StoreSync {
   let channel: Channel | undefined;
   const opened = (): Channel | undefined => (channel ??= open());
+  const post = (message: Message): void => {
+    opened()?.postMessage({
+      version: syncVersion,
+      build: studioBuildId,
+      ...message,
+    });
+  };
+  const hear = (heard: (envelope: Envelope) => void): (() => void) => {
+    const received = (event: MessageEvent): void => {
+      const envelope = envelopeSchema.safeParse(event.data);
+      if (envelope.success) {
+        heard(envelope.data);
+      }
+    };
+    const target = opened();
+    target?.addEventListener('message', received);
+    return () => {
+      target?.removeEventListener('message', received);
+    };
+  };
   return {
     publish: (state) => {
-      opened()?.postMessage({
-        version: syncVersion,
-        build: studioBuildId,
-        state,
-      });
+      post({ kind: 'change', state });
     },
-    watch: (follow) => {
-      const received = (event: MessageEvent): void => {
-        const envelope = envelopeSchema.safeParse(event.data);
-        if (envelope.success) {
-          follow(envelope.data.state);
+    watch: (follow) =>
+      hear((envelope) => {
+        if (envelope.kind === 'change') {
+          follow(envelope.state);
         }
-      };
-      const target = opened();
-      target?.addEventListener('message', received);
-      return () => {
-        target?.removeEventListener('message', received);
-      };
+      }),
+    ask: (answered) => {
+      const ask = crypto.randomUUID();
+      const stop = hear((envelope) => {
+        if (envelope.kind === 'answer' && envelope.ask === ask) {
+          answered(envelope.state);
+        }
+      });
+      post({ kind: 'ask', ask });
+      return stop;
     },
+    answer: (held) =>
+      hear((envelope) => {
+        const state = envelope.kind === 'ask' ? held() : undefined;
+        if (envelope.kind === 'ask' && state !== undefined) {
+          post({ kind: 'answer', ask: envelope.ask, state });
+        }
+      }),
   };
 }
 

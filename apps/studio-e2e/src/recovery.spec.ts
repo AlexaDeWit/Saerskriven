@@ -102,6 +102,39 @@ test('two tabs follow each other, so the one in view is the one that is right', 
   await expect(nodeNamed(page, placeholder.store)).toHaveCount(1);
 });
 
+test('a tab opened later undoes the steps of the first, and leaves the first its own after an edit', async ({
+  context,
+  page,
+}) => {
+  await openPlaceholder(page);
+  await nodeNamed(page, placeholder.store).dblclick();
+  await nameField(page, 'Store').fill('Ledger');
+  await nameField(page, 'Store').press('Enter');
+
+  const later = await context.newPage();
+  await visit(later, '/');
+  await expect(nodeNamed(later, /^Ledger, store/u)).toBeVisible();
+  await canvasSettled(later);
+  await nodeNamed(later, placeholder.actor).dblclick();
+  await nameField(later, 'Actor').fill('Clerk');
+  await nameField(later, 'Actor').press('Enter');
+  await expect(nodeNamed(page, /^Clerk, actor/u)).toHaveCount(1);
+
+  await runFromMenu(page, 'Undo');
+  await expect(nodeNamed(page, placeholder.actor)).toHaveCount(1);
+  await runFromMenu(page, 'Undo');
+  await expect(nodeNamed(page, placeholder.store)).toHaveCount(1);
+  await expect(nodeNamed(later, placeholder.store)).toHaveCount(1);
+
+  await runFromMenu(later, 'Redo');
+  await expect(nodeNamed(page, /^Ledger, store/u)).toHaveCount(1);
+  await later.reload();
+  await expect(nodeNamed(later, /^Ledger, store/u)).toBeVisible();
+  await canvasSettled(later);
+  await runFromMenu(later, 'Undo');
+  await expect(nodeNamed(page, placeholder.store)).toHaveCount(1);
+});
+
 const storedSession = JSON.stringify({
   version: 2,
   document: {

@@ -77,6 +77,8 @@ const loaded = (snapshot?: RecoverySnapshot): RecoveryStorage => ({
 const silent: StoreSync = {
   publish: () => undefined,
   watch: () => () => undefined,
+  ask: () => () => undefined,
+  answer: () => () => undefined,
 };
 
 function tabs(snapshot?: RecoverySnapshot) {

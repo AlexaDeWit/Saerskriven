@@ -1,0 +1,287 @@
+import type { Element, Model } from '@saerskriven/model';
+import { Result } from 'effect';
+import { Action } from './actions.js';
+import {
+  recoverySnapshotSchema,
+  RecoveryProblem,
+  RecoveryStorageFailure,
+  type RecoverySnapshot,
+  type RecoveryStorage,
+} from './recovery-storage.js';
+import { isDirty } from './selectors.js';
+import { FileLifecycle, type State } from './state.js';
+import {
+  nativeSource,
+  placeholderModel,
+  sampleModel,
+} from './store.fixtures.js';
+import { createModelStore } from './store.js';
+import { channelStoreSync } from './sync.js';
+
+const actorOf = (model: Model): Extract<Element, { kind: 'actor' }> => {
+  const actor = model.elements.find((element) => element.kind === 'actor');
+  if (actor === undefined) {
+    throw new Error('The model holds no actor.');
+  }
+  return actor;
+};
+
+const actorName = (model: Model): string => actorOf(model).name;
+
+const unread: Partial<RecoveryStorage> = {
+  load: () =>
+    Result.fail(
+      RecoveryStorageFailure.Rejected({
+        problem: RecoveryProblem.Thrown({ reason: 'Not read.' }),
+      }),
+    ),
+};
+
+/**
+ * One browser profile: the stored session its tabs share, and a channel that
+ * holds every message until `settle` delivers them in the order they were
+ * sent. A tab named in `frozen` keeps its messages until it is thawed.
+ */
+function browser() {
+  let stored: RecoverySnapshot | undefined;
+  const listeners = new Map<string, EventTarget>();
+  const queue: { readonly to: string; readonly data: unknown }[] = [];
+  const frozen = new Set<string>();
+  const storage: RecoveryStorage = {
+    load: () => Result.succeed(stored),
+    replace: (snapshot) => {
+      stored = recoverySnapshotSchema.parse(structuredClone(snapshot));
+      return Result.succeed(undefined);
+    },
+    clear: () => {
+      stored = undefined;
+      return Result.succeed(undefined);
+    },
+  };
+
+  const settle = (): void => {
+    for (;;) {
+      const next = queue.findIndex(({ to }) => !frozen.has(to));
+      if (next === -1) {
+        return;
+      }
+      const [{ to, data }] = queue.splice(next, 1);
+      listeners.get(to)?.dispatchEvent(new MessageEvent('message', { data }));
+    }
+  };
+
+  const open = (name: string, over: Partial<RecoveryStorage> = {}) => {
+    const target = new EventTarget();
+    const sync = channelStoreSync(() => ({
+      postMessage: (message: unknown) => {
+        for (const to of listeners.keys()) {
+          if (to !== name) {
+            queue.push({ to, data: structuredClone(message) });
+          }
+        }
+      },
+      addEventListener: target.addEventListener.bind(target),
+      removeEventListener: target.removeEventListener.bind(target),
+    }));
+    const { modelStore, dispatch, joinOtherTabs } = createModelStore(
+      { ...storage, ...over },
+      sync,
+      placeholderModel,
+    );
+    listeners.set(name, target);
+    sync.watch((state) => {
+      dispatch(Action.Followed({ state }));
+    });
+    joinOtherTabs();
+    return {
+      dispatch,
+      state: (): State => modelStore.getState(),
+      rename: (to: string): void => {
+        const { id } = actorOf(modelStore.getState().present);
+        dispatch(Action.RenameElement({ elementId: id, name: to }));
+      },
+      undo: (): void => {
+        dispatch(Action.Undo());
+        settle();
+      },
+    };
+  };
+  return {
+    open,
+    settle,
+    freeze: frozen.add.bind(frozen),
+    thaw: frozen.delete.bind(frozen),
+  };
+}
+
+const historyOf = ({ past, present, future }: State) => ({
+  past: past.map(actorName),
+  present: actorName(present),
+  future: future.map(actorName),
+});
+
+const opened = Action.Opened({
+  model: sampleModel,
+  name: 'model.yaml',
+  source: nativeSource,
+  divergences: [],
+});
+
+describe('a tab opened beside others', () => {
+  it('holds the steps the others took, and undoes them in every tab', () => {
+    const { open, settle } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    first.rename('Two');
+    first.undo();
+
+    const late = open('late');
+    settle();
+
+    expect(historyOf(late.state())).toEqual(historyOf(first.state()));
+    expect(late.state().future).toHaveLength(1);
+    expect(isDirty(late.state())).toBe(true);
+    expect(FileLifecycle.$is('Opened')(late.state().file)).toBe(true);
+    late.undo();
+    expect(actorName(first.state().present)).toBe(actorName(sampleModel));
+    expect(isDirty(first.state())).toBe(false);
+    expect(isDirty(late.state())).toBe(false);
+  });
+
+  it('leaves the first tab its own earlier steps after an edit in the later one', () => {
+    const { open, settle } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    const late = open('late');
+    settle();
+
+    late.rename('Two');
+    settle();
+    first.undo();
+    first.undo();
+
+    expect(actorName(first.state().present)).toBe(actorName(sampleModel));
+    expect(historyOf(late.state())).toEqual(historyOf(first.state()));
+  });
+
+  it('puts an edit made before the answers arrive after the steps they hold, in every tab', () => {
+    const { open, settle } = browser();
+    const tabs = [open('first'), open('second')];
+    tabs[0].dispatch(opened);
+    tabs[0].rename('One');
+    settle();
+    tabs[1].rename('Two');
+    settle();
+
+    const late = open('late');
+    late.rename('Three');
+    late.rename('Four');
+    late.undo();
+
+    const expected = {
+      past: [actorName(sampleModel), 'One', 'Two'],
+      present: 'Three',
+      future: ['Four'],
+    };
+    for (const tab of [...tabs, late]) {
+      expect(historyOf(tab.state())).toEqual(expected);
+      expect(isDirty(tab.state())).toBe(true);
+    }
+    tabs[0].undo();
+    tabs[1].undo();
+    late.undo();
+    for (const tab of [...tabs, late]) {
+      expect(actorName(tab.state().present)).toBe(actorName(sampleModel));
+      expect(isDirty(tab.state())).toBe(false);
+    }
+  });
+
+  it('keeps the steps left to redo, and the saved point, where it only saved before the answer', () => {
+    const { open, settle } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    first.rename('Two');
+    first.undo();
+
+    const late = open('late');
+    late.dispatch(
+      Action.Saved({
+        model: late.state().present,
+        name: 'copy.yaml',
+        source: nativeSource,
+      }),
+    );
+    settle();
+
+    for (const tab of [first, late]) {
+      expect(historyOf(tab.state())).toEqual({
+        past: [actorName(sampleModel)],
+        present: 'One',
+        future: ['Two'],
+      });
+      expect(isDirty(tab.state())).toBe(false);
+      expect(tab.state().file).toMatchObject({ name: 'copy.yaml' });
+    }
+  });
+
+  it('takes the answer of a tab that was suspended, and none once it has opened another model', () => {
+    const { open, settle, freeze, thaw } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    settle();
+    freeze('first');
+    const late = open('late');
+    late.rename('Two');
+    settle();
+    expect(late.state().past).toHaveLength(1);
+    thaw('first');
+    settle();
+    expect(late.state().past).toHaveLength(2);
+    expect(historyOf(first.state())).toEqual(historyOf(late.state()));
+
+    freeze('first');
+    freeze('late');
+    const last = open('last');
+    last.dispatch(opened);
+    thaw('first');
+    thaw('late');
+    settle();
+    for (const tab of [first, late, last]) {
+      expect(historyOf(tab.state())).toEqual({
+        past: [],
+        present: actorName(sampleModel),
+        future: [],
+      });
+    }
+  });
+
+  it('answers a later tab where no tab answered it', () => {
+    const { open, settle } = browser();
+    const first = open('first');
+    first.rename('One');
+    settle();
+
+    expect(historyOf(open('late').state()).past).toEqual([]);
+    const later = open('later');
+    settle();
+
+    expect(historyOf(later.state())).toEqual(historyOf(first.state()));
+  });
+
+  it('asks for nothing where it could not read the stored session, so its model stays the one it opened on', () => {
+    const { open, settle } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+
+    const late = open('late', unread);
+    settle();
+
+    expect(late.state().present).toBe(placeholderModel);
+    expect(late.state().lastFailure?._tag).toBe('StoredRecoveryRejected');
+  });
+});

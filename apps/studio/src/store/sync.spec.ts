@@ -43,17 +43,55 @@ describe('the tab sync', () => {
 
     sync.publish(synced);
     expect(fake.posted).toEqual([
-      { version: 1, build: studioBuildId, state: synced },
+      { version: 2, build: studioBuildId, kind: 'change', state: synced },
     ]);
 
     fake.deliver(fake.posted[0]);
-    fake.deliver({ version: 2, build: studioBuildId, state: synced });
-    fake.deliver({ version: 1, build: 'another deploy', state: synced });
+    fake.deliver({ version: 1, build: studioBuildId, state: synced });
+    fake.deliver({
+      version: 2,
+      build: 'another deploy',
+      kind: 'change',
+      state: synced,
+    });
     fake.deliver('not an envelope');
     stop();
     fake.deliver(fake.posted[0]);
 
     expect(followed).toEqual([synced]);
+  });
+
+  it('carries an answer only to the tab that asked', () => {
+    const asking = fakeChannel();
+    const answering = fakeChannel();
+    const silent = fakeChannel();
+    const answers: SyncedState[] = [];
+    const followed: SyncedState[] = [];
+    const late = channelStoreSync(() => asking.channel);
+    late.watch((state) => {
+      followed.push(state);
+    });
+    const stop = late.ask((state) => {
+      answers.push(state);
+    });
+    channelStoreSync(() => answering.channel).answer(() => synced);
+    channelStoreSync(() => silent.channel).answer(() => undefined);
+
+    const [ask] = asking.posted;
+    answering.deliver(ask);
+    silent.deliver(ask);
+    expect(silent.posted).toEqual([]);
+    expect(answering.posted).toHaveLength(1);
+    const [answer] = answering.posted;
+    asking.deliver({ ...Object(answer), ask: 'another tab' });
+    expect(answers).toEqual([]);
+    asking.deliver(answer);
+    expect(answers).toEqual([synced]);
+    stop();
+    asking.deliver(answer);
+
+    expect(answers).toEqual([synced]);
+    expect(followed).toEqual([]);
   });
 
   it('does nothing where the platform has no channel', () => {
@@ -62,6 +100,8 @@ describe('the tab sync', () => {
     expect(() => {
       sync.publish(synced);
       sync.watch(() => undefined)();
+      sync.ask(() => undefined)();
+      sync.answer(() => synced)();
     }).not.toThrow();
   });
 });

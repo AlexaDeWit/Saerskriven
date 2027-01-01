@@ -232,8 +232,20 @@ no format in between. State that outlives a build travels in the recovery
 snapshot instead, which is why the snapshot holds a document and the channel
 does not. Two tabs editing at once each adopt the other's result, so they
 diverge until the next change in either, while the recovery storage holds
-whichever wrote last. A tab opened later starts from the recovery snapshot,
-without history.
+whichever wrote last.
+
+A tab opened later starts from the recovery snapshot, which holds no history, so
+once it has mounted it asks the other tabs for theirs (`joinOtherTabs`). Every
+tab that has taken a step answers with the state it holds, addressed to the one
+that asked, and the first answer is the one taken, since they all hold the same.
+A tab that has published nothing since it started takes the answer as it takes
+any change. One that has already published an edit puts the answer's steps before
+its own and publishes the result, because that edit reached the others with a
+history of its own alone. An answer is passed over once the tab has followed
+another or opened another model, and there is no wait to time out: a suspended
+tab answers when it resumes. A start that left its snapshot unread asks for
+nothing, so a session that could not be drawn is not fetched back from a tab
+that holds it.
 
 ## Rules for changes
 
