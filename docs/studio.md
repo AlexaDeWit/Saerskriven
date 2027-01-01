@@ -1206,15 +1206,17 @@ the link's fields in its place and **Remove** takes it off, each one undo step.
 The fields stay with the link you are editing while links around it come and go,
 and close if that link goes. What you type in them and do not save is there
 again when you come back to the element, with the threat and the record it is in
-open unless you left another threat open, until **Save link**, **Cancel** or
-**Remove**, or until you open another link's fields in that group. Folding a
-record keeps it, and folding a threat drops it. An edit you open and leave as it
-was is not kept. A label is one line of text, at most 200 characters, and an
-address starts with `http://` or `https://`, holds no spaces, no user name and
-no password, and is at most 2,048 characters. The studio trims the spaces around
-both, and refuses any other with the reason under the fields, keeping what was
-typed. Taking every link off a record changes nothing else on it. A Threat
-Dragon save keeps no links and says so.
+open unless you left another threat open, until **Save link** or **Cancel**, or
+until you remove a link of that group or press **Edit** on another. In a
+mitigation or an assumption, **Add link** and **Edit** share one set of fields,
+so opening either drops the other's text. Folding a record keeps it, and folding
+a threat drops it. An edit you open and leave as it was is not kept. A label is
+one line of text, at most 200 characters, and an address starts with `http://`
+or `https://`, holds no spaces, no user name and no password, and is at most
+2,048 characters. The studio trims the spaces around both, and refuses any other
+with the reason under the fields, keeping what was typed. Taking every link off
+a record changes nothing else on it. A Threat Dragon save keeps no links and
+says so.
 
 ### Tags
 

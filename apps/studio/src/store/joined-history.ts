@@ -8,6 +8,8 @@ import type { SyncedState } from './sync.js';
  * state can begin at an earlier ask, so the join goes on from it. Its model is a
  * step of its own where it is not the one the later tab opened on, and its redo
  * steps stay where it is and `later` has taken no step, as where it only saved.
+ * Its saved point counts only where it is that model too, since otherwise the
+ * file may hold what another model was saved as.
  */
 export function joinedHistory(
   later: SyncedState,
@@ -25,15 +27,21 @@ export function joinedHistory(
       return state;
     }
     joined.add(begins.ask);
-    const meets = restoresAlike(before.present, state.past[0] ?? state.present);
+    const start = state.past[0] ?? state.present;
+    const meets = restoresAlike(before.present, start);
+    const savedUnknown = begins.savedUnknown && meets;
     state = {
       ...state,
       past: [...before.past, ...(meets ? [] : [before.present]), ...state.past],
       future: meets && !hasSteps(state) ? before.future : state.future,
-      saved: begins.savedUnknown ? before.saved : state.saved,
+      saved: !savedUnknown
+        ? state.saved
+        : before.saved === before.present
+          ? start
+          : before.saved,
       begins: before.begins && {
         ask: before.begins.ask,
-        savedUnknown: begins.savedUnknown && before.begins.savedUnknown,
+        savedUnknown: savedUnknown && before.begins.savedUnknown,
       },
     };
   }

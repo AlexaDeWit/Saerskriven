@@ -65,6 +65,31 @@ describe('joinedHistory', () => {
     expect(joined.future).toEqual([]);
   });
 
+  it('reads the model the later tab opened on as saved where the other tab had it saved', () => {
+    const joined = joinedHistory(
+      state('later', { past: [second], present: third }),
+      new Map([
+        ['later', state(undefined, { present: second, saved: second })],
+      ]),
+    );
+
+    expect(joined.saved).toBe(joined.past[0]);
+  });
+
+  it('takes no saved point across a model the later tab did not open on', () => {
+    const own = { ...third };
+    const joined = joinedHistory(
+      state('later', { present: third, saved: own }),
+      new Map([
+        ['later', state('earlier', { present: second, past: [] })],
+        ['earlier', state(undefined, { present: second, saved: first })],
+      ]),
+    );
+
+    expect(joined.past).toEqual([second]);
+    expect(joined.saved).toBe(own);
+  });
+
   it('meets where the later tab opened on a restored copy, its threats in another order', () => {
     const [one] = sampleModel.threats;
     const two = { ...one, id: secondThreat, number: 2 };

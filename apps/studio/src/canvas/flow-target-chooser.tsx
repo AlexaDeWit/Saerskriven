@@ -51,8 +51,9 @@ import styles from './flow-target-chooser.module.css';
  * and headed with its name. It is there only while the flow waits for its
  * target. The one the keyboard or the pointer is on is drawn on the canvas by
  * {@link FlowTargetPreview}, as is the closest to what is typed, which Enter
- * chooses. Escape ends the flow and hands focus back to the
- * element, and a press or focus elsewhere ends it too.
+ * chooses. A click that counts no presses came from a key. Escape ends the flow
+ * and hands focus back to the element, and a press or focus elsewhere ends it
+ * too.
  */
 export function FlowTargetChooser({
   panelCover,
@@ -211,7 +212,6 @@ function TargetCard({
   );
 }
 
-/** A click counts no presses where no pointer made it. */
 const pressedBy = (presses: number): GestureInput =>
   presses === 0 ? 'keyboard' : 'pointer';
 

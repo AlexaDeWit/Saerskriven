@@ -40,12 +40,6 @@ const unread: Partial<RecoveryStorage> = {
     ),
 };
 
-/**
- * One browser profile: the stored session its tabs share, and a channel that
- * holds every message until `settle` delivers them in the order they were
- * sent. A tab named in `frozen` keeps its messages until it is thawed. Each tab
- * joins the others as a double mount does, stopped once and started again.
- */
 function browser() {
   let stored: RecoverySnapshot | undefined;
   const listeners = new Map<string, EventTarget>();
@@ -409,6 +403,12 @@ describe('a tab opened beside others', () => {
       present: 'Elsewhere',
       future: [],
     });
+    late.undo();
+    late.undo();
+    expect(actorName(late.state().present)).toBe(actorName(sampleModel));
+    expect(isDirty(late.state())).toBe(true);
+    late.dispatch(Action.Redo());
+    late.dispatch(Action.Redo());
     late.rename('Two');
     settle();
     expect(historyOf(first.state())).toEqual(historyOf(late.state()));
