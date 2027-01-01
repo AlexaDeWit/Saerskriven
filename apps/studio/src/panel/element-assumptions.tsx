@@ -3,7 +3,7 @@ import {
   announceRefusal,
   resetAnnouncements,
 } from '../canvas/announcements.js';
-import type { Adding } from './adding.js';
+import { wordsKey, type Adding } from './adding.js';
 import { assumptionKind, elementTarget } from './records.js';
 import { useRefusals, type RefusedField } from './refusals.js';
 import { RecordGroup } from './threat-records.js';
@@ -42,6 +42,7 @@ export function ElementAssumptions({
       onChange={resetAnnouncements}
       onRefused={note}
       refusals={refusals}
+      row={wordsKey.details(elementId)}
       target={elementTarget(elementId)}
     />
   );

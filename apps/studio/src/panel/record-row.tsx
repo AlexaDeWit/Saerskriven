@@ -19,6 +19,7 @@ import {
   type RecordPart,
   type ThreatRecord,
 } from './records.js';
+import type { LinksPlace } from './adding.js';
 import { LinksGroup } from './links-group.js';
 import type { RefusedField } from './refusals.js';
 import styles from './threat-panel.module.css';
@@ -52,6 +53,7 @@ export type RecordRowProps<Held extends ThreatRecord> = {
     refusal: RefusedDraft | undefined,
   ) => void;
   readonly onStatus: (status: Held['status']) => void;
+  readonly linksPlace: LinksPlace;
   readonly onLinks: (links: readonly Link[]) => void;
   readonly onRemove: () => void;
 };
@@ -88,6 +90,7 @@ export function RecordRow<Held extends ThreatRecord>({
   onCommit,
   onRefused,
   onStatus,
+  linksPlace,
   onLinks,
   onRemove,
 }: RecordRowProps<Held>) {
@@ -189,7 +192,12 @@ export function RecordRow<Held extends ThreatRecord>({
         )}
         {open && fields}
         {open && linksShown && (
-          <LinksGroup adds={keepsLinks} links={links} onCommit={onLinks} />
+          <LinksGroup
+            adds={keepsLinks}
+            links={links}
+            onCommit={onLinks}
+            place={linksPlace}
+          />
         )}
       </fieldset>
     </div>

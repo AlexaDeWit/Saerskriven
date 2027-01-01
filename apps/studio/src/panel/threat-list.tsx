@@ -31,7 +31,13 @@ import {
 } from '../store/store.js';
 import { inReviewOrder } from '../ui/review-order.js';
 import { refusedFieldSelector } from '../ui/text-field.js';
-import { useUnaddedText, wordsKey, type Adding } from './adding.js';
+import {
+  forgetTextIn,
+  holdsTextIn,
+  useUnaddedText,
+  wordsKey,
+  type Adding,
+} from './adding.js';
 import { marked, markedWithin } from './marked.js';
 import {
   arrivingThreat,
@@ -120,7 +126,13 @@ export function ThreatList({
     const left = on === undefined ? undefined : reading?.get(on);
     return (
       threats.find(({ id }) => id === left) ??
-      threats.find(({ id }) => unadded?.has(wordsKey.threat(on, id)))
+      threats.find(({ id }) =>
+        holdsTextIn(
+          unadded,
+          wordsKey.threat(on, id),
+          modelStore.getState().present,
+        ),
+      )
     )?.id;
   });
   const [expanded, setExpanded] = useState<string>(
@@ -327,7 +339,7 @@ export function ThreatList({
       resetAnnouncements();
       if (value === '') {
         scroll.keep(expanded);
-        unadded?.delete(wordsKey.threat(on, expanded));
+        forgetTextIn(unadded, wordsKey.threat(on, expanded));
       } else {
         scroll.land(value);
       }

@@ -205,7 +205,12 @@ it one, so leaving the field commits nothing and closes nothing. The overlay
 keeps that text under the page or the threat it was typed on
 (`UnaddedTextProvider`), so a click on another element does not lose it, and a
 group whose field held some mounts open, without taking focus. Its word, Escape
-and folding the threat drop it, and another model drops all of it. Text the
+and folding the threat drop it, and another model drops all of it. A link being
+edited in place, and a new one on a record, is kept beside that text by its
+`LinksPlace`: the row of words it is under, the record it is on, and how to find
+the links there in a model, since the text stands only while its link does. It
+opens its record, its threat and the Details tab as the group mounts, and a
+record's fold leaves it alone. Text the
 model refuses stays in it with the reason, as in a link's fields.
 
 A group mounts its rows in the model's record order and holds that order while
