@@ -109,6 +109,15 @@ export function recoverySnapshot(
   };
 }
 
+/** Whether a restore of either model is a restore of the other. */
+export function restoresAlike(one: Model, other: Model): boolean {
+  return one === other || storedText(one) === storedText(other);
+}
+
+function storedText(model: Model): string {
+  return JSON.stringify(writeSaerskrivenYamlDocument(model));
+}
+
 /**
  * The state a snapshot restores, with empty history and transient state. A
  * dirty snapshot gets a copy as its saved model, since dirty is identity.

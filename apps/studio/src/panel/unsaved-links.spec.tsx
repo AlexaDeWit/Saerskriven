@@ -1,4 +1,5 @@
 import { withLinks, type Link, type Model } from '@saerskriven/model';
+import { assumptionId } from '@saerskriven/model/fixtures';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Action } from '../store/actions.js';
@@ -266,6 +267,31 @@ describe(
       expect(
         screen.getByRole('tab', { name: /^Threats/u, selected: true }),
       ).toBeDefined();
+    });
+
+    it('stays with its own record where one of the other kind has the same id', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState({
+          ...linked,
+          assumptions: linked.assumptions.map((assumption) => ({
+            ...assumption,
+            id: assumptionId(firstMitigation),
+          })),
+        }),
+        true,
+      );
+      select();
+      await user.click(threatToggle());
+      await user.click(recordToggle(/^Mitigation 1/u));
+      await editLink(user, linksOn(recordToggle(/^Mitigation 1/u)));
+      await user.type(textbox('Label'), ' two');
+      await user.click(recordToggle(/^Assumption 1/u));
+
+      expect(screen.getAllByRole('textbox', { name: 'Label' })).toHaveLength(1);
+      leaveAndReturn();
+      expect(recordToggle(/^Assumption 1/u).ariaExpanded).toBe('false');
+      expect(textbox('Label')).toHaveProperty('value', 'Design page two');
     });
 
     it('ends where another link of its group is removed', async () => {

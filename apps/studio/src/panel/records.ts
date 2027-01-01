@@ -33,7 +33,8 @@ export type ThreatRecord = Mitigation | Assumption;
 /** Names one text field of one record, so a refused draft typed there can be put back. */
 export type RecordFieldName = `${RecordNoun}/${RecordPart}/${string}`;
 
-type RecordNoun = 'mitigation' | 'assumption';
+/** What a record kind is called in code. */
+export type RecordNoun = 'mitigation' | 'assumption';
 
 /** A message naming one of a record's fields by the record's number, worded for its kind. */
 export type RecordFieldMessage =

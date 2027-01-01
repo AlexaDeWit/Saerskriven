@@ -32,7 +32,7 @@ import type {
   ThreatId,
 } from '@saerskriven/model';
 import { Data } from 'effect';
-import type { InlineEditor } from './state.js';
+import type { InlineEditor, State } from './state.js';
 import type { SyncedState } from './sync.js';
 
 /**
@@ -43,7 +43,8 @@ import type { SyncedState } from './sync.js';
  * it computes. `Converted` makes the open file, in a format that leaves
  * something off, a Saerskriven model under `name` with nothing saved yet.
  * `Saved` carries the model that was written, which an edit made during the
- * write has already left behind. `Closed` starts a new model in `locale`.
+ * write has already left behind. `Joined` gives the model on screen the steps
+ * another tab took before this one opened. `Closed` starts a new model in `locale`.
  */
 export type Action = Data.TaggedEnum<{
   SetElementProperties: {
@@ -233,6 +234,7 @@ export type Action = Data.TaggedEnum<{
   Converted: { readonly name: string };
   Closed: { readonly locale: Locale };
   Followed: { readonly state: SyncedState };
+  Joined: { readonly history: Pick<State, 'past' | 'future' | 'saved'> };
   ReadFailed: {
     readonly name: string;
     readonly failure: ReadFailure | DetectionFailure;

@@ -1,7 +1,9 @@
 import type { Element, Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { Action } from './actions.js';
+import { reduce } from './reducer.js';
 import {
+  recoverySnapshot,
   recoverySnapshotSchema,
   RecoveryProblem,
   RecoveryStorageFailure,
@@ -9,7 +11,7 @@ import {
   type RecoveryStorage,
 } from './recovery-storage.js';
 import { isDirty } from './selectors.js';
-import { FileLifecycle, type State } from './state.js';
+import { FileLifecycle, initialState, type State } from './state.js';
 import {
   foreignSource,
   nativeSource,
@@ -41,7 +43,8 @@ const unread: Partial<RecoveryStorage> = {
 /**
  * One browser profile: the stored session its tabs share, and a channel that
  * holds every message until `settle` delivers them in the order they were
- * sent. A tab named in `frozen` keeps its messages until it is thawed.
+ * sent. A tab named in `frozen` keeps its messages until it is thawed. Each tab
+ * joins the others as a double mount does, stopped once and started again.
  */
 function browser() {
   let stored: RecoverySnapshot | undefined;
@@ -93,6 +96,7 @@ function browser() {
     sync.watch((state) => {
       dispatch(Action.Followed({ state }));
     });
+    joinOtherTabs()();
     joinOtherTabs();
     return {
       dispatch,
@@ -110,6 +114,9 @@ function browser() {
   return {
     open,
     settle,
+    store: (present: Model): void => {
+      storage.replace(recoverySnapshot(present, true, FileLifecycle.NoFile()));
+    },
     close: (name: string): void => {
       listeners.delete(name);
     },
@@ -123,6 +130,12 @@ const historyOf = ({ past, present, future }: State) => ({
   present: actorName(present),
   future: future.map(actorName),
 });
+
+const named = (name: string): Model =>
+  reduce(
+    initialState(sampleModel),
+    Action.RenameElement({ elementId: actorOf(sampleModel).id, name }),
+  ).present;
 
 const opened = Action.Opened({
   model: sampleModel,
@@ -146,7 +159,7 @@ describe('a tab opened beside others', () => {
     expect(historyOf(late.state())).toEqual(historyOf(first.state()));
     expect(late.state().future).toHaveLength(1);
     expect(isDirty(late.state())).toBe(true);
-    expect(FileLifecycle.$is('Opened')(late.state().file)).toBe(true);
+    expect(late.state().file).toMatchObject({ name: 'model.yaml' });
     late.undo();
     expect(actorName(first.state().present)).toBe(actorName(sampleModel));
     expect(isDirty(first.state())).toBe(false);
@@ -380,6 +393,63 @@ describe('a tab opened beside others', () => {
       }
     },
   );
+
+  it('keeps the model it restored where another tab holds an older one, which is a step before it', () => {
+    const { open, settle, store } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    store(named('Elsewhere'));
+
+    const late = open('late');
+    settle();
+
+    expect(historyOf(late.state())).toEqual({
+      past: [actorName(sampleModel), 'One'],
+      present: 'Elsewhere',
+      future: [],
+    });
+    late.rename('Two');
+    settle();
+    expect(historyOf(first.state())).toEqual(historyOf(late.state()));
+    expect(historyOf(first.state()).past).toContain('Elsewhere');
+  });
+
+  it('leaves the model and a notice shown where an answer arrives after them', () => {
+    const { open, settle } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    const late = open('late');
+    late.dispatch(Action.OpenRefused({ reason: 'No.' }));
+    const shown = late.state();
+    settle();
+
+    expect(late.state().past).toHaveLength(1);
+    expect(late.state().present).toBe(shown.present);
+    expect(late.state().lastFailure).toBe(shown.lastFailure);
+  });
+
+  it('joins a change that begins at an ask it heard before it had a step of its own', () => {
+    const { open, settle, freeze, thaw } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    const second = open('second');
+    const third = open('third');
+    freeze('third');
+    settle();
+    third.rename('Two');
+    settle();
+
+    expect(historyOf(second.state()).past).toEqual([
+      actorName(sampleModel),
+      'One',
+    ]);
+    thaw('third');
+    settle();
+    expect(historyOf(third.state())).toEqual(historyOf(first.state()));
+  });
 
   it('answers a later tab where no tab answered it', () => {
     const { open, settle } = browser();

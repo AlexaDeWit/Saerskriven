@@ -12,7 +12,7 @@ import {
 } from 'react';
 import type { StudioTranslator } from '../messages/catalogues.js';
 import { useTranslator } from '../messages/locale.js';
-import { assumptionKind, mitigationKind } from './records.js';
+import { assumptionKind, mitigationKind, type RecordNoun } from './records.js';
 import styles from './threat-panel.module.css';
 
 /** What an open field to add with holds and has not added: its text, and the address beside it for a link. */
@@ -57,12 +57,12 @@ export type LinkEdit = { readonly at: number; readonly link: Link } | 'new';
 
 /**
  * Where a group of links sits: the key of the row of words it is beside, the
- * record it is on, if any, and the links `model` holds there, or nothing once
+ * record it is on, if any, whose id is its own among its kind, and the links `model` holds there, or nothing once
  * the group has gone.
  */
 export type LinksPlace = {
   readonly row: string;
-  readonly recordId?: string;
+  readonly record?: { readonly kind: RecordNoun; readonly id: string };
   readonly linksIn: (model: Model) => readonly Link[] | undefined;
 };
 
@@ -130,15 +130,17 @@ export function holdsTextIn(
   return textIn(unadded, row, model).length > 0;
 }
 
-/** The records beside the row of words `row` with a link left unsaved on them. */
+/** The records of one kind beside the row of words `row` with a link left unsaved on them. */
 export function recordsWithText(
   unadded: UnaddedText | undefined,
   row: string,
+  kind: RecordNoun,
   model: Model,
 ): readonly string[] {
-  return textIn(unadded, row, model).flatMap(
-    ({ edit }) => edit?.place.recordId ?? [],
-  );
+  return textIn(unadded, row, model).flatMap(({ edit }) => {
+    const record = edit?.place.record;
+    return record?.kind === kind ? [record.id] : [];
+  });
 }
 
 /** Forgets what `unadded` holds beside and under the row of words `row`. */
@@ -210,7 +212,8 @@ export function useLinkEdit(
   readonly onUnadded: (unadded: Unadded) => void;
 } {
   const kept = useUnaddedText();
-  const key = `links ${place.recordId ?? ''} ${place.row}`;
+  const { record, row } = place;
+  const key = `links ${record?.kind ?? ''} ${record?.id ?? ''} ${row}`;
   const [editing, setEditing] = useState<LinkEdit | undefined>(
     () => kept?.get(key)?.edit?.of,
   );
@@ -243,7 +246,7 @@ export function useLinkEdit(
         kept?.delete(key);
       } else {
         kept?.set(key, {
-          row: place.row,
+          row,
           what: 'link',
           unadded,
           edit: { of: editing, place },

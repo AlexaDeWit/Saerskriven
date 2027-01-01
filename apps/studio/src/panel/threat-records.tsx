@@ -91,7 +91,12 @@ export function RecordGroup<Held extends ThreatRecord>({
     const heldField = recordFieldIn(held?.field, kind.noun);
     return new Set([
       ...(heldField === undefined ? [] : [heldField.recordId]),
-      ...recordsWithText(unadded, row, modelStore.getState().present),
+      ...recordsWithText(
+        unadded,
+        row,
+        kind.noun,
+        modelStore.getState().present,
+      ),
     ]);
   });
   const [added, setAdded] = useState<ReadonlySet<string>>(() => new Set());
@@ -268,7 +273,7 @@ export function RecordGroup<Held extends ThreatRecord>({
             }}
             linksPlace={{
               row,
-              recordId: record.id,
+              record: { kind: kind.noun, id: record.id },
               linksIn: (model) => {
                 const stored = kind
                   .held(model)

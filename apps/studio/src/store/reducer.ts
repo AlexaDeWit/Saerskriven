@@ -281,6 +281,12 @@ export function reduce(state: State, action: Action): State {
     Converted: ({ name }) => converted(state, name),
     Closed: ({ locale }) => nextSitting(state, placeholderIn(locale)),
     Followed: ({ state: synced }) => followed(state, synced),
+    Joined: ({ history: { past, future, saved } }) => ({
+      ...state,
+      past,
+      future,
+      saved,
+    }),
     ReadFailed: ({ name, failure }) => ({
       ...state,
       file: FileLifecycle.NoFile(),

@@ -243,9 +243,11 @@ go back only to the ask. Each tab that has taken a step answers with the state i
 holds, and remembers that state by the id. So every tab joins the two halves for
 itself (`joinedHistory`): the tab that asked as the first answer arrives, and the
 others as a change that begins at an ask they heard does. Nothing is published
-for the join, and the model shown stays the one the newest change left, whatever
-order suspended tabs catch up in. A tab that has neither published nor followed
-anything takes the answer whole, as it takes a change.
+for the join, and it moves no model: `Joined` writes the stacks and the saved
+point alone, whatever order suspended tabs catch up in. Where the later tab did
+not open on the model the other held, which tabs on two builds or a failed
+recovery write can bring about, that model is kept as a step between the halves
+(`restoresAlike`). A tab remembers the last few asks it heard, answered or not.
 
 The id travels with the history rather than the tab, so a third tab that starts
 from a tab still waiting waits for the same answer, and an answer can itself
