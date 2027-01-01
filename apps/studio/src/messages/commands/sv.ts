@@ -129,7 +129,8 @@ export const commandsSv = catalogue(commandMessages)('sv')({
     'Objektet med fokus är inte det enda markerade objektet',
   'key-when-only-selected': 'Objektet med fokus är det enda markerade objektet',
   'key-when-canvas-item-focus': 'Ett objekt på arbetsytan har fokus',
-  'key-when-selected-item-focus': 'Ett markerat objekt på arbetsytan har fokus',
+  'key-when-selected-item-focus':
+    'Ett markerat objekt på arbetsytan, eller arbetsytan själv, har fokus',
   'key-when-resize-control-focus': 'En storlekskontroll har fokus',
   'key-when-item-tool-active':
     'Ett placeringsverktyg är aktivt och ingen inbyggd kontroll har fokus',

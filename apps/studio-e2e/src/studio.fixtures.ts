@@ -794,7 +794,10 @@ export const expandThreat = async (
 ): Promise<void> => {
   await expandPane(page);
   const summary = threatSummary(page, title);
-  await summary.click();
+  await expect(summary).toBeVisible();
+  if ((await summary.getAttribute('aria-expanded')) !== 'true') {
+    await summary.click();
+  }
   await expect(summary).toHaveAttribute('aria-expanded', 'true');
 };
 

@@ -213,8 +213,7 @@ export function openedBy(
           observed,
         }),
       }),
-    Unreadable: ({ reason }) =>
-      Action.FileRefused({ operation: 'open', reason }),
+    Unreadable: ({ reason }) => Action.OpenRefused({ reason }),
     Cancelled: () => undefined,
     NoPicker: () => undefined,
     Gone: ({ name }) => Action.RecentFileGone({ name }),
@@ -222,15 +221,20 @@ export function openedBy(
   });
 }
 
-/** Uses the written name and identifies save refusals so the existing file remains available for retry. */
+/**
+ * What a save of `model` to `target` did. The name is the chosen file's, and
+ * the proposed one where a save was refused before a file was chosen.
+ */
 export function savedBy(
   outcome: SaveOutcome,
-  source: RetainedSource,
+  model: Model,
+  target: SaveTarget,
 ): Action | undefined {
   return SaveOutcome.$match(outcome, {
-    Written: ({ name }) => Action.Saved({ name, source }),
+    Written: ({ name }) => Action.Saved({ model, name, source: target.source }),
     Cancelled: () => undefined,
-    Refused: ({ reason }) => Action.FileRefused({ operation: 'save', reason }),
+    Refused: ({ name = target.name, reason }) =>
+      Action.SaveRefused({ name, reason }),
   });
 }
 

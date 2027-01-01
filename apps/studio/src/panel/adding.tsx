@@ -1,3 +1,4 @@
+import type { Model } from '@saerskriven/model';
 import { PlusIcon } from '@radix-ui/react-icons';
 import {
   createContext,
@@ -76,6 +77,27 @@ export const wordsKey = {
   threat: (on: string | undefined, threatId: string): string =>
     `threat ${threatId} ${on ?? ''}`,
 } as const;
+
+/**
+ * Whether `unadded` holds text for a row that `model` still has. An entry
+ * outlives its element or threat, so that an undo brings the text back too.
+ */
+export function holdsTextFor(unadded: UnaddedText, model: Model): boolean {
+  if (unadded.size === 0) {
+    return false;
+  }
+  const rows = new Set([
+    wordsKey.threats(undefined),
+    ...model.elements.flatMap(({ id }) => [
+      wordsKey.threats(id),
+      wordsKey.details(id),
+    ]),
+    ...model.threats.flatMap(({ id, elements }) =>
+      [undefined, ...elements].map((on) => wordsKey.threat(on, id)),
+    ),
+  ]);
+  return [...unadded.keys()].some((key) => rows.has(key));
+}
 
 /**
  * Holds a row of words, one field open at a time. A field left holding text,

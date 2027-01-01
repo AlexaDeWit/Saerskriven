@@ -1,3 +1,4 @@
+import type { Locale } from '@saerskriven/i18n';
 import type {
   DetectionFailure,
   Divergence,
@@ -41,6 +42,8 @@ import type { SyncedState } from './sync.js';
  * stores at, and says `undefined` where it means the operation to store what
  * it computes. `Converted` makes the open file, in a format that leaves
  * something off, a Saerskriven model under `name` with nothing saved yet.
+ * `Saved` carries the model that was written, which an edit made during the
+ * write has already left behind. `Closed` starts a new model in `locale`.
  */
 export type Action = Data.TaggedEnum<{
   SetElementProperties: {
@@ -222,18 +225,20 @@ export type Action = Data.TaggedEnum<{
     readonly format: ImportFormat;
     readonly divergences: readonly Divergence[];
   };
-  Saved: { readonly name: string; readonly source: RetainedSource };
+  Saved: {
+    readonly model: Model;
+    readonly name: string;
+    readonly source: RetainedSource;
+  };
   Converted: { readonly name: string };
-  Closed: {};
+  Closed: { readonly locale: Locale };
   Followed: { readonly state: SyncedState };
   ReadFailed: {
     readonly name: string;
     readonly failure: ReadFailure | DetectionFailure;
   };
-  FileRefused: {
-    readonly operation: 'open' | 'save';
-    readonly reason: string;
-  };
+  OpenRefused: { readonly reason: string };
+  SaveRefused: { readonly name: string; readonly reason: string };
   RecentFileGone: { readonly name: string };
   DismissFailure: {};
 }>;

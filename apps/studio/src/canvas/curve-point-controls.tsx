@@ -11,7 +11,11 @@ import {
   type CurvePoints,
 } from './curve-points.js';
 import { focusElement } from './edits.js';
-import { HandleActions, onHandle } from './handle-actions.js';
+import {
+  HandleActions,
+  handleActionsSelector,
+  onHandle,
+} from './handle-actions.js';
 import {
   draggedPoint,
   nudgedPoint,
@@ -112,6 +116,16 @@ export function CurvePointControls({
       event.preventDefault();
       event.stopPropagation();
       cancel(true);
+      return;
+    }
+    if (
+      chosen !== undefined &&
+      event.target.closest(handleActionsSelector) !== null &&
+      pressesContextualShortcut('remove-curve-point', event, hostPlatform)
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      remove(chosen);
       return;
     }
     const handle = event.target.closest('[data-curve-point]');

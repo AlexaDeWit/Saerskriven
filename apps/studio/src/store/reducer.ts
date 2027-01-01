@@ -62,8 +62,7 @@ import {
   FileLifecycle,
   StudioFailure,
   initialState,
-  nameOf,
-  placeholderModel,
+  placeholderIn,
   type State,
 } from './state.js';
 import type { SyncedState } from './sync.js';
@@ -272,25 +271,30 @@ export function reduce(state: State, action: Action): State {
       file: FileLifecycle.Opened({ name, source }),
     }),
     Imported: ({ model, name }) => arrivedUnsaved(state, model, name),
-    Saved: ({ name, source }) => ({
+    Saved: ({ model, name, source }) => ({
       ...state,
-      saved: state.present,
+      saved: model,
       file: FileLifecycle.Opened({ name, source }),
       lastFailure: undefined,
+      failedSave: undefined,
     }),
     Converted: ({ name }) => converted(state, name),
-    Closed: () => nextSitting(state, placeholderModel),
+    Closed: ({ locale }) => nextSitting(state, placeholderIn(locale)),
     Followed: ({ state: synced }) => followed(state, synced),
     ReadFailed: ({ name, failure }) => ({
       ...state,
       file: FileLifecycle.NoFile(),
       lastFailure: StudioFailure.Read({ name, failure }),
     }),
-    FileRefused: ({ operation, reason }) => ({
+    OpenRefused: ({ reason }) => ({
       ...state,
-      file: operation === 'open' ? FileLifecycle.NoFile() : state.file,
+      file: FileLifecycle.NoFile(),
       lastFailure: StudioFailure.File({ reason }),
     }),
+    SaveRefused: ({ name, reason }) => {
+      const failedSave = StudioFailure.Save({ name, reason });
+      return { ...state, lastFailure: failedSave, failedSave };
+    },
     RecentFileGone: ({ name }) => ({
       ...state,
       file: FileLifecycle.NoFile(),
@@ -299,7 +303,9 @@ export function reduce(state: State, action: Action): State {
     DismissFailure: () =>
       state.lastFailure === undefined
         ? state
-        : { ...state, lastFailure: undefined },
+        : state.lastFailure === state.failedSave
+          ? { ...state, lastFailure: undefined, failedSave: undefined }
+          : { ...state, lastFailure: state.failedSave },
   });
 }
 
@@ -349,7 +355,7 @@ function edited(
             present,
             past: [...state.past, state.present],
             future: [],
-            lastFailure: undefined,
+            lastFailure: state.failedSave,
           },
   });
 }
@@ -491,6 +497,8 @@ function foldedEdits<Item>(
 
 function followed(state: State, synced: SyncedState): State {
   const { present, past, future, saved, file, recoveryCurrent } = synced;
+  const failedSave =
+    synced.opensAnother || synced.saves ? undefined : state.failedSave;
   const named = onNamedDiagram(state);
   return {
     ...named,
@@ -500,10 +508,14 @@ function followed(state: State, synced: SyncedState): State {
     saved,
     file,
     recoveryCurrent,
-    sitting:
-      nameOf(file) === nameOf(state.file) ? state.sitting : state.sitting + 1,
-    ...onScreen(named, present, false),
-    lastFailure: undefined,
+    sitting: synced.opensAnother ? state.sitting + 1 : state.sitting,
+    ...onScreen(
+      synced.opensAnother ? { ...named, inlineEditor: undefined } : named,
+      present,
+      false,
+    ),
+    lastFailure: failedSave,
+    failedSave,
   };
 }
 
@@ -543,7 +555,7 @@ function undone(state: State): State {
         past: state.past.slice(0, -1),
         future: [state.present, ...state.future],
         ...onScreen(state, previous, true),
-        lastFailure: undefined,
+        lastFailure: state.failedSave,
       };
 }
 
@@ -557,6 +569,6 @@ function redone(state: State): State {
         past: [...state.past, state.present],
         future: state.future.slice(1),
         ...onScreen(state, next, true),
-        lastFailure: undefined,
+        lastFailure: state.failedSave,
       };
 }

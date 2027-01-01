@@ -81,6 +81,93 @@ describe(
       expect(described()).toBe('');
     });
 
+    it('counts as unsaved work where Open is asked for from the field', async () => {
+      const user = await typing('Holds the session.');
+
+      await user.keyboard('{Control>}o{/Control}');
+
+      expect(described()).toBe('Holds the session.');
+      expect(
+        await screen.findByRole('menuitem', {
+          name: 'Discard changes and open',
+        }),
+      ).toBeDefined();
+    });
+
+    it.each([
+      ['Open', 'Discard changes and open', '{Control>}o{/Control}'],
+      [
+        'New model',
+        'Discard changes and create new model',
+        '{Control>}{Shift>}x{/Shift}{/Control}',
+      ],
+    ])(
+      'is asked about by %s where it was typed to be added and is not',
+      async (_command, question, chord) => {
+        const user = userEvent.setup();
+        render(<App />);
+        select(actorElement);
+        await user.click(button('Add threat'));
+        await user.keyboard('Half a thought');
+        if (question.includes('create')) {
+          button('Add threat').focus();
+        }
+
+        await user.keyboard(chord);
+        expect(
+          await screen.findByRole('menuitem', { name: question }),
+        ).toBeDefined();
+        await user.keyboard('{Escape}');
+        expect(screen.getByDisplayValue('Half a thought')).toBeDefined();
+      },
+    );
+
+    it('is asked about in the form of a link, which the menu and a save leave as it is', async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      select(processElement);
+      await user.click(detailsTab());
+      await user.click(button('Add link'));
+      await user.click(screen.getByRole('button', { name: /^Menu/u }));
+      await user.keyboard('{Escape}');
+      const label = screen.getByRole('textbox', { name: 'Label' });
+      await user.type(label, 'The ticket');
+
+      await user.keyboard('{Control>}o{/Control}');
+
+      expect(
+        await screen.findByRole('menuitem', {
+          name: 'Discard changes and open',
+        }),
+      ).toBeDefined();
+      await user.keyboard('{Escape}');
+      expect(screen.getByDisplayValue('The ticket')).toBeDefined();
+    });
+
+    it('is not asked about once the threat it was typed for is gone', async () => {
+      const user = userEvent.setup();
+      const opening = vi.fn<() => Promise<never>>(
+        () => new Promise(() => undefined),
+      );
+      vi.stubGlobal('showOpenFilePicker', opening);
+      render(<App />);
+      select(actorElement);
+      await user.click(threat());
+      await user.click(button('Add mitigation'));
+      await user.keyboard('Sign the fi');
+      const [first] = present().threats;
+      act(() => {
+        dispatch(Action.RemoveThreat({ threatId: first.id }));
+      });
+      act(() => {
+        modelStore.setState({ saved: modelStore.getState().present });
+      });
+
+      await user.keyboard('{Control>}o{/Control}');
+
+      expect(opening).toHaveBeenCalledOnce();
+    });
+
     it('is in a name on the canvas a save writes, with the field still open', async () => {
       const user = userEvent.setup();
       render(<App />);
@@ -288,7 +375,9 @@ describe(
       expect(present().threats.at(-1)?.title).toBe('Half a title');
       select(actorElement);
       select(processElement);
-      expect(screen.queryByDisplayValue('Half a title')).toBeNull();
+      expect(
+        screen.queryByRole('textbox', { name: 'Find or write a threat' }),
+      ).toBeNull();
     });
 
     it.each([
@@ -333,6 +422,25 @@ describe(
       expect(threat().getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('stays with a threat while another is opened or written, until it is put away', async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      select(actorElement);
+      await user.click(threat());
+      await user.click(button('Add mitigation'));
+      await user.keyboard('Sign the fi');
+
+      await user.click(button('Add threat'));
+      await user.keyboard('Another{Enter}');
+      expect(screen.queryByDisplayValue('Sign the fi')).toBeNull();
+      await user.click(threat());
+      expect(screen.getByDisplayValue('Sign the fi')).toBeDefined();
+
+      await user.click(threat());
+      await user.click(threat());
+      expect(screen.queryByDisplayValue('Sign the fi')).toBeNull();
+    });
+
     it('outlives the first save of a new model, and not the next new model', async () => {
       recordDownloads();
       const user = userEvent.setup();
@@ -345,13 +453,13 @@ describe(
       expect(screen.getByDisplayValue('Half a tit')).toBeDefined();
 
       act(() => {
-        dispatch(Action.Closed());
+        dispatch(Action.Closed({ locale: 'en-CA' }));
         dispatch(Action.ShowModelPanel());
       });
       await user.click(button('Add threat'));
       await user.keyboard('Of the old model');
       act(() => {
-        dispatch(Action.Closed());
+        dispatch(Action.Closed({ locale: 'en-CA' }));
       });
       act(() => {
         dispatch(Action.ShowModelPanel());

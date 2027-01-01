@@ -16,6 +16,7 @@ person sees, and what an OTM or TM-BOM file becomes, is in
 | `export-commands.ts`, `render-assets.ts`                         | The projections through `@saerskriven/render`, and the loader for the WebAssembly modules and faces                        |
 | `capabilities.ts`, `not-kept.tsx`                                | What the open file's format keeps, the line that names what a control leaves off, and the Convert button                   |
 | `menu.tsx`, `menu-items.tsx`, `submenu.tsx`, `radio-choices.tsx` | The burger menu, the items it and the switcher share, the second level, and a one-of-several group                         |
+| `unsaved.ts`                                                     | Whether opening another model loses work, text not yet added included                                                      |
 | `recent-store.ts`, `recent-files.ts`, `recent-menu.tsx`          | The recent list: the handles IndexedDB keeps, the list and the reopen question a session holds, and the submenu            |
 | `actions-menu.tsx`                                               | The menu behind an icon beside one thing's name, or at a point of the canvas                                               |
 | `settings-menu.tsx`                                              | The appearance and language submenus                                                                                       |
@@ -139,25 +140,26 @@ away the crossing report and every open question
 
 ## The session and the menu
 
-The file and export actions are registered commands
-([the commands](../commands/README.md)), so a chord and a menu item run the
-same dispatch. Each reads the store as it runs rather than closing over a
-render, which is what lets the commands be built once. The reducer is total
-and cannot refuse an open or a close over unsaved work, so the session asks
-first: it holds the question as `opening` or `closing`, the menu item becomes
-the confirmation, and answering, dismissing the menu or the session no longer
-holding unsaved work clears it. Unsaved work is `holdsUnsavedWork`: unsaved
-changes, or a recovery snapshot that startup could not read or left
-unrestored, and that nothing has replaced since, which an open would overwrite
-and New model would clear. The menu button's name and dot and the file state
-line read `isDirty` alone, since a stored session is not an edit on screen. The
-session owns the question so that a keyboard shortcut can open the menu on it.
-New model releases the native handle only after the recovery snapshot clears.
-`AskingMenuCommand` in `menu-items.tsx` draws such a question for any command:
-Delete diagram asks through it what would leave the model with the diagram.
-A recent file asks the same question on its own item, naming the file, and the
-session reads the list again each time the menu opens, which is how one tab
-sees what another added.
+The file and export actions are registered commands ([the
+commands](../commands/README.md)), so a chord and a menu item run the same
+dispatch. Each reads the store as it runs rather than closing over a render,
+which is what lets the commands be built once. The reducer is total and cannot
+refuse an open or a close over unsaved work, so the session asks first: it holds
+the question as `opening` or `closing`, the menu item becomes the confirmation,
+and answering, dismissing the menu or the session no longer holding unsaved work
+clears it. Unsaved work is `holdsUnsavedWork`: unsaved changes, or a recovery
+snapshot that startup could not read or left unrestored, and that nothing has
+replaced since, which an open would overwrite and New model would clear.
+`losesWork` (`unsaved.ts`) adds text typed to be added and not added, which no
+commit puts in the model ([the controls](../ui/README.md)). The menu button's
+name and dot and the file state line read `isDirty` alone, since a stored
+session is not an edit on screen. The session owns the question so that a
+keyboard shortcut can open the menu on it. New model releases the native handle
+only after the recovery snapshot clears. `AskingMenuCommand` in `menu-items.tsx`
+draws such a question for any command: Delete diagram asks through it what would
+leave the model with the diagram. A recent file asks the same question on its
+own item, naming the file, and the session reads the list again each time the
+menu opens, which is how one tab sees what another added.
 
 `choosing` is that shape a second time, for the format a save-as writes, asked
 only where the platform has no picker. Firefox and Safari are that browser, so
@@ -187,13 +189,15 @@ failure notice holds its own.
 
 ## Exports
 
-`export-commands.ts` writes a diagram as SVG, the register as Markdown, and
-the whole model as Typst. The PDF path compiles that Typst source through the
-render package's `pdf` subpath, and the PNG path draws the diagram on screen
-through its `png` subpath. Both read bytes rather than files, so both go
-through `render-assets.ts` first, and a refusal from either reports as a notice
-and writes nothing. An export uses the bridge's picker or download path but
-never replaces the handle Save writes back to.
+`export-commands.ts` writes a diagram as SVG, the register as Markdown, and the
+whole model as Typst. The PDF path compiles that Typst source through the render
+package's `pdf` subpath, and the PNG path draws the diagram on screen through
+its `png` subpath. Both read bytes rather than files, so both go through
+`render-assets.ts` first, and a refusal from either reports as a notice and
+writes nothing. An export uses the bridge's picker or download path but never
+replaces the handle Save writes back to. A browser refuses a picker asked for
+too long after the press, with a `SecurityError`, and the export is then
+downloaded.
 
 `render-assets.ts` fetches the two WebAssembly modules and the five
 Liberation faces the Vite build emits, the faces once for both readers, and

@@ -45,17 +45,21 @@ Two codecs are registered:
 
 `readAnyFormat` ([`detect.ts`](src/lib/detect.ts)) opens a text without being
 told its format and answers with the codec that claimed it, so a later write
-goes back through the same one. A text no codec claims comes back with the
-import format its root names, where it names one, so a caller can say how to
-convert it. `keptByWriteBack` says whether that write
-keeps a divergence the read reported, from the codec's `keepsNarrowed`: the
-Threat Dragon merge keeps a value the read narrowed, the native codec
-projects and keeps none, and no codec keeps an `undeclared` key.
+goes back through the same one. A text that holds a key naming a format, an
+import format included, and whose syntax is broken, answers `MalformedText` with
+the line, and with the line of the first merge conflict marker where it holds
+one. A text that opens as a JSON object is held to JSON there
+([`json-fault.ts`](src/lib/json-fault.ts)), since YAML accepts some broken JSON.
+Any other text no codec claims comes back with the import format its root names,
+where it names one, so a caller can say how to convert it. `keptByWriteBack`
+says whether that write keeps a divergence the read reported, from the codec's
+`keepsNarrowed`: the Threat Dragon merge keeps a value the read narrowed, the
+native codec projects and keeps none, and no codec keeps an `undeclared` key.
 `unreadByThisVersion` says whether a divergence names what this version cannot
-read, which a later release may have written: an `undeclared` key, or an
-accent value the model has no key for. That write keeps neither, and
-`saer_change`, and `saer convert` rewriting a file in place, refuse to drop them
-unless the call says to.
+read, which a later release may have written: an `undeclared` key, or an accent
+value the model has no key for. That write keeps neither, and `saer_change`, and
+`saer convert` rewriting a file in place, refuse to drop them unless the call
+says to.
 
 ## Capabilities
 

@@ -1,4 +1,8 @@
-import { layoutDiagram, gridSpacing } from '@saerskriven/canvas';
+import {
+  layoutDiagram,
+  gridSpacing,
+  type CanvasLayout,
+} from '@saerskriven/canvas';
 import { saerskrivenYamlCodec, withinTextLimit } from '@saerskriven/formats';
 import {
   elementIdsAcross,
@@ -25,6 +29,7 @@ import { featuresMadeBy } from '../files/capabilities.js';
 import { formatOf } from '../files/session.js';
 import { formatNames } from '../format-names.js';
 import { announce, announceDrawn } from './announcements.js';
+import { currentLayout } from './layout.js';
 import { commandDecimals } from './stored-decimals.js';
 import {
   deletedFromModel,
@@ -35,6 +40,8 @@ import {
 } from './edits.js';
 
 const marker = '# Saerskriven selection v1\n';
+
+const samePlace = 0.01;
 
 type ClipboardFailure = Data.TaggedEnum<{
   NothingSelected: {};
@@ -156,16 +163,44 @@ export async function pasteSelected(
   if (diagram === undefined) {
     return;
   }
-  const bounds = layoutDiagram(diagram, fragment).bounds;
+  const copied = layoutDiagram(diagram, fragment);
+  const { bounds } = copied;
   const at = centre();
   insertCopy(
     fragment,
-    {
+    besideEarlierCopy(copied, {
       x: at.x - bounds.x - bounds.width / 2,
       y: at.y - bounds.y - bounds.height / 2,
-    },
+    }),
     (t) => t('canvas.pasted'),
   );
+}
+
+function besideEarlierCopy(copied: CanvasLayout, offset: Point): Point {
+  const drawn = currentLayout(modelStore.getState());
+  const covers = (step: Point): boolean => {
+    const onto = (from: Point, to: Point): boolean =>
+      Math.abs(to.x - from.x - step.x) < samePlace &&
+      Math.abs(to.y - from.y - step.y) < samePlace;
+    return copied.nodes.length > 0
+      ? copied.nodes.some((node) =>
+          drawn.nodes.some(
+            ({ kind, position }) =>
+              kind === node.kind && onto(node.position, position),
+          ),
+        )
+      : copied.edges.some((edge) =>
+          drawn.edges.some(
+            ({ source, target }) =>
+              onto(edge.source, source) && onto(edge.target, target),
+          ),
+        );
+  };
+  let clear = offset;
+  while (covers(clear)) {
+    clear = { x: clear.x + gridSpacing, y: clear.y + gridSpacing };
+  }
+  return clear;
 }
 
 function insertCopy(fragment: Model, offset: Point, said: Said): boolean {

@@ -197,7 +197,7 @@ describe('saving', () => {
     await settled(bridge.open(1024));
 
     expect(await settled(bridge.save('model.yaml', 'b: 2'))).toEqual(
-      SaveOutcome.Refused({ reason: 'NotAllowedError' }),
+      SaveOutcome.Refused({ name: 'model.yaml', reason: 'NotAllowedError' }),
     );
   });
 
@@ -275,7 +275,12 @@ describe('saving', () => {
 
     expect(
       await settled(bridge.saveAs('elsewhere.json', types, inTheFormatOf)),
-    ).toEqual(SaveOutcome.Refused({ reason: 'NotAllowedError' }));
+    ).toEqual(
+      SaveOutcome.Refused({
+        name: 'elsewhere.json',
+        reason: 'NotAllowedError',
+      }),
+    );
     await settled(bridge.save('model.json', 'second'));
 
     expect(written).toEqual(['second']);
@@ -454,6 +459,22 @@ describe('exporting', () => {
       SaveOutcome.Written({ name: 'Untitled.pdf' }),
     );
     expect(downloads).toEqual(['Untitled.pdf']);
+  });
+
+  it('downloads an export whose press the browser counts as too old to ask where', async () => {
+    vi.stubGlobal('showSaveFilePicker', () =>
+      Promise.reject(
+        new DOMException(
+          'Must be handling a user gesture to show a file picker.',
+          'SecurityError',
+        ),
+      ),
+    );
+
+    expect(
+      await freshBridge().exportFile('model.pdf', types[0], '<pdf>'),
+    ).toEqual(SaveOutcome.Written({ name: 'model.pdf' }));
+    expect(downloads).toEqual(['model.pdf']);
   });
 
   it('reports a refused export picker and treats its dismissal as no write', async () => {

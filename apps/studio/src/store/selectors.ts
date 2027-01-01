@@ -9,12 +9,7 @@ import {
   type ElementId,
   type Model,
 } from '@saerskriven/model';
-import {
-  FileLifecycle,
-  nameOf,
-  placeholderModel,
-  type State,
-} from './state.js';
+import { FileLifecycle, isPlaceholder, nameOf, type State } from './state.js';
 
 const productName = 'Saerskriven';
 
@@ -179,7 +174,7 @@ export function modelAsOpened(state: State): Model | undefined {
 /** Whether the studio is on its untouched placeholder model with no file. */
 export function showingPlaceholder(state: State): boolean {
   return (
-    modelAsOpened(state) === placeholderModel &&
+    isPlaceholder(modelAsOpened(state)) &&
     FileLifecycle.$is('NoFile')(state.file)
   );
 }

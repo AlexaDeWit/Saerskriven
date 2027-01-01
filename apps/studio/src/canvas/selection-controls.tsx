@@ -222,9 +222,6 @@ function SelectionEditor({
     const frame = requestAnimationFrame(() => {
       focusSelectionControl();
     });
-    const blur = () => {
-      onClose();
-    };
     const key = (event: KeyboardEvent) => {
       if (
         event.key === 'Escape' &&
@@ -237,10 +234,8 @@ function SelectionEditor({
       }
     };
     document.addEventListener('keydown', key, true);
-    window.addEventListener('blur', blur);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('blur', blur);
       document.removeEventListener('keydown', key, true);
       if (panel?.contains(document.activeElement)) {
         focusCanvas();

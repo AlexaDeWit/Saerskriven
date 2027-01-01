@@ -383,6 +383,53 @@ describe('DiagramCanvas, a bend on a flow', () => {
   });
 });
 
+const held = () =>
+  drawnAt(modelStore.getState().present).some(({ id }) => id === requestFlow);
+
+describe('DiagramCanvas, Delete away from the handle it is for', () => {
+  it.each(['Delete', 'Backspace'])(
+    'removes the bend whose actions hold focus on %s, and keeps the flow',
+    (key) => {
+      bent();
+      render(<DiagramCanvas />);
+      fireEvent.click(bend());
+      press(key);
+
+      expect(points()).toEqual([]);
+      expect(held()).toBe(true);
+      expect(screen.queryByRole('group', { name: 'Bend actions' })).toBeNull();
+    },
+  );
+
+  it('lets go of the side of an end whose actions hold focus', () => {
+    render(<DiagramCanvas />);
+    sourceEnd().focus();
+    press('ArrowDown');
+    fireEvent.click(sourceEnd());
+    press('Delete');
+
+    expect(source()).toEqual({ kind: 'attached', element: actorElement });
+    expect(held()).toBe(true);
+  });
+
+  it.each([0, 1])(
+    'cancels a bend being chosen or placed, after %i presses of Enter',
+    (presses) => {
+      render(<DiagramCanvas />);
+      add();
+      for (let count = 0; count < presses; count += 1) {
+        press('Enter');
+      }
+      press('Backspace');
+
+      expect(held()).toBe(true);
+      expect(points()).toEqual([]);
+      press('Enter');
+      expect(points()).toEqual([]);
+    },
+  );
+});
+
 describe.each(drops)(
   'DiagramCanvas, a flow handle after a drag that $by dropped',
   ({ drop }) => {
@@ -653,7 +700,9 @@ describe('DiagramCanvas, the ends of a flow', () => {
     expect(modelStore.getState().past).toHaveLength(1);
     press('ArrowDown');
     expect(modelStore.getState().past).toHaveLength(1);
-    sourceEnd().focus();
+    expect(document.activeElement).toBe(sourceEnd());
+    press('ArrowUp');
+    expect(source()).toMatchObject({ side: 'top' });
     press('Delete');
     expect(source()).toEqual({ kind: 'attached', element: actorElement });
   });

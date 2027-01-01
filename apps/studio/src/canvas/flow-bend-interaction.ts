@@ -15,6 +15,7 @@ import { hostPlatform } from '../commands/shortcuts.js';
 import { announce } from './announcements.js';
 import { bendInsertionEvent } from './bend-insertion.js';
 import { focusElement } from './edits.js';
+import { handleActionsSelector } from './handle-actions.js';
 import { isFlowEnd } from './elements.js';
 import { insideBounds } from './layout.js';
 import type { AnchorTarget, EndTarget, FlowBends } from './flow-bends.js';
@@ -120,16 +121,19 @@ export function useFlowBendInteraction(
   const commit = (
     target: WaypointTarget | EndTarget,
     input: GestureInput | undefined,
+    focus = true,
   ): void => {
     bends.commit(
       target,
       input === undefined ? undefined : gestureDecimals[input],
     );
     setMode(undefined);
-    handBack();
+    if (focus) {
+      handBack();
+    }
   };
-  const pinEnd = (end: FlowEnd, side: Side | undefined): void => {
-    commit({ kind: 'anchor', end, side }, undefined);
+  const pinEnd = (end: FlowEnd, side: Side | undefined, focus = true): void => {
+    commit({ kind: 'anchor', end, side }, undefined, focus);
   };
   const remove = (index: number): void => {
     bends.remove(index);
@@ -180,12 +184,18 @@ export function useFlowBendInteraction(
     }
     const handled =
       mode?.kind === 'choose'
-        ? choosingKey(event, mode.index, edge, choose, place)
+        ? choosingKey(event, mode.index, edge, choose, place) ||
+          abandoningKey(event, cancel)
         : mode?.kind === 'place'
-          ? placingKey(event, mode.target, bends, setMode, commit)
-          : event.target.closest('[data-flow-end]') === null
-            ? bendHandleKey(event, event.target, bends, remove)
-            : flowEndKey(event, event.target, bends, pinEnd);
+          ? placingKey(event, mode.target, bends, setMode, commit) ||
+            abandoningKey(event, cancel)
+          : event.target.closest(handleActionsSelector) !== null
+            ? handleActionsKey(event, mode, remove, pinEnd)
+            : event.target.closest('[data-flow-end]') === null
+              ? bendHandleKey(event, event.target, bends, remove)
+              : flowEndKey(event, event.target, bends, (end, side) => {
+                  pinEnd(end, side, false);
+                });
     if (!handled) {
       return;
     }
@@ -359,6 +369,37 @@ function placingKey(
   }
   if (pressesContextualShortcut('commit-bend', event, hostPlatform)) {
     commit(target, 'keyboard');
+    return true;
+  }
+  return false;
+}
+
+function abandoningKey(event: KeyboardEvent, cancel: () => void): boolean {
+  if (!pressesContextualShortcut('remove-bend', event, hostPlatform)) {
+    return false;
+  }
+  cancel();
+  return true;
+}
+
+function handleActionsKey(
+  event: KeyboardEvent,
+  mode: BendMode | undefined,
+  remove: (index: number) => void,
+  pinEnd: (end: FlowEnd, side: Side | undefined) => void,
+): boolean {
+  if (
+    mode?.kind === 'actions' &&
+    pressesContextualShortcut('remove-bend', event, hostPlatform)
+  ) {
+    remove(mode.index);
+    return true;
+  }
+  if (
+    mode?.kind === 'end-actions' &&
+    pressesContextualShortcut('release-flow-end', event, hostPlatform)
+  ) {
+    pinEnd(mode.end, undefined);
     return true;
   }
   return false;

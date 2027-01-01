@@ -149,6 +149,7 @@ export const commandTable = {
     id: 'open',
     label: 'commands.label-open',
     shortcuts: [mod('o')],
+    inTextFields: true,
     operation: 'open',
   }),
   save: fileCommand({

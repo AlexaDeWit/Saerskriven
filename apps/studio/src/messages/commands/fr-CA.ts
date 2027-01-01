@@ -132,7 +132,7 @@ export const commandsFrCA = catalogue(commandMessages)('fr-CA')({
   'key-when-only-selected': 'L’élément ciblé est le seul élément sélectionné',
   'key-when-canvas-item-focus': 'Un élément du canevas a le focus',
   'key-when-selected-item-focus':
-    'Un élément sélectionné du canevas a le focus',
+    'Un élément sélectionné du canevas, ou le canevas lui-même, a le focus',
   'key-when-resize-control-focus':
     'Un contrôle de redimensionnement a le focus',
   'key-when-item-tool-active':

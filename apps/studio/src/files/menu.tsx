@@ -21,7 +21,7 @@ import {
 import { nameOf } from '../store/state.js';
 import { modelStore, useModelStore } from '../store/store.js';
 import { useCloseFocus } from '../ui/close-focus.js';
-import { commitTypedText } from '../ui/typed-text.js';
+import { commitTypedText, holdsUnaddedText } from '../ui/typed-text.js';
 import type { ColourMode } from '../theme-preference.js';
 import { notKeptIn } from './capabilities.js';
 import { DiagramSwitcher } from './diagram-switcher.js';
@@ -73,7 +73,7 @@ export function StudioMenu({
   triggerRef,
 }: StudioMenuProps) {
   const dirty = useModelStore(isDirty);
-  const unsaved = useModelStore(holdsUnsavedWork);
+  const unsaved = useModelStore(holdsUnsavedWork) || holdsUnaddedText();
   const [open, setOpen] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const { t } = useTranslator();

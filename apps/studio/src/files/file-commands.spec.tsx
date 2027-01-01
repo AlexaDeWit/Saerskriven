@@ -2,19 +2,18 @@ import { readLimits, saerskrivenYamlCodec } from '@saerskriven/formats';
 import { locales, type Locale } from '@saerskriven/i18n';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { activeTranslator, chooseLanguage } from '../messages/locale.js';
-import {
-  FileLifecycle,
-  initialState,
-  placeholderModel,
-} from '../store/state.js';
+import { FileLifecycle, initialState } from '../store/state.js';
 import { isDirty } from '../store/selectors.js';
-import { modelStore } from '../store/store.js';
+import { Action } from '../store/actions.js';
+import { dispatch, modelStore } from '../store/store.js';
 import type { StoreSync } from '../store/sync.js';
 import {
+  actorElement,
   foreignSource,
   nativeSource,
   recordedModel,
   sampleModel,
+  placeholderModel,
 } from '../store/store.fixtures.js';
 import type { RenderExports } from './export-commands.js';
 import {
@@ -227,7 +226,7 @@ describe('useFileSession', () => {
         return Promise.resolve();
       });
       expect(modelStore.getState().file).toBe(before.file);
-      expect(modelStore.getState().lastFailure?._tag).toBe('File');
+      expect(modelStore.getState().lastFailure?._tag).toBe('Save');
       expect(isDirty(modelStore.getState())).toBe(true);
       await act(() => {
         result.current.commands.save();
@@ -238,6 +237,46 @@ describe('useFileSession', () => {
       expect(isDirty(modelStore.getState())).toBe(false);
     },
   );
+
+  it('keeps what was done while a save was being written as unsaved', async () => {
+    const writing = deferred<void>();
+    const written: FileContent[] = [];
+    const original = handleFor(
+      'original.yaml',
+      sampleNativeText,
+      written,
+      () => writing.promise,
+    );
+    vi.stubGlobal('showOpenFilePicker', () => Promise.resolve([original]));
+    const result = session(browserFileBridge);
+    await act(() => {
+      result.current.commands.open();
+      return Promise.resolve();
+    });
+    edit();
+    const { present: saved } = modelStore.getState();
+    act(() => {
+      result.current.commands.save();
+    });
+    act(() => {
+      dispatch(
+        Action.RenameElement({ elementId: actorElement, name: 'Later' }),
+      );
+    });
+    await act(async () => {
+      writing.resolve();
+      await writing.promise;
+    });
+
+    await waitFor(() => {
+      expect(modelStore.getState().saved).toBe(saved);
+    });
+    expect(isDirty(modelStore.getState())).toBe(true);
+    act(() => {
+      result.current.commands.close();
+    });
+    expect(result.current.closing).toBe(true);
+  });
 
   describe('a Save with no file to write back to', () => {
     it.each(['save', 'saveAs'] as const)(
@@ -300,7 +339,12 @@ describe('useFileSession', () => {
           });
           if (lost === 'another tab') {
             edit();
-            other.reaches({ ...modelStore.getState(), recoveryCurrent: true });
+            other.reaches({
+              ...modelStore.getState(),
+              recoveryCurrent: true,
+              opensAnother: false,
+              saves: false,
+            });
           } else {
             await act(() => {
               result.current.commands.open();
@@ -343,7 +387,7 @@ describe('useFileSession', () => {
     describe.each(['save', 'saveAs'] as const)('from %s', (command) => {
       it.each([
         { answer: 'was dismissed', picked: dismissed, failure: undefined },
-        { answer: 'refused the write', picked: refusedWrite, failure: 'File' },
+        { answer: 'refused the write', picked: refusedWrite, failure: 'Save' },
       ] as const)(
         'keeps the work unsaved in every tab where the picker $answer, and Open and New still ask',
         async ({ picked, failure }) => {
@@ -1075,7 +1119,12 @@ describe('useFileSession', () => {
     });
     expect(result.current.closing).toBe(true);
 
-    other.reaches({ ...initialState(placeholderModel), recoveryCurrent: true });
+    other.reaches({
+      ...initialState(placeholderModel),
+      recoveryCurrent: true,
+      opensAnother: true,
+      saves: false,
+    });
 
     expect(bridge.releases.count).toBe(1);
     expect(result.current.closing).toBe(false);
@@ -1098,7 +1147,12 @@ describe('useFileSession', () => {
     });
     expect(result.current.recent?.asking?.name).toBe('model.yaml');
 
-    other.reaches({ ...initialState(placeholderModel), recoveryCurrent: true });
+    other.reaches({
+      ...initialState(placeholderModel),
+      recoveryCurrent: true,
+      opensAnother: true,
+      saves: false,
+    });
 
     expect(result.current.recent?.asking).toBeUndefined();
   });

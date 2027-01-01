@@ -611,7 +611,7 @@ function Canvas({
         height={720}
         nodes={nodes}
         onKeyDown={(event) => {
-          report.current?.(event);
+          report.current?.(event, false);
         }}
         width={1280}
       >

@@ -9,11 +9,8 @@ import {
 import { Result } from 'effect';
 import type { Action } from '../store/actions.js';
 import { isDirty } from '../store/selectors.js';
-import {
-  FileLifecycle,
-  initialState,
-  placeholderModel,
-} from '../store/state.js';
+import { FileLifecycle, initialState } from '../store/state.js';
+import { placeholderModel } from '../store/store.fixtures.js';
 import { dispatch, modelStore } from '../store/store.js';
 import {
   settled,
@@ -58,7 +55,8 @@ const saved = async (bridge: SpecBridge): Promise<readonly Divergence[]> => {
   applied(
     savedBy(
       await settled(bridge.save(target.name, written.output)),
-      target.source,
+      state.present,
+      target,
     ),
   );
   return written.divergences;

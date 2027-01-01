@@ -28,12 +28,13 @@ import {
   stepDiagram,
 } from '../canvas/diagrams.js';
 import { activeDiagramId } from '../store/selectors.js';
-import { initialState, untitledDiagram } from '../store/state.js';
+import { initialState } from '../store/state.js';
 import {
   mainDiagram,
   sampleModel,
   secondDiagram,
   twoDiagramModel,
+  placeholderModel,
 } from '../store/store.fixtures.js';
 import { Action } from '../store/actions.js';
 import { dispatch, modelStore } from '../store/store.js';
@@ -308,7 +309,7 @@ describe('the diagram switcher', () => {
 
     const field = titleField();
     expect(document.activeElement).toBe(field);
-    expect(field).toHaveProperty('value', untitledDiagram);
+    expect(field).toHaveProperty('value', placeholderModel.diagrams[0].title);
     await user.keyboard('Request forgery{Enter}');
 
     const state = modelStore.getState();

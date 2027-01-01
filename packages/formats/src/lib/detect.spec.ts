@@ -183,6 +183,143 @@ describe('a text no codec claims', () => {
   });
 });
 
+const conflicted = (text: string, at: number, end = '\n'): string => {
+  const all = text.split('\n');
+  return [
+    ...all.slice(0, at - 1),
+    '<<<<<<< HEAD',
+    all[at - 1],
+    '=======',
+    all[at - 1],
+    '>>>>>>> theirs',
+    ...all.slice(at),
+  ].join(end);
+};
+
+describe('a text meant for a format that does not parse', () => {
+  const lines = featureCompleteYaml.split('\n');
+
+  it.each([
+    {
+      name: 'a Saerskriven file with a badly indented line',
+      text: [...lines.slice(0, 9), ' : - x', ...lines.slice(9)].join('\n'),
+      place: 'at line 10,',
+    },
+    {
+      name: 'a Saerskriven file that starts with a byte order mark',
+      text: `\uFEFF${[...lines.slice(0, 9), ' : - x', ...lines.slice(9)].join('\n')}`,
+      place: 'at line 10,',
+    },
+    {
+      name: 'a Threat Dragon file with a comma too many',
+      text: '{\n  "version": "2.6.2",,\n  "summary": {}\n}',
+      place: 'at line 2, column 22',
+    },
+    {
+      name: 'a Threat Dragon file with a comma after the last member',
+      text: '{\n  "version": "2.6.2",\n  "summary": {},\n}',
+      place: 'at line 4, column 1',
+    },
+    {
+      name: 'a Threat Dragon file cut short',
+      text: '{\n  "version": "2.6.2",\n  "summary": {',
+      place: 'at line 3, column 15',
+    },
+    {
+      name: 'a Threat Dragon file with names in single quotes',
+      text: "{\n  'version': '2.6.2',\n  'summary': {}\n}",
+      place: 'at line 2, column 3',
+    },
+    {
+      name: 'a TM-BOM file that names a local copy of its schema',
+      text: '{\n  "$schema": "./threat-model.schema.json",\n  "scope": {,\n}',
+      place: 'at line 3, column 13',
+    },
+    {
+      name: 'a TM-BOM file with a comma missing before its schema',
+      text: '{\n  "version": "1"\n  "$schema": "./threat-model.schema.json"\n}',
+      place: 'at line 3, column 3',
+    },
+    {
+      name: 'a TM-BOM file in YAML',
+      text: '$schema: ./threat-model.schema.json\nscope: [\nname: x\n',
+      place: 'at line 3,',
+    },
+    {
+      name: 'an OTM file with a bracket left open',
+      text: 'otmVersion: 0.2.0\nproject: [\nname: x\n',
+      place: 'at line 3,',
+    },
+  ])('names the line of $name', ({ text, place }) => {
+    const refused = refusalOf(text);
+    assert(ReadFailure.$is('MalformedText')(refused));
+    expect(refused.message).toContain(place);
+    expect(refused.message).not.toContain('\n');
+    expect(refused.conflict).toBeUndefined();
+  });
+
+  const json = JSON.stringify(
+    { version: '2.6.2', summary: { title: 'x' }, detail: { tags: ['a', 'b'] } },
+    undefined,
+    2,
+  );
+  const tag = json.split('\n').indexOf('      "a",') + 1;
+
+  it.each([
+    { name: 'a YAML file', text: conflicted(featureCompleteYaml, 6), line: 6 },
+    {
+      name: 'a file with CRLF line ends',
+      text: conflicted(featureCompleteYaml, 6, '\r\n'),
+      line: 6,
+    },
+    {
+      name: 'a JSON list whose markers YAML reads as text',
+      text: conflicted(json, tag),
+      line: tag,
+    },
+    {
+      name: 'an OTM list whose markers YAML reads as text',
+      text: conflicted(
+        JSON.stringify({ otmVersion: '0.2.0', tags: ['a', 'b'] }, undefined, 2),
+        4,
+      ),
+      line: 4,
+    },
+    {
+      name: 'a TM-BOM file at the line that names its schema',
+      text: conflicted(
+        '{\n  "$schema": "./threat-model.schema.json",\n  "version": "1"\n}',
+        2,
+      ),
+      line: 2,
+    },
+    {
+      name: 'a file from its first line, after a byte order mark',
+      text: `\uFEFF${conflicted(featureCompleteYaml, 1)}`,
+      line: 1,
+    },
+    {
+      name: 'a JSON file from its first line',
+      text: conflicted(JSON.stringify(JSON.parse(json)), 1),
+      line: 1,
+    },
+  ])('says where a merge conflict was left in $name', ({ text, line }) => {
+    expect(refusalOf(text)).toMatchObject({
+      _tag: 'MalformedText',
+      conflict: line,
+    });
+  });
+
+  it.each([
+    'notes: [\n<<<<<<< HEAD\n{',
+    '{ "name": "a package", "version": "2.0.0",, }',
+    '{ name: a YAML mapping }',
+    '{ "$schema": "https://json.schemastore.org/package", "name": , }',
+  ])('claims no text that names no format: %j', (text) => {
+    expect(outcome(text)).toMatchObject({ _tag: 'NoFormatClaimed' });
+  });
+});
+
 describe('a text past a read limit', () => {
   it('answers with the bound rather than with what detection tried', () => {
     expect(outcome(branchingCycle)).toMatchObject({

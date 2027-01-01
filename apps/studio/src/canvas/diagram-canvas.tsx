@@ -81,6 +81,7 @@ import {
 } from './nodes.js';
 import { editingEdgeTypes, editingNodeTypes } from './inline-editing.js';
 import { useNodeDrag } from './node-drag.js';
+import { nudgedSelection } from './nudge.js';
 import { useHeldMouse } from './held-mouse.js';
 import { useResizeCancellation } from './resize-cancellation.js';
 import { usePaneShield } from './pane-shield.js';
@@ -245,7 +246,16 @@ export function DiagramCanvas({
   const keyboardMove = useRef<KeyboardMoveReport>(null);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    keyboardMove.current?.(event);
+    const nudged = nudgedSelection(
+      event.nativeEvent,
+      surface.current,
+      layout,
+      selection,
+    );
+    if (nudged) {
+      event.preventDefault();
+    }
+    keyboardMove.current?.(event, nudged);
     const command = commandFor(event, hostPlatform)?.id;
     if (
       keyboardOwner(event.target) !== 'page' ||

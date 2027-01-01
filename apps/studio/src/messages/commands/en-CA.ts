@@ -126,7 +126,8 @@ export const commandsEnCA = catalogue(commandMessages)('en-CA')({
     'The focused item is not the only selected item',
   'key-when-only-selected': 'The focused item is the only selected item',
   'key-when-canvas-item-focus': 'A canvas item has focus',
-  'key-when-selected-item-focus': 'A selected canvas item has focus',
+  'key-when-selected-item-focus':
+    'A selected canvas item, or the canvas itself, has focus',
   'key-when-resize-control-focus': 'A resize control has focus',
   'key-when-item-tool-active':
     'An item tool is active and no native control has focus',

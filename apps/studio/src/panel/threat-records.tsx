@@ -18,6 +18,7 @@ import {
   recordFieldIn,
   recordFieldName,
   recordLabel,
+  recordWhole,
   type RecordFieldName,
   type RecordKind,
   type RecordPart,
@@ -280,7 +281,11 @@ export function RecordGroup<Held extends ThreatRecord>({
           <RecordFinder
             choices={
               designed
-                ? linkable.map(({ record, text }) => ({ id: record.id, text }))
+                ? linkable.map(({ record, text }) => ({
+                    id: record.id,
+                    text,
+                    whole: recordWhole(record),
+                  }))
                 : []
             }
             noun={kind.noun}

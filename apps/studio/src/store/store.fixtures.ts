@@ -29,8 +29,11 @@ import {
   type RestoreMark,
 } from './recovery-storage.js';
 import { Action } from './actions.js';
-import type { FileLifecycle, State } from './state.js';
+import { placeholderIn, type FileLifecycle, type State } from './state.js';
 import { modelStore } from './store.js';
+
+/** The model a new session starts on in the language the specs run in. */
+export const placeholderModel = placeholderIn('en-CA');
 
 /**
  * A file in the native format that retained no document, which is what a

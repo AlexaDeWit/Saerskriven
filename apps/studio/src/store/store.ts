@@ -2,6 +2,7 @@ import type { Model } from '@saerskriven/model';
 import { Result } from 'effect';
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { activeLocale } from '../messages/locale.js';
 import type { Action } from './actions.js';
 import { developmentModel } from './development-model.js';
 import { reduce } from './reducer.js';
@@ -20,7 +21,7 @@ import {
 import {
   StudioFailure,
   initialState,
-  placeholderModel,
+  placeholderIn,
   type State,
 } from './state.js';
 import { browserStoreSync, type StoreSync, type SyncedState } from './sync.js';
@@ -42,7 +43,7 @@ type ModelStoreRuntime = {
 export function createModelStore(
   storage: RecoveryStorage,
   sync: StoreSync,
-  fallback = placeholderModel,
+  fallback = placeholderIn(activeLocale()),
   mark = inertRestoreMark,
 ): ModelStoreRuntime {
   const modelStore = createStore<State>(() =>
@@ -71,7 +72,11 @@ export function createModelStore(
     const next = settled(before, reduced, action, stored);
     modelStore.setState(next, true);
     if (!followed && resultChanged(before, next)) {
-      sync.publish(syncedState(next));
+      sync.publish({
+        ...syncedState(next),
+        opensAnother: next.sitting !== before.sitting,
+        saves: action._tag === 'Saved',
+      });
     }
     return stored ?? Result.succeed(undefined);
   };
@@ -82,7 +87,7 @@ export function createModelStore(
 const runtime = createModelStore(
   browserRecoveryStorage,
   browserStoreSync,
-  developmentModel() ?? placeholderModel,
+  developmentModel() ?? placeholderIn(activeLocale()),
   browserRestoreMark,
 );
 
@@ -183,7 +188,9 @@ function settled(
   return { ...reduced, recoveryCurrent: !closing, recoveryUnread: false };
 }
 
-function syncedState(state: State): SyncedState {
+function syncedState(
+  state: State,
+): Omit<SyncedState, 'opensAnother' | 'saves'> {
   return {
     present: state.present,
     past: state.past,

@@ -330,7 +330,7 @@ describe(
       },
     );
 
-    it('keeps Register-focused fallback separate from the remaining Model collection', async () => {
+    it('shows the whole Model collection once a threat chosen in the Register is deleted', async () => {
       const user = userEvent.setup();
       modelStore.setState(initialState(scopedCollectionModel), true);
       showStudio();
@@ -341,14 +341,20 @@ describe(
       );
       await chooseThreatAction('Delete threat 4');
 
-      expect(listedThreats(modelPanel())).toEqual([firstThreat]);
+      expect(new Set(listedThreats(modelPanel()))).toEqual(
+        new Set(onWholeModel()),
+      );
       expect(onWholeModel()).toHaveLength(2);
       expect(document.activeElement).toBe(modelSummary(/A reader edits/u));
       runRegistered('undo');
-      expect(listedThreats(modelPanel())).toEqual([firstThreat]);
+      expect(new Set(listedThreats(modelPanel()))).toEqual(
+        new Set(onWholeModel()),
+      );
       expect(onWholeModel()).toHaveLength(3);
       runRegistered('redo');
-      expect(listedThreats(modelPanel())).toEqual([firstThreat]);
+      expect(new Set(listedThreats(modelPanel()))).toEqual(
+        new Set(onWholeModel()),
+      );
       expect(onWholeModel()).toHaveLength(2);
     });
 
@@ -1133,6 +1139,27 @@ describe(
         await user.selectOptions(filter, 'All');
         expect(firstOption(filter)).toBe(name);
         expect(listedRows()).toEqual(reviewed);
+      }
+    });
+
+    it('moves between its titles on Up, Down, Home and End, and to the first from Find', async () => {
+      const user = userEvent.setup();
+      showStudio();
+      openRegister();
+      await user.click(
+        within(register()).getByRole('textbox', { name: 'Find' }),
+      );
+
+      for (const [key, id] of [
+        ['ArrowDown', reviewed[0]],
+        ['ArrowDown', reviewed[1]],
+        ['End', reviewed[2]],
+        ['ArrowDown', reviewed[2]],
+        ['ArrowUp', reviewed[1]],
+        ['Home', reviewed[0]],
+      ] as const) {
+        await user.keyboard(`{${key}}`);
+        expect(document.activeElement).toBe(chooser(id));
       }
     });
 

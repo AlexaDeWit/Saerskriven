@@ -14,6 +14,7 @@ import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import type { Speaker } from '../messages/said.js';
 import fieldLabel from '../ui/field-label.module.css';
+import { holdUnadded } from '../ui/typed-text.js';
 import styles from './links-group.module.css';
 import recordStyles from './threat-panel.module.css';
 import { ownKeys, type Adding, type Unadded } from './adding.js';
@@ -280,6 +281,11 @@ function LinkForm({
   });
   const [refusal, setRefusal] = useState<LinkRefusal | undefined>(undefined);
   const refusedIn = refusal === undefined ? undefined : fieldOf(refusal, draft);
+
+  const typed =
+    draft.label.trim() !== (held?.label ?? '').trim() ||
+    draft.url.trim() !== (held?.url ?? '').trim();
+  useEffect(() => holdUnadded(() => typed), [typed]);
 
   const write = (next: Draft): void => {
     setDraft(next);

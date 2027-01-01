@@ -169,7 +169,7 @@ describe('openedBy', () => {
 
   it('reports a file the platform would not hand over', () => {
     expect(openedBy(openOutcomes.Unreadable, untitledFile)).toEqual(
-      Action.FileRefused({ operation: 'open', reason: 'The file was moved.' }),
+      Action.OpenRefused({ reason: 'The file was moved.' }),
     );
   });
 
@@ -218,22 +218,42 @@ describe('openedBy', () => {
 });
 
 describe('savedBy', () => {
+  const planned = { name: 'proposed.yaml', source: nativeSource };
+
   it('names the file the text reached rather than the one proposed', () => {
-    expect(savedBy(saveOutcomes.Written, nativeSource)).toEqual(
-      Action.Saved({ name: 'model.yaml', source: nativeSource }),
+    expect(savedBy(saveOutcomes.Written, sampleModel, planned)).toEqual(
+      Action.Saved({
+        model: sampleModel,
+        name: 'model.yaml',
+        source: nativeSource,
+      }),
     );
   });
 
   it('dispatches nothing where the person dismissed the picker', () => {
-    expect(savedBy(saveOutcomes.Cancelled, nativeSource)).toBeUndefined();
+    expect(
+      savedBy(saveOutcomes.Cancelled, sampleModel, planned),
+    ).toBeUndefined();
   });
 
-  it('reports a write the platform refused', () => {
-    expect(savedBy(saveOutcomes.Refused, nativeSource)).toEqual(
-      Action.FileRefused({
-        operation: 'save',
+  it('reports a write the platform refused, naming the file', () => {
+    expect(savedBy(saveOutcomes.Refused, sampleModel, planned)).toEqual(
+      Action.SaveRefused({
+        name: 'proposed.yaml',
         reason: 'The folder is read only.',
       }),
+    );
+  });
+
+  it('names the file the picker chose where that one refused the write', () => {
+    expect(
+      savedBy(
+        SaveOutcome.Refused({ name: 'chosen.yaml', reason: 'Read only.' }),
+        sampleModel,
+        planned,
+      ),
+    ).toEqual(
+      Action.SaveRefused({ name: 'chosen.yaml', reason: 'Read only.' }),
     );
   });
 });

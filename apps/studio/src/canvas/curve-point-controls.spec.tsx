@@ -201,6 +201,15 @@ describe('DiagramCanvas, the points of a trust boundary curve', () => {
     expect(document.activeElement).toBe(point(2));
   });
 
+  it('removes the point whose actions hold focus on Delete, and keeps the boundary', () => {
+    render(<DiagramCanvas />);
+    fireEvent.click(point(3));
+    press('Delete');
+
+    expect(waypoints()).toEqual([boundaryCurve[0], boundaryCurve[1]]);
+    expect(screen.queryByRole('group', { name: 'Point actions' })).toBeNull();
+  });
+
   it('leaves Escape to the Select tool once the actions it would close are gone, with focus handed to the curve', () => {
     render(<DiagramCanvas />);
     fireEvent.click(point(3));

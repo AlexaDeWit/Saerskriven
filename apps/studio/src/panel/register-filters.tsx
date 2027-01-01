@@ -15,6 +15,7 @@ import {
   statusMessages,
 } from '../messages/enum-labels.js';
 import { useTranslator } from '../messages/locale.js';
+import { enterList } from '../ui/filtered-list.js';
 import { severitiesByRank, statusesByLiveRisk } from '../ui/review-order.js';
 import { holding, inGivenOrder, wordsTyped } from '../ui/fuzzy-search.js';
 import { VisuallyHidden } from '../ui/visually-hidden.js';
@@ -208,6 +209,7 @@ export function RegisterFilters({
           onChange={(event) => {
             onChange({ ...filter, words: event.target.value });
           }}
+          onKeyDown={enterList}
           ref={find}
           spellCheck={false}
           type="text"

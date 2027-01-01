@@ -6,12 +6,13 @@ import { inLocale } from '../messages/messages.fixtures.js';
 import { recordingSurface } from '../commands/commands.fixtures.js';
 import { commandById, runCommand } from '../commands/registry.js';
 import { activeDiagramId } from '../store/selectors.js';
-import { initialState, untitledDiagram } from '../store/state.js';
+import { initialState } from '../store/state.js';
 import {
   mainDiagram,
   sampleModel,
   secondDiagram,
   twoDiagramModel,
+  placeholderModel,
 } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
 import { currentAnnouncement, resetAnnouncements } from './announcements.js';
@@ -164,12 +165,16 @@ describe('createDiagram', () => {
 
     const state = modelStore.getState();
     expect(state.present.diagrams).toHaveLength(3);
-    expect(state.present.diagrams[2].title).toBe(untitledDiagram);
+    expect(state.present.diagrams[2].title).toBe(
+      placeholderModel.diagrams[0].title,
+    );
     expect(drawnAt(state.present, 2)).toEqual([]);
     expect(shown()).toBe(state.present.diagrams[2].id);
     expect(state.past).toHaveLength(1);
     expect(result.current).toBe(state.present.diagrams[2].id);
-    expect(currentAnnouncement().message).toContain(untitledDiagram);
+    expect(currentAnnouncement().message).toContain(
+      placeholderModel.diagrams[0].title,
+    );
 
     act(() => {
       endRenamingDiagram();

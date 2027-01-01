@@ -1,5 +1,6 @@
 import { languageStorageKey } from '../language-preference.js';
-import { initialState, placeholderModel } from '../store/state.js';
+import { initialState } from '../store/state.js';
+import { placeholderModel } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
 import { activeTranslator, chooseLanguage } from './locale.js';
 

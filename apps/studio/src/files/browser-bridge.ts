@@ -49,6 +49,9 @@ export const pickerIds = { open: 'open-model', save: 'save-model' } as const;
 const dismissed = (cause: unknown): boolean =>
   cause instanceof DOMException && cause.name === 'AbortError';
 
+const pressTooOld = (cause: unknown): boolean =>
+  cause instanceof DOMException && cause.name === 'SecurityError';
+
 const missing = (cause: unknown): boolean =>
   cause instanceof DOMException && cause.name === 'NotFoundError';
 
@@ -102,7 +105,7 @@ async function writeTo(
     await stream.close();
     return SaveOutcome.Written({ name });
   } catch (cause) {
-    return SaveOutcome.Refused({ reason: reasonOf(cause) });
+    return SaveOutcome.Refused({ name, reason: reasonOf(cause) });
   }
 }
 
@@ -282,6 +285,9 @@ export function browserBridge(store: RecentStore): FileBridge {
       });
       return writeTo(handle, handle.name, content);
     } catch (cause) {
+      if (pressTooOld(cause)) {
+        return download(name, content, mediaTypeOf(type));
+      }
       return dismissed(cause)
         ? SaveOutcome.Cancelled()
         : SaveOutcome.Refused({ reason: reasonOf(cause) });

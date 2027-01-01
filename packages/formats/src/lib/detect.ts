@@ -17,8 +17,14 @@ import {
   type WriteResult,
 } from './codec.js';
 import type { Divergence, DivergenceSubject } from './divergence.js';
-import { importFormatNamed, type ImportFormat } from './import-format.js';
+import {
+  importFormatNamed,
+  namesTmbom,
+  type ImportFormat,
+} from './import-format.js';
 import type { WireIssueDetail } from './import-issue-detail.js';
+import { jsonFault } from './json-fault.js';
+import { holdsConflict } from './merge-conflict.js';
 import { parseYaml } from './parse-yaml.js';
 import type { SaerskrivenYamlRead } from './saerskriven-yaml-read.js';
 import { saerskrivenYamlCodec } from './saerskriven-yaml.js';
@@ -78,19 +84,20 @@ export const DetectionFailure = Data.taggedEnum<DetectionFailure>();
  *
  * A codec claims a text when its read succeeds, when the model refuses the
  * mapping, or when its wire schema refuses the document below the root keys
- * that name the format. It declines malformed syntax and a refusal at or
- * above a naming key, so a file that lost `summary` whole is no format's,
- * while one that lost `summary.title` is a broken Threat Dragon file. Two
- * root issues are claimed all the same: a flood of more issues than the wire
- * schema could gather, since the schema found them by walking into the
- * document, and a wire parse that threw, so the schema's defect and its
- * reason reach the reader in place of a claim by nobody. A claimed failure
- * is returned as that codec's own, and an `ExceededReadLimit` stops
- * detection outright, since the next codec would pay the same cost. The
- * native codec claims a `LaterFormatVersion`, so a file a later release wrote
- * says so. A Threat Dragon file of a major above 2, and a text whose
- * `formatVersion` is missing or is not a whole number above 0, are claimed by
- * nobody.
+ * that name the format. It declines malformed syntax, which is then reported
+ * with its line where the text holds a key that names a format read here or by
+ * an import. It declines a refusal at or above a naming key, so a file that
+ * lost `summary` whole is no format's, while one that lost `summary.title` is
+ * a broken Threat Dragon file. Two root issues are claimed all the same: a
+ * flood of more issues than the wire schema could gather, since the schema
+ * found them by walking into the document, and a wire parse that threw, so the
+ * schema's defect and its reason reach the reader in place of a claim by
+ * nobody. A claimed failure is returned as that codec's own, and an
+ * `ExceededReadLimit` stops detection outright, since the next codec would pay
+ * the same cost. The native codec claims a `LaterFormatVersion`, so a file a
+ * later release wrote says so. A Threat Dragon file of a major above 2, and a
+ * text whose `formatVersion` is missing or is not a whole number above 0, are
+ * claimed by nobody.
  */
 export function readAnyFormat(
   text: string,
@@ -134,7 +141,44 @@ export function readOrElse<Other>(
   const parsed = parseYaml(text);
   const given = Result.isSuccess(parsed) ? parsed.success : undefined;
   const format = importFormatNamed(given);
-  return unclaimed(format === undefined ? undefined : { format, given });
+  if (
+    format !== undefined &&
+    !(openingObject.test(text) && holdsConflict(text))
+  ) {
+    return unclaimed({ format, given });
+  }
+  const broken = brokenSyntax(text, parsed);
+  return broken === undefined ? unclaimed(undefined) : Result.fail(broken);
+}
+
+const openingObject = /^\uFEFF?\s*(?:<{7} [^\n]*\n\s*)?\{/u;
+
+const namingMember = /(["'])(?:formatVersion|otmVersion|summary|detail)\1\s*:/u;
+
+const namingLine = /^\uFEFF?(["']?)(?:formatVersion|otmVersion)\1[ \t]*:/mu;
+
+const schemaMember =
+  /(?:^\uFEFF?[ \t]*|[{,]\s*)(["']?)\$schema\1[ \t]*:\s*["']?([^\s"',}]+)/mu;
+
+function namesAFormat(text: string, key: RegExp): boolean {
+  const schema = schemaMember.exec(text)?.at(2);
+  return key.test(text) || (schema !== undefined && namesTmbom(schema));
+}
+
+function brokenSyntax(
+  text: string,
+  parsed: Result.Result<unknown, ReadFailure>,
+): ReadFailure | undefined {
+  const failure = Result.isFailure(parsed) ? parsed.failure : undefined;
+  if (failure !== undefined && !ReadFailure.$is('MalformedText')(failure)) {
+    return failure;
+  }
+  if (openingObject.test(text)) {
+    return namesAFormat(text, namingMember)
+      ? (jsonFault(text) ?? failure)
+      : undefined;
+  }
+  return namesAFormat(text, namingLine) ? failure : undefined;
 }
 
 /**

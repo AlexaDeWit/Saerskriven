@@ -217,6 +217,36 @@ describe('the inline editor', () => {
     expect(state().inlineEditor).toBeUndefined();
   });
 
+  it('stays open and uncommitted while another window has focus', async () => {
+    const user = userEvent.setup();
+    editing(noteElement, 'note');
+    render(<DiagramCanvas />);
+    const note = textbox('Note text');
+    await user.clear(note);
+    await user.type(note, 'Half');
+
+    fireEvent.blur(note);
+
+    expect(modelStore.getState().past).toEqual([]);
+    expect(textbox('Note text')).toBe(note);
+    await user.keyboard(' more');
+    await user.tab();
+    expect(textOf(noteElement)).toBe('Half more');
+    expect(state().inlineEditor).toBeUndefined();
+  });
+
+  it('leaves the Enter that ends a composed word to the input method', () => {
+    editing(actorElement);
+    render(<DiagramCanvas />);
+
+    fireEvent.keyDown(textbox('Name of Reader'), {
+      key: 'Enter',
+      isComposing: true,
+    });
+
+    expect(state().inlineEditor).toBeDefined();
+  });
+
   it('commits a Note with the platform modifier and leaves the foreign one alone', async () => {
     const user = userEvent.setup();
     editing(noteElement, 'note');

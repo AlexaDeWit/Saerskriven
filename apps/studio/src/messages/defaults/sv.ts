@@ -14,4 +14,8 @@ export const defaultsSv = catalogue(defaultMessages)('sv')({
   'new-boundary-curve': 'Ny förtroendegränskurva',
   'new-flow': 'Nytt flöde',
   'new-threat': 'Nytt hot',
+  'start-actor': 'Aktör',
+  'start-store': 'Datalager',
+  'start-flow': 'Poster',
+  'start-threat': 'Aktören skickar poster som ingen har kontrollerat',
 });

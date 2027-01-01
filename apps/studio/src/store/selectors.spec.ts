@@ -17,7 +17,7 @@ import {
   showingPlaceholder,
   windowTitle,
 } from './selectors.js';
-import { initialState, placeholderModel } from './state.js';
+import { initialState } from './state.js';
 import {
   actorElement,
   addedProcess,
@@ -29,6 +29,7 @@ import {
   sampleModel,
   secondDiagram,
   twoDiagramModel,
+  placeholderModel,
 } from './store.fixtures.js';
 
 const start = initialState(sampleModel);
@@ -58,7 +59,11 @@ describe('selectors', () => {
   it('holds the model a save leaves alone, so a save does not fit the view again', () => {
     const saved = reduce(
       start,
-      Action.Saved({ name: 'model.yaml', source: nativeSource }),
+      Action.Saved({
+        model: sampleModel,
+        name: 'model.yaml',
+        source: nativeSource,
+      }),
     );
 
     expect(modelAsOpened(saved)).toBe(sampleModel);
@@ -119,7 +124,11 @@ describe('showingPlaceholder', () => {
     divergences: [],
   });
 
-  const saved = Action.Saved({ name: 'model.yaml', source: nativeSource });
+  const saved = Action.Saved({
+    model: placeholderModel,
+    name: 'model.yaml',
+    source: nativeSource,
+  });
 
   const added = Action.AddElement({
     diagramId: placeholderModel.diagrams[0].id,
@@ -150,10 +159,13 @@ describe('showingPlaceholder', () => {
   it('comes back once the model is closed back to the one the studio opens on', () => {
     const closed = reduce(
       reduce(reduce(opening, added), saved),
-      Action.Closed(),
+      Action.Closed({ locale: 'en-CA' }),
     );
 
     expect(showingPlaceholder(closed)).toBe(true);
+    expect(
+      showingPlaceholder(reduce(opening, Action.Closed({ locale: 'sv' }))),
+    ).toBe(true);
   });
 });
 
@@ -176,7 +188,11 @@ describe('windowTitle', () => {
     );
     const saved = reduce(
       start,
-      Action.Saved({ name: 'model.yaml', source: nativeSource }),
+      Action.Saved({
+        model: sampleModel,
+        name: 'model.yaml',
+        source: nativeSource,
+      }),
     );
 
     expect(windowTitle(opened, 'Untitled')).toContain('other.yaml');

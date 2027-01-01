@@ -1,3 +1,4 @@
+import { gridSpacing } from '@saerskriven/canvas';
 import { readLimits, saerskrivenYamlCodec } from '@saerskriven/formats';
 import {
   emptyModel,
@@ -373,6 +374,72 @@ describe('pasteSelected', () => {
         (element) => 'accent' in element && element.accent === 's3',
       ),
     ).toHaveLength(3);
+  });
+
+  it('sets each further copy one grid interval aside from the last', async () => {
+    recordingClipboard();
+    dispatch(Action.Select({ elementIds: [actorElement] }));
+    await copySelected();
+    const places: unknown[] = [];
+    for (let count = 0; count < 3; count += 1) {
+      await pasteSelected(() => ({ x: 500, y: 400 }));
+      const pasted = drawnAt(modelStore.getState().present).at(-1);
+      places.push(
+        pasted !== undefined && 'position' in pasted
+          ? pasted.position
+          : undefined,
+      );
+    }
+
+    const first = places[0];
+    assert(
+      typeof first === 'object' &&
+        first !== null &&
+        'x' in first &&
+        'y' in first,
+    );
+    const aside = (steps: number) => ({
+      x: Number(first.x) + steps * gridSpacing,
+      y: Number(first.y) + steps * gridSpacing,
+    });
+    expect(places).toEqual([first, aside(1), aside(2)]);
+  });
+
+  it('sets a further copy of a flow with two free ends aside too', async () => {
+    recordingClipboard();
+    dispatch(
+      Action.AddElement({
+        diagramId: mainDiagram,
+        element: {
+          kind: 'flow',
+          id: elementId('flow-free'),
+          name: 'Free',
+          description: '',
+          outOfScope: false,
+          reasonOutOfScope: '',
+          source: { kind: 'free', position: { x: 0, y: 0 } },
+          target: { kind: 'free', position: { x: 100, y: 0 } },
+          waypoints: [],
+          bidirectional: false,
+        },
+        decimals: undefined,
+      }),
+    );
+    dispatch(Action.Select({ elementIds: [elementId('flow-free')] }));
+    await copySelected();
+    for (let count = 0; count < 2; count += 1) {
+      await pasteSelected(() => ({ x: 900, y: 900 }));
+    }
+
+    expect(
+      drawnAt(modelStore.getState().present)
+        .slice(-2)
+        .map((flow) =>
+          flow.kind === 'flow' && flow.source.kind === 'free'
+            ? flow.source.position.x
+            : undefined,
+        ),
+    ).toEqual([850, 850 + gridSpacing]);
   });
 
   it('copies from and pastes into the diagram on screen', async () => {

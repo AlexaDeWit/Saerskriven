@@ -463,14 +463,17 @@ The `divergences` report answers whether a file reads at all, and reports every
 place the file and the model do not correspond exactly. A file no format claims
 comes back as an error result naming the formats that were tried, and a file a
 format claims and refuses comes back naming the path inside the document of
-every issue the schema raised. A Saerskriven YAML file stating a version above
-those this release reads comes back naming that version and the versions read,
-and saying to upgrade saer, as it does from every tool that reads a file. An
-OTM or TM-BOM file, which only `saer_new` `import` reads, answers with what
-that import reports, one entry each, and its `reads` line says so. Every other
-read of one is refused, naming its format and that import. The list of
-divergences is paged with `offset`
-([how long a result is](#how-long-a-result-is)).
+every issue the schema raised. A file that holds a key naming one of those
+formats, such as `formatVersion`, `otmVersion` or Threat Dragon's `summary`, and
+is not valid YAML or JSON comes back with the line where the syntax breaks, or
+the line of a merge conflict left in it. A Saerskriven YAML file stating a
+version above those this release reads comes back naming that version and the
+versions read, and saying to upgrade saer, as it does from every tool that reads
+a file. An OTM or TM-BOM file, which only `saer_new` `import` reads, answers
+with what that import reports, one entry each, and its `reads` line says so.
+Every other read of one is refused, naming its format and that import. The list
+of divergences is paged with `offset` ([how long a result
+is](#how-long-a-result-is)).
 
 The `compare` report reads two Saerskriven YAML models, `file` and `other`, that
 describe one system from two sides and share the ids of the records both hold on

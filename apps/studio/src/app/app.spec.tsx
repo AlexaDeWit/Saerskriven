@@ -4,15 +4,11 @@ import { resetTools } from '../canvas/tools.js';
 import { paste, visit } from '../files/files.fixtures.js';
 import { browserRestoreMark } from '../store/recovery-storage.js';
 import { isDirty } from '../store/selectors.js';
-import {
-  FileLifecycle,
-  initialState,
-  placeholderModel,
-} from '../store/state.js';
+import { FileLifecycle, initialState } from '../store/state.js';
 import { modelStore } from '../store/store.js';
 import { appTimeout } from './app.fixtures.js';
 import { App } from './app.js';
-import { heldElements } from '../store/store.fixtures.js';
+import { heldElements, placeholderModel } from '../store/store.fixtures.js';
 
 const build = vi.hoisted(() => ({ version: '1.2.3', tag: '' }));
 vi.mock('../version.js', () => ({

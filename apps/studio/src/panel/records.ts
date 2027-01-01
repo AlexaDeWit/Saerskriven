@@ -277,6 +277,12 @@ export function recordLabel<Held extends ThreatRecord>(
   return recordHeadline(record) ?? t(kind.title);
 }
 
+/** A record's title, or all of its text where it has no title. */
+export function recordWhole(record: ThreatRecord): string {
+  const title = textOf(record, 'title');
+  return title.trim() === '' ? record.prose : title;
+}
+
 /** A record's title, or the first line of its text that is not blank where it has no title, and nothing while both are empty. */
 export function recordHeadline(record: ThreatRecord): string | undefined {
   return [textOf(record, 'title'), record.prose]

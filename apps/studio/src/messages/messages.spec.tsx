@@ -30,12 +30,12 @@ import { describeRemoval } from '../canvas/edits.js';
 import { toggleSnap } from '../canvas/snap.js';
 import { numbersIn } from '../ui/ui.fixtures.js';
 import { activeDiagramId } from '../store/selectors.js';
-import { actorElement, processElement } from '../store/store.fixtures.js';
 import {
-  StudioFailure,
-  initialState,
+  actorElement,
+  processElement,
   placeholderModel,
-} from '../store/state.js';
+} from '../store/store.fixtures.js';
+import { StudioFailure, initialState } from '../store/state.js';
 import { modelStore } from '../store/store.js';
 import { FailureNotice } from '../ui/failure-notice.js';
 import { activeTranslator, chooseLanguage } from './locale.js';

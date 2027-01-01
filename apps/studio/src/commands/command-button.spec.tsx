@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { currentTool, resetTools } from '../canvas/tools.js';
-import { initialState, placeholderModel } from '../store/state.js';
+import { initialState } from '../store/state.js';
+import { placeholderModel } from '../store/store.fixtures.js';
 import { modelStore } from '../store/store.js';
 import { CommandSurfaceProvider } from './binding.js';
 import { IconCommandButton } from './command-button.js';

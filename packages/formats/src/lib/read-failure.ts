@@ -23,10 +23,15 @@ export function renderReadFailure(
           'The file is past a limit on what Saerskriven reads, so nothing read it.',
           `${limit}: the bound is ${String(bound)}, the file reached ${String(observed)}.`,
         ],
-        MalformedText: ({ message }) => [
-          'The file is not valid text of its format.',
-          message,
-        ],
+        MalformedText: ({ message, conflict }) =>
+          conflict === undefined
+            ? [
+                'The file is not valid YAML or JSON.',
+                escapedForTerminal(message),
+              ]
+            : [
+                `The file holds an unresolved merge conflict at line ${String(conflict)}.`,
+              ],
         LaterFormatVersion: ({ stated, read }) => {
           const { first, last } = versionsReadSpan(read);
           return [

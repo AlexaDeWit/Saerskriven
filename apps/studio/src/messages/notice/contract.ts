@@ -17,6 +17,7 @@ export const noticeMessages = {
   'refusal-details': plural('count'),
   'operation-refused': text(),
   'file-unreachable': text(),
+  'save-refused': text(name),
   'recent-file-gone': text(name),
   'recent-file-dropped': text(),
   'recovery-rejected': text(),
@@ -27,6 +28,7 @@ export const noticeMessages = {
   'read-limit': text(name),
   'read-limit-detail': text(bound),
   'malformed-text': text(name),
+  'merge-conflict': text({ name: 'text', line: 'number' }),
   'later-format-version': text(name),
   'later-format-version-detail': text({
     stated: 'number',

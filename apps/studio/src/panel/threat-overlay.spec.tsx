@@ -48,6 +48,8 @@ const refuseADraft = async (
   await user.click(screen.getByRole('button', { name: /A reader edits/u }));
 };
 
+const edits = () => screen.getByRole('button', { name: /A reader edits/u });
+
 describe('ThreatOverlay', () => {
   beforeEach(() => {
     modelStore.setState(initialState(sampleModel), true);
@@ -149,6 +151,28 @@ describe('ThreatOverlay', () => {
     expect(focusThreatPanel()).toBe(false);
   });
 
+  it('opens the threat that was open again, after Escape and after another selection, until it is folded', async () => {
+    const user = userEvent.setup();
+    render(<ThreatOverlay />);
+    select();
+    await user.click(edits());
+
+    await user.keyboard('{Escape}');
+    expect(panel()).toBeNull();
+    act(() => {
+      focusThreatPanel();
+    });
+    expect(edits().getAttribute('aria-expanded')).toBe('true');
+    select(processElement);
+    select();
+    expect(edits().getAttribute('aria-expanded')).toBe('true');
+
+    await user.click(edits());
+    select(processElement);
+    select();
+    expect(edits().getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('puts a refused draft back when its element is selected again', async () => {
     const user = userEvent.setup();
     render(<ThreatOverlay />);
@@ -186,7 +210,7 @@ describe('ThreatOverlay', () => {
     await refuseADraft(user);
 
     act(() => {
-      dispatch(Action.Closed());
+      dispatch(Action.Closed({ locale: 'en-CA' }));
     });
     act(() => {
       dispatch(

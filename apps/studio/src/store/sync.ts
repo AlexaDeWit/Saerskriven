@@ -9,12 +9,15 @@ const syncChannelName = 'saerskriven:studio:sync';
 /**
  * The result of a change, which is what one tab shows the others: the model,
  * both stacks, the saved point, the file, and whether the recovery storage
- * holds it. Selection and an open field stay with the tab that made them.
+ * holds it. `opensAnother` says that the change put another model in place of
+ * the one shown, as Open and New model do, where a save under a new name does
+ * not, and `saves` that it wrote the model to a file. Selection and an open
+ * field stay with the tab that made them.
  */
 export type SyncedState = Pick<
   State,
   'present' | 'past' | 'future' | 'saved' | 'file' | 'recoveryCurrent'
->;
+> & { readonly opensAnother: boolean; readonly saves: boolean };
 
 /**
  * Carries synced state between the tabs of one origin. `publish` sends this

@@ -389,6 +389,32 @@ describe(
       expect(present().mitigations.at(-1)?.title).toBe('zzz');
     });
 
+    it('links the record whose title is typed in full on Enter, whatever its case, and writes another from the last item', async () => {
+      const user = userEvent.setup();
+      const before = present().mitigations.length;
+      showThreatEditor({ threat: recordedThreat(secondThreat) });
+      await user.click(button('Add mitigation'));
+      await user.keyboard('read-only READER access{Enter}');
+
+      expect(present().mitigations).toHaveLength(before);
+      expect(
+        present().mitigations.filter(({ threats }) =>
+          threats.includes(secondThreat),
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('writes a record of a title another has from the last item', async () => {
+      const user = userEvent.setup();
+      const before = present().mitigations.length;
+      showThreatEditor({ threat: recordedThreat(secondThreat) });
+      await user.click(button('Add mitigation'));
+      await user.keyboard('Read-only reader access');
+      await user.click(button('New mitigation “Read-only reader access”'));
+
+      expect(present().mitigations).toHaveLength(before + 1);
+    });
+
     it('keeps text the model refuses in the field, with the reason under it', async () => {
       const user = userEvent.setup();
       showThreatEditor({ threat: recordedThreat(secondThreat) });
@@ -651,6 +677,8 @@ describe(
           Action.Followed({
             state: {
               ...synced,
+              opensAnother: false,
+              saves: false,
               present: {
                 ...model,
                 assumptions: model.assumptions.map((assumption) =>

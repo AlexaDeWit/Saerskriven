@@ -31,35 +31,37 @@ host provides.
 ## The shape
 
 - `state.ts` holds `State`, the `FileLifecycle` and `StudioFailure` enums, the
-  state a model starts in, and the placeholder model the studio opens on until
-  a file is opened. The stacks hold whole models: the model's operations return
-  new models sharing everything they did not change, so a snapshot is cheap.
-  The placeholder is the smallest data-flow diagram, an actor, a flow and a
-  store, sized on the studio's grid so no name wraps and the flow's name has
-  room clear of both boxes. Its title is `untitledModel`, the name `nameOf`
-  gives a model in no file, so the tab, the file controls and a saved file read
-  one string.
+  state a model starts in, and the placeholder model the studio opens on until a
+  file is opened. The stacks hold whole models: the model's operations return
+  new models sharing everything they did not change, so a snapshot is cheap. The
+  placeholder is the smallest data-flow diagram, an actor, a flow and a store,
+  sized on the studio's grid so no name wraps and the flow's name has room clear
+  of both boxes. `placeholderIn` writes it in a language, one model for each, so
+  its identity says whether it is still untouched. Its title is the
+  `defaults.untitled-model` message, the name every caller with a translator
+  passes `nameOf` for a model in no file, so the tab, the file controls and a
+  saved file read one string.
 - `actions.ts` is the `Action` union, an Effect `Data.taggedEnum`. A model edit
   carries one operation and its arguments, so an unlink that removes a record
-  from its last reference is one undo step. `MoveElements` and
-  `RemoveElements` fold the matching operation over one ID array, and
-  `DeleteFromDiagram` folds over its IDs taking an element on another diagram
-  off the one it names and removing every other from the model, `SetAccent`
-  hands its ID array to the one operation that takes several, and
-  `PlaceElements`, `InsertFragment` and `ArrangeElements` apply an Add
-  existing element, a paste or an arrangement atomically, before history
-  records the result. `MergeElements` merges one element into another, and
-  takes the merged id out of the selection and the inline editor as a
-  removal does. `AddDiagram` appends a
-  diagram and shows it, the one edit that moves the view as well as the model.
-  The other tags cover history, the diagram on screen, selection, inline
-  editing, files and failures. An edit that writes geometry carries
-  `decimals`, the count of decimals its model operation stores at
-  ([Stored decimals](#stored-decimals)). `DismissFailure` puts `lastFailure`
-  away and touches nothing else. `Saved` names a file as `Opened` does, because a first
-  save is a save-as, and folding both into `file` keeps "this model lives in
-  this file" one fact. `Closed` returns to the state the studio booted in,
-  placeholder model and all, so nothing of the file that was open survives for
+  from its last reference is one undo step. `MoveElements` and `RemoveElements`
+  fold the matching operation over one ID array, and `DeleteFromDiagram` folds
+  over its IDs taking an element on another diagram off the one it names and
+  removing every other from the model, `SetAccent` hands its ID array to the one
+  operation that takes several, and `PlaceElements`, `InsertFragment` and
+  `ArrangeElements` apply an Add existing element, a paste or an arrangement
+  atomically, before history records the result. `MergeElements` merges one
+  element into another, and takes the merged id out of the selection and the
+  inline editor as a removal does. `AddDiagram` appends a diagram and shows it,
+  the one edit that moves the view as well as the model. The other tags cover
+  history, the diagram on screen, selection, inline editing, files and failures.
+  An edit that writes geometry carries `decimals`, the count of decimals its
+  model operation stores at ([Stored decimals](#stored-decimals)).
+  `DismissFailure` puts `lastFailure` away and touches nothing else. `Saved`
+  names a file as `Opened` does, because a first save is a save-as, and folding
+  both into `file` keeps "this model lives in this file" one fact. It carries
+  the model that was written, so an edit made while the write ran stays unsaved.
+  `Closed` returns to the state the studio booted in, placeholder model and all
+  in the language it carries, so nothing of the file that was open survives for
   a later save to merge onto. `Imported`, a model converted from a format
   Saerskriven only reads, arrives unsaved under a new name, with no document
   retained.
@@ -206,20 +208,21 @@ The snapshot never holds a browser file handle.
 
 ### Other tabs
 
-`sync.ts` carries every change that moved the model, a stack, the saved point
-or the file to the other tabs of the origin over a `BroadcastChannel`, which
-never delivers back to the sender, and the other tabs fold it into `Followed`.
-The message is the model, both stacks, the saved point, the file and whether
-the recovery storage holds it, sent by structured clone, which keeps the
-references the stacks and the identity-based dirty check share. Selection, an
-open field, the diagram on screen and whether the model panel is shown
-stay with the tab that made them, the first two trimmed to the elements the
-adopted model still draws and the diagram falling back to the first where the
-adopted model lacks it. A diagram switch writes the shared snapshot, so a
-reload restores the diagram whichever tab switched last, but publishes nothing.
-Following writes nothing and publishes nothing. The file session watches the
-channel ([the file bridge](../files/README.md)), because a model another tab
-wrote is one the handle it holds does not describe.
+`sync.ts` carries every change that moved the model, a stack, the saved point or
+the file to the other tabs of the origin over a `BroadcastChannel`, which never
+delivers back to the sender, and the other tabs fold it into `Followed`. The
+message is the model, both stacks, the saved point, the file, whether the
+recovery storage holds it, and whether the change opens another model or saves
+this one, sent by structured clone, which keeps the references the stacks and
+the identity-based dirty check share. Selection, an open field, the diagram on
+screen and whether the model panel is shown stay with the tab that made them,
+the first two trimmed to the elements the adopted model still draws and the
+diagram falling back to the first where the adopted model lacks it. A diagram
+switch writes the shared snapshot, so a reload restores the diagram whichever
+tab switched last, but publishes nothing. Following writes nothing and publishes
+nothing. The file session watches the channel ([the file
+bridge](../files/README.md)), because a model another tab wrote is one the
+handle it holds does not describe.
 
 A message is trusted on its build alone: it comes from this origin's own code,
 and the envelope carries the commit CI built the bundle from (`studioBuildId`),
@@ -248,6 +251,9 @@ without history.
   state held in a component.
 - A new kind of refusal is a `StudioFailure` member, not a second field beside
   `lastFailure`, so a view renders one value however the refusal arose.
+  `failedSave` beside it is never rendered: it brings a refused save back into
+  `lastFailure` once a later refusal is put away, since the file still lacks the
+  work.
 - `reduce` folds the action with Effect's `$match`, whose cases object is typed
   by the union, so a tag with no arm does not compile and an arm for a tag the
   union does not declare does not either. Keep it that way.

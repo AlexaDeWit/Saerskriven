@@ -10,6 +10,8 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
   },
   'operation-refused': 'The model refused the edit.',
   'file-unreachable': 'Saerskriven could not reach the file.',
+  'save-refused':
+    '{name} was not saved. Save as can write the model somewhere else.',
   'recent-file-gone': 'Saerskriven could not find {name}.',
   'recent-file-dropped': 'It was removed from Recent files.',
   'recovery-rejected': 'Saerskriven rejected the stored recovery snapshot.',
@@ -22,7 +24,8 @@ export const noticeEnCA = catalogue(noticeMessages)('en-CA')({
     'Saerskriven did not open {name}, which is past a limit on what it reads.',
   'read-limit-detail':
     '{limit}: the limit is {bound}, and the file reached {observed}.',
-  'malformed-text': '{name} is not valid text of its format.',
+  'malformed-text': '{name} is not valid YAML or JSON.',
+  'merge-conflict': '{name} holds an unresolved merge conflict at line {line}.',
   'later-format-version': '{name} is from a later release of Saerskriven.',
   'later-format-version-detail':
     'It is Saerskriven YAML version {stated}, and this release reads versions {first} to {last}. Open it in a later release.',

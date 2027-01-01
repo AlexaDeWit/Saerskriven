@@ -6,7 +6,8 @@ import { text } from '@saerskriven/i18n';
  * change of language never rewrites one. `untitled-model` and
  * `untitled-file` are the exceptions: they propose a document title or a
  * save or export file name afresh each time one is needed, since neither is
- * model content.
+ * model content. The `start-` names are those of the small model a new
+ * session opens on.
  */
 export const defaultMessages = {
   'untitled-model': text(),
@@ -21,4 +22,8 @@ export const defaultMessages = {
   'new-boundary-curve': text(),
   'new-flow': text(),
   'new-threat': text(),
+  'start-actor': text(),
+  'start-store': text(),
+  'start-flow': text(),
+  'start-threat': text(),
 } as const;

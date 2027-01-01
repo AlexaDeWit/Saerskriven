@@ -21,7 +21,11 @@ import {
 import { PanelFrame, PanelPage } from './panel-frame.js';
 import { PanelTabContent, type PanelTab } from './panel-tabs.js';
 import { unconfirmedOn } from './records.js';
-import { ThreatList, type HeldDrafts } from './threat-list.js';
+import {
+  ThreatList,
+  type HeldDrafts,
+  type OpenThreats,
+} from './threat-list.js';
 import {
   attachedThreats,
   elementHeading,
@@ -33,6 +37,7 @@ export type ThreatPanelProps = {
   readonly subject: Extract<PanelSubject, { readonly kind: 'element' }>;
   readonly drafts: HeldDrafts;
   readonly propertyDrafts?: ElementPropertyDrafts;
+  readonly reading?: OpenThreats;
   readonly focusing: boolean;
   readonly onFocused: () => void;
   readonly onClose: () => void;
@@ -50,6 +55,7 @@ export function ThreatPanel({
   subject,
   drafts,
   propertyDrafts,
+  reading,
   focusing,
   onFocused,
   onClose,
@@ -159,7 +165,12 @@ export function ThreatPanel({
             </AddWords>
           }
         >
-          <ThreatList adding={adding} drafts={drafts} element={element} />
+          <ThreatList
+            adding={adding}
+            drafts={drafts}
+            element={element}
+            reading={reading}
+          />
         </PanelPage>
       </PanelTabContent>
       <PanelTabContent tab={tab} value="details">

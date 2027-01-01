@@ -11,6 +11,14 @@ const tmbomSchema =
   /\/www-project-threat-model-library\/|(?:^|\/)threat-model\.schema\.json$/u;
 
 /**
+ * Whether a `$schema` value points at the OWASP Threat Model Library's, at any
+ * release or in a local copy.
+ */
+export function namesTmbom(schema: string): boolean {
+  return tmbomSchema.test(schema);
+}
+
+/**
  * The import format the root of a parsed document names, by an `otmVersion`
  * key or by a `$schema` that points at the OWASP Threat Model Library's, at
  * any release or address and in a local copy, or nothing where it names
@@ -25,7 +33,5 @@ export function importFormatNamed(given: unknown): ImportFormat | undefined {
     return 'otm';
   }
   const schema = given['$schema'];
-  return typeof schema === 'string' && tmbomSchema.test(schema)
-    ? 'tmbom'
-    : undefined;
+  return typeof schema === 'string' && namesTmbom(schema) ? 'tmbom' : undefined;
 }

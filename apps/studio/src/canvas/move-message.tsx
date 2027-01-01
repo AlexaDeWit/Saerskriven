@@ -15,8 +15,14 @@ import { keyboardMoved } from './keyboard-moves.js';
 import { currentLayout, selectionPosition } from './layout.js';
 import { selectionRectangleSelector } from './selection-frame.js';
 
-/** Hands on a keydown that has already passed React Flow's own key handlers. */
-export type KeyboardMoveReport = (event: KeyboardEvent) => void;
+/**
+ * Hands on a keydown that has already passed React Flow's own key handlers,
+ * and whether the studio itself moved the selection for it.
+ */
+export type KeyboardMoveReport = (
+  event: KeyboardEvent,
+  nudged: boolean,
+) => void;
 
 /** Uses the locale decimal sign without rounding or grouping, as Position and size does. */
 export function coordinateText(locale: Locale, value: number): string {
@@ -59,8 +65,8 @@ export function KeyboardMoveMessage({
   const said = useRef('');
   useImperativeHandle(
     ref,
-    () => (event: KeyboardEvent) => {
-      if (!event.defaultPrevented || !movedBySelectionKey(event)) {
+    () => (event: KeyboardEvent, nudged: boolean) => {
+      if (!nudged && (!event.defaultPrevented || !movedBySelectionKey(event))) {
         return;
       }
       keyboardMoved();
