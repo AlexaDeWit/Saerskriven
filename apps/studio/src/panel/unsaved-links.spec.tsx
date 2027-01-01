@@ -23,6 +23,8 @@ const design: Link = {
   url: 'https://wiki.example.com/design',
 };
 
+const notes: Link = { label: 'Notes', url: 'https://wiki.example.com/n' };
+
 const linked: Model = {
   ...recordedModel,
   elements: recordedModel.elements.map((element) =>
@@ -266,6 +268,29 @@ describe(
       ).toBeDefined();
     });
 
+    it('ends where another link of its group is removed', async () => {
+      const user = userEvent.setup();
+      modelStore.setState(
+        initialState({
+          ...linked,
+          elements: linked.elements.map((element) =>
+            element.id === actorElement
+              ? withLinks(element, [design, notes])
+              : element,
+          ),
+        }),
+        true,
+      );
+      select();
+      await user.click(detailsTab());
+      await editLink(user, screen.getByRole('group', { name: /^Links/u }));
+      await user.type(textbox('Label'), ' two');
+      await user.click(button('Remove link Notes'));
+      leaveAndReturn();
+
+      expect(holdsUnaddedText()).toBe(false);
+    });
+
     it('goes with the threat it is under once that is folded', async () => {
       const user = userEvent.setup();
       select();
@@ -286,7 +311,6 @@ describe(
 describe('two links in one group', () => {
   it('opens each on what it holds, where the other was being edited', async () => {
     const user = userEvent.setup();
-    const notes: Link = { label: 'Notes', url: 'https://wiki.example.com/n' };
     modelStore.setState(
       initialState({
         ...linked,

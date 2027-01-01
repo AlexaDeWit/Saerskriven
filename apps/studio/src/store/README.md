@@ -24,6 +24,7 @@ host provides.
 | `selection.ts`         | `sameSelection`, the comparison the reducer uses to keep an unchanged selection's array identity                                          |
 | `deletion.ts`          | `deletionsOn`, what a Delete on the diagram on screen does to each element it names                                                       |
 | `recovery-storage.ts`  | The recovery snapshot and the restore mark                                                                                                |
+| `joined-history.ts`    | A history that starts where its tab opened, joined to the steps another tab took before                                                   |
 | `sync.ts`              | The tab sync channel                                                                                                                      |
 | `development-model.ts` | The model a development session injects, read in development builds only                                                                  |
 | `../reason.ts`         | A thrown or rejected value as text, shared by the store, the file modules and the error boundary, so the store imports nothing from files |
@@ -235,17 +236,25 @@ diverge until the next change in either, while the recovery storage holds
 whichever wrote last.
 
 A tab opened later starts from the recovery snapshot, which holds no history, so
-once it has mounted it asks the other tabs for theirs (`joinOtherTabs`). Every
-tab that has taken a step answers with the state it holds, addressed to the one
-that asked, and the first answer is the one taken, since they all hold the same.
-A tab that has published nothing since it started takes the answer as it takes
-any change. One that has already published an edit puts the answer's steps before
-its own and publishes the result, because that edit reached the others with a
-history of its own alone. An answer is passed over once the tab has followed
-another or opened another model, and there is no wait to time out: a suspended
-tab answers when it resumes. A start that left its snapshot unread asks for
-nothing, so a session that could not be drawn is not fetched back from a tab
-that holds it.
+once it has mounted it asks the other tabs for the steps before it
+(`joinOtherTabs`), under an id of its own. Until it knows them, its state and
+every change it publishes carry that id as `begins`, which says that the stacks
+go back only to the ask. Each tab that has taken a step answers with the state it
+holds, and remembers that state by the id. So every tab joins the two halves for
+itself (`joinedHistory`): the tab that asked as the first answer arrives, and the
+others as a change that begins at an ask they heard does. Nothing is published
+for the join, and the model shown stays the one the newest change left, whatever
+order suspended tabs catch up in. A tab that has neither published nor followed
+anything takes the answer whole, as it takes a change.
+
+The id travels with the history rather than the tab, so a third tab that starts
+from a tab still waiting waits for the same answer, and an answer can itself
+begin at an earlier ask. `savedUnknown` beside it says that the restore found
+unsaved work and could not tell what the file holds, which is when the saved
+point comes from the tab that answered. Opening another model ends the wait and
+forgets every remembered state. A start that left its snapshot unread asks for
+nothing, so a session that could not be drawn is not fetched back from a tab that
+holds it.
 
 ## Rules for changes
 

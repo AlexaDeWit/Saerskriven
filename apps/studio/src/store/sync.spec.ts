@@ -1,3 +1,4 @@
+import { noop } from '../ui/ui.fixtures.js';
 import { studioBuildId } from '../version.js';
 import { FileLifecycle, initialState } from './state.js';
 import { nativeSource, sampleModel } from './store.fixtures.js';
@@ -61,36 +62,42 @@ describe('the tab sync', () => {
     expect(followed).toEqual([synced]);
   });
 
-  it('carries an answer only to the tab that asked', () => {
+  it('answers an ask with what the tab holds, and not at all where it holds nothing', () => {
     const asking = fakeChannel();
     const answering = fakeChannel();
     const silent = fakeChannel();
-    const answers: SyncedState[] = [];
+    const answers: unknown[] = [];
     const followed: SyncedState[] = [];
     const late = channelStoreSync(() => asking.channel);
     late.watch((state) => {
       followed.push(state);
     });
-    const stop = late.ask((state) => {
-      answers.push(state);
+    const stop = late.heed({
+      asked: () => undefined,
+      answered: (ask, state) => {
+        answers.push([ask, state]);
+      },
     });
-    channelStoreSync(() => answering.channel).answer(() => synced);
-    channelStoreSync(() => silent.channel).answer(() => undefined);
+    late.ask('late');
+    channelStoreSync(() => answering.channel).heed({
+      asked: (ask) => (ask === 'late' ? synced : undefined),
+      answered: noop,
+    });
+    channelStoreSync(() => silent.channel).heed({
+      asked: () => undefined,
+      answered: noop,
+    });
 
     const [ask] = asking.posted;
     answering.deliver(ask);
     silent.deliver(ask);
     expect(silent.posted).toEqual([]);
     expect(answering.posted).toHaveLength(1);
-    const [answer] = answering.posted;
-    asking.deliver({ ...Object(answer), ask: 'another tab' });
-    expect(answers).toEqual([]);
-    asking.deliver(answer);
-    expect(answers).toEqual([synced]);
+    asking.deliver(answering.posted[0]);
     stop();
-    asking.deliver(answer);
+    asking.deliver(answering.posted[0]);
 
-    expect(answers).toEqual([synced]);
+    expect(answers).toEqual([['late', synced]]);
     expect(followed).toEqual([]);
   });
 
@@ -100,8 +107,8 @@ describe('the tab sync', () => {
     expect(() => {
       sync.publish(synced);
       sync.watch(() => undefined)();
-      sync.ask(() => undefined)();
-      sync.answer(() => synced)();
+      sync.ask('late');
+      sync.heed({ asked: () => synced, answered: noop })();
     }).not.toThrow();
   });
 });

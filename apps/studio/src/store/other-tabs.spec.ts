@@ -11,6 +11,7 @@ import {
 import { isDirty } from './selectors.js';
 import { FileLifecycle, type State } from './state.js';
 import {
+  foreignSource,
   nativeSource,
   placeholderModel,
   sampleModel,
@@ -109,6 +110,9 @@ function browser() {
   return {
     open,
     settle,
+    close: (name: string): void => {
+      listeners.delete(name);
+    },
     freeze: frozen.add.bind(frozen),
     thaw: frozen.delete.bind(frozen),
   };
@@ -258,6 +262,124 @@ describe('a tab opened beside others', () => {
       });
     }
   });
+
+  it('keeps what the first tab did since, where the later one hears its answer last', () => {
+    const { open, settle, freeze, thaw } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    freeze('first');
+    const late = open('late');
+    late.rename('Two');
+    freeze('late');
+    thaw('first');
+    settle();
+
+    expect(historyOf(first.state()).past).toEqual([
+      actorName(sampleModel),
+      'One',
+    ]);
+    first.rename('Three');
+    thaw('late');
+    settle();
+
+    for (const tab of [first, late]) {
+      expect(historyOf(tab.state())).toEqual({
+        past: [actorName(sampleModel), 'One', 'Two'],
+        present: 'Three',
+        future: [],
+      });
+    }
+  });
+
+  it('gives a third tab the whole history, whether it opened before or after the second was answered', () => {
+    const { open, settle, freeze, thaw } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    freeze('first');
+    const second = open('second');
+    second.rename('Two');
+    settle();
+    const third = open('third');
+    settle();
+    expect(historyOf(third.state())).toEqual(historyOf(second.state()));
+    third.rename('Three');
+    settle();
+    thaw('first');
+    settle();
+    second.rename('Four');
+    settle();
+
+    for (const tab of [first, second, third]) {
+      expect(historyOf(tab.state())).toEqual({
+        past: [actorName(sampleModel), 'One', 'Two', 'Three'],
+        present: 'Four',
+        future: [],
+      });
+    }
+  });
+
+  it('shares one history where the later tab was closed before the first heard it', () => {
+    const { open, settle, freeze, thaw, close } = browser();
+    const first = open('first');
+    first.dispatch(opened);
+    first.rename('One');
+    freeze('first');
+    open('late').rename('Two');
+    close('late');
+    thaw('first');
+    settle();
+
+    first.undo();
+    first.undo();
+
+    expect(actorName(first.state().present)).toBe(actorName(sampleModel));
+    expect(isDirty(first.state())).toBe(false);
+  });
+
+  it.each(['a save', 'a conversion'])(
+    'never reads the model the file held before %s as saved, where the answer comes after',
+    (made) => {
+      const { open, settle, freeze, thaw } = browser();
+      const first = open('first');
+      first.dispatch(
+        Action.Opened({
+          model: sampleModel,
+          name: 'model.json',
+          source: foreignSource,
+          divergences: [],
+        }),
+      );
+      first.rename('One');
+      freeze('first');
+      const late = open('late');
+      late.rename('Two');
+      late.dispatch(
+        made === 'a save'
+          ? Action.Saved({
+              model: late.state().present,
+              name: 'model.yaml',
+              source: nativeSource,
+            })
+          : Action.Converted({ name: 'other.yaml' }),
+      );
+      late.undo();
+      late.rename('Three');
+      thaw('first');
+      settle();
+
+      for (const tab of [first, late]) {
+        tab.undo();
+        tab.undo();
+        expect(actorName(tab.state().present)).toBe(actorName(sampleModel));
+        expect(isDirty(tab.state())).toBe(true);
+        tab.dispatch(Action.Redo());
+        tab.dispatch(Action.Redo());
+        settle();
+      }
+    },
+  );
 
   it('answers a later tab where no tab answered it', () => {
     const { open, settle } = browser();

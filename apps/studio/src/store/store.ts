@@ -24,7 +24,13 @@ import {
   placeholderIn,
   type State,
 } from './state.js';
-import { browserStoreSync, type StoreSync, type SyncedState } from './sync.js';
+import { hasSteps, joinedHistory } from './joined-history.js';
+import {
+  browserStoreSync,
+  type Beginning,
+  type StoreSync,
+  type SyncedState,
+} from './sync.js';
 
 type ModelStoreRuntime = {
   readonly modelStore: StoreApi<State>;
@@ -42,13 +48,13 @@ const sameModel: ChangeKind = { opensAnother: false, saves: false };
  * Creates a store that restores and replaces one recovery snapshot and
  * publishes every changed result to the other tabs. A followed result is
  * theirs already, so following neither writes nor publishes. `joinOtherTabs`
- * answers a tab opened later with the history this one holds, and asks the tabs
- * already open for theirs. It asks nothing where the start left a stored
- * snapshot unread, since the model those tabs hold is that snapshot's. The
- * first answer is taken, and only while the tab is still on the model it
- * started with and has followed no other. A start that
- * restores raises `mark`, and one that finds it raised opens `fallback` and
- * leaves the snapshot alone.
+ * asks the tabs already open for the steps taken before this one opened, and
+ * answers a tab opened later. Every tab joins those steps itself, to its own
+ * state and to each change that lacks them, so a tab that answers late changes
+ * no model. It asks nothing where the start left a stored snapshot unread,
+ * since the model those tabs hold is that snapshot's. A start that restores
+ * raises `mark`, and one that finds it raised opens `fallback` and leaves the
+ * snapshot alone.
  */
 export function createModelStore(
   storage: RecoveryStorage,
@@ -59,77 +65,107 @@ export function createModelStore(
   const modelStore = createStore<State>(() =>
     startState(storage, fallback, mark),
   );
-  let unanswered = true;
-  let publishedSinceStart = false;
+  const known = new Map<string, SyncedState>();
+  let asking: string | undefined;
+  let begins: Beginning | undefined;
+  let asStarted = true;
 
-  const publish = (state: State, change: ChangeKind): void => {
-    publishedSinceStart = true;
-    sync.publish({ ...syncedState(state), ...change });
+  const held = (change = sameModel): SyncedState => ({
+    ...syncedState(modelStore.getState()),
+    ...change,
+    begins,
+  });
+
+  const opensAnother = (): void => {
+    known.clear();
+    begins = undefined;
+  };
+
+  const follow = (theirs: SyncedState): void => {
+    if (theirs.opensAnother) {
+      opensAnother();
+    }
+    const state = joinedHistory(theirs, known);
+    modelStore.setState(
+      reduce(modelStore.getState(), Action.Followed({ state })),
+      true,
+    );
+    begins = state.begins;
+    asStarted = false;
   };
 
   const dispatch = (
     action: Action,
   ): Result.Result<void, RecoveryStorageFailure> => {
+    if (action._tag === 'Followed') {
+      follow(action.state);
+      return Result.succeed(undefined);
+    }
     const before = modelStore.getState();
     const reduced = reduce(before, action);
-    const followed = action._tag === 'Followed';
-    const stored =
-      followed || !recoverableChanged(before, reduced)
-        ? undefined
-        : action._tag === 'Closed'
-          ? storage.clear()
-          : storage.replace(
-              recoverySnapshot(
-                reduced.present,
-                reduced.present !== reduced.saved,
-                reduced.file,
-                reduced.activeDiagram,
-              ),
-            );
+    const stored = !recoverableChanged(before, reduced)
+      ? undefined
+      : action._tag === 'Closed'
+        ? storage.clear()
+        : storage.replace(
+            recoverySnapshot(
+              reduced.present,
+              reduced.present !== reduced.saved,
+              reduced.file,
+              reduced.activeDiagram,
+            ),
+          );
     const next = settled(before, reduced, action, stored);
     modelStore.setState(next, true);
-    if (followed || next.sitting !== before.sitting) {
-      unanswered = false;
+    if (next.sitting !== before.sitting) {
+      opensAnother();
+    } else if (begins !== undefined && next.saved !== before.saved) {
+      begins = { ...begins, savedUnknown: false };
     }
-    if (!followed && resultChanged(before, next)) {
-      publish(next, {
-        opensAnother: next.sitting !== before.sitting,
-        saves: action._tag === 'Saved',
-      });
+    if (resultChanged(before, next)) {
+      asStarted = false;
+      sync.publish(
+        held({
+          opensAnother: next.sitting !== before.sitting,
+          saves: action._tag === 'Saved',
+        }),
+      );
     }
     return stored ?? Result.succeed(undefined);
   };
 
-  const joined = (theirs: SyncedState): void => {
-    if (!unanswered) {
+  const asked = (ask: string): SyncedState | undefined => {
+    const state = held();
+    if (!hasSteps(state)) {
+      return undefined;
+    }
+    if (!known.has(ask)) {
+      known.set(ask, state);
+    }
+    return state;
+  };
+
+  const answered = (ask: string, theirs: SyncedState): void => {
+    if (begins?.ask !== ask) {
       return;
     }
-    if (!publishedSinceStart) {
-      dispatch(Action.Followed({ state: theirs }));
+    if (asStarted) {
+      follow(theirs);
       return;
     }
-    const state = {
-      ...onHistoryOf(theirs, modelStore.getState()),
-      ...sameModel,
-    };
-    dispatch(Action.Followed({ state }));
-    publish(modelStore.getState(), sameModel);
+    known.set(ask, theirs);
+    follow(held());
   };
 
   const joinOtherTabs = (): (() => void) => {
-    const stopAnswering = sync.answer(() => {
-      const state = modelStore.getState();
-      return state.past.length === 0 && state.future.length === 0
-        ? undefined
-        : { ...syncedState(state), ...sameModel };
-    });
-    const stopAsking = modelStore.getState().recoveryUnread
-      ? undefined
-      : sync.ask(joined);
-    return () => {
-      stopAnswering();
-      stopAsking?.();
-    };
+    const stop = sync.heed({ asked, answered });
+    const state = modelStore.getState();
+    if (asking === undefined && !state.recoveryUnread) {
+      asking = crypto.randomUUID();
+      begins = { ask: asking, savedUnknown: state.present !== state.saved };
+      sync.ask(asking);
+    }
+    return stop;
   };
 
   return { modelStore, dispatch, joinOtherTabs };
@@ -243,25 +279,6 @@ function settled(
     };
   }
   return { ...reduced, recoveryCurrent: !closing, recoveryUnread: false };
-}
-
-/**
- * What `own` holds with the steps `theirs` took before it: `theirs` is the
- * state `own` started from, with the history the start could not restore. Its
- * redo steps stay where `own` has taken no step, as where it only saved.
- */
-function onHistoryOf(
-  theirs: SyncedState,
-  own: State,
-): Omit<SyncedState, keyof ChangeKind> {
-  const reachable = [own.present, ...own.past, ...own.future];
-  const steps = own.past.length + own.future.length;
-  return {
-    ...syncedState(own),
-    past: [...theirs.past, ...own.past],
-    future: steps === 0 ? theirs.future : own.future,
-    saved: reachable.includes(own.saved) ? own.saved : theirs.saved,
-  };
 }
 
 function syncedState(state: State): Omit<SyncedState, keyof ChangeKind> {
