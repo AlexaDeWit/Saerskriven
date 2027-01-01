@@ -33,13 +33,14 @@ peerDependencyRules:
     - '@nx/jest'
 
 # nx, @nx/devkit and @nx/playwright pin minimatch to an exact 11.0.8, so no
-# range bump reaches the fix in 11.0.10 for GHSA-3924-r96c-gp9w (options from
-# untrusted JSON can poison the matcher cache that every caller shares). The
-# selector is the advisory's own range. pnpm also applies it to the wider
-# ranges eslint and typescript-eslint declare, where it only raises the floor.
-# Remove it once nx pins a fixed release.
+# range bump reaches the fixes in 11.0.10 for GHSA-3924-r96c-gp9w (options from
+# untrusted JSON can poison the matcher cache that every caller shares) and in
+# 11.0.25 for GHSA-p9q2-3w37-w9wr (a pattern can take far longer to compile than
+# its length suggests). The selector is the newer advisory's own range. pnpm also
+# applies it to the wider ranges eslint and typescript-eslint declare, where it
+# only raises the floor. Remove it once nx pins a fixed release.
 overrides:
-  'minimatch@>=11.0.6 <=11.0.9': '^11.0.10'
+  'minimatch@>=11.0.0 <11.0.25': '^11.0.25'
 
 # Seven days, in minutes. A freshly published version does not resolve until
 # it has aged, so a poisoned release is likely caught and pulled first.
