@@ -77,6 +77,12 @@ test(
   "the menus, the shortcut list, an element's pane, the model's and the register open, and are drawn on one sheet",
   { tag: '@phone' },
   async ({ page }, testInfo) => {
+    testInfo.setTimeout(60_000);
+    testInfo.annotations.push({
+      type: 'timeout',
+      description:
+        'This scenario opens and photographs about twenty panels, then draws them on one sheet.',
+    });
     const { looks, keep } = looksOf(page);
 
     await openPlaceholder(page);

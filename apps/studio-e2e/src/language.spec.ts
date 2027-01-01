@@ -223,12 +223,14 @@ for (const { locale, browser, prefill } of passes) {
 
 const keyReaders = {
   'fr-CA': {
+    actor: /^Acteur, acteur/u,
     reference: 'Raccourcis clavier',
     anywhere: 'Partout',
     saveAs: 'Ctrl+Maj+S',
     removal: ['Suppr', 'Retour arrière'],
   },
   sv: {
+    actor: /^Aktör, aktör/u,
     reference: 'Tangentbordsgenvägar',
     anywhere: 'Var som helst',
     saveAs: 'Ctrl+Skift+S',
@@ -247,7 +249,7 @@ for (const [locale, reader] of Object.entries(keyReaders)) {
       { key: languageStorageKey, value: locale },
     );
     await openPlaceholder(page);
-    const actor = await selectNode(page, /^Actor, /u);
+    const actor = await selectNode(page, reader.actor);
 
     await page.keyboard.press(registeredChords['shortcut-reference'][1]);
     const reference = page.getByRole('region', { name: reader.reference });
