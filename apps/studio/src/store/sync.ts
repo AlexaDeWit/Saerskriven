@@ -9,8 +9,9 @@ const syncChannelName = 'saerskriven:studio:sync';
 /**
  * Where a history starts that does not go back to the model's opening: at the
  * state its tab restored, which it asked the other tabs about under `ask`.
- * `savedUnknown` says that the restore could not tell what the file holds, and
- * no save since has settled it.
+ * `savedUnknown` says that the tab has not saved since. Until it has, another
+ * tab can know better what the file holds, and hold unsaved work that the
+ * stored session does not tell of.
  */
 export type Beginning = {
   readonly ask: string;

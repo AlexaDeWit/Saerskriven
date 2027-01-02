@@ -299,7 +299,8 @@ function assumptionHeld(
       };
 }
 
-function propertyValue(
+/** What an element holds in one of the text fields its Details page draws, by the name a refused draft is kept under. */
+export function propertyValue(
   element: Element | undefined,
   field: string,
 ): string | undefined {

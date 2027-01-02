@@ -16,7 +16,7 @@ import { sentences, type Said } from '../messages/said.js';
 import { growUnlessResized, sizesFieldsToContent } from './grow-to-content.js';
 import fieldLabel from './field-label.module.css';
 import styles from './text-field.module.css';
-import { forgetTyping, holdDraft } from './typed-text.js';
+import { forgetTyping, holdDraft, holdUnadded } from './typed-text.js';
 
 const asTyped = (text: string): string => text;
 
@@ -92,6 +92,11 @@ export function useTextDraft(
       }),
     [],
   );
+  const refusable =
+    draft.text !== value &&
+    !isEmptyName(draft.text) &&
+    refuse(label, draft.text) !== undefined;
+  useEffect(() => holdUnadded(() => refusable), [refusable]);
 
   return {
     text: draft.text,

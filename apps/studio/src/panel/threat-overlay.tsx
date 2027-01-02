@@ -3,7 +3,7 @@ import {
   UnaddedTextProvider,
   type UnaddedText,
 } from './adding.js';
-import type { ElementPropertyDrafts } from './element-properties.js';
+import { holdsRefusals, type KeptRefusals } from './held-refusals.js';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { focusElement } from '../canvas/edits.js';
@@ -14,17 +14,14 @@ import { holdUnadded } from '../ui/typed-text.js';
 import { ModelPanel } from './model-panel.js';
 import { hideModelPanel, panelFocusHandler } from './panel-focus.js';
 import type { RefusedField } from './refusals.js';
-import type { HeldDrafts, OpenThreats } from './threat-list.js';
+import type { OpenThreats } from './threat-list.js';
 import { ThreatPanel } from './threat-panel.js';
 import { panelSubject } from './threats.js';
 
-type Held = {
+type Held = KeptRefusals & {
   readonly sitting: number;
-  readonly drafts: HeldDrafts;
-  readonly propertyDrafts: ElementPropertyDrafts;
   readonly unadded: UnaddedText;
   readonly reading: OpenThreats;
-  readonly model: RefusedField | undefined;
 };
 
 const freshHeld = (sitting: number): Held => ({
@@ -90,10 +87,13 @@ export const ThreatOverlay = memo(function ThreatOverlay({
   useEffect(() => panelFocusHandler(take), [take]);
   useEffect(
     () =>
-      holdUnadded(() =>
-        holdsTextFor(held.unadded, modelStore.getState().present),
-      ),
-    [held.unadded],
+      holdUnadded(() => {
+        const { present } = modelStore.getState();
+        return (
+          holdsTextFor(held.unadded, present) || holdsRefusals(held, present)
+        );
+      }),
+    [held],
   );
 
   if (

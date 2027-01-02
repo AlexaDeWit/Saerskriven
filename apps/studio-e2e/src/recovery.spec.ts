@@ -135,6 +135,37 @@ test('a tab opened later undoes the steps of the first, and leaves the first its
   await expect(nodeNamed(page, placeholder.store)).toHaveCount(1);
 });
 
+test('an edit in a tab that left its session unrestored leaves the tab that shows it a way back', async ({
+  context,
+  page,
+}) => {
+  await openPlaceholder(page);
+  await nodeNamed(page, placeholder.store).dblclick();
+  await nameField(page, 'Store').fill('Ledger');
+  await nameField(page, 'Store').press('Enter');
+
+  const other = await context.newPage();
+  await other.addInitScript(() => {
+    sessionStorage.setItem('saerskriven:studio:restoring', 'raised');
+  });
+  await visit(other, '/');
+  await expect(other.getByTestId('failure-notice')).not.toBeEmpty();
+  await expect(nodeNamed(other, placeholder.store)).toBeVisible();
+  await canvasSettled(other);
+
+  await nodeNamed(other, placeholder.actor).dblclick();
+  await nameField(other, 'Actor').fill('Clerk');
+  await nameField(other, 'Actor').press('Enter');
+  await expect(nodeNamed(page, /^Clerk, actor/u)).toHaveCount(1);
+  await expect(nodeNamed(page, placeholder.store)).toHaveCount(1);
+
+  await runFromMenu(page, 'Undo');
+  await expect(nodeNamed(page, placeholder.actor)).toHaveCount(1);
+  await runFromMenu(page, 'Undo');
+  await expect(nodeNamed(page, /^Ledger, store/u)).toHaveCount(1);
+  await expect(nodeNamed(other, /^Ledger, store/u)).toHaveCount(1);
+});
+
 const storedSession = JSON.stringify({
   version: 2,
   document: {

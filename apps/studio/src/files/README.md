@@ -150,16 +150,17 @@ and answering, dismissing the menu or the session no longer holding unsaved work
 clears it. Unsaved work is `holdsUnsavedWork`: unsaved changes, or a recovery
 snapshot that startup could not read or left unrestored, and that nothing has
 replaced since, which an open would overwrite and New model would clear.
-`losesWork` (`unsaved.ts`) adds text typed to be added and not added, which no
-commit puts in the model ([the controls](../ui/README.md)). The menu button's
-name and dot and the file state line read `isDirty` alone, since a stored
-session is not an edit on screen. The session owns the question so that a
-keyboard shortcut can open the menu on it. New model releases the native handle
-only after the recovery snapshot clears. `AskingMenuCommand` in `menu-items.tsx`
-draws such a question for any command: Delete diagram asks through it what would
-leave the model with the diagram. A recent file asks the same question on its
-own item, naming the file, and the session reads the list again each time the
-menu opens, which is how one tab sees what another added.
+`losesWork` (`unsaved.ts`) adds text typed to be added and not added, and text
+the model refuses, neither of which a commit puts in the model ([the
+controls](../ui/README.md)). The menu button's name and dot and the file state
+line read `isDirty` alone, since a stored session is not an edit on screen. The
+session owns the question so that a keyboard shortcut can open the menu on it.
+New model releases the native handle only after the recovery snapshot clears.
+`AskingMenuCommand` in `menu-items.tsx` draws such a question for any command:
+Delete diagram asks through it what would leave the model with the diagram. A
+recent file asks the same question on its own item, naming the file, and the
+session reads the list again each time the menu opens, which is how one tab sees
+what another added.
 
 `choosing` is that shape a second time, for the format a save-as writes, asked
 only where the platform has no picker. Firefox and Safari are that browser, so

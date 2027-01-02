@@ -133,10 +133,10 @@ function actsWhileTyping(
   return inTextFields === 'until-typed' ? !typedIn(field) : inTextFields;
 }
 
-function copiesPageText(command: Command, target: EventTarget | null): boolean {
+function takesPageText(command: Command, target: EventTarget | null): boolean {
   const text = document.getSelection();
   return (
-    command.id === 'copy' &&
+    (command.id === 'copy' || command.id === 'cut') &&
     text !== null &&
     !text.isCollapsed &&
     text.toString() !== '' &&
@@ -146,8 +146,8 @@ function copiesPageText(command: Command, target: EventTarget | null): boolean {
 
 /**
  * Binds registered chords at page scope and suppresses matching browser
- * shortcuts. Copy is the browser's own while text of the page is selected and
- * focus is outside the canvas.
+ * shortcuts. Copy and Cut are the browser's own while text of the page is
+ * selected and focus is outside the canvas.
  */
 export function useCommandKeys(surface: CommandSurface): void {
   useEffect(() => {
@@ -156,7 +156,7 @@ export function useCommandKeys(surface: CommandSurface): void {
         return;
       }
       const command = commandForKey(event, hostPlatform);
-      if (command === undefined || copiesPageText(command, event.target)) {
+      if (command === undefined || takesPageText(command, event.target)) {
         return;
       }
       event.preventDefault();

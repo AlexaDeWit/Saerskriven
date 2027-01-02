@@ -304,7 +304,10 @@ const selected = (node: Node): void => {
   document.getSelection()?.addRange(range);
 };
 
-describe('copying text of the page', () => {
+describe.each([
+  ['copying', 'c'],
+  ['cutting', 'x'],
+])('%s text of the page', (_, key) => {
   afterEach(() => {
     document.getSelection()?.removeAllRanges();
   });
@@ -316,15 +319,15 @@ describe('copying text of the page', () => {
     const holder = markup(
       '<p>A threat</p><div class="react-flow"><span>Canvas</span></div>',
     );
-    const copy = { key: 'c', ctrlKey: true };
+    const chord = { key, ctrlKey: true };
     const page = holder.children[0];
     const canvas = holder.querySelector('span');
     assert(canvas !== null);
 
-    expect(press(page, copy).defaultPrevented).toBe(true);
+    expect(press(page, chord).defaultPrevented).toBe(true);
     selected(page);
-    expect(press(page, copy).defaultPrevented).toBe(false);
-    expect(press(canvas, copy).defaultPrevented).toBe(true);
+    expect(press(page, chord).defaultPrevented).toBe(false);
+    expect(press(canvas, chord).defaultPrevented).toBe(true);
     expect(press(page, { key: 'a', ctrlKey: true }).defaultPrevented).toBe(
       true,
     );
