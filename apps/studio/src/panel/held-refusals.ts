@@ -1,4 +1,4 @@
-import type { Element, Model } from '@saerskriven/model';
+import type { Assumption, Element, Model } from '@saerskriven/model';
 import {
   propertyValue,
   type ElementPropertyDrafts,
@@ -14,6 +14,8 @@ export type KeptRefusals = {
   readonly model: RefusedField | undefined;
 };
 
+type Links = Pick<Assumption, 'threats' | 'elements' | 'appliesToModel'>;
+
 /**
  * Whether a refused draft is kept for a field `model` still has, so that its
  * text is there when the field is shown again. A draft on a property goes once
@@ -24,10 +26,17 @@ export function holdsRefusals(
   model: Model,
 ): boolean {
   return (
-    (modelDraft !== undefined && recordStands(modelDraft.field, model)) ||
+    (modelDraft !== undefined &&
+      recordStands(
+        modelDraft.field,
+        model,
+        ({ appliesToModel }) => appliesToModel,
+      )) ||
     [...drafts].some(
       ([on, { field, threatId }]) =>
-        recordStands(field, model) &&
+        recordStands(field, model, ({ threats }) =>
+          threats.includes(threatId),
+        ) &&
         model.threats.some(
           ({ id, elements }) =>
             id === threatId && (on === undefined || elements.includes(on)),
@@ -51,16 +60,29 @@ function propertyStands(
   { field, value }: { readonly field?: string; readonly value?: string },
   model: Model,
 ): boolean {
-  return propertyValue(element, name) === value && recordStands(field, model);
+  return (
+    propertyValue(element, name) === value &&
+    recordStands(field, model, ({ elements }) => elements.includes(element.id))
+  );
 }
 
-function recordStands(field: string | undefined, model: Model): boolean {
+function recordStands(
+  field: string | undefined,
+  model: Model,
+  shown: (record: Links) => boolean,
+): boolean {
   const mitigation = recordFieldIn(field, 'mitigation');
   const assumption = recordFieldIn(field, 'assumption');
   return (
     (mitigation === undefined ||
-      model.mitigations.some(({ id }) => id === mitigation.recordId)) &&
+      model.mitigations.some(
+        ({ id, threats }) =>
+          id === mitigation.recordId &&
+          shown({ threats, elements: [], appliesToModel: false }),
+      )) &&
     (assumption === undefined ||
-      model.assumptions.some(({ id }) => id === assumption.recordId))
+      model.assumptions.some(
+        (held) => held.id === assumption.recordId && shown(held),
+      ))
   );
 }

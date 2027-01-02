@@ -10,7 +10,7 @@ import {
   type RecoverySnapshot,
   type RecoveryStorage,
 } from './recovery-storage.js';
-import { holdsUnsavedWork, isDirty } from './selectors.js';
+import { holdsUnsavedWork, isDirty, needsCloseGuard } from './selectors.js';
 import { FileLifecycle, initialState, type State } from './state.js';
 import {
   foreignSource,
@@ -39,6 +39,29 @@ const unread: Partial<RecoveryStorage> = {
       }),
     ),
 };
+
+const unavailable = () =>
+  Result.fail(
+    RecoveryStorageFailure.Unavailable({
+      problem: RecoveryProblem.Thrown({ reason: 'Blocked.' }),
+    }),
+  );
+
+const blocked: RecoveryStorage = {
+  load: unavailable,
+  replace: unavailable,
+  clear: unavailable,
+};
+
+function editedAndUndone(
+  tab: { readonly rename: (to: string) => void; readonly undo: () => void },
+  settle: () => void,
+): void {
+  settle();
+  tab.rename('Untitled, edited');
+  settle();
+  tab.undo();
+}
 
 function browser() {
   let stored: RecoverySnapshot | undefined;
@@ -540,6 +563,163 @@ describe('a tab opened beside others', () => {
       expect(first.state().present).toEqual(sampleModel);
       expect(late.state().present).toEqual(sampleModel);
     });
+
+    it('keeps the work a step back unsaved for the next such tab too', () => {
+      const { open, settle, close } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      first.rename('One');
+      editedAndUndone(open('late', unread), settle);
+      close('late');
+
+      const next = open('next', unread);
+      settle();
+      expect(isDirty(next.state())).toBe(false);
+      editedAndUndone(next, settle);
+
+      for (const tab of [first, next]) {
+        expect(historyOf(tab.state()).past).toEqual([
+          actorName(sampleModel),
+          'One',
+        ]);
+        expect(holdsUnsavedWork(tab.state())).toBe(true);
+      }
+    });
+
+    it.each(['before', 'after'])(
+      'asks before every tab closes with the work in no storage, where the edit comes %s the answer',
+      (when) => {
+        const { open, settle, freeze, thaw } = browser();
+        const first = open('first', blocked);
+        first.dispatch(opened);
+        first.rename('One');
+        const late = open('late', blocked);
+        editedAndUndone(late, settle);
+        if (when === 'before') {
+          freeze('first');
+          freeze('late');
+        }
+        const next = open('next', blocked);
+        editedAndUndone(next, settle);
+        thaw('first');
+        thaw('late');
+        settle();
+
+        for (const tab of [first, late, next]) {
+          expect(historyOf(tab.state()).past).toContain('One');
+          expect(needsCloseGuard(tab.state())).toBe(true);
+        }
+      },
+    );
+
+    it('answers with the work it was told of, and with nothing of its own, until it is edited', () => {
+      const { open, settle, freeze, thaw } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      first.rename('One');
+      first.rename('Two');
+      first.undo();
+      const idle = open('idle', unread);
+      settle();
+
+      freeze('first');
+      const late = open('late', unread);
+      const restored = open('restored');
+      settle();
+
+      expect(historyOf(restored.state())).toEqual(historyOf(first.state()));
+      expect(isDirty(restored.state())).toBe(true);
+      editedAndUndone(late, settle);
+      thaw('first');
+      settle();
+      for (const tab of [first, idle, late, restored]) {
+        expect(historyOf(tab.state())).toEqual(historyOf(late.state()));
+        expect(isDirty(tab.state())).toBe(true);
+      }
+    });
+
+    it('answers nothing where no tab has answered it', () => {
+      const { open, settle } = browser();
+      open('idle', unread);
+      const late = open('late');
+      late.rename('One');
+      settle();
+
+      expect(late.state().past).toHaveLength(1);
+      expect(isDirty(late.state())).toBe(true);
+    });
+
+    it('still counts the work a step back where the steps before it are heard of last', () => {
+      const { open, settle, freeze, thaw } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      first.rename('One');
+      freeze('first');
+      const second = open('second');
+      second.rename('Two');
+      const late = open('late', unread);
+      settle();
+      thaw('first');
+      settle();
+      editedAndUndone(late, settle);
+
+      for (const tab of [first, second, late]) {
+        expect(historyOf(tab.state()).past).toEqual([
+          actorName(sampleModel),
+          'One',
+          'Two',
+        ]);
+        expect(isDirty(tab.state())).toBe(true);
+      }
+    });
+
+    it('leaves the other tabs as they are where a file fails to open in it', () => {
+      const { open, settle } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      first.rename('One');
+      const late = open('late', unread);
+      settle();
+
+      late.dispatch(Action.OpenRefused({ reason: 'No.' }));
+      late.dispatch(Action.RecentFileGone({ name: 'gone.yaml' }));
+      settle();
+
+      expect(actorName(first.state().present)).toBe('One');
+      expect(first.state().file).toMatchObject({ name: 'model.yaml' });
+      expect(holdsUnsavedWork(late.state())).toBe(true);
+      const next = open('next');
+      expect(actorName(next.state().present)).toBe('One');
+    });
+
+    it.each(['before', 'after'])(
+      'reads its own model as saved once it is, where the save comes %s the answer',
+      (when) => {
+        const { open, settle } = browser();
+        const first = open('first');
+        first.dispatch(opened);
+        first.rename('One');
+        const late = open('late', unread);
+        if (when === 'after') {
+          settle();
+        }
+        late.dispatch(
+          Action.Saved({
+            model: late.state().present,
+            name: 'untitled.yaml',
+            source: nativeSource,
+          }),
+        );
+        late.rename('Two');
+        settle();
+        late.undo();
+
+        for (const tab of [first, late]) {
+          expect(historyOf(tab.state()).past).toContain('One');
+          expect(isDirty(tab.state())).toBe(false);
+        }
+      },
+    );
 
     it('opens another model clean', () => {
       const { open, settle } = browser();

@@ -93,7 +93,9 @@ export function useTextDraft(
     [],
   );
   const refusable =
-    draft.text !== value && refuse(label, draft.text) !== undefined;
+    draft.text !== value &&
+    !isEmptyName(draft.text) &&
+    refuse(label, draft.text) !== undefined;
   useEffect(() => holdUnadded(() => refusable), [refusable]);
 
   return {
@@ -101,6 +103,9 @@ export function useTextDraft(
     refusal,
     change: (text) => {
       setDraft({ shown: value, text });
+      if (refuse(label, text) === undefined) {
+        setRefusal(undefined);
+      }
     },
     commit,
   };

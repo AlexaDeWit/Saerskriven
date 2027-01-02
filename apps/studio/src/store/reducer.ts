@@ -289,12 +289,12 @@ export function reduce(state: State, action: Action): State {
     }),
     ReadFailed: ({ name, failure }) => ({
       ...state,
-      file: FileLifecycle.NoFile(),
+      file: letGo(state.file),
       lastFailure: StudioFailure.Read({ name, failure }),
     }),
     OpenRefused: ({ reason }) => ({
       ...state,
-      file: FileLifecycle.NoFile(),
+      file: letGo(state.file),
       lastFailure: StudioFailure.File({ reason }),
     }),
     SaveRefused: ({ name, reason }) => {
@@ -303,7 +303,7 @@ export function reduce(state: State, action: Action): State {
     },
     RecentFileGone: ({ name }) => ({
       ...state,
-      file: FileLifecycle.NoFile(),
+      file: letGo(state.file),
       lastFailure: StudioFailure.RecentFileGone({ name }),
     }),
     DismissFailure: () =>
@@ -313,6 +313,10 @@ export function reduce(state: State, action: Action): State {
           ? { ...state, lastFailure: undefined, failedSave: undefined }
           : { ...state, lastFailure: state.failedSave },
   });
+}
+
+function letGo(file: FileLifecycle): FileLifecycle {
+  return FileLifecycle.$is('NoFile')(file) ? file : FileLifecycle.NoFile();
 }
 
 function converted(state: State, name: string): State {

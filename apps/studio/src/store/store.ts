@@ -25,7 +25,7 @@ import {
   placeholderIn,
   type State,
 } from './state.js';
-import { hasSteps, joinedHistory } from './joined-history.js';
+import { joinedHistory } from './joined-history.js';
 import {
   browserStoreSync,
   type Beginning,
@@ -55,7 +55,10 @@ const sameModel: ChangeKind = { opensAnother: false, saves: false };
  * answers a tab opened later. Every tab joins those steps itself, to its own
  * history and to each change that lacks them, so an answer changes no model. A
  * start that restores raises `mark`, and one that finds it raised opens
- * `fallback` and leaves the snapshot alone.
+ * `fallback` and leaves the snapshot alone. Until such a tab has changed its
+ * model, it stands aside: it answers with what it was answered, not with
+ * `fallback`. Once it has, `fallback` is not the saved model where the one
+ * before it holds unsaved work.
  */
 export function createModelStore(
   storage: RecoveryStorage,
@@ -69,7 +72,8 @@ export function createModelStore(
   const known = new Map<string, SyncedState>();
   let asking: string | undefined;
   let begins: Beginning | undefined;
-  let unsavedBefore = false;
+  let aside = modelStore.getState().recoveryUnread;
+  let behind: SyncedState | undefined;
 
   const held = (change = sameModel): SyncedState => ({
     ...syncedState(modelStore.getState()),
@@ -77,10 +81,15 @@ export function createModelStore(
     begins,
   });
 
+  const stepIn = (): void => {
+    aside = false;
+    behind = undefined;
+  };
+
   const opensAnother = (): void => {
     known.clear();
     begins = undefined;
-    unsavedBefore = false;
+    stepIn();
   };
 
   const remember = (ask: string, state: SyncedState): void => {
@@ -103,7 +112,7 @@ export function createModelStore(
       true,
     );
     begins = state.begins;
-    unsavedBefore = false;
+    stepIn();
   };
 
   const dispatch = (
@@ -114,7 +123,16 @@ export function createModelStore(
       return Result.succeed(undefined);
     }
     const before = modelStore.getState();
-    const reduced = reduce(before, action);
+    const changed = reduce(before, action);
+    const covers =
+      behind !== undefined &&
+      behind.present !== behind.saved &&
+      changed.sitting === before.sitting &&
+      action._tag !== 'Saved' &&
+      resultChanged(before, changed);
+    const reduced = covers
+      ? { ...changed, saved: { ...changed.saved } }
+      : changed;
     const stored = !recoverableChanged(before, reduced)
       ? undefined
       : action._tag === 'Closed'
@@ -127,20 +145,18 @@ export function createModelStore(
               reduced.activeDiagram,
             ),
           );
-    const written = settled(before, reduced, action, stored);
-    const leaves =
-      unsavedBefore &&
-      written.sitting === before.sitting &&
-      written.present !== before.present;
-    const next = leaves ? { ...written, saved: { ...written.saved } } : written;
-    unsavedBefore &&= !leaves;
+    const next = settled(before, reduced, action, stored);
     modelStore.setState(next, true);
     if (next.sitting !== before.sitting) {
       opensAnother();
-    } else if (begins !== undefined && next.saved !== before.saved) {
+    } else if (
+      begins !== undefined &&
+      (next.saved !== before.saved || action._tag === 'Saved')
+    ) {
       begins = { ...begins, savedUnknown: false };
     }
     if (resultChanged(before, next)) {
+      stepIn();
       sync.publish(
         held({
           opensAnother: next.sitting !== before.sitting,
@@ -152,11 +168,14 @@ export function createModelStore(
   };
 
   const asked = (ask: string): SyncedState | undefined => {
-    if (showingPlaceholder(modelStore.getState())) {
-      return undefined;
+    const state = aside
+      ? behind
+      : showingPlaceholder(modelStore.getState())
+        ? undefined
+        : held();
+    if (state !== undefined) {
+      remember(ask, state);
     }
-    const state = held();
-    remember(ask, state);
     return state;
   };
 
@@ -165,7 +184,10 @@ export function createModelStore(
     if (begins?.ask !== ask) {
       return;
     }
-    const starts = !hasSteps(modelStore.getState());
+    if (aside) {
+      behind ??= theirs;
+    }
+    const state = modelStore.getState();
     const {
       past,
       future,
@@ -174,16 +196,14 @@ export function createModelStore(
     } = joinedHistory(held(), known);
     modelStore.setState(
       reduce(
-        modelStore.getState(),
-        Action.Joined({ history: { past, future, saved } }),
+        state,
+        Action.Joined({
+          history: { past, future, saved: aside ? state.saved : saved },
+        }),
       ),
       true,
     );
     begins = earlier;
-    unsavedBefore =
-      starts &&
-      past.at(-1) === theirs.present &&
-      theirs.saved !== theirs.present;
   };
 
   const joinOtherTabs = (): (() => void) => {
@@ -191,7 +211,10 @@ export function createModelStore(
     const state = modelStore.getState();
     if (asking === undefined) {
       asking = crypto.getRandomValues(new Uint32Array(2)).join('-');
-      begins = { ask: asking, savedUnknown: state.present !== state.saved };
+      begins = {
+        ask: asking,
+        savedUnknown: state.present !== state.saved || state.recoveryUnread,
+      };
       sync.ask(asking);
     }
     return stop;

@@ -141,6 +141,38 @@ describe(
       expect(losesWork()).toBe(true);
     });
 
+    it('is asked about no more once its record has left what it was typed on', async () => {
+      const user = userEvent.setup();
+      await places[3].type(user);
+      await user.tab();
+      select(processElement);
+      expect(losesWork()).toBe(true);
+      hold({
+        ...model,
+        mitigations: model.mitigations.map((mitigation) => ({
+          ...mitigation,
+          threats: [],
+        })),
+      });
+
+      expect(losesWork()).toBe(false);
+    });
+
+    it('is asked about no more once the field again holds what the model does, with focus still there', async () => {
+      const user = userEvent.setup();
+      select();
+      await openDetails(user);
+      await typeIn(user, 'Description of Reader');
+      await user.tab();
+      expect(losesWork()).toBe(true);
+      await user.clear(
+        screen.getByRole('textbox', { name: 'Description of Reader' }),
+      );
+
+      expect(modelStore.getState().present).toBe(modelStore.getState().saved);
+      expect(losesWork()).toBe(false);
+    });
+
     it('is asked about no more once it is corrected', async () => {
       const user = userEvent.setup();
       select();
