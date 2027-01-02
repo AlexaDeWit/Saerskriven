@@ -1,3 +1,4 @@
+import { noop } from '../ui/ui.fixtures.js';
 import { studioBuildId } from '../version.js';
 import { FileLifecycle, initialState } from './state.js';
 import { nativeSource, sampleModel } from './store.fixtures.js';
@@ -43,17 +44,61 @@ describe('the tab sync', () => {
 
     sync.publish(synced);
     expect(fake.posted).toEqual([
-      { version: 1, build: studioBuildId, state: synced },
+      { version: 2, build: studioBuildId, kind: 'change', state: synced },
     ]);
 
     fake.deliver(fake.posted[0]);
-    fake.deliver({ version: 2, build: studioBuildId, state: synced });
-    fake.deliver({ version: 1, build: 'another deploy', state: synced });
+    fake.deliver({ version: 1, build: studioBuildId, state: synced });
+    fake.deliver({
+      version: 2,
+      build: 'another deploy',
+      kind: 'change',
+      state: synced,
+    });
     fake.deliver('not an envelope');
     stop();
     fake.deliver(fake.posted[0]);
 
     expect(followed).toEqual([synced]);
+  });
+
+  it('answers an ask with what the tab holds, and not at all where it holds nothing', () => {
+    const asking = fakeChannel();
+    const answering = fakeChannel();
+    const silent = fakeChannel();
+    const answers: unknown[] = [];
+    const followed: SyncedState[] = [];
+    const late = channelStoreSync(() => asking.channel);
+    late.watch((state) => {
+      followed.push(state);
+    });
+    const stop = late.heed({
+      asked: () => undefined,
+      answered: (ask, state) => {
+        answers.push([ask, state]);
+      },
+    });
+    late.ask('late');
+    channelStoreSync(() => answering.channel).heed({
+      asked: (ask) => (ask === 'late' ? synced : undefined),
+      answered: noop,
+    });
+    channelStoreSync(() => silent.channel).heed({
+      asked: () => undefined,
+      answered: noop,
+    });
+
+    const [ask] = asking.posted;
+    answering.deliver(ask);
+    silent.deliver(ask);
+    expect(silent.posted).toEqual([]);
+    expect(answering.posted).toHaveLength(1);
+    asking.deliver(answering.posted[0]);
+    stop();
+    asking.deliver(answering.posted[0]);
+
+    expect(answers).toEqual([['late', synced]]);
+    expect(followed).toEqual([]);
   });
 
   it('does nothing where the platform has no channel', () => {
@@ -62,6 +107,8 @@ describe('the tab sync', () => {
     expect(() => {
       sync.publish(synced);
       sync.watch(() => undefined)();
+      sync.ask('late');
+      sync.heed({ asked: () => synced, answered: noop })();
     }).not.toThrow();
   });
 });

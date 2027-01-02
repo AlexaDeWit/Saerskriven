@@ -86,7 +86,8 @@ export function ElementPropertiesEditor({
       elements.includes(elementId),
     ),
   );
-  const words = useAddingWords(wordsKey.details(elementId));
+  const row = wordsKey.details(elementId);
+  const words = useAddingWords(row);
   const linksShown = useStaysShown(
     keepsLinks || (element !== undefined && linksOf(element).length > 0),
     elementId,
@@ -222,6 +223,13 @@ export function ElementPropertiesEditor({
           links={linksOf(element)}
           onCommit={(links) => {
             commitDetails({ links: [...links] });
+          }}
+          place={{
+            row,
+            linksIn: (held) => {
+              const stored = held.elements.find(({ id }) => id === elementId);
+              return stored === undefined ? undefined : linksOf(stored);
+            },
           }}
         />
       )}

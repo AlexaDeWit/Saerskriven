@@ -275,11 +275,11 @@ export writes nothing and stands until dismissed or until a later export.
 
 The studio keeps the current session in the browser's local storage. A reload
 restores the model, whether it was saved, the file's name and format, and the
-diagram on screen, without the undo history, the selection or an open field. The
-browser's file handle does not survive, so the next Save asks where to write, or
-downloads a copy where the browser cannot ask. Closing the tab keeps what you
-are typing in a field too. While unsaved work has not reached that storage,
-closing the tab asks first.
+diagram on screen, without the selection or an open field, and without the undo
+history unless another tab still has it. The browser's file handle does not
+survive, so the next Save asks where to write, or downloads a copy where the
+browser cannot ask. Closing the tab keeps what you are typing in a field too.
+While unsaved work has not reached that storage, closing the tab asks first.
 
 If a tab's last start did not finish drawing the stored session, its next
 start leaves that session in storage and opens the Untitled model a new
@@ -292,6 +292,11 @@ an open or a save in one tab reaches the others, while each tab keeps its own
 selection and diagram on screen. Once another tab has changed the model, Save
 in this tab asks where to write, or downloads a copy, rather than writing back
 to the file.
+
+The tabs share one undo history too. A tab opened later, or reloaded, takes it
+from the tabs already open, so Undo goes back through the same steps in any of
+them. It does not where that tab opened the Untitled model in place of a stored
+session it could not read or draw.
 
 ### OTM and TM-BOM
 
@@ -1199,12 +1204,19 @@ address field. **Save link**, or Enter in either field, adds the link as one
 undo step, and **Cancel** or Escape leaves the list as it was. **Edit** opens
 the link's fields in its place and **Remove** takes it off, each one undo step.
 The fields stay with the link you are editing while links around it come and go,
-and close if that link goes. A label is one line of text, at most 200
-characters, and an address starts with `http://` or `https://`, holds no spaces,
-no user name and no password, and is at most 2,048 characters. The studio trims
-the spaces around both, and refuses any other with the reason under the fields,
-keeping what was typed. Taking every link off a record changes nothing else on
-it. A Threat Dragon save keeps no links and says so.
+and close if that link goes. What you type in them and do not save is there
+again when you come back to the element, with the threat and the record it is in
+open unless you left another threat open, until **Save link** or **Cancel**, or
+until you remove a link of that group or press **Edit** on another. In a
+mitigation or an assumption, **Add link** and **Edit** share one set of fields,
+so opening either drops the other's text. Folding a record keeps it, and folding
+a threat drops it. An edit you open and leave as it was is not kept. A label is
+one line of text, at most 200 characters, and an address starts with `http://`
+or `https://`, holds no spaces, no user name and no password, and is at most
+2,048 characters. The studio trims the spaces around both, and refuses any other
+with the reason under the fields, keeping what was typed. Taking every link off
+a record changes nothing else on it. A Threat Dragon save keeps no links and
+says so.
 
 ### Tags
 
@@ -1434,6 +1446,8 @@ to the border it had crossed, when:
 - An arrow key on a resize control carries that control out of the viewport.
 - An arrow key moves a focused bend, free flow end or curve point out of it.
 - An arrow key moves a bend being placed out of it, from Add bend or Move bend.
+- Enter or Space chooses what a [flow](#flows) runs to, and the flow it draws
+  lies partly or wholly outside. No Tab is needed.
 
 What is followed is whatever holds focus. A box selection is followed as a
 whole, by the frame around it. With several elements picked one at a time with
@@ -1469,8 +1483,8 @@ navigation keys do not.
 ## Current limitations
 
 - The view is not brought to an item under a pane, nor to one a pointer action
-  leaves outside the viewport, such as a newly drawn flow
-  ([Accessibility](#accessibility)).
+  leaves outside the viewport, such as a flow drawn by dragging or by pressing
+  its target in the list ([Accessibility](#accessibility)).
 - Records have no list of their own: a mitigation is reached through its
   threats, which the register's Find reads, and an assumption through its
   threats, its elements or the model panel. Find does not reach a record
@@ -1486,9 +1500,6 @@ navigation keys do not.
   with one shows it and can be moved to a listed category.
 - Markdown in a description is edited as source, with no preview. A source
   a record rests on can be a [link](#links), which opens.
-- An edit to a link the record already has, and a new link on a mitigation or an
-  assumption, go when the panel closes or another element is selected before
-  Save link.
 - An element under the panel cannot be clicked. The keyboard still reaches it.
 - On a touch screen, a double tap on an element the panel opens over can land
   in the panel, since two taps rarely fall as close together as two clicks.

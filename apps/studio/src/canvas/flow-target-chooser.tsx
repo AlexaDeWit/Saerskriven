@@ -2,6 +2,7 @@ import {
   FlowGlyph,
   type CanvasEdge,
   type CanvasNode,
+  type GestureInput,
 } from '@saerskriven/canvas';
 import {
   addElement,
@@ -50,8 +51,9 @@ import styles from './flow-target-chooser.module.css';
  * and headed with its name. It is there only while the flow waits for its
  * target. The one the keyboard or the pointer is on is drawn on the canvas by
  * {@link FlowTargetPreview}, as is the closest to what is typed, which Enter
- * chooses. Escape ends the flow and hands focus back to the
- * element, and a press or focus elsewhere ends it too.
+ * chooses. A click that counts no presses came from a key. Escape ends the flow
+ * and hands focus back to the element, and a press or focus elsewhere ends it
+ * too.
  */
 export function FlowTargetChooser({
   panelCover,
@@ -155,7 +157,7 @@ function TargetCard({
           onSubmit={(event) => {
             event.preventDefault();
             if (reached !== undefined) {
-              commitFlowTarget(reached, source.id);
+              commitFlowTarget(reached, 'keyboard', source.id);
             }
           }}
         >
@@ -179,8 +181,8 @@ function TargetCard({
                   {...filteredList.item}
                   className={`${styles.option} ${cursor.row}`}
                   data-highlighted={id === towards ? '' : undefined}
-                  onClick={() => {
-                    commitFlowTarget(id, source.id);
+                  onClick={({ detail }) => {
+                    commitFlowTarget(id, pressedBy(detail), source.id);
                   }}
                   onFocus={() => {
                     headTowards(id);
@@ -209,6 +211,9 @@ function TargetCard({
     </CardBeside>
   );
 }
+
+const pressedBy = (presses: number): GestureInput =>
+  presses === 0 ? 'keyboard' : 'pointer';
 
 const keyed = (event: KeyboardEvent<HTMLElement>): void => {
   moveInList(event);

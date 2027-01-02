@@ -46,6 +46,7 @@ import {
 } from './elements.js';
 import { diagramTitle } from '../messages/diagram-title.js';
 import { sentences, type Speaker } from '../messages/said.js';
+import { keyboardDraws } from './keyboard-moves.js';
 import { currentLayout } from './layout.js';
 import { elementIds } from './nodes.js';
 import { commandDecimals, gestureDecimals } from './stored-decimals.js';
@@ -89,10 +90,11 @@ export function placeBoundaryCurve(
   );
 }
 
-/** Draws a flow between two connectable elements, pinned to the sides given. */
+/** Draws a flow between two connectable elements with `input`, pinned to the sides given. */
 export function connectElements(
   source: ElementId,
   target: ElementId,
+  input: GestureInput,
   sides: FlowSides = {},
 ): void {
   const state = modelStore.getState();
@@ -102,6 +104,9 @@ export function connectElements(
     return;
   }
   const flow = freshFlow(source, target, sides);
+  if (input === 'keyboard') {
+    keyboardDraws(flow.id);
+  }
   added(
     Action.AddElement({ diagramId, element: flow, decimals: undefined }),
     flow.id,

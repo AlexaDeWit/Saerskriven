@@ -1,4 +1,4 @@
-import { excerpt, withLinks } from '@saerskriven/model';
+import { excerpt, linksOf, withLinks } from '@saerskriven/model';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { announce, recordQuoteLength } from '../canvas/announcements.js';
 import { useKeeps } from '../files/capabilities.js';
@@ -6,7 +6,7 @@ import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
 import { dispatch, modelStore, useModelStore } from '../store/store.js';
 import type { RefusedDraft } from '../ui/text-field.js';
-import type { Adding } from './adding.js';
+import { recordsWithText, useUnaddedText, type Adding } from './adding.js';
 import { useFocusHome } from './focus-home.js';
 import { marked, markedWithin } from './marked.js';
 import { RecordFinder } from './record-finder.js';
@@ -31,6 +31,7 @@ import styles from './threat-panel.module.css';
 type RecordGroupProps<Held extends ThreatRecord> = {
   readonly kind: RecordKind<Held>;
   readonly target: RecordTarget<Held>;
+  readonly row: string;
   readonly held: HeldText | undefined;
   readonly refusals: ReadonlyMap<string, RefusedDraft>;
   readonly adding: Adding;
@@ -55,7 +56,9 @@ type FocusRequest =
  * What adds is elsewhere, so the group has no controls of its own to add
  * with, only the one field that finds a record or writes one while `adding`
  * is open, and it is left off while that is closed and it holds nothing.
- * Open rows stay open while mounted. Returning rows regain their old slots.
+ * Open rows stay open while mounted, and one with a link left unsaved on it
+ * under `row`, the key of the row of words that adds here, mounts open.
+ * Returning rows regain their old slots.
  * While the open file's format does not keep the kind as designed, the group
  * finds no existing record and says so: a mitigation written there has no
  * title or status of its own, its status the one the format reads back from
@@ -66,6 +69,7 @@ type FocusRequest =
 export function RecordGroup<Held extends ThreatRecord>({
   kind,
   target,
+  row,
   held,
   refusals,
   adding,
@@ -82,9 +86,18 @@ export function RecordGroup<Held extends ThreatRecord>({
   const records = all.filter(target.holds);
   const linkable = linkableRecords(kind, all, target, threats, translator);
   const group = useRef<HTMLFieldSetElement>(null);
+  const unadded = useUnaddedText();
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => {
     const heldField = recordFieldIn(held?.field, kind.noun);
-    return new Set(heldField === undefined ? [] : [heldField.recordId]);
+    return new Set([
+      ...(heldField === undefined ? [] : [heldField.recordId]),
+      ...recordsWithText(
+        unadded,
+        row,
+        kind.noun,
+        modelStore.getState().present,
+      ),
+    ]);
   });
   const [added, setAdded] = useState<ReadonlySet<string>>(() => new Set());
   const focus = useRef<FocusRequest | undefined>(undefined);
@@ -257,6 +270,16 @@ export function RecordGroup<Held extends ThreatRecord>({
             }}
             onStatus={(status) => {
               dispatch(kind.setStatus(record, status));
+            }}
+            linksPlace={{
+              row,
+              record: { kind: kind.noun, id: record.id },
+              linksIn: (model) => {
+                const stored = kind
+                  .held(model)
+                  .find((one) => one.id === record.id && target.holds(one));
+                return stored === undefined ? undefined : linksOf(stored);
+              },
             }}
             onLinks={(links) => {
               dispatch(kind.replace(withLinks(record, links)));

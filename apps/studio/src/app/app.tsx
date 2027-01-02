@@ -1,5 +1,5 @@
 import { ReactFlowProvider } from '@xyflow/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DiagramCanvas } from '../canvas/diagram-canvas.js';
 import { useViewCommands } from '../canvas/view-commands.js';
 import { unmeasuredCardBottom, usePaneCover } from '../canvas/viewport.js';
@@ -11,6 +11,7 @@ import {
 } from '../commands/shortcut-reference.js';
 import { useFileSession } from '../files/file-commands.js';
 import { useTranslator } from '../messages/locale.js';
+import { joinOtherTabs } from '../store/store.js';
 import { useColourMode } from '../theme.js';
 import { studioReleaseTag, studioVersion } from '../version.js';
 import styles from './app.module.css';
@@ -19,10 +20,12 @@ import { useRestoreSettled } from './restore-settled.js';
 
 /**
  * The studio shell and the provider that exposes its viewport commands. Its
- * first draw standing is what lowers the restore mark.
+ * first draw standing is what lowers the restore mark, and mounting is what
+ * joins the history of the tabs already open.
  */
 export function App() {
   useRestoreSettled();
+  useEffect(joinOtherTabs, []);
   return (
     <ReactFlowProvider>
       <Studio />

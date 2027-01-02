@@ -15,7 +15,8 @@ import {
   viewPanner,
   type PannedView,
 } from './focus-pan.js';
-import { keyboardMoved } from './keyboard-moves.js';
+import { keyboardDraws, keyboardMoved } from './keyboard-moves.js';
+import { actorElement, processElement } from '../store/store.fixtures.js';
 import {
   KeyboardMoveMessage,
   type KeyboardMoveReport,
@@ -467,6 +468,43 @@ describe('onKeyboardFocus', () => {
     node.focus();
     await nextFrame();
     expect(landed.mock.calls).toEqual([[node]]);
+  });
+
+  it('answers the flow a key press draws as it takes focus, once, with no Tab before it', async () => {
+    const flow = drawn('div', 'react-flow__edge', surface);
+    flow.setAttribute('data-id', actorElement);
+    const other = drawn('div', 'react-flow__node', surface);
+    other.setAttribute('data-id', processElement);
+    keyboardDraws(actorElement);
+
+    other.focus();
+    await nextFrame();
+    expect(landed).not.toHaveBeenCalled();
+    flow.focus();
+    await nextFrame();
+    expect(landed.mock.calls).toEqual([[flow]]);
+
+    other.focus();
+    flow.focus();
+    await nextFrame();
+    expect(landed).toHaveBeenCalledOnce();
+  });
+
+  it('passes over the flow a key press draws where a pointer press comes before its focus, or after it listens no more', async () => {
+    const flow = drawn('div', 'react-flow__edge', surface);
+    flow.setAttribute('data-id', actorElement);
+    keyboardDraws(actorElement);
+    surface.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    flow.focus();
+    await nextFrame();
+    expect(landed).not.toHaveBeenCalled();
+
+    flow.blur();
+    keyboardDraws(actorElement);
+    stop();
+    flow.focus();
+    await nextFrame();
+    expect(landed).not.toHaveBeenCalled();
   });
 
   it('stops listening when asked, a focus still waiting for its frame included', async () => {

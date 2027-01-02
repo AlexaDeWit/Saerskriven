@@ -1,9 +1,10 @@
-import type { Model } from '@saerskriven/model';
+import type { Link, Model } from '@saerskriven/model';
 import { PlusIcon } from '@radix-ui/react-icons';
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -11,7 +12,7 @@ import {
 } from 'react';
 import type { StudioTranslator } from '../messages/catalogues.js';
 import { useTranslator } from '../messages/locale.js';
-import { assumptionKind, mitigationKind } from './records.js';
+import { assumptionKind, mitigationKind, type RecordNoun } from './records.js';
 import styles from './threat-panel.module.css';
 
 /** What an open field to add with holds and has not added: its text, and the address beside it for a link. */
@@ -51,11 +52,29 @@ export type AddingWords = {
   readonly addingOf: (what: Addable) => Adding;
 };
 
-/** What the open field of each row of words holds and has not added, by the key of the row. */
-export type UnaddedText = Map<
-  string,
-  { readonly what: Addable; readonly unadded: Unadded }
->;
+/** A link being written in place: one its group holds, which `at` and `link` find again, or a new one. */
+export type LinkEdit = { readonly at: number; readonly link: Link } | 'new';
+
+/**
+ * Where a group of links sits: the key of the row of words it is beside, the
+ * record it is on, if any, whose id is its own among its kind, and the links `model` holds there, or nothing once
+ * the group has gone.
+ */
+export type LinksPlace = {
+  readonly row: string;
+  readonly record?: { readonly kind: RecordNoun; readonly id: string };
+  readonly linksIn: (model: Model) => readonly Link[] | undefined;
+};
+
+type KeptText = {
+  readonly row: string;
+  readonly what: Addable;
+  readonly unadded: Unadded;
+  readonly edit?: { readonly of: LinkEdit; readonly place: LinksPlace };
+};
+
+/** What each field the panel opens in place holds and has not added, by the key of its row of words, or of its group for a link written in place. */
+export type UnaddedText = Map<string, KeptText>;
 
 const unaddedText = createContext<UnaddedText | undefined>(undefined);
 
@@ -80,7 +99,8 @@ export const wordsKey = {
 
 /**
  * Whether `unadded` holds text for a row that `model` still has. An entry
- * outlives its element or threat, so that an undo brings the text back too.
+ * outlives its element, its threat or its link, so that an undo brings the
+ * text back too.
  */
 export function holdsTextFor(unadded: UnaddedText, model: Model): boolean {
   if (unadded.size === 0) {
@@ -96,7 +116,144 @@ export function holdsTextFor(unadded: UnaddedText, model: Model): boolean {
       [undefined, ...elements].map((on) => wordsKey.threat(on, id)),
     ),
   ]);
-  return [...unadded.keys()].some((key) => rows.has(key));
+  return [...unadded.values()].some(
+    (kept) => rows.has(kept.row) && standsIn(kept, model),
+  );
+}
+
+/** Whether `unadded` holds text beside or under the row of words `row`, a record's links included. */
+export function holdsTextIn(
+  unadded: UnaddedText | undefined,
+  row: string,
+  model: Model,
+): boolean {
+  return textIn(unadded, row, model).length > 0;
+}
+
+/** The records of one kind beside the row of words `row` with a link left unsaved on them. */
+export function recordsWithText(
+  unadded: UnaddedText | undefined,
+  row: string,
+  kind: RecordNoun,
+  model: Model,
+): readonly string[] {
+  return textIn(unadded, row, model).flatMap(({ edit }) => {
+    const record = edit?.place.record;
+    return record?.kind === kind ? [record.id] : [];
+  });
+}
+
+/** Forgets what `unadded` holds beside and under the row of words `row`. */
+export function forgetTextIn(
+  unadded: UnaddedText | undefined,
+  row: string,
+): void {
+  for (const [key, kept] of unadded ?? []) {
+    if (kept.row === row) {
+      unadded?.delete(key);
+    }
+  }
+}
+
+function textIn(
+  unadded: UnaddedText | undefined,
+  row: string,
+  model: Model,
+): readonly KeptText[] {
+  return [...(unadded?.values() ?? [])].filter(
+    (kept) => kept.row === row && standsIn(kept, model),
+  );
+}
+
+function standsIn({ edit }: KeptText, model: Model): boolean {
+  if (edit === undefined) {
+    return true;
+  }
+  const links = edit.place.linksIn(model);
+  return links !== undefined && linkAt(links, edit.of) !== undefined;
+}
+
+/**
+ * Where the link `edit` writes now sits among `links`, past the end for a new
+ * one, and nothing once the link has gone.
+ */
+export function linkAt(
+  links: readonly Link[],
+  edit: LinkEdit,
+): number | undefined {
+  if (edit === 'new') {
+    return links.length;
+  }
+  if (sameLink(links[edit.at], edit.link)) {
+    return edit.at;
+  }
+  const found = links.findIndex((link) => sameLink(link, edit.link));
+  return found < 0 ? undefined : found;
+}
+
+/** Whether two links carry one label and one address. */
+export function sameLink(link: Link | undefined, other: Link): boolean {
+  return link?.label === other.label && link.url === other.url;
+}
+
+/**
+ * The link being written in place in the group at `place`, and what moves it.
+ * Text typed into it and left there, neither saved nor put away, is there
+ * again when the group next mounts, where its link still is. An edit left as
+ * it was opened is not.
+ */
+export function useLinkEdit(
+  place: LinksPlace,
+  links: readonly Link[],
+): {
+  readonly editing: LinkEdit | undefined;
+  readonly edit: (next: LinkEdit | undefined) => void;
+  readonly unadded: Unadded | undefined;
+  readonly onUnadded: (unadded: Unadded) => void;
+} {
+  const kept = useUnaddedText();
+  const { record, row } = place;
+  const key = `links ${record?.kind ?? ''} ${record?.id ?? ''} ${row}`;
+  const [editing, setEditing] = useState<LinkEdit | undefined>(
+    () => kept?.get(key)?.edit?.of,
+  );
+  const standing =
+    editing !== undefined && linkAt(links, editing) !== undefined;
+  if (editing !== undefined && !standing) {
+    setEditing(undefined);
+  }
+  useEffect(() => {
+    if (!standing) {
+      kept?.delete(key);
+    }
+  }, [kept, key, standing]);
+  return {
+    editing: standing ? editing : undefined,
+    edit: (next) => {
+      kept?.delete(key);
+      setEditing(next);
+    },
+    unadded: kept?.get(key)?.unadded,
+    onUnadded: (unadded) => {
+      if (editing === undefined) {
+        return;
+      }
+      const from = editing === 'new' ? undefined : editing.link;
+      if (
+        unadded.text.trim() === (from?.label ?? '').trim() &&
+        (unadded.address ?? '').trim() === (from?.url ?? '').trim()
+      ) {
+        kept?.delete(key);
+      } else {
+        kept?.set(key, {
+          row,
+          what: 'link',
+          unadded,
+          edit: { of: editing, place },
+        });
+      }
+    },
+  };
 }
 
 /**
@@ -144,7 +301,7 @@ export function useAddingWords(key: string): AddingWords {
         if (`${unadded.text}${unadded.address ?? ''}`.trim() === '') {
           kept?.delete(key);
         } else {
-          kept?.set(key, { what, unadded });
+          kept?.set(key, { row: key, what, unadded });
         }
       },
     }),

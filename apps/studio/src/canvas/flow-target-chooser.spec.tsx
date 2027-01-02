@@ -1,3 +1,4 @@
+import type { ElementId } from '@saerskriven/model';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
@@ -12,6 +13,7 @@ import { openCanvas } from './canvas.fixtures.js';
 import { currentConnecting, startFlow } from './connecting.js';
 import { DiagramCanvas } from './diagram-canvas.js';
 import { FlowTargetChooser } from './flow-target-chooser.js';
+import { followKeyboardDrawing } from './keyboard-moves.js';
 
 const card = (): HTMLElement =>
   screen.getByRole('region', { name: 'Flow from Reader to' });
@@ -70,6 +72,37 @@ describe('FlowTargetChooser', () => {
 
     expect(heldElements()).toBe(7);
   });
+
+  it.each([
+    { input: 'Enter on the list', keys: '{Enter}', told: 1 },
+    { input: 'Space on the list', keys: ' ', told: 1 },
+    { input: 'Enter on what is typed', keys: 'stud{Enter}', told: 1 },
+    { input: 'a press', keys: undefined, told: 0 },
+  ])(
+    'asks for the flow drawn with $input to be brought into view $told times',
+    async ({ keys, told }) => {
+      const user = userEvent.setup();
+      const drawing = vi.fn<(elementId: ElementId) => void>();
+      const release = followKeyboardDrawing(drawing);
+      show();
+
+      if (keys === undefined) {
+        await user.click(target('Studio'));
+      } else {
+        await user.keyboard(keys);
+      }
+      release();
+
+      expect(heldElements()).toBe(7);
+      expect(drawing.mock.calls).toEqual(
+        modelStore
+          .getState()
+          .selection.slice(0, told)
+          .map((flow) => [flow]),
+      );
+      expect(drawing).toHaveBeenCalledTimes(told);
+    },
+  );
 
   it('says so where there is nothing to draw a flow to', () => {
     act(() => {

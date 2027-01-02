@@ -1,3 +1,4 @@
+import type { GestureInput } from '@saerskriven/canvas';
 import type { ElementId } from '@saerskriven/model';
 import { leaveThreatRegister } from '../panel/threat-register-state.js';
 import { selectedElement } from '../store/selectors.js';
@@ -50,16 +51,17 @@ export function headTowards(target: ElementId | undefined): void {
   }
 }
 
-/** Draws the flow to a chosen target, and answers whether there was a flow in progress. */
+/** Draws the flow to a target chosen with `input`, and answers whether there was a flow in progress. */
 export function commitFlowTarget(
   target: ElementId,
+  input: GestureInput,
   from: ElementId | undefined = current.from,
 ): boolean {
   if (from === undefined) {
     return false;
   }
   moveTo(atRest);
-  connectElements(from, target);
+  connectElements(from, target, input);
   return true;
 }
 

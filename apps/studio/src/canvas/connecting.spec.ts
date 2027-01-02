@@ -53,7 +53,7 @@ describe('commitFlowTarget', () => {
     openCanvas([actorElement]);
     startFlow();
 
-    const drew = commitFlowTarget(processElement);
+    const drew = commitFlowTarget(processElement, 'pointer');
 
     expect(drew).toBe(true);
     expect(heldElements()).toBe(7);
@@ -63,7 +63,7 @@ describe('commitFlowTarget', () => {
   it('draws nothing where no flow is in progress', () => {
     openCanvas([actorElement]);
 
-    const drew = commitFlowTarget(processElement);
+    const drew = commitFlowTarget(processElement, 'pointer');
 
     expect(drew).toBe(false);
     expect(heldElements()).toBe(6);

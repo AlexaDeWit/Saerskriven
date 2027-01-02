@@ -144,7 +144,8 @@ function OpenThreat({
     holds(state, 'mitigations', threat),
   );
   const assumed = useModelStore((state) => holds(state, 'assumptions', threat));
-  const words = useAddingWords(wordsKey.threat(on, threat.id));
+  const row = wordsKey.threat(on, threat.id);
+  const words = useAddingWords(row);
   const { addingOf } = words;
   const spread = threat.elements.length;
 
@@ -244,6 +245,7 @@ function OpenThreat({
           onChange={onChange}
           onRefused={note}
           refusals={refusals}
+          row={row}
           target={threatTarget(mitigationKind, threat.id)}
         />
         <RecordGroup
@@ -253,6 +255,7 @@ function OpenThreat({
           onChange={onChange}
           onRefused={note}
           refusals={refusals}
+          row={row}
           target={threatTarget(assumptionKind, threat.id)}
         />
         {linksShown && (
@@ -264,6 +267,13 @@ function OpenThreat({
               onCommit({
                 links: changed.length === 0 ? undefined : [...changed],
               });
+            }}
+            place={{
+              row,
+              linksIn: (model) => {
+                const stored = model.threats.find(({ id }) => id === threat.id);
+                return stored === undefined ? undefined : linksOf(stored);
+              },
             }}
           />
         )}

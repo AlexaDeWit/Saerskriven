@@ -5,10 +5,11 @@ import { useKeeps } from '../files/capabilities.js';
 import { MenuCommand } from '../files/menu-items.js';
 import { NotKept } from '../files/not-kept.js';
 import { useTranslator } from '../messages/locale.js';
-import { useModelStore } from '../store/store.js';
+import { modelStore, useModelStore } from '../store/store.js';
 import {
   AddWords,
   useAddingWords,
+  holdsTextIn,
   useUnaddedText,
   wordsKey,
 } from './adding.js';
@@ -74,7 +75,11 @@ export function ThreatPanel({
   const elements = useModelStore((state) => state.present.elements);
   const unadded = useUnaddedText();
   const [tab, setTab] = useState<PanelTab>(() =>
-    unadded?.has(wordsKey.details(subject.element.id)) === true
+    holdsTextIn(
+      unadded,
+      wordsKey.details(subject.element.id),
+      modelStore.getState().present,
+    )
       ? 'details'
       : 'threats',
   );

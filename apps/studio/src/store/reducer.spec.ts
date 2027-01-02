@@ -96,6 +96,7 @@ type StudioActionTag =
   | 'Converted'
   | 'Closed'
   | 'Followed'
+  | 'Joined'
   | 'ReadFailed'
   | 'OpenRefused'
   | 'SaveRefused'
@@ -606,6 +607,9 @@ const studioActions: ActionsByTag<StudioActionTag> = {
       opensAnother: true,
       saves: false,
     },
+  }),
+  Joined: Action.Joined({
+    history: { past: [placeholderModel], future: [], saved: placeholderModel },
   }),
   ReadFailed: Action.ReadFailed({
     name: 'model.yaml',

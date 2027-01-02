@@ -190,6 +190,7 @@ export function ModelPanel({
           onChange={resetAnnouncements}
           onRefused={note}
           refusals={refusals}
+          row={wordsKey.threats(undefined)}
           target={modelTarget}
         />
       </PanelPage>

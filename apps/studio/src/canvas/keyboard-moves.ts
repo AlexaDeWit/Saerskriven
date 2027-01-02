@@ -1,3 +1,4 @@
+import type { ElementId } from '@saerskriven/model';
 import { handlerSlot } from '../ui/handler-slot.js';
 
 /**
@@ -8,6 +9,8 @@ import { handlerSlot } from '../ui/handler-slot.js';
 export type KeyboardMove = 'focused' | { readonly placedBend: number };
 
 const follower = handlerSlot<(moved: KeyboardMove) => void>();
+
+const greeter = handlerSlot<(elementId: ElementId) => void>();
 
 /**
  * Lends the handler `keyboardMoved` calls, and answers the function that takes
@@ -28,4 +31,23 @@ export function followKeyboardMoves(
  */
 export function keyboardMoved(moved: KeyboardMove = 'focused'): void {
   follower.current()?.(moved);
+}
+
+/**
+ * Lends the handler `keyboardDraws` calls, and answers the function that takes
+ * it back.
+ */
+export function followKeyboardDrawing(
+  drawn: (elementId: ElementId) => void,
+): () => void {
+  return greeter.register(drawn);
+}
+
+/**
+ * Tells the handler lent through `followKeyboardDrawing` that a key press is
+ * drawing the element named, which takes focus once it is on the canvas. As
+ * with `keyboardMoved`, one drawn by a pointer never calls.
+ */
+export function keyboardDraws(elementId: ElementId): void {
+  greeter.current()?.(elementId);
 }

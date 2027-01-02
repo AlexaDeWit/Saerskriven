@@ -18,11 +18,13 @@ import {
 } from './canvas.fixtures.js';
 import {
   beforeCanvas,
+  flowTargets,
   nameField,
   nodeNamed,
   openEveryGlyph,
   selectByKeyboard,
   selectNode,
+  startFlow,
   tabTo,
   threatPanel,
   toolButton,
@@ -114,6 +116,18 @@ const firstFlowScrolledOut = async (page: Page): Promise<Locator> => {
   });
   expect(await insideTheViewport(page, flow)).toBe(false);
   return flow;
+};
+
+const flowStartedAtTheBorder = async (page: Page): Promise<Locator> => {
+  await openEveryGlyph(page);
+  await canvasSettled(page);
+  await scrollViewBy(page, {
+    x: (await edgeGaps(page, nodeNamed(page, process))).right - justInside,
+    y: 0,
+  });
+  await selectNode(page, process);
+  await startFlow(page);
+  return page.locator('.react-flow__edge.selected');
 };
 
 const scrollOnceTheViewMoves = async (page: Page, by: Point): Promise<void> => {
@@ -621,6 +635,43 @@ test('an element placed by pointer across the border and named with Enter leaves
   await expect(placed).toHaveClass(/selected/u);
   expect(await insideTheViewport(page, placed)).toBe(false);
   await canvasSettled(page);
+  expect(await viewportTransform(page)).toBe(before);
+});
+
+test('a flow drawn to a target chosen with Enter past the border is brought just inside, by the least distance, with no Tab before it', async ({
+  page,
+}) => {
+  const flow = await flowStartedAtTheBorder(page);
+  const zoom = await viewportZoom(page);
+  const before = translateOf(await viewportTransform(page));
+
+  await page.keyboard.type('Order database');
+  await page.keyboard.press('Enter');
+
+  await expect(flow).toBeFocused();
+  await canvasSettled(page);
+  const { right } = await edgeGaps(page, flow);
+  expect(right).toBeGreaterThanOrEqual(0);
+  expect(right).toBeLessThan(justInside);
+  const rested = translateOf(await viewportTransform(page));
+  expect(rested.x).toBeLessThan(before.x);
+  expect(rested.y).toBe(before.y);
+  expect(await viewportZoom(page)).toBe(zoom);
+});
+
+test('a flow drawn to a target pressed in the list leaves the view where it is', async ({
+  page,
+}) => {
+  const flow = await flowStartedAtTheBorder(page);
+  const before = await viewportTransform(page);
+
+  await flowTargets(page)
+    .getByRole('button', { name: 'Order database' })
+    .click();
+
+  await expect(flow).toBeFocused();
+  await canvasSettled(page);
+  expect(await insideTheViewport(page, flow)).toBe(false);
   expect(await viewportTransform(page)).toBe(before);
 });
 
