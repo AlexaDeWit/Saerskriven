@@ -255,16 +255,19 @@ from a tab still waiting waits for the same answer, and an answer can itself
 begin at an earlier ask. `savedUnknown` beside it says that the tab has not
 saved since its start, which is when the saved point comes from the tab that
 answered: a snapshot says at most that there is unsaved work, not what the file
-holds, and can have been written by a tab that did not know of it yet. Opening
-another model ends the wait and forgets every remembered state. A start that
-left its snapshot unread asks as any other does and keeps the placeholder on
-screen, with the session as the step before it. So its first edit, which reaches
-every tab, takes the work of none away. Where that step holds unsaved work, the
-placeholder stops reading as the saved model with the tab's first change, unless
-that change is a save, so undoing back to it leaves New model, Open and the
-close guard asking. Until its first change the tab answers an ask with what it
-was answered itself, so that its placeholder is a step in no other tab, and a
-file that fails to open in it changes nothing for the others.
+holds, and can have been written by a tab that did not know of it yet. A
+restored model that the other tab's unsaved one is kept as a step before reads
+as unsaved as well, since replacing it would drop that step. Opening another
+model ends the wait and forgets every remembered state. A start that left its
+snapshot unread asks as any other does and keeps the placeholder on screen, with
+the session as the step before it. So its first edit, which reaches every tab,
+takes the work of none away. Where that step holds unsaved work, the placeholder
+stops reading as the saved model with the tab's first change, unless that change
+is a save, so undoing back to it leaves New model and Open asking, and the close
+guard too where no snapshot holds the session. Until its first change the tab
+answers an ask with what it was answered itself, so that its placeholder is a
+step in no other tab, and a file that fails to open in it changes nothing for
+the others.
 
 ## Rules for changes
 

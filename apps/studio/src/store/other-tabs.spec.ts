@@ -697,6 +697,26 @@ describe('a tab opened beside others', () => {
       },
     );
 
+    it('counts that work where the tab that told of its own steps first had not heard of it either', () => {
+      const { open, settle, freeze, thaw } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      first.rename('One');
+      freeze('first');
+      const late = open('late', unread);
+      editedAndUndone(late, settle);
+      const next = open('next', unread);
+      settle();
+      thaw('first');
+      settle();
+      editedAndUndone(next, settle);
+
+      for (const tab of [first, late, next]) {
+        expect(historyOf(tab.state()).past).toContain('One');
+        expect(isDirty(tab.state())).toBe(true);
+      }
+    });
+
     it('leaves the other tabs as they are where a file fails to open in it', () => {
       const { open, settle } = browser();
       const first = open('first');

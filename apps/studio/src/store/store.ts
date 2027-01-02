@@ -185,7 +185,7 @@ export function createModelStore(
       return;
     }
     if (aside) {
-      behind ??= theirs;
+      behind = joinedHistory(behind ?? theirs, known);
     }
     const state = modelStore.getState();
     const {
