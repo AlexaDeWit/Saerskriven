@@ -139,8 +139,9 @@ A press that is the studio's is claimed from the browser, so a chord the studio
 advertises does nothing else instead. A command with `available` is the studio's
 only then: the diagram steps claim PageUp and PageDown while the model holds
 more than one diagram, and leave them to scroll whatever has focus in a model of
-one. Copy is the browser's while text of the page is selected and focus is
-outside the canvas.
+one. Copy and Cut are the browser's while text of the page is selected and focus
+is outside the canvas, so a Cut that would show nothing of what it took leaves
+the diagram alone.
 
 ## The shortcut reference
 
