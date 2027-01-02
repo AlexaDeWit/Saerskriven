@@ -103,9 +103,6 @@ export function useTextDraft(
     refusal,
     change: (text) => {
       setDraft({ shown: value, text });
-      if (refuse(label, text) === undefined) {
-        setRefusal(undefined);
-      }
     },
     commit,
   };

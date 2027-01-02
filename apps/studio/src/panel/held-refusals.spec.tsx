@@ -158,27 +158,13 @@ describe(
       expect(losesWork()).toBe(false);
     });
 
-    it('is asked about no more once the field again holds what the model does, with focus still there', async () => {
-      const user = userEvent.setup();
-      select();
-      await openDetails(user);
-      await typeIn(user, 'Description of Reader');
-      await user.tab();
-      expect(losesWork()).toBe(true);
-      await user.clear(
-        screen.getByRole('textbox', { name: 'Description of Reader' }),
-      );
-
-      expect(modelStore.getState().present).toBe(modelStore.getState().saved);
-      expect(losesWork()).toBe(false);
-    });
-
     it('is asked about no more once it is corrected', async () => {
       const user = userEvent.setup();
       select();
       await openDetails(user);
       await typeIn(user, 'Description of Reader');
       await user.tab();
+      expect(losesWork()).toBe(true);
       const before = modelStore.getState().present;
       const field = screen.getByRole('textbox', {
         name: 'Description of Reader',

@@ -208,13 +208,9 @@ export function createModelStore(
 
   const joinOtherTabs = (): (() => void) => {
     const stop = sync.heed({ asked, answered });
-    const state = modelStore.getState();
     if (asking === undefined) {
       asking = crypto.getRandomValues(new Uint32Array(2)).join('-');
-      begins = {
-        ask: asking,
-        savedUnknown: state.present !== state.saved || state.recoveryUnread,
-      };
+      begins = { ask: asking, savedUnknown: true };
       sync.ask(asking);
     }
     return stop;

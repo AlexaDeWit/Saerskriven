@@ -140,8 +140,7 @@ advertises does nothing else instead. A command with `available` is the studio's
 only then: the diagram steps claim PageUp and PageDown while the model holds
 more than one diagram, and leave them to scroll whatever has focus in a model of
 one. Copy and Cut are the browser's while text of the page is selected and focus
-is outside the canvas, so a Cut that would show nothing of what it took leaves
-the diagram alone.
+is outside the canvas, so the diagram stays as it is.
 
 ## The shortcut reference
 

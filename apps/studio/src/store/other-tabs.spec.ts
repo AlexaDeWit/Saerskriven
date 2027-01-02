@@ -673,6 +673,30 @@ describe('a tab opened beside others', () => {
       }
     });
 
+    it.each([unread, {}])(
+      'tells a tab that starts next of the work, though it was stored before the other tabs were heard',
+      (start) => {
+        const { open, settle, freeze, thaw } = browser();
+        const first = open('first');
+        first.dispatch(opened);
+        first.rename('One');
+        freeze('first');
+        const late = open('late', unread);
+        editedAndUndone(late, settle);
+        expect(isDirty(late.state())).toBe(false);
+        thaw('first');
+        settle();
+        const next = open('next', start);
+        settle();
+        editedAndUndone(next, settle);
+
+        for (const tab of [first, late, next]) {
+          expect(historyOf(tab.state()).past).toContain('One');
+          expect(isDirty(tab.state())).toBe(true);
+        }
+      },
+    );
+
     it('leaves the other tabs as they are where a file fails to open in it', () => {
       const { open, settle } = browser();
       const first = open('first');
