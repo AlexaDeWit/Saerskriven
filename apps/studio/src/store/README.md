@@ -239,25 +239,27 @@ A tab opened later starts from the recovery snapshot, which holds no history, so
 once it has mounted it asks the other tabs for the steps before it
 (`joinOtherTabs`), under an id of its own. Until it knows them, its state and
 every change it publishes carry that id as `begins`, which says that the stacks
-go back only to the ask. Each tab that has taken a step answers with the state
-it holds, and remembers that state by the id. So every tab joins the two halves
-for itself (`joinedHistory`): the tab that asked as the first answer arrives,
-and the others as a change that begins at an ask they heard does. Nothing is
-published for the join, and it moves no model: `Joined` writes the stacks and
-the saved point alone, whatever order suspended tabs catch up in. Where the
-later tab did not open on the model the other held, which tabs on two builds or
-a failed recovery write can bring about, that model is kept as a step between
-the halves (`restoresAlike`), and its saved point is not taken. A tab remembers
-the last few asks that it or another tab answered.
+go back only to the ask. Each tab answers with the state it holds, unless that
+is the untouched placeholder, and remembers that state by the id. So every tab
+joins the two halves for itself (`joinedHistory`): the tab that asked as the
+first answer arrives, and the others as a change that begins at an ask they
+heard does. Nothing is published for the join, and it moves no model: `Joined`
+writes the stacks and the saved point alone, whatever order suspended tabs catch
+up in. Where the later tab did not open on the model the other held, which tabs
+on two builds or a failed recovery write can bring about, that model is kept as
+a step between the halves (`restoresAlike`), and its saved point is not taken. A
+tab remembers the last few asks that it or another tab answered.
 
 The id travels with the history rather than the tab, so a third tab that starts
 from a tab still waiting waits for the same answer, and an answer can itself
 begin at an earlier ask. `savedUnknown` beside it says that the restore found
 unsaved work and could not tell what the file holds, which is when the saved
 point comes from the tab that answered. Opening another model ends the wait and
-forgets every remembered state. A start that left its snapshot unread asks for
-nothing, so a session that could not be drawn is not fetched back from a tab that
-holds it.
+forgets every remembered state. A start that left its snapshot unread asks as
+any other does and keeps the placeholder on screen, with the session as the step
+before it. So its first edit, which reaches every tab, takes the work of none
+away. That step counts as work the file lacks: once an edit follows it, going
+back to the placeholder reads as unsaved too, and New model and Open ask.
 
 ## Rules for changes
 

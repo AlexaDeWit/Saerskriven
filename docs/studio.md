@@ -228,15 +228,15 @@ or a layout Saerskriven supplied where the file held none, which `saer convert`
 and the MCP server still name. Nothing of that file is kept for a later save, so
 keep it where what the report names matters.
 
-**Open** and **New model** ask before replacing unsaved work, text typed in a
-field and not added included: the item turns into Discard changes and open, or
-Discard changes and create new model, and a second press confirms. Asked for by
-its keys, the command opens the menu with focus on that item, so Enter confirms
-and Escape keeps the work. A stored session the studio could not read at
-startup, or left in storage undrawn as described below, counts as unsaved work
-until the studio next stores one, since either command would replace it. A
-failed open keeps the current model but lets go of its file, so its next Save
-treats it as a new model rather than writing to either file.
+**Open** and **New model** ask before replacing unsaved work, including text
+typed in a field and not added, and text the model refuses: the item turns into
+Discard changes and open, or Discard changes and create new model, and a second
+press confirms. Asked for by its keys, the command opens the menu with focus on
+that item, so Enter confirms and Escape keeps the work. A stored session the
+studio could not read at startup, or left in storage undrawn as described below,
+counts as unsaved work until the studio next stores one, since either command
+would replace it. A failed open keeps the current model but lets go of its file,
+so its next Save treats it as a new model rather than writing to either file.
 
 **Recent files**, under Open, lists by name the last 10 files opened or saved
 through the browser's picker as Saerskriven YAML or Threat Dragon, most recent
@@ -281,11 +281,13 @@ survive, so the next Save asks where to write, or downloads a copy where the
 browser cannot ask. Closing the tab keeps what you are typing in a field too.
 While unsaved work has not reached that storage, closing the tab asks first.
 
-If a tab's last start did not finish drawing the stored session, its next
-start leaves that session in storage and opens the Untitled model a new
-session starts on, under a notice saying so. A reload after that tries the
-stored session again. Until then the first edit replaces the stored session
-without asking, while Open and New model ask first.
+If a tab's last start did not finish drawing the stored session, its next start
+leaves that session in storage and opens the Untitled model a new session starts
+on, under a notice saying so. A reload after that tries the stored session
+again. Until then the first edit replaces the stored session without asking,
+while Open and New model ask first. Where another tab still shows that session,
+the edit puts the Untitled model there too, and Undo in either tab goes back
+past it to the session, which then counts as unsaved.
 
 Every studio tab in one browser profile shows the same model. An edit, an undo,
 an open or a save in one tab reaches the others, while each tab keeps its own
@@ -295,8 +297,8 @@ to the file.
 
 The tabs share one undo history too. A tab opened later, or reloaded, takes it
 from the tabs already open, so Undo goes back through the same steps in any of
-them. It does not where that tab opened the Untitled model in place of a stored
-session it could not read or draw.
+them. A tab that opened the Untitled model in place of a stored session can undo
+back to the session another tab shows.
 
 ### OTM and TM-BOM
 
@@ -864,11 +866,13 @@ Space applies the one focused.
 Copy takes the selected elements, the attached ends of selected flows, flows
 between copied elements, the threats attached to them, the mitigations and
 assumptions those threats link, and the assumptions on the copied elements. The
-copy goes to the system clipboard as Saerskriven YAML. Cut removes the selection
-once the copy is written, and removes nothing if the model or the selection
-changed meanwhile. A threat the cut leaves on no element goes with it, and a
-threat that applies to the whole model stays. The announcement counts the
-threats copied and how many of them went.
+copy goes to the system clipboard as Saerskriven YAML. While text of the page is
+selected and focus is outside the canvas, Copy and Cut are the browser's, and
+the diagram stays as it is. Cut removes the selection once the copy is written,
+and removes nothing if the model or the selection changed meanwhile. A threat
+the cut leaves on no element goes with it, and a threat that applies to the
+whole model stays. The announcement counts the threats copied and how many of
+them went.
 
 Paste, which the menu also holds, adds the copy with new ids at the centre of
 the visible canvas, and one grid interval right and down of an earlier copy that

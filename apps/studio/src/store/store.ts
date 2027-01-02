@@ -6,6 +6,7 @@ import { activeLocale } from '../messages/locale.js';
 import { Action } from './actions.js';
 import { developmentModel } from './development-model.js';
 import { reduce } from './reducer.js';
+import { showingPlaceholder } from './selectors.js';
 import {
   browserRecoveryStorage,
   browserRestoreMark,
@@ -52,10 +53,9 @@ const sameModel: ChangeKind = { opensAnother: false, saves: false };
  * theirs already, so following neither writes nor publishes. `joinOtherTabs`
  * asks the tabs already open for the steps taken before this one opened, and
  * answers a tab opened later. Every tab joins those steps itself, to its own
- * history and to each change that lacks them, so an answer changes no model. It
- * asks nothing where the start left a stored snapshot unread, since the model
- * those tabs hold is that snapshot's. A start that restores raises `mark`, and
- * one that finds it raised opens `fallback` and leaves the snapshot alone.
+ * history and to each change that lacks them, so an answer changes no model. A
+ * start that restores raises `mark`, and one that finds it raised opens
+ * `fallback` and leaves the snapshot alone.
  */
 export function createModelStore(
   storage: RecoveryStorage,
@@ -69,6 +69,7 @@ export function createModelStore(
   const known = new Map<string, SyncedState>();
   let asking: string | undefined;
   let begins: Beginning | undefined;
+  let unsavedBefore = false;
 
   const held = (change = sameModel): SyncedState => ({
     ...syncedState(modelStore.getState()),
@@ -79,6 +80,7 @@ export function createModelStore(
   const opensAnother = (): void => {
     known.clear();
     begins = undefined;
+    unsavedBefore = false;
   };
 
   const remember = (ask: string, state: SyncedState): void => {
@@ -101,6 +103,7 @@ export function createModelStore(
       true,
     );
     begins = state.begins;
+    unsavedBefore = false;
   };
 
   const dispatch = (
@@ -124,7 +127,13 @@ export function createModelStore(
               reduced.activeDiagram,
             ),
           );
-    const next = settled(before, reduced, action, stored);
+    const written = settled(before, reduced, action, stored);
+    const leaves =
+      unsavedBefore &&
+      written.sitting === before.sitting &&
+      written.present !== before.present;
+    const next = leaves ? { ...written, saved: { ...written.saved } } : written;
+    unsavedBefore &&= !leaves;
     modelStore.setState(next, true);
     if (next.sitting !== before.sitting) {
       opensAnother();
@@ -143,10 +152,10 @@ export function createModelStore(
   };
 
   const asked = (ask: string): SyncedState | undefined => {
-    const state = held();
-    if (!hasSteps(state)) {
+    if (showingPlaceholder(modelStore.getState())) {
       return undefined;
     }
+    const state = held();
     remember(ask, state);
     return state;
   };
@@ -156,6 +165,7 @@ export function createModelStore(
     if (begins?.ask !== ask) {
       return;
     }
+    const starts = !hasSteps(modelStore.getState());
     const {
       past,
       future,
@@ -170,12 +180,16 @@ export function createModelStore(
       true,
     );
     begins = earlier;
+    unsavedBefore =
+      starts &&
+      past.at(-1) === theirs.present &&
+      theirs.saved !== theirs.present;
   };
 
   const joinOtherTabs = (): (() => void) => {
     const stop = sync.heed({ asked, answered });
     const state = modelStore.getState();
-    if (asking === undefined && !state.recoveryUnread) {
+    if (asking === undefined) {
       asking = crypto.getRandomValues(new Uint32Array(2)).join('-');
       begins = { ask: asking, savedUnknown: state.present !== state.saved };
       sync.ask(asking);

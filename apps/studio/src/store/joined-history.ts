@@ -9,7 +9,9 @@ import type { SyncedState } from './sync.js';
  * step of its own where it is not the one the later tab opened on, and its redo
  * steps stay where it is and `later` has taken no step, as where it only saved.
  * Its saved point counts only where it is that model too, since otherwise the
- * file may hold what another model was saved as.
+ * file may hold what another model was saved as. Where it is not, and holds
+ * unsaved work, going back to where `later` started is not being saved either,
+ * once `later` has taken a step, since that work is then stored nowhere else.
  */
 export function joinedHistory(
   later: SyncedState,
@@ -34,11 +36,16 @@ export function joinedHistory(
       ...state,
       past: [...before.past, ...(meets ? [] : [before.present]), ...state.past],
       future: meets && !hasSteps(state) ? before.future : state.future,
-      saved: !savedUnknown
-        ? state.saved
-        : before.saved === before.present
+      saved: savedUnknown
+        ? before.saved === before.present
           ? start
-          : before.saved,
+          : before.saved
+        : !meets &&
+            hasSteps(state) &&
+            state.saved === start &&
+            before.saved !== before.present
+          ? { ...start }
+          : state.saved,
       begins: before.begins && {
         ask: before.begins.ask,
         savedUnknown: savedUnknown && before.begins.savedUnknown,

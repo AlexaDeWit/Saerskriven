@@ -10,7 +10,7 @@ import {
   type RecoverySnapshot,
   type RecoveryStorage,
 } from './recovery-storage.js';
-import { isDirty } from './selectors.js';
+import { holdsUnsavedWork, isDirty } from './selectors.js';
 import { FileLifecycle, initialState, type State } from './state.js';
 import {
   foreignSource,
@@ -464,16 +464,107 @@ describe('a tab opened beside others', () => {
     expect(historyOf(later.state())).toEqual(historyOf(first.state()));
   });
 
-  it('asks for nothing where it could not read the stored session, so its model stays the one it opened on', () => {
-    const { open, settle } = browser();
-    const first = open('first');
-    first.dispatch(opened);
-    first.rename('One');
+  describe('whose start could not read the stored session', () => {
+    it('keeps its own model, and undoes back to the work the others hold, which reads as unsaved there', () => {
+      const { open, settle } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      first.rename('One');
 
+      const late = open('late', unread);
+      settle();
+
+      expect(late.state().present).toBe(placeholderModel);
+      expect(late.state().lastFailure?._tag).toBe('StoredRecoveryRejected');
+      expect(isDirty(late.state())).toBe(false);
+      expect(holdsUnsavedWork(late.state())).toBe(true);
+      expect(historyOf(late.state()).past).toEqual([
+        actorName(sampleModel),
+        'One',
+      ]);
+      late.undo();
+      expect(actorName(first.state().present)).toBe('One');
+      expect(isDirty(first.state())).toBe(true);
+    });
+
+    it.each(['after', 'before'])(
+      'leaves every tab a way back to that work once it is edited, where the edit comes %s the answer',
+      (when) => {
+        const { open, settle, freeze, thaw } = browser();
+        const first = open('first');
+        first.dispatch(opened);
+        first.rename('One');
+        settle();
+
+        if (when === 'before') {
+          freeze('first');
+        }
+        const late = open('late', unread);
+        settle();
+        late.rename('Untitled, edited');
+        settle();
+        thaw('first');
+        settle();
+
+        for (const tab of [first, late]) {
+          expect(actorName(tab.state().present)).toBe('Untitled, edited');
+          expect(historyOf(tab.state())).toEqual(historyOf(first.state()));
+        }
+        first.undo();
+        for (const tab of [first, late]) {
+          expect(actorName(tab.state().present)).toBe(
+            actorName(placeholderModel),
+          );
+          expect(holdsUnsavedWork(tab.state())).toBe(true);
+        }
+        first.undo();
+        for (const tab of [first, late]) {
+          expect(actorName(tab.state().present)).toBe('One');
+          expect(isDirty(tab.state())).toBe(true);
+        }
+      },
+    );
+
+    it('leaves a way back to a model the other tab had taken no step on', () => {
+      const { open, settle } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      const late = open('late', unread);
+      settle();
+
+      late.rename('Untitled, edited');
+      settle();
+      first.undo();
+      first.undo();
+
+      expect(first.state().present).toEqual(sampleModel);
+      expect(late.state().present).toEqual(sampleModel);
+    });
+
+    it('opens another model clean', () => {
+      const { open, settle } = browser();
+      const first = open('first');
+      first.dispatch(opened);
+      first.rename('One');
+      const late = open('late', unread);
+      settle();
+
+      late.dispatch(opened);
+      settle();
+
+      for (const tab of [first, late]) {
+        expect(isDirty(tab.state())).toBe(false);
+        expect(tab.state().past).toEqual([]);
+      }
+    });
+  });
+
+  it('takes no step from a tab on the model a new session starts on', () => {
+    const { open, settle } = browser();
+    open('first');
     const late = open('late', unread);
     settle();
 
-    expect(late.state().present).toBe(placeholderModel);
-    expect(late.state().lastFailure?._tag).toBe('StoredRecoveryRejected');
+    expect(late.state().past).toEqual([]);
   });
 });
