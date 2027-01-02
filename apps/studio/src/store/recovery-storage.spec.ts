@@ -26,6 +26,7 @@ import {
   recoveryStorageKey,
   RecoveryProblem,
   RecoveryStorageFailure,
+  restoresAlike,
   storedRestoreMark,
 } from './recovery-storage.js';
 
@@ -125,6 +126,29 @@ describe('local recovery storage', () => {
     expect(storage.load()).toEqual(
       Result.succeed(expectedRestore(sampleModel, true, opened(nativeSource))),
     );
+  });
+
+  it('restores a model that restores alike, and tells one that differs by one field apart', () => {
+    const full = Result.getOrThrow(
+      saerskrivenYamlCodec.read(
+        committedText('saerskriven', 'feature-complete.yaml'),
+      ),
+    ).model;
+    for (const model of [full, sharedModel, twoDiagramModel]) {
+      const stored = JSON.stringify(
+        recoverySnapshot(model, true, FileLifecycle.NoFile()),
+      );
+      const restored = Result.getOrThrow(loadStored(stored))?.present;
+
+      expect(restored).toBeDefined();
+      expect(restoresAlike(model, restored ?? sampleModel)).toBe(true);
+      expect(
+        restoresAlike(model, {
+          ...model,
+          metadata: { ...model.metadata, owner: 'Someone else' },
+        }),
+      ).toBe(false);
+    }
   });
 
   it('keeps the diagram on screen, and loads a snapshot written before it was kept', () => {

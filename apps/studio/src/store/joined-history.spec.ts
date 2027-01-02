@@ -67,7 +67,7 @@ describe('joinedHistory', () => {
 
   it('reads the model the later tab opened on as saved where the other tab had it saved', () => {
     const joined = joinedHistory(
-      state('later', { past: [second], present: third }),
+      state('later', { past: [structuredClone(second)], present: third }),
       new Map([
         ['later', state(undefined, { present: second, saved: second })],
       ]),
